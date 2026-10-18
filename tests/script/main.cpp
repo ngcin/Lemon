@@ -335,11 +335,11 @@ void TestDomainManager() {
         Expect(d2 == (double)0.1f, "hot-reload new domain fresh state");
         Expect(leaks >= 0 && leaksFn && leaksFn() == leaks, "leak count visible + consistent");
         Expect(reloadsFn && reloadsFn() >= 1, "reload count visible");
-        // 换装后新域 GameMain.Configure 已跑：behaviours 列表可拉（27 个类型）
+        // 换装后新域 GameMain.Configure 已跑：behaviours 列表可拉（30 个类型）
         auto listFn = (int (*)(char*, int))GetExport("lemon_behaviours_list");
         char buf[4096];
         int n = listFn ? listFn(buf, (int)sizeof buf) : -1;
-        Expect(n == 29, "behaviours list after hot reload (+M11/M15/F-08.2/T3/b1/b2/T3c/T3d/A档tween/T5存档档/b3c UI/M6c b2 audio/M7c b1 fx/M7c b7 scene/M7c b8 async/b11 H1 stale/b11 R-a1 multi-slot/M8 b1 light/M8 b13 aname/M8 b15c animfin probes)");
+        Expect(n == 30, "behaviours list after hot reload (+M11/M15/F-08.2/T3/b1/b2/T3c/T3d/A档tween/T5存档档/b3c UI/M6c b2 audio/M7c b1 fx/M7c b7 scene/M7c b8 async/b11 H1 stale/b11 R-a1 multi-slot/M8 b1 light/M8 b13 aname/M8 b15c animfin/M8.5 b1 fieldmeta probes)");
         // M4.6 回归（用户实测闪退根因）：相对路径进 dm_reload 曾抛 ArgumentException
         // 逃逸 UnmanagedCallersOnly → coreclr abort。拦截层必须转 0 返回且进程存活
         // （本断言能跑到 = 进程没死）。换装失败后旧域已弃——再换一次真路径恢复。
@@ -2442,6 +2442,261 @@ void TestAnimFinishedSdk() {
     Expect(!s.Alive(e), "animfin: probe self-destroyed");
 }
 
+// ---- M8.5 批①（ADR-020）：字段元数据协议 ----
+// manifest 导出对账 / attach_ex Awake 前落值（D5 时序探针）/ 空 fields 与旧槽可观察
+// 等价（金回放零重录的机械证）/ field get-set roundtrip（全 POD kind + string
+// 两段式 + 失败码 + 错 kind 拒绝）。三阶段各一实例（带值 → 空 JSON → 旧 Attach
+// 路径），探针自毁于帧 2（两阶段销毁）——阶段间 attached 归零即事件不串段。
+void TestScriptFields() {
+    using namespace lemon::ecs;
+    using lemon::scripting::ScriptFieldValueC;
+    using lemon::scripting::ScriptFieldKind;
+    constexpr const char* kCls = "FieldMetaProbeBehaviour";
+
+    auto opsSubmit = (void (*)(unsigned char, unsigned char, uint64_t))GetExport("lemon_ops_submit");
+    auto timeResetFn = (void (*)())GetExport("lemon_time_reset");
+    auto attachEx = (int (*)(int, uint64_t, const char*))GetExport("lemon_scripts_attach_ex");
+    auto fieldGet = (int (*)(uint64_t, const char*, const char*, unsigned char*, int))GetExport(
+        "lemon_script_field_get");
+    auto fieldSet = (int (*)(uint64_t, const char*, const char*, const unsigned char*, int))GetExport(
+        "lemon_script_field_set");
+    auto behAttached = (int (*)())GetExport("lemon_behaviours_attached");
+    Expect(opsSubmit && timeResetFn && attachEx && fieldGet && fieldSet && behAttached,
+           "M8.5 b1 field channel exports resolved");
+
+    // ---- 1) manifest 导出对账（直调导出 + ScriptHost 缓存同源 + opt-in 对照）----
+    auto manifestFn = (int (*)(unsigned char*, int))GetExport("lemon_script_fields_manifest");
+    Expect(manifestFn != nullptr, "lemon_script_fields_manifest exported");
+    std::vector<char> mbuf(4096);
+    int mn = manifestFn((unsigned char*)mbuf.data(), (int)mbuf.size());
+    while (mn == -1 && mbuf.size() < (1u << 20)) {
+        mbuf.resize(mbuf.size() * 2);
+        mn = manifestFn((unsigned char*)mbuf.data(), (int)mbuf.size());
+    }
+    Expect(mn > 0, "manifest pulled non-empty");
+    const std::string man(mbuf.data(), (size_t)mn);
+    Expect(g_sh.ScriptFieldsManifest() == man, "ScriptHost manifest cache identical to export");
+    auto Has = [&](const char* sub) { return man.find(sub) != std::string::npos; };
+    Expect(Has("\"schemaVersion\":1"), "manifest schemaVersion");
+    Expect(Has("\"name\":\"FieldMetaProbeBehaviour\""), "probe type present");
+    Expect(Has("\"name\":\"Speed\",\"kind\":\"float\",\"range\":[0,500]"),
+           "Speed kind=float + range");
+    Expect(Has("\"name\":\"Mode\",\"kind\":\"enum\",\"enum\":[\"First\",\"Strong\",\"Close\"]"),
+           "Mode kind=enum + name table");
+    Expect(Has("\"name\":\"Label\",\"kind\":\"string\",\"tip\":\"HUD 名\""),
+           "Label kind=string + tip");
+    Expect(Has("\"kind\":\"bool\"") && Has("\"kind\":\"int32\"") && Has("\"kind\":\"uint32\"") &&
+               Has("\"kind\":\"double\"") && Has("\"kind\":\"vec2\"") && Has("\"kind\":\"color\""),
+           "all closed-family kinds present in probe");
+    Expect(!Has("NotExposedField"), "opt-in (D1): unattributed field absent from manifest");
+    const auto& names = g_sh.BehaviourTypeNames();
+    Expect(names.size() == 30 && names[29] == kCls, "probe typeId 29 (tail registration)");
+
+    // ---- 2) 世界 + 报值 sink（2100-2108 段；精确值断言）----
+    WorldDesc d;
+    d.threadCount = 1;
+    World w(d);
+    Scene& s = w.CreateScene("FieldT");
+    w.SetActiveScene(&s);
+    w.SetScriptBackend(&g_sh);
+    w.Pipeline().AddSystem(std::make_unique<DestroyCommitSystem>());
+    w.Pipeline().AddSystem(std::make_unique<CSharpBatchSystem>());
+    w.Pipeline().AddSystem(std::make_unique<ScriptEventDispatchSystem>());
+    w.Pipeline().ResolveOrder();
+
+    struct FieldReport {
+        float speed, mode, flag, count, eps, labelBytes, dirX, dirY;
+        uint64_t id, labelHash, tint;
+        int cnt[9];
+        void Reset() { *this = {}; }
+    };
+    FieldReport r;
+    w.SetEventSink([&](World&, const EventPacket& p) {
+        if (p.type != GameEvent::Custom || p.user < 2100 || p.user > 2108) return;
+        ++r.cnt[p.user - 2100];
+        switch (p.user) {
+        case 2100: r.speed = p.payload[0]; break;
+        case 2101: r.mode = p.payload[0]; break;
+        case 2102: r.flag = p.payload[0]; break;
+        case 2103: r.count = p.payload[0]; break;
+        case 2104: r.id = p.userArg; break;
+        case 2105: r.eps = p.payload[0]; break;
+        case 2106: r.labelBytes = p.payload[0]; r.labelHash = p.userArg; break;
+        case 2107: r.dirX = p.payload[0]; r.dirY = p.payload[1]; break;
+        case 2108: r.tint = p.userArg; break;
+        }
+    });
+    auto AllOnce = [&](const char* what) {
+        for (int i = 0; i < 9; i++) {
+            if (r.cnt[i] != 1) {
+                Expect(false, what);
+                return;
+            }
+        }
+    };
+    auto MakeEntity = [&](uint64_t ph) -> uint64_t {
+        opsSubmit(0, 0, ph);
+        opsSubmit(2, 0, ph); // Transform2D（找回真实 id 用）
+        w.Step(0.25f);
+        uint64_t found = 0;
+        s.Each([&](Entity e) { // 句柄面遍历（#50 口径）；新建实体 id 取最大（池内递增）
+            if (e.id > found) found = e.id;
+        });
+        Expect(found != 0, "entity created via ops");
+        return found;
+    };
+
+    // ---- 3) 阶段 A：attach_ex 带 fields（Awake 前落值 = D5 机械证）----
+    timeResetFn();
+    const uint64_t e1 = MakeEntity(0x800000000000D001ull);
+    r.Reset();
+    // 值全取二进制精确表示；Label 换 "TD塔"（5 字节 UTF-8）证明 JSON 生效（默认是 夜战塔）
+    const char* fieldsJson =
+        "{\"Speed\":99,\"Mode\":2,\"Flag\":false,\"Count\":7,\"Id\":3735928559,"
+        "\"Eps\":0.5,\"Label\":\"TD塔\",\"Dir\":[1.5,-2.5],\"Tint\":4278255615,"
+        "\"NotExposedField\":123}";
+    Expect(attachEx(29, e1, fieldsJson) == 1, "attach_ex with fields accepted");
+    Expect(behAttached() == 1, "probe attached");
+
+    // roundtrip（实例活着、Awake 已跑；get/set 直调导出）
+    ScriptFieldValueC v{};
+    Expect(fieldGet(e1, kCls, "Speed", nullptr, 0) == 16, "get cap0: POD need 16");
+    Expect(fieldGet(e1, kCls, "Speed", (unsigned char*)&v, 16) == (int)ScriptFieldKind::Float,
+           "get Speed kind");
+    Expect(v.num == 99.0, "get Speed value (applied pre-Awake)");
+    v.kind = (int)ScriptFieldKind::Float;
+    v.num = 123.25;
+    Expect(fieldSet(e1, kCls, "Speed", (const unsigned char*)&v, 16) == 1, "set Speed");
+    Expect(fieldGet(e1, kCls, "Speed", (unsigned char*)&v, 16) == (int)ScriptFieldKind::Float &&
+               v.num == 123.25,
+           "get Speed roundtrip");
+    v = {};
+    v.kind = (int)ScriptFieldKind::Int32;
+    v.u = (uint64_t)(long)-7;
+    Expect(fieldSet(e1, kCls, "Count", (const unsigned char*)&v, 16) == 1, "set Count (negative)");
+    v = {};
+    Expect(fieldGet(e1, kCls, "Count", (unsigned char*)&v, 16) == (int)ScriptFieldKind::Int32 &&
+               (int)(long)v.u == -7,
+           "get Count roundtrip (sign-extended)");
+    v = {};
+    v.kind = (int)ScriptFieldKind::UInt32;
+    v.u = 0xDEADBEEF;
+    Expect(fieldSet(e1, kCls, "Id", (const unsigned char*)&v, 16) == 1, "set Id");
+    v = {};
+    Expect(fieldGet(e1, kCls, "Id", (unsigned char*)&v, 16) == (int)ScriptFieldKind::UInt32 &&
+               (uint32_t)v.u == 0xDEADBEEFu,
+           "get Id roundtrip");
+    v = {};
+    v.kind = (int)ScriptFieldKind::Bool;
+    v.u = 1;
+    Expect(fieldSet(e1, kCls, "Flag", (const unsigned char*)&v, 16) == 1, "set Flag");
+    v = {};
+    Expect(fieldGet(e1, kCls, "Flag", (unsigned char*)&v, 16) == (int)ScriptFieldKind::Bool &&
+               v.u == 1,
+           "get Flag roundtrip");
+    v = {};
+    v.kind = (int)ScriptFieldKind::Enum;
+    v.u = 0;
+    Expect(fieldSet(e1, kCls, "Mode", (const unsigned char*)&v, 16) == 1, "set Mode index 0");
+    v = {};
+    Expect(fieldGet(e1, kCls, "Mode", (unsigned char*)&v, 16) == (int)ScriptFieldKind::Enum &&
+               v.u == 0,
+           "get Mode roundtrip (index-valued)");
+    v = {};
+    v.kind = (int)ScriptFieldKind::Double;
+    v.num = 0.75;
+    Expect(fieldSet(e1, kCls, "Eps", (const unsigned char*)&v, 16) == 1, "set Eps double");
+    v = {};
+    Expect(fieldGet(e1, kCls, "Eps", (unsigned char*)&v, 16) == (int)ScriptFieldKind::Double &&
+               v.num == 0.75,
+           "get Eps roundtrip");
+    v = {};
+    v.kind = (int)ScriptFieldKind::Vec2;
+    v.v2[0] = 6.5f;
+    v.v2[1] = -0.5f;
+    Expect(fieldSet(e1, kCls, "Dir", (const unsigned char*)&v, 16) == 1, "set Dir vec2");
+    v = {};
+    Expect(fieldGet(e1, kCls, "Dir", (unsigned char*)&v, 16) == (int)ScriptFieldKind::Vec2 &&
+               v.v2[0] == 6.5f && v.v2[1] == -0.5f,
+           "get Dir roundtrip");
+    v = {};
+    v.kind = (int)ScriptFieldKind::Color;
+    v.u = 0x11223344;
+    Expect(fieldSet(e1, kCls, "Tint", (const unsigned char*)&v, 16) == 1, "set Tint color");
+    v = {};
+    Expect(fieldGet(e1, kCls, "Tint", (unsigned char*)&v, 16) == (int)ScriptFieldKind::Color &&
+               (uint32_t)v.u == 0x11223344u,
+           "get Tint roundtrip");
+    // string 两段式
+    const char* newLabel = "abc";
+    Expect(fieldSet(e1, kCls, "Label", (const unsigned char*)newLabel, 3) == 1, "set Label utf8");
+    int need = fieldGet(e1, kCls, "Label", nullptr, 0);
+    Expect(need == 4, "get Label cap0 need = bytes+1");
+    char lb[16] = {};
+    Expect(fieldGet(e1, kCls, "Label", (unsigned char*)lb, (int)sizeof lb) ==
+               (int)ScriptFieldKind::String,
+           "get Label kind");
+    Expect(std::strcmp(lb, "abc") == 0, "get Label roundtrip");
+    // 失败码 + 错 kind 拒绝
+    Expect(fieldGet(e1, kCls, "Nope", nullptr, 0) == -1, "get unknown field = -1");
+    Expect(fieldGet(0xDEAD, kCls, "Speed", nullptr, 0) == -1, "get unknown entity = -1");
+    Expect(fieldGet(e1, "NoSuchClass", "Speed", nullptr, 0) == -1, "get unknown class = -1");
+    v = {};
+    v.kind = (int)ScriptFieldKind::Bool; // 声明 float 的字段喂 Bool 变体 = 拒
+    v.u = 1;
+    Expect(fieldSet(e1, kCls, "Speed", (const unsigned char*)&v, 16) == 0,
+           "set kind-mismatch rejected");
+    v = {};
+    Expect(fieldGet(e1, kCls, "Speed", (unsigned char*)&v, 16) == (int)ScriptFieldKind::Float &&
+               v.num == 123.25,
+           "Speed unaffected by rejected set");
+
+    w.Step(0.25f); // 帧2：探针自毁入队 + Awake 报值经 #15 到 sink
+    w.Step(0.25f); // 销毁应用
+    Expect(behAttached() == 0, "phase A probe destroyed");
+    AllOnce("phase A: all 9 field reports exactly once");
+    Expect(r.speed == 99.0f && r.mode == 2.0f && r.flag == 0.0f && r.count == 7.0f &&
+               r.id == 3735928559ull && r.eps == 0.5f && r.dirX == 1.5f && r.dirY == -2.5f &&
+               r.tint == 4278255615ull,
+           "phase A: JSON values visible in Awake (pre-Awake application, D5)");
+    Expect(r.labelBytes == 5.0f && r.labelHash == Fnv64("TD塔"),
+           "phase A: Label utf8 applied (4 bytes + fnv)");
+
+    // ---- 4) 阶段 B/C：空 JSON 与旧 Attach 路径的可观察等价（ADR-020 M5 机械证）----
+    FieldReport defB{}, defC{};
+    timeResetFn();
+    const uint64_t e2 = MakeEntity(0x800000000000D002ull);
+    r.Reset();
+    Expect(attachEx(29, e2, "") == 1, "attach_ex empty json accepted");
+    w.Step(0.25f);
+    w.Step(0.25f);
+    Expect(behAttached() == 0, "phase B probe destroyed");
+    defB = r;
+    timeResetFn();
+    const uint64_t e3 = MakeEntity(0x800000000000D003ull);
+    r.Reset();
+    g_sh.AttachBehaviour(w, s, Entity{e3}, 29); // 旧路径（结构命令装配同款导出）
+    w.Step(0.25f);
+    w.Step(0.25f);
+    Expect(behAttached() == 0, "phase C probe destroyed");
+    defC = r;
+    // 默认值精确断言（B）
+    Expect(defB.speed == 7.5f && defB.mode == 1.0f && defB.flag == 1.0f && defB.count == -42.0f &&
+               defB.id == 0x1234ABCDull && defB.eps == 0.25f && defB.dirX == 3.0f &&
+               defB.dirY == -4.0f && defB.tint == 0xFFCC8800ull,
+           "phase B: ctor defaults reported");
+    Expect(defB.labelBytes == 9.0f && defB.labelHash == Fnv64("夜战塔"),
+           "phase B: default Label utf8 (9 bytes)");
+    // B ≡ C（可观察等价：值 + 每码恰一次）
+    bool eq = true;
+    for (int i = 0; i < 9; i++) eq = eq && defB.cnt[i] == 1 && defC.cnt[i] == defB.cnt[i];
+    eq = eq && defB.speed == defC.speed && defB.mode == defC.mode && defB.flag == defC.flag &&
+         defB.count == defC.count && defB.id == defC.id && defB.eps == defC.eps &&
+         defB.labelBytes == defC.labelBytes && defB.labelHash == defC.labelHash &&
+         defB.dirX == defC.dirX && defB.dirY == defC.dirY && defB.tint == defC.tint;
+    Expect(eq, "empty-fields attach_ex ≡ legacy attach (observable equivalence)");
+}
+
 int main() {
     Expect(g_sh.Initialize(nullptr, LEMON_SCRIPT_DIR "/Lemon.Entry.runtimeconfig.json",
                             LEMON_SCRIPT_DIR "/Lemon.Entry.dll"),
@@ -2508,6 +2763,7 @@ int main() {
     TestLightSdk();     // M8 批①：Light2D/BlobShadow2D 数据面 + 哈希入流证据
     TestAnimEventBridge(); // M8 批⑬：帧事件注册表桥（Define 对账 + OnFrame 双路径）
     TestAnimFinishedSdk(); // M8 ⑮c：Anim.IsFinished 直读 ended 镜像三分支
+    TestScriptFields();   // M8.5 批①：字段元数据协议（manifest/attach_ex/get-set/等价）
 
     // M4.6 探针（编辑器切项目场景）：同进程二次 ScriptHost 生命周期。CoreCLR 运行时
     // 进程单例——第二次 Initialize 的真实行为必须钉板（成功/失败都合法，崩 = 缺陷）。
@@ -2531,3 +2787,4 @@ int main() {
     std::printf("script-tests: %d checks OK (bootstrap + layout + domain + batch)\n", g_checks);
     return 0;
 }
+

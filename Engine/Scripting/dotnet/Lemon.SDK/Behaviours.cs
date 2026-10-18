@@ -32,6 +32,9 @@ public static class Behaviours
         public required System.Type Type; // 同名冲突判据（#58：t.Name 身份 + FullName 分辨）
         public LifecycleBits Mask;
         public int Order; // [ExecutionOrder]（数值排序键，同 Order 按注册序）
+        // M8.5 批①（ADR-020）：[ShowInInspector] 字段描述符（注册期反射一次）——
+        // manifest 导出 / field get/set / attach_ex 落值共用
+        public ScriptFieldDesc[] Fields = Array.Empty<ScriptFieldDesc>();
         public readonly List<LemonBehaviour> Instances = new();
         public readonly List<bool> StartPending = new();
         public readonly List<int> BadStreak = new();
@@ -140,6 +143,7 @@ public static class Behaviours
             Type = t,
             Mask = mask,
             Order = t.GetCustomAttribute<ExecutionOrderAttribute>()?.Order ?? 0,
+            Fields = ScriptFields.Describe(t), // M8.5 批①：字段元数据（注册期一次）
         });
         RebuildOrder();
     }
@@ -171,23 +175,29 @@ public static class Behaviours
     /// 同实体同类型唯一（M6a 批⓪ 决策 4）：已挂 = 红字跳过——正常路径不会走到
     /// （EnterPlay 前 ClearInstances、热重载前换域清表、AddComponent 门面幂等），
     /// 命中即生命周期泄漏，当场响亮优于静默双实例双 tick（VS 模板 +2 刃事故类）。</summary>
-    internal static void Attach(int typeId, EntityHandle e)
+    internal static void Attach(int typeId, EntityHandle e) => AttachEx(typeId, e, null);
+
+    /// <summary>M8.5 批①（ADR-020 D5）：带序列化字段的挂载——fields JSON 在
+    /// <b>Awake 之前</b>落到实例（Unity 序列化语义：Awake/Start 读到的是配置值）。
+    /// fieldsJson = null/空 = 与 Attach 逐位等价（旧路径零漂移——金回放零重录的
+    /// 机械保证）。返回 1 = 已挂；0 = 拒绝（重复挂/构造器异常）。</summary>
+    internal static int AttachEx(int typeId, EntityHandle e, string? fieldsJson)
     {
-        if ((uint)typeId >= (uint)Slots.Count) return;
+        if ((uint)typeId >= (uint)Slots.Count) return 0;
         var slot = Slots[typeId];
         for (int i = 0; i < slot.Instances.Count; i++)
             if (slot.Instances[i].gameObject.Entity.Id == e.Id) {
                 Console.Error.WriteLine(
                     $"[lemon][error] behaviour '{slot.Name}' already attached to entity " +
                     $"{e.Id} — duplicate attach skipped (lifecycle leak?)");
-                return;
+                return 0;
             }
         LemonBehaviour b;
         try { b = slot.Factory(); } // 用户构造器（#15）：唯一无护栏生命周期——红字跳过，
         catch (Exception ex) {      // C++ 侧槽已写、实例未挂 = 脚本哑火，必须可见
             Console.Error.WriteLine( // 全异常链（批⑨ 后修：TargetInvocation 等包装的
                 $"[lemon][error] behaviour '{slot.Name}' 构造器异常（实例未挂载）: {ex}"); // 内层才是真因）
-            return;
+            return 0;
         }
         b.gameObject = new GameObject(e);
         int idx = slot.Instances.Count;
@@ -198,6 +208,9 @@ public static class Behaviours
         slot.ByEntity[e.Id] = idx;   // #M12 双层索引登记（槽内下标 + 槽号）
         SlotsOf(e.Id).Add(typeId);
         ++s_attached;
+        if (!string.IsNullOrEmpty(fieldsJson))
+            ScriptFields.ApplyJson(b, slot.Fields, fieldsJson); // Awake 前（评审 C2：零声明字段
+        // 的类型带 fieldsJson 也走此处——逐键 warn "未声明"，不静默吞）
         SafeCall(slot, idx, b, LifecycleBits.Awake);
         SafeCall(slot, idx, b, LifecycleBits.OnEnable);
         // 热重载恢复（M4.5）：同 (类名, 实体) 的待恢复包 → OnHotReloadIn。
@@ -208,6 +221,7 @@ public static class Behaviours
                 Console.Error.WriteLine($"[lemon][error] behaviour '{slot.Name}' OnHotReloadIn: {ex.Message}");
             }
         }
+        return 1;
     }
 
     /// <summary>统一实例移除（#M12 索引化）：OnDestroy（未禁用）+ 订阅退订 + 四表
@@ -340,6 +354,7 @@ public static class Behaviours
         Slots.Clear();
         s_ordered.Clear();
         s_attached = 0;
+        ScriptFields.InvalidateManifest(); // M8.5 批①：类型表清 = manifest 缓存失效
         ClearEntityIndex();
     }
 

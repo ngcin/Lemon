@@ -810,6 +810,14 @@ bool ScriptHost::Initialize(const char* dotnetRoot, const char* runtimeConfigPat
     // 批⑦（旧 Entry 缺 = null 挂空：换场事件静默不达，非必需闸）
     sceneEventFn_ = (void (*)(uint8_t, uint32_t, uint32_t, uint8_t))host_.GetExport(
         kType, "lemon_scene_event");
+    // M8.5 批①（ADR-020）：字段元数据通道（旧 SDK 缺 = null 挂空安全，同上纪律；
+    // manifest 惰性解析——behaviourNames_ 同款，避免 Initialize 期空跑）
+    fieldGetFn_ = (int (*)(uint64_t, const char*, const char*, uint8_t*,
+                           uint32_t))host_.GetExport(kType, "lemon_script_field_get");
+    fieldSetFn_ = (int (*)(uint64_t, const char*, const char*, const uint8_t*,
+                           uint32_t))host_.GetExport(kType, "lemon_script_field_set");
+    scriptsAttachExFn_ =
+        (int (*)(int, uint64_t, const char*))host_.GetExport(kType, "lemon_scripts_attach_ex");
     // native 表注册（2026-09-29 复审 4b）：优先尺寸握手版——宿主表字节数随表传入，
     // SDK 侧 min 拷贝 + 尾零，"新 SDK 配旧宿主"不再越界读宿主 const 表尾部（原整拷
     // 下 !=null 守卫反会去调 .rodata 相邻字节拼出的垃圾指针）。旧 Entry 无
@@ -832,6 +840,8 @@ bool ScriptHost::LoadUserAssembly(const char* path) {
     userLoaded_ = true;
     batchPulled_ = false;     // 惰性：注册表此时可能尚未登记（World 未构造），首帧再拉
     behaviourNames_.clear();  // 换装程序集 → 类型名表重拉（M4.5 热重载同路径）
+    scriptFieldsPulled_ = false; // M8.5 批①：manifest 缓存随装载失效（同点位纪律）
+    scriptFieldsManifest_.clear();
     return true;
 }
 
@@ -878,6 +888,8 @@ ScriptHost::HotReloadInfo ScriptHost::HotReloadAssembly(const char* path) {
         userLoaded_ = true;
         batchPulled_ = false;     // 新域注册表（GameMain.Configure 已跑）
         behaviourNames_.clear();  // 类型名表重拉
+        scriptFieldsPulled_ = false; // M8.5 批①：manifest 缓存随换装失效
+        scriptFieldsManifest_.clear();
     }
     return info;
 }
@@ -1175,6 +1187,57 @@ const std::vector<std::string>& ScriptHost::BehaviourTypeNames() {
         p = nl + 1;
     }
     return behaviourNames_;
+}
+
+// ---- M8.5 批①（ADR-020）：字段元数据通道 ----
+
+const std::string& ScriptHost::ScriptFieldsManifest() {
+    if (scriptFieldsPulled_ || !userLoaded_) return scriptFieldsManifest_;
+    scriptFieldsPulled_ = true; // 终态标记（含导出缺席 = 空表；失效点位重置）
+    if (!fieldsManifestFn_) {
+        fieldsManifestFn_ =
+            (int (*)(char*, int))host_.GetExport("Lemon.Entry.Exports, Lemon.Entry",
+                                                 "lemon_script_fields_manifest");
+        if (!fieldsManifestFn_) return scriptFieldsManifest_; // 旧 SDK：空 manifest
+    }
+    // behaviours_list 同款：-1 = cap 不足 → 堆缓冲倍增重试（1MB 上限；-2 = 异常终态）
+    std::vector<char> buf(4096);
+    int n = fieldsManifestFn_(buf.data(), (int)buf.size());
+    while (n == -1 && buf.size() < (1u << 20)) {
+        buf.resize(buf.size() * 2);
+        n = fieldsManifestFn_(buf.data(), (int)buf.size());
+    }
+    if (n > 0) scriptFieldsManifest_.assign(buf.data(), (size_t)n);
+    else if (n < 0)
+        LEMON_WARN("script-fields manifest 拉取失败（code=%d）——字段面退化为空", n);
+    return scriptFieldsManifest_;
+}
+
+int ScriptHost::ScriptFieldGetRaw(uint64_t entity, const char* cls, const char* field,
+                                  uint8_t* out, uint32_t cap) {
+    if (!fieldGetFn_ || !cls || !field) return -3;
+    return fieldGetFn_(entity, cls, field, out, cap);
+}
+
+bool ScriptHost::ScriptFieldSetRaw(uint64_t entity, const char* cls, const char* field,
+                                   const uint8_t* in, uint32_t size) {
+    if (!fieldSetFn_ || !cls || !field || !in) return false;
+    return fieldSetFn_(entity, cls, field, in, size) == 1;
+}
+
+void ScriptHost::AttachBehaviourEx(ecs::World& world, ecs::Scene& scene, ecs::Entity e,
+                                   int typeId, const char* fieldsJson) {
+    if (!PrepareAttach(scene, e, typeId)) return;
+    // Awake/OnEnable 在 PostBatch 内同步执行——native 窗口必须就位（AttachBehaviour
+    // 同款 M11 纪律；fields 应用点在 Awake 前 = C# 侧 AttachEx 分段）
+    if (scriptsAttachExFn_) {
+        if (fieldsJson != nullptr && *fieldsJson == '\0') fieldsJson = nullptr; // 空 = 等价旧槽
+        NativeApiWindow win(&world, &scene);
+        scriptsAttachExFn_(typeId, e.id, fieldsJson);
+    } else if (scriptsAttachFn_) {
+        NativeApiWindow win(&world, &scene);
+        scriptsAttachFn_(typeId, e.id); // 旧 SDK 降级：字段不应用（挂空安全纪律）
+    }
 }
 
 uint64_t ScriptHost::GcAllocated() const {

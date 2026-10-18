@@ -92,6 +92,10 @@ public static class GameMain
         // TestAnimFinishedSdk 消费：IsFinished 直读 ended 镜像三分支——loop 恒
         // false / 引擎段末置位 true / Play 切段归零）
         Lemon.Behaviours.Register<AnimFinishedProbeBehaviour>();
+        // M8.5 批①（ADR-020）：字段元数据协议探针（typeId 29，表尾注册同上约定——
+        // script-tests TestScriptFields 消费：manifest 对账 / attach_ex Awake 前落值 /
+        // 空 fields 与旧槽等价 / field get-set roundtrip）
+        Lemon.Behaviours.Register<FieldMetaProbeBehaviour>();
         // 批⑦：换场三事件订阅（Configure 期静态订阅，跨局存活）——事件序记录
         // "U:<name>:<valid>:<loaded>" / "L:<name>:<path>:<mode>" / "A:<old>><new>"
         Lemon.SceneManager.sceneUnloaded += st => SceneLog.Add(
@@ -1243,5 +1247,57 @@ public sealed class AnimFinishedProbeBehaviour : Lemon.LemonBehaviour
                 default, default);
             gameObject.Destroy();
         }
+    }
+}
+
+// ---- M8.5 批①（ADR-020）：字段元数据协议探针 ----
+// 事件号段 2100..2108（Audio 1500 / AnimEvent 1570 / Fx 1700 / Scene 1800 / Stale
+// 1871 / MultiSlot 1881 / Light 1900 互不撞段）。Awake 逐字段报值 = attach_ex
+// 「Awake 前落值」时序契约（D5）的机械证——C++ 侧对带值/空值/旧路径三实例逐位断言：
+//   2100 Speed(p0) / 2101 Mode 下标(p0) / 2102 Flag(p0) / 2103 Count(p0) /
+//   2104 Id(userArg) / 2105 Eps(p0) / 2106 Label(UTF-8 字节数 p0 + FNV64 userArg) /
+//   2107 Dir(p0,p1) / 2108 Tint(userArg)。值全取二进制精确表示。
+// NotExposedField 无 [ShowInInspector] = opt-in（D1）的 manifest 缺席对照。
+public enum ProbeTargetMode { First = 0, Strong = 1, Close = 2 }
+
+public sealed class FieldMetaProbeBehaviour : Lemon.LemonBehaviour
+{
+    [ShowInInspector, Range(0f, 500f)] public float Speed = 7.5f;
+    [ShowInInspector] public ProbeTargetMode Mode = ProbeTargetMode.Strong;
+    [ShowInInspector] public bool Flag = true;
+    [ShowInInspector] public int Count = -42;
+    [ShowInInspector] public uint Id = 0x1234ABCD;
+    [ShowInInspector] public double Eps = 0.25;
+    [ShowInInspector, Tooltip("HUD 名")] public string Label = "夜战塔";
+    [ShowInInspector] public Vec2 Dir = new(3f, -4f);
+    [ShowInInspector] public Color Tint = new(0xFFCC8800u);
+    public float NotExposedField = 99f; // 对照：不入 manifest、不受 fields JSON 影响
+
+    private static ulong Fnv64(byte[] bytes) // SDK internal 不可见（IVT 仅 Lemon.Entry）——自算
+    {
+        ulong h = 1469598103934665603ul;
+        foreach (var b in bytes) { h ^= b; h *= 1099511628211ul; }
+        return h;
+    }
+
+    protected override void Awake()
+    {
+        var t = Lemon.Interop.GameEvent.Custom;
+        var none = default(Lemon.Interop.EntityHandle);
+        Lemon.Events.Push(t, 2100, none, none, Speed);
+        Lemon.Events.Push(t, 2101, none, none, (float)(int)Mode);
+        Lemon.Events.Push(t, 2102, none, none, Flag ? 1f : 0f);
+        Lemon.Events.Push(t, 2103, none, none, Count);
+        Lemon.Events.Push(t, 2104, none, none, userArg: Id);
+        Lemon.Events.Push(t, 2105, none, none, (float)Eps);
+        var utf8 = System.Text.Encoding.UTF8.GetBytes(Label);
+        Lemon.Events.Push(t, 2106, none, none, utf8.Length, userArg: Fnv64(utf8));
+        Lemon.Events.Push(t, 2107, none, none, Dir.X, Dir.Y);
+        Lemon.Events.Push(t, 2108, none, none, userArg: Tint.Abgr);
+    }
+
+    protected override void Update()
+    {
+        if (Lemon.Time.FrameCount == 2) gameObject.Destroy(); // 报值后自毁（两阶段销毁）
     }
 }

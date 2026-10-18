@@ -353,6 +353,105 @@ internal static unsafe class Exports
     }
 
 
+    // ---- M8.5 批①（字段元数据协议，ADR-020）：manifest 导出 + 值读写 + 带字段挂载 ----
+    // 方向 = C++ → C#（UCO 导出族；lemon_behaviours_list 同款——非 vtable 槽，vtable
+    // 槽数不变）。get/set/attach_ex 触碰托管实例态 → PostBatch 域线程 + 阻塞取果
+    //（dmReload_ 同款；批量指针参数在 UCO 调用线程栈上，Done.Wait() 期间存活——
+    // PostBatchTick 同前提）。编辑器特权低频通道：Inspector 绘制/Undo/装载。
+
+    /// <summary>脚本字段 manifest（类型表快照；注册期反射一次 + 缓存）。NUL 结尾写出，
+    /// 返回字节数；-1 = cap 不足（宿主倍增重试，behaviours_list 同款）；-2 = 异常。</summary>
+    [UnmanagedCallersOnly]
+    public static unsafe int lemon_script_fields_manifest(byte* dst, int cap)
+    {
+        try {
+            string s = Lemon.ScriptFields.ManifestJson();
+            int bytes = System.Text.Encoding.UTF8.GetByteCount(s);
+            if (dst == null || cap <= bytes) return -1;
+            System.Text.Encoding.UTF8.GetBytes(s, new Span<byte>(dst, bytes));
+            dst[bytes] = 0;
+            return bytes;
+        } catch (Exception e) {
+            Console.Error.WriteLine("[lemon] script_fields_manifest 异常（已拦，保进程）：" + e.Message);
+            return -2;
+        }
+    }
+
+    /// <summary>读脚本实例字段值。cap==0 → 返回需求字节数（POD 16 / string UTF-8+1）；
+    /// cap&gt;0 → 写 dst 返回 kind（POD 缓冲 = ScriptFieldValueC；string = UTF-8+NUL）。
+    /// 寻址 = (实体, 类名, 字段名)；-1 = 未命中；-2 = cap 不足。两分支均经 PostBatch
+    /// 域线程——GetSize 也读实例字段值（string 长度反射），评审 R2：不得在调用线程
+    /// 直跑（与 tick 竞争实例态）。</summary>
+    [UnmanagedCallersOnly]
+    public static unsafe int lemon_script_field_get(ulong entity, byte* cls, byte* field,
+                                                    byte* dst, int cap)
+    {
+        try {
+            if (cls == null || field == null) return -1;
+            string c = System.Text.Encoding.UTF8.GetString(cls, StrLen(cls));
+            string f = System.Text.Encoding.UTF8.GetString(field, StrLen(field));
+            int r = -3;
+            DomainManager.PostBatch(() => {
+                r = cap == 0
+                    ? Lemon.ScriptFields.GetSize(entity, c, f)
+                    : (dst == null ? -2 : Lemon.ScriptFields.Get(entity, c, f, dst, cap));
+            });
+            return r;
+        } catch (Exception e) {
+            Console.Error.WriteLine("[lemon] script_field_get 异常（已拦，保进程）：" + e.Message);
+            return -3;
+        }
+    }
+
+    /// <summary>写脚本实例字段值。缓冲解释 = 字段声明 kind（编辑器持 manifest 无需
+    /// 带类型标签）：POD kind → 16B ScriptFieldValueC（内部 kind 校验不符 = 0）；
+    /// string → 裸 UTF-8（size = 字节数 ≤4096，无 NUL）。返回 1/0。</summary>
+    [UnmanagedCallersOnly]
+    public static unsafe int lemon_script_field_set(ulong entity, byte* cls, byte* field,
+                                                    byte* src, int size)
+    {
+        try {
+            if (cls == null || field == null || src == null || size < 0) return 0;
+            string c = System.Text.Encoding.UTF8.GetString(cls, StrLen(cls));
+            string f = System.Text.Encoding.UTF8.GetString(field, StrLen(field));
+            int r = 0;
+            DomainManager.PostBatch(() => { r = Lemon.ScriptFields.Set(entity, c, f, src, size); });
+            return r;
+        } catch (Exception e) {
+            Console.Error.WriteLine("[lemon] script_field_set 异常（已拦，保进程）：" + e.Message);
+            return 0;
+        }
+    }
+
+    /// <summary>带序列化字段的挂载（ADR-020 D5：fields 在 Awake 前落值）。
+    /// fieldsJson = null/空 = 与 lemon_scripts_attach 逐位等价（旧档零漂移）。
+    /// 返回 1 = 已挂；0 = 拒绝。JSON 容错：未知字段/类型错/解析失败 = warn + 丢字段，
+    /// 实例照常挂载（StateBag 同款响亮不阻断）。</summary>
+    [UnmanagedCallersOnly]
+    public static unsafe int lemon_scripts_attach_ex(int typeId, Lemon.Interop.EntityHandle e,
+                                                     byte* fieldsJsonUtf8)
+    {
+        try {
+            string? json = fieldsJsonUtf8 == null
+                ? null
+                : System.Text.Encoding.UTF8.GetString(fieldsJsonUtf8, StrLen(fieldsJsonUtf8));
+            if (json != null && json.Length == 0) json = null; // 空 = 等价旧槽
+            int r = 0;
+            DomainManager.PostBatch(() => { r = Lemon.Behaviours.AttachEx(typeId, e, json); });
+            return r;
+        } catch (Exception ex) {
+            Console.Error.WriteLine("[lemon] scripts_attach_ex 异常（已拦，保进程）：" + ex.Message);
+            return 0;
+        }
+    }
+
+    private static unsafe int StrLen(byte* p)
+    {
+        int len = 0;
+        while (p[len] != 0) len++;
+        return len;
+    }
+
     // ---- M3-1 布局一致性护栏 ---------------------------------------------------
 
     /// <summary>填充 C# 侧布局自报表；返回组件数（=27）；缓冲不足返回 -1。</summary>

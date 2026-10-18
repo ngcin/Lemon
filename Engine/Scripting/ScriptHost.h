@@ -50,6 +50,25 @@ struct SceneInfoC {
 };
 static_assert(sizeof(SceneInfoC) == 332, "SceneInfoC 布局钉（C# Sequential 同构）");
 
+/// ---- M8.5 批①（字段元数据协议，ADR-020）：脚本字段值 POD 变体 ----
+/// 与 Lemon.SDK/ScriptFields.cs ScriptFieldValueC 逐字节一致（kind 4 + aux 4 +
+/// 8B union = 16B）。string 不走本结构：get 两段式（cap==0 查需求字节数）/
+/// set 裸 UTF-8。编辑器特权低频通道（Inspector/Undo/装载），sim 热路径零涉及。
+enum class ScriptFieldKind : int32_t {
+    None = 0, Bool = 1, Int32 = 2, UInt32 = 3, Float = 4, Double = 5,
+    String = 6, Enum = 7, Vec2 = 8, Color = 9, AssetRef = 10,
+};
+struct ScriptFieldValueC {
+    int32_t kind;   // ScriptFieldKind
+    uint32_t aux;   // 预留（AssetRef 批④ = 类别）
+    union {
+        double num;    // Float（精确展宽）/Double；Int 族经 u 精确传递
+        float v2[2];   // Vec2
+        uint64_t u;    // Bool/Int32/UInt32/Enum/Color/AssetRef(guid)
+    };
+};
+static_assert(sizeof(ScriptFieldValueC) == 16, "ScriptFieldValueC 布局钉（C# Explicit 同构）");
+
 /// native 函数表（低频语法糖通道；与 Lemon.SDK/NativeApi.cs 逐字节一致。注册走
 /// lemon_api_register2 尺寸握手——宿主传 sizeof(NativeApiVtable)，SDK 侧 min 拷贝 +
 /// 尾零；旧 Entry 回落单参 lemon_api_register，2026-09-29 复审 4b）
@@ -311,6 +330,24 @@ public:
     /// 未加载用户程序集返回空）。惰性拉取缓存。
     const std::vector<std::string>& BehaviourTypeNames();
 
+    /// ---- M8.5 批①（ADR-020）：字段元数据通道（编辑器/装载消费，低频）----
+    /// [ShowInInspector] 字段 manifest（UTF-8 JSON 原文；结构化解析归批③ 编辑器
+    /// 消费）。惰性拉取缓存，失效点位与 BehaviourTypeNames 同处（装载/换装）。
+    /// 旧 SDK 无导出 = 空串（null 挂空安全）。
+    const std::string& ScriptFieldsManifest();
+    /// Play 态读实例字段：cap==0 → 返回需求字节数；cap>0 → 写 out 返回 kind。
+    /// 失败码：-1 未命中 / -2 cap 不足 / -3 导出缺席或异常。POD 缓冲 = ScriptFieldValueC。
+    int ScriptFieldGetRaw(uint64_t entity, const char* cls, const char* field, uint8_t* out,
+                          uint32_t cap);
+    /// Play 态写实例字段（缓冲解释 = 字段声明 kind；string = 裸 UTF-8）。false = 未命中/拒。
+    bool ScriptFieldSetRaw(uint64_t entity, const char* cls, const char* field, const uint8_t* in,
+                           uint32_t size);
+    /// 带序列化字段的挂载（ADR-020 D5：fieldsJson 在 Awake 前落值——Unity 序列化
+    /// 语义）。fieldsJson 为 null/空 = 与 AttachBehaviour 逐位等价（旧档零漂移）。
+    /// 旧 SDK 无导出 = 降级旧 attach（字段不应用，挂空安全纪律）。
+    void AttachBehaviourEx(ecs::World& world, ecs::Scene& scene, ecs::Entity e, int typeId,
+                           const char* fieldsJson);
+
     /// 托管累计分配字节数（GC 纪律验收；两次读数差 = 期间分配）。
     uint64_t GcAllocated() const;
 
@@ -382,6 +419,13 @@ private:
     // ---- 批⑦（旧 Entry 无 lemon_scene_event = null 挂空安全，同上纪律）----
     void (*sceneEventFn_)(uint8_t, uint32_t, uint32_t, uint8_t) = nullptr;
     int (*behavioursListFn_)(char*, int) = nullptr; // 惰性解析一次（BehaviourTypeNames 用）
+    // ---- M8.5 批①（ADR-020）：字段元数据四导出（旧 SDK 缺 = null 挂空安全）----
+    int (*fieldsManifestFn_)(char*, int) = nullptr;        // 惰性解析（ScriptFieldsManifest 用）
+    int (*fieldGetFn_)(uint64_t, const char*, const char*, uint8_t*, uint32_t) = nullptr;
+    int (*fieldSetFn_)(uint64_t, const char*, const char*, const uint8_t*, uint32_t) = nullptr;
+    int (*scriptsAttachExFn_)(int, uint64_t, const char*) = nullptr;
+    std::string scriptFieldsManifest_; // 惰性缓存（manifest 原文）
+    bool scriptFieldsPulled_ = false;  // 拉取标记（含"导出缺席 = 空表"终态）
     mutable unsigned long long (*gcAllocFn_)() = nullptr; // 惰性解析一次（GetExport 每调
     // 一次会在托管侧分配——M3-7 GC 验收实测坑）
 
