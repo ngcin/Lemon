@@ -84,6 +84,22 @@ public abstract class LemonBehaviour        // ≈ Unity / Prowl2D 的 MonoBehav
   > 不走迁移链靠双读隐式升级）；`.scene` Load 走迁移链 v1→v2（03 §13 首例）。
   > **同实体同类型唯一**（批⓪ 决策 4：入口禁止、格式宽容——加载遇同名重复保序留
   > 首见 + 告警；每实例参数落地时再评估放开）。
+  >
+  > **M8.5 批⓪ 协议定形（2026-10-18，[ADR-020](../ADR/ADR-020-Script-Field-Metadata-Protocol.md)）**：
+  > `scripts[]` 条目增量可选 `"fields": {<字段名>: <值>, ...}`——C# 脚本字段的持久化
+  > 形态（schemaVersion 维持 2，旧档无键 = 全默认零漂移）。协议 = 三层数据模型：
+  > 声明（`[ShowInInspector]` opt-in + `[Range]/[Tooltip]/[Asset]` 特性族，仅 public
+  > 实例字段，类型族封闭 10 kind）/ 元数据（注册期反射 → manifest JSON 一次性拉取，
+  > C++ 按 className 缓存）/ 值（**编辑态 = C++ 影子值袋**（编辑态本无 C# 实例——
+  > 袋为序列化事实源，JSON 原文持有 + 惰性解析）；Play 态 = 活体实例经
+  > field_get/set 桥）。装载 = `lemon_scripts_attach_ex`（**Awake 前落值**，Unity
+  > 语义；空 fields 与旧槽逐位等价 = 金回放零重录机械证）；热重载保值 = StateBag
+  > 保留键前缀自动捕获（白名单 kind + AssetRef struct）。**通道 = UCO 导出族 +4**
+  > （manifest/attach_ex/field_get/field_set——`lemon_behaviours_list` 同款先例；
+  > vtable 槽位维持 60 不变，ADR-018 余量不减。批① 实现期勘误见 ADR-020 追记）。
+  > 资产引用字段 = `Lemon.AssetRef{Guid,Kind}` +
+  > 选择器 + SDK GUID 重载（③，手填 `GuidLow32` 收口）。**D1–D8 已追认**（用户
+  > 2026-10-18 开工令 + D3/D5 复核按原案）。
 - **调度（SceneDispatcher 位掩码方案，Prowl2D 已验证，ADR-009）**：
   - 注册期反射**一次**算出每类型 override 集 → 位掩码（Awake/Update/… 各占一位）；**未 override 的生命周期零成本**（整类实例直接跳过）；
   - dense 数组：活动 ScriptBox 按 typeId 分桶连续存放（挂载即池），同类型委托连续调用（icache 友好）；增删只入队，**每帧至多一次重排**；

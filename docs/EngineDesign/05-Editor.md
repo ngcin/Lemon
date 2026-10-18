@@ -158,6 +158,7 @@ struct Chase { LEMON_FIELD(speed, Range{0,500}); LEMON_FIELD(aggroRange); LEMON_
   （同实体同类型唯一的作者面闸，04 §3.2）；槽序 = 序列化键序（跨类型执行序走
   注册序，04 §3）。
 - **C# 脚本组件的 Inspector**：SDK 侧 `[ShowInInspector]` + 字段特性经元数据通道导出，编辑器绘制同样走注册表路径（C# 组件与 C++ 组件在 Inspector 里体验一致）。
+  > **M8.5 批⓪ 协议定形（2026-10-18，[ADR-020](../ADR/ADR-020-Script-Field-Metadata-Protocol.md)）**：元数据通道 = 注册期反射导出 manifest JSON（C++ 按 className 缓存，与 behaviourNames_ 同点位失效）；值 = 双态两份（**编辑态影子值袋**——编辑态无 C# 实例，袋为序列化事实源；Play 态经 field_get/set 桥值穿梭）；绘制 = DrawField 同族分派复用（Range/Enum/ColorHex 等 hint 直接接线）；Undo = 袋 JSON 原文快照（idleSnaps_ 同机制，Play 禁用照旧）。
 - **Prefab 覆盖与头栏（ADR-009，PrefabLink 驱动，03 §2）**：改过字段蓝标 + 逐字段 Revert；组件头 Prefab 栏 Apply / Revert / Break / Select（Prowl2D PrefabUtility 模式）——v1 核心（M4）。
   > M4 范围修订（2026-09-19）：M4 做最小集（实例化/Apply/Break/整体 Revert）；**逐字段 override 蓝标列 M4 砍单候补首位**（富余则做，否则移 M5 记 ADR）。见 M4.md §3.9。
 - **资产 → 专用编辑面板双击通道（M6a 批② T3 先例，2026-09-26）**：AssetBrowser

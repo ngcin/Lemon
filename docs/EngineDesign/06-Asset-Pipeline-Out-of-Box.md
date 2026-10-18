@@ -30,7 +30,9 @@ MyGame/                                   # 用户项目（升级永不触碰）
 - **2026-10-14 布局归一（用户拍板，Unity 式）**：脚本工程从顶层 `Game/` 并入
   `Assets/Scripts/`（csproj 随迁，SDK 递归 glob 不变）。`.cs` 进资产树 = 浏览器
   一等条目（新建/重命名/删除/移动/类型过滤）；`.csproj` 不入库不给 guid。挂载
-  身份仍按类名（场景引用零迁移）；guid 化与拖拽挂载随 M8.5 ③。旧项目开项目时
+  身份仍按类名（场景引用零迁移）；guid 化与拖拽挂载随 M8.5 ③（引用字段协议已定形：
+  [ADR-020](../ADR/ADR-020-Script-Field-Metadata-Protocol.md)——`Lemon.AssetRef` +
+  kind 过滤选择器 + SDK GUID 重载）。旧项目开项目时
   `MigrateLegacyGameDir` 自动迁移（清 obj/bin 后整树 rename；`Game/` 无 csproj 或
   `Assets/Scripts/` 已存在 = 告警交人），`ScriptProjectDir()` 新布局优先、顶层
   `Game/` 兜底。
