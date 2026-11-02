@@ -7,7 +7,7 @@
   "insp.clip_none": "(无 clip · M2 纯计时)",
   "insp.open_in_anim": "在动画工作台打开",
   "insp.guid_dangling_fmt": "悬空 {0}",
-  "insp.animset_none": "(无集 · 按名回退当前段所属集)",
+  "insp.clipset_none": "(无集 · 按名回退当前段所属集)",
   "insp.controller_none": "(无状态机 · 仅集绑定)",
   "insp.rml_none": "(未挂 .rml · 进 Play 不装载)",
   "insp.audio_none": "(无片 · 静默)",

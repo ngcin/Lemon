@@ -308,6 +308,7 @@ void AnimationPanel::InsertFrameAfter(int idx, const assets::ClipFrame& f) {
     previewFrame_ = selFrame_;
     previewing_ = false;
     dirty_ = true;
+    lintDirty_ = true; // F27：帧序操作动 events → lint 聚合重算
     saveMsg_.clear();
 }
 
@@ -339,6 +340,7 @@ void AnimationPanel::DuplicateSelectedFrames() {
     previewFrame_ = selFrame_;
     previewing_ = false;
     dirty_ = true;
+    lintDirty_ = true; // F27：帧序操作动 events → lint 聚合重算
     saveMsg_.clear();
 }
 
@@ -371,6 +373,7 @@ void AnimationPanel::DeleteSelectedFrames() {
     previewFrame_ = std::max(selFrame_, 0);
     previewing_ = false;
     dirty_ = true;
+    lintDirty_ = true; // F27：删帧删事件可移除 id 唯一使用 → lint 重算
 }
 
 void AnimationPanel::HandleKeys(bool ro) {
@@ -401,6 +404,7 @@ void AnimationPanel::HandleKeys(bool ro) {
         selAnchor_ = selFrame_;
         previewFrame_ = selFrame_;
         dirty_ = true;
+        lintDirty_ = true; // F27：换位重排 events → lint 重算
         saveMsg_.clear();
     }
     if (ctrl && ImGui::IsKeyPressed(ImGuiKey_RightArrow, false) && selFrame_ >= 0 &&
@@ -418,6 +422,7 @@ void AnimationPanel::HandleKeys(bool ro) {
         selAnchor_ = selFrame_;
         previewFrame_ = selFrame_;
         dirty_ = true;
+        lintDirty_ = true; // F27：换位重排 events → lint 重算
         saveMsg_.clear();
     }
     if (!ctrl && ImGui::IsKeyPressed(ImGuiKey_LeftArrow, false)) {
@@ -2421,20 +2426,33 @@ void AnimationPanel::DrawEventRow(EditorApp& app, bool ro) {
         if (ImGui::IsItemHovered()) // id 副位（数字灰显——名字优先，id 补检索面）
             ImGui::SetTooltip("%s", AnimEventTipLabel(e.id).c_str());
         if (hot || !regName) ImGui::PopStyleColor();
+        // review 2026-11-02 F8：右键菜单与 × 钮同口径 ro 门（原唯独右键裸奔——
+        // Play 态可改内存编辑态/删打点）；F23：行内删除后本帧收手——循环上界
+        // cap 是删除前快照，继续走 = 尾部 operator[] 越界读（幽灵 chip 一帧）
+        bool deletedRow = false;
+        ImGui::BeginDisabled(ro);
         if (ImGui::BeginPopupContextItem("##evctx")) { // 右键 = 编辑（多事件帧的
             // 多点编辑入口——帧格右键只开该帧首个）
             if (ImGui::MenuItem(
                     regName ? trFmt("anim.event.ctx_edit_named_fmt", {regName}).c_str()
                             : tr("anim.event.ctx_edit")))
                 OpenEventModal(-1, k);
-            if (ImGui::MenuItem(tr("common.delete"))) DeleteEventAt(k);
+            if (ImGui::MenuItem(tr("common.delete"))) {
+                DeleteEventAt(k);
+                deletedRow = true;
+            }
             ImGui::EndPopup();
         }
         ImGui::SameLine();
         ImGui::BeginDisabled(ro);
-        if (ImGui::SmallButton("×##evdel")) DeleteEventAt(k);
+        if (ImGui::SmallButton("×##evdel")) {
+            DeleteEventAt(k);
+            deletedRow = true;
+        }
+        ImGui::EndDisabled();
         ImGui::EndDisabled();
         ImGui::PopID();
+        if (deletedRow) break;
     }
     if (total > cap) { // 截断指示（tooltip 给余量）
         const std::string more = trFmt("anim.event.more_fmt", {std::to_string(total - cap)});
@@ -2625,6 +2643,10 @@ bool AnimationPanel::CreateAnimEvent(EditorApp& app, const std::string& name,
     // 成功自证 = 进程级注册表解析吃到新行（表写成功但装载拒 = 返 false 交底）。
     using lemon::editor::loc::tr;
     using lemon::editor::loc::trFmt;
+    // review 2026-11-02 F8：Play 只读双判（模态入口已随 ro 收起，此处防注入/
+    // 竞态——Play 中写盘 anim-events.tab 会撞装载冻结门，得到与事实相反的
+    // 「装载拒」红字）
+    if (app.Ctx().Playing()) return false;
     err.clear();
     if (!assets::ValidAnimEventName(name)) {
         err = tr("anim.event.err_bad_name");
@@ -2695,6 +2717,12 @@ void AnimationPanel::DrawEventModal(EditorApp& app) {
     if (!evModalOpen_) return;
     using lemon::editor::loc::tr;
     using lemon::editor::loc::trFmt;
+    // review 2026-11-02 F8：Play 只读双判（入口三处——chips 右键/×钮/＋——已随
+    // ro 禁用，此处防跨 Play 悬置与注入）：模态开着进 Play → 直接收起
+    if (app.Ctx().Playing()) {
+        evModalOpen_ = false;
+        return;
+    }
     // review：编辑目标被外部路径删掉（面板内不可达——模态吃输入；冒烟钩子可
     // 达）时陈旧下标降级为新建——CommitEvent 对越界 idx 走 push_back，语义
     // 恰合；标题/按钮随降级。

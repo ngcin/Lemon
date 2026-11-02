@@ -12,6 +12,10 @@ inline constexpr uint8_t kSrFlipY = 0x2;
 inline constexpr uint8_t kSrEnabled = 0x4;
 inline constexpr uint8_t kSrFlipMask = kSrFlipX | kSrFlipY;
 
+/// Animator2D.curFrame 哨兵（review 2026-11-02 F2）：未进入任何帧——新段首帧
+/// 必发判据的「段起点」标记（C# 镜像 ushort.MaxValue 同值）
+inline constexpr uint16_t kFrameNone = 0xFFFF;
+
 struct SpriteRenderer {
     uint32_t spriteId = 0;     // AtlasRegistry 静态表 id（进程内派生缓存；真源 = spriteGuid）
     uint32_t colorRGBA = 0xFFFFFFFFu;
@@ -34,7 +38,12 @@ struct Animator2D {
     // 本字段 = 运行时权威（Inspector 下拉热调参）。
     uint8_t loop = 1;
     uint8_t playOnStart = 1;
-    uint16_t curFrame = 0;
+    // review 2026-11-02 F2 哨兵：kFrameNone（0xFFFF）= 未进入任何帧——新实体
+    // 默认 + 四条切段路径（SDK Play / 引擎换段队列 / 图播种 / 图切换）置位，
+    // 使新段帧 0 打点必发（原默认 0 与首帧 f=0 碰撞，「挂载即播」「从单帧 Idle
+    // 段切入新段」的帧 0 事件被 f!=curFrame 判据吞掉）。假设 clip ≤65535 帧
+    //（65536 帧的落点 f=0xFFFF 与哨兵相撞——实践不可达）。
+    uint16_t curFrame = kFrameNone;
     // M6a 批①：换段队列（FIELD_RT——入状态哈希不入档）。nextClipId=0 = 无队列；
     // fadeRemain<0 = Queue（当前段收尾/回绕点切）、>0 = CrossFade 倒计时。
     // SDK Lemon.Anim 纯字段写；AnimatorSystem 消费（无 clip 表 = 整体旁路）。

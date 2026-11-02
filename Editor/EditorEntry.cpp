@@ -29,7 +29,7 @@ int usageExit(const char* why) {
                 "[--smoke-ui] [--smoke-anim] [--bench-survivor] [--gen-vs-template dir] "
                 "[--smoke-template] [--smoke-guid] [--smoke-uirml] [--smoke-audio] "
                 "[--smoke-light] [--bench-lights] [--smoke-fx] [--bench-survivor-lit] "
-                "[--smoke-lang zh-CN|en]\n");
+                "[--smoke-hidpi] [--smoke-lang zh-CN|en]\n");
     return 2;
 }
 
@@ -102,7 +102,12 @@ int main(int argc, char** argv) {
             launch.benchLights = true; // M8 批②：64 灯场 fps 压测（BenchVerdict 聚合）
         else if (!std::strcmp(argv[i], "--smoke-fx"))
             launch.smokeFx = launch.smoke = true; // M8 批④ 后处理链冒烟：bloom/色调/
-                                                   // 冲击波三断言 + 关链帧逐位同 + 三档
+                                                   // 冲击波三断言 + 关灯帧逐位同 + 三档
+        else if (!std::strcmp(argv[i], "--smoke-hidpi"))
+            launch.smokeHidpi = launch.smoke = true; // review 2026-11-02 F12：HiDPI 密度
+                                                     // 路径防回归（像素=逻辑×密度 + 16pt
+                                                     // 设计值；须在无 LEMON_NO_HIGHDPI 的
+                                                     // 进程跑——回归脚本专步 unset）
         else if (!std::strcmp(argv[i], "--bench-survivor-lit"))
             launch.benchSurvivorLit = true; // M8 批④：压测 A 干跑（survivor 全链 +
                                             // 64 灯 + 8 blob + FX；fps≥60 门禁，终验批⑥）

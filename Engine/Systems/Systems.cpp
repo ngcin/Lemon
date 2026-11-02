@@ -1213,6 +1213,7 @@ void AnimatorSystem::Tick(World& world, Scene& scene, float dt) {
                     an.loop = an.nextLoop ? 1 : 0;
                     an.time = 0.0f;
                     an.ended = 0; // T3d 批③：新段从非收尾态起（段末边沿重置）
+                    an.curFrame = kFrameNone; // F2：段起点哨兵——新段帧 0 打点必发
                     clip = next; // 本 tick 即按新段帧映射（首帧当帧生效）
                 } else if (!warnedQueueMiss_) {
                     warnedQueueMiss_ = true;
@@ -1234,22 +1235,45 @@ void AnimatorSystem::Tick(World& world, Scene& scene, float dt) {
             f = (uint32_t)(an.time * clip->fps);
             if (f >= n) f = n - 1; // total 边界
         }
-        // T3d 批③：帧事件——进入新帧（f != 上 tick 写入的 curFrame）且该帧有打点
-        // → AnimFrame 事件入队（帧末批量派发；user = 事件 id，userArg = clipId，
-        // payload[0] = 帧号；⑬c payload[1] = 打点数值载荷 val（无 val 旧档 = 0））。
-        // 帧号纯函数 ⇒ 事件序确定；loop 回绕/pingpong 反放重进该帧会重发
-        //（Unity 循环重发同语义）；暂停（playOnStart=0）不推进不发。
-        if (f != an.curFrame && !clip->events.empty()) {
-            for (const ClipEventDef& ev : clip->events) {
-                if (ev.frame != f) continue;
-                EventPacket fev{};
-                fev.type = GameEvent::AnimFrame;
-                fev.src = Scene::FromEntt(ent);
-                fev.user = ev.id;
-                fev.userArg = an.clipId;
-                fev.payload[0] = (float)f;
-                fev.payload[1] = ev.val; // ⑬c：float:force 类打点 → C# m.P1
-                world.Events().Push(fev);
+        // T3d 批③：帧事件——本 tick 跨入的帧区间内有打点 → AnimFrame 事件入队
+        // （帧末批量派发；user = 事件 id，userArg = clipId，payload[0] = 事件所在
+        // 帧号，⑬c payload[1] = 数值载荷 val（无 val 旧档 = 0））。
+        // review 2026-11-02 F2/F3：判据从「落点帧 == 上帧」升级为区间补发——
+        //   * (prev, f] 正常推进（speed>1 / fps>tick 率一 tick 跨多帧时中间帧
+        //     打点不再静默丢失——丢一帧打点 = 丢一次伤害/手感判定）；
+        //   * prev = kFrameNone 哨兵（新实体默认 + 四条切段路径置位）→ [0, f]
+        //     全发：新段帧 0 打点必发（原判据下「挂载即播」「从单帧 Idle 源段
+        //     切入新段」被 curFrame 残留吞掉，Once 段永不补发）；
+        //   * loop 回绕（prev>f）取 (prev,n)∪[0,f] 并集；pingpong 折返取
+        //     (min,max) 开区间 + 落点帧（正放/倒放两方向收敛同判）。
+        // 事件序 = 事件表文件序（帧升序约定）；帧号纯函数 ⇒ 确定；loop 回绕 /
+        // pingpong 反放重进该帧会重发（Unity 循环重发同语义）；暂停
+        // （playOnStart=0）不推进不发。
+        if (!clip->events.empty()) {
+            const uint16_t prev = an.curFrame, cur = (uint16_t)f;
+            if (prev != cur) {
+                for (const ClipEventDef& ev : clip->events) {
+                    bool hit;
+                    if (prev == kFrameNone)
+                        hit = ev.frame <= cur;
+                    else if (an.loop == 2 && n > 1) { // 折返（帧映射纯函数区间）
+                        const uint16_t lo = prev < cur ? prev : cur;
+                        const uint16_t hi = prev < cur ? cur : prev;
+                        hit = (ev.frame > lo && ev.frame < hi) || ev.frame == cur;
+                    } else if (prev < cur)
+                        hit = ev.frame > prev && ev.frame <= cur;
+                    else
+                        hit = ev.frame > prev || ev.frame <= cur; // loop 回绕
+                    if (!hit) continue;
+                    EventPacket fev{};
+                    fev.type = GameEvent::AnimFrame;
+                    fev.src = Scene::FromEntt(ent);
+                    fev.user = ev.id;
+                    fev.userArg = an.clipId;
+                    fev.payload[0] = (float)ev.frame;
+                    fev.payload[1] = ev.val; // ⑬c：float:force 类打点 → C# m.P1
+                    world.Events().Push(fev);
+                }
             }
         }
         an.curFrame = (uint16_t)f;
@@ -1332,6 +1356,7 @@ void AnimGraphSystem::Tick(World& world, Scene& scene, float dt) {
                     an.clipId = cid;
                     an.time = 0.0f;
                     an.ended = 0;
+                    an.curFrame = kFrameNone; // F2：段起点哨兵（同图切换/队列口径）
                 } else if (!warnedBindingMiss_) {
                     warnedBindingMiss_ = true;
                     LEMON_WARN("AnimGraph 入口状态「%s」缺绑（集 %08x），保持当前段",
@@ -1380,6 +1405,7 @@ void AnimGraphSystem::Tick(World& world, Scene& scene, float dt) {
                 an.clipId = cid;
                 an.time = 0.0f;
                 an.ended = 0;
+                an.curFrame = kFrameNone; // F2：段起点哨兵——新段帧 0 打点必发
                 an.nextClipId = 0; // 图切换 = Play 语义直写（清在途队列）
                 an.fadeRemain = 0.0f;
                 if (const ClipDef* c = clips.Find(cid)) an.loop = c->loop ? 1 : 0;

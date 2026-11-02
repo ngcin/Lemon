@@ -249,9 +249,9 @@ bool ValidateAssetName(std::string_view n, std::string* why) {
 }
 
 size_t SanitizeClipEvents(ClipData& c) {
-    // M7a 批① M22：删帧后帧事件越界清理。事件面板不提供编辑入口（作者面 =
-    // T3d 手写/表驱动），越界事件若不清，TrySave 的 roundtrip 预验必拒（Parse
-    // 对 frame≥frames.size() 硬拒）→ 保存链自锁且 UI 无修复路径。
+    // M7a 批① M22：删帧后帧事件越界清理（批⑫/⑬ 起事件有胶片带打点 + 编辑
+    // 模态入口，但删帧级联仍走本兜底）。越界事件若不清，TrySave 的 roundtrip
+    // 预验必拒（Parse 对 frame≥frames.size() 硬拒）→ 保存链自锁。
     const size_t before = c.events.size();
     c.events.erase(std::remove_if(c.events.begin(), c.events.end(),
                                   [&](const ClipEventEdit& e) {

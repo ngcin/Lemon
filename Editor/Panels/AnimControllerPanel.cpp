@@ -419,6 +419,10 @@ void AnimControllerPanel::CommitStateRename(int idx, const std::string& newName)
 
 void AnimControllerPanel::DeleteState(int idx) {
     if (idx < 0 || idx >= (int)edit_.states.size()) return;
+    // review 2026-11-02 F7：末态守卫——states 可删空则档案落入必拒保存形态
+    //（「缺 states[]」解析器内部措辞，用户卡死在保存失败无修复指引）；入口
+    // 菜单同步禁用 + tooltip（双判，AnimationPanel D6 同款）
+    if (edit_.states.size() <= 1) return;
     PushUndo();
     const std::string gone = edit_.states[(size_t)idx];
     std::vector<assets::ControllerTransitionEdit> keep;
@@ -431,6 +435,12 @@ void AnimControllerPanel::DeleteState(int idx) {
         edit_.entry = edit_.states.empty() ? std::string() : edit_.states[0];
     if (const int li = LayoutIndexOf(gone); li >= 0)
         edit_.layout.erase(edit_.layout.begin() + li);
+    // review 2026-11-02 F6：待点会话按下标持有源——删状态同步补偿（== 源 = 清；
+    // > 源 = 随删前缩），否则会话悬置后幽灵线从错误节点出发、建边 from 错状态
+    if (edgeDragFrom_ == idx)
+        edgeDragFrom_ = -1;
+    else if (edgeDragFrom_ > idx)
+        --edgeDragFrom_;
     if (selState_ == idx) {
         SelectState(-1);
     } else if (selState_ > idx) {
@@ -655,7 +665,7 @@ void AnimControllerPanel::DrawParamsTable(EditorApp& app) {
         }
         ImGui::SameLine();
         if (p.kind == 0) {
-            if (ImGui::DragFloat("##pdef", &p.def, 0.01f, 0.0f, 0.0f, "%.2f")) MarkDirty();
+            if (ImGui::DragFloat("##pdef", &p.def, 0.01f, 0.0f, 0.0f, "%.2f")) MarkValueDirty();
             if (ImGui::IsItemActivated()) PushUndo(); // 拖动按会话起拍（连续帧只压一次）
         } else {
             ImGui::TextDisabled("%s", tr("animctrl.params.def_none"));
@@ -755,10 +765,16 @@ void AnimControllerPanel::DrawNodeInspector(EditorApp& app) {
     if (edit_.states.size() < 2 && ImGui::IsItemHovered())
         ImGui::SetTooltip("%s", tr("animctrl.trans.need_two"));
     ImGui::Spacing();
+    // F7：单状态禁删（DeleteState 内双判），悬停给可行动原因
+    ImGui::BeginDisabled(edit_.states.size() <= 1);
     if (ImGui::Button(tr("animctrl.node.delete_btn"))) {
         DeleteState(selState_);
+        ImGui::EndDisabled();
         return; // name 引用已失效——本帧收手
     }
+    ImGui::EndDisabled();
+    if (edit_.states.size() <= 1 && ImGui::IsItemHovered())
+        ImGui::SetTooltip("%s", tr("animctrl.ctx.delete_state_last_tip"));
 }
 
 void AnimControllerPanel::DrawEdgeInspector(EditorApp& app) {
@@ -879,7 +895,7 @@ bool AnimControllerPanel::DrawCondRow(assets::ControllerTransitionEdit& t, size_
                 ImGui::EndCombo();
             }
             ImGui::SameLine();
-            if (ImGui::DragFloat("##cval", &c.value, 0.01f, 0.0f, 0.0f, "%.2f")) MarkDirty();
+            if (ImGui::DragFloat("##cval", &c.value, 0.01f, 0.0f, 0.0f, "%.2f")) MarkValueDirty();
             if (ImGui::IsItemActivated()) PushUndo(); // 拖动会话起拍（连续帧只压一次）
         }
     }
@@ -1283,7 +1299,12 @@ void AnimControllerPanel::DrawCanvas(EditorApp& app, bool ro) {
                 edgeDragHeld_ = false; // 待点模式：下一左键落目标节点（空处取消）
             }
             ImGui::Separator();
-            if (ImGui::MenuItem(tr("animctrl.ctx.delete_state"))) DeleteState(selState_);
+            // F7 末态守卫入口面：单状态禁删（函数内双判），tooltip 给可行动原因
+            if (ImGui::MenuItem(tr("animctrl.ctx.delete_state"), nullptr, false,
+                                edit_.states.size() > 1))
+                DeleteState(selState_);
+            if (ImGui::IsItemHovered() && edit_.states.size() <= 1)
+                ImGui::SetTooltip("%s", tr("animctrl.ctx.delete_state_last_tip"));
         }
         ImGui::EndPopup();
     }
@@ -1341,6 +1362,13 @@ void AnimControllerPanel::DrawCanvas(EditorApp& app, bool ro) {
     // 拖线建边推进/收尾（按住拖 = 松开落点；待点模式 = 下一左键落点）。
     // 源 = 状态（下标）或 Any（kEdgeDragAny，from="*"，批⑪）
     if (edgeDragFrom_ != -1) {
+        if (ro) {
+            // review 2026-11-02 F5：Play 只读——编辑态发起的待点会话跨 Play 悬置
+            // 在此清场（不清 = Play 态点画布节点即真实建边：PushUndo+落库+dirty
+            // 全在只读态发生，只读语义被打穿）
+            edgeDragFrom_ = -1;
+            edgeDragHeld_ = false;
+        } else {
         const bool anyDrag = edgeDragFrom_ == kEdgeDragAny;
         const int hli = anyDrag
                             ? -1
@@ -1375,10 +1403,15 @@ void AnimControllerPanel::DrawCanvas(EditorApp& app, bool ro) {
                 }
             } else if (ImGui::IsKeyPressed(ImGuiKey_Escape)) {
                 edgeDragFrom_ = -1;
+            } else if (!hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+                // review 2026-11-02 F6：待点会话画布外左键 = 取消（B5 遗留——
+                // 原悬置跨帧失管，悬置期间删状态后幽灵线从错误节点出发）
+                edgeDragFrom_ = -1;
             } else if (hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
                 if (tgtOk) AddTransitionInternal(fromName, tgtSi);
                 edgeDragFrom_ = -1;
             }
+        }
         }
     }
 

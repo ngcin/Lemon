@@ -365,11 +365,22 @@ std::vector<std::string> ProjectWizard::ExtractCompileErrors(const std::string& 
 }
 
 bool ProjectWizard::AddBehaviourScript(const std::string& gameDirAbs,
-                                       const std::string& className) {    // 类名 = C# 标识符（首字符字母/下划线；限长防 tag 类缓冲溢出类问题）
+                                       const std::string& className,
+                                       const std::vector<std::string>& knownTypeNames) {
+    // 类名 = C# 标识符（首字符字母/下划线；限长防 tag 类缓冲溢出类问题）
     if (className.empty() || className.size() > 48) return false;
     if (!std::isalpha((unsigned char)className[0]) && className[0] != '_') return false;
     for (char c : className)
         if (!std::isalnum((unsigned char)c) && c != '_') return false;
+    // review 2026-11-02 F14：短名查重（注册表身份 = 类型短名——不同命名空间
+    // 同名短名同样歧义；Inspector 新流同款判。菜单旧通道缺此判时可造
+    // 「脚本建了、编译过了、挂不上且仅一行 error」的困惑路径）
+    for (const std::string& n : knownTypeNames)
+        if (n == className) {
+            LEMON_WARN("新建脚本失败：已存在同名类型 %s（含跨命名空间短名）",
+                       className.c_str());
+            return false;
+        }
 
     fs::path game(gameDirAbs);
     std::error_code ec;
@@ -388,23 +399,28 @@ bool ProjectWizard::AddBehaviourScript(const std::string& gameDirAbs,
           << "    protected override void Update() { }\n"
           << "}\n";
     }
-    // 注册行（类型可挂的前提）：锚定首个 Register 行前插（与终验同款锚点手法，
-    // 不动 Configure 签名 → 大括号配对无险）。无锚点（用户改过 GameMain）= 告警手注册。
+    // 注册行（类型可挂的前提）。review 2026-11-02 F14：尾插（最后一个
+    // Register< 行之后）——typeId = 注册序（跨帧稳定契约），前插会平移既有
+    // typeId（Inspector 新流 CreateNewScript 同款尾插语义，两通道行为收敛）。
+    // 无锚点（用户改过 GameMain）= 告警手注册。
     const fs::path main = game / "GameMain.cs";
     std::ifstream in(main, std::ios::binary);
     std::string src((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
     const std::string regLine = "Lemon.Behaviours.Register<" + className + ">();";
     if (src.find(regLine) == std::string::npos) {
-        const std::string anchors[] = {"Lemon.Behaviours.Register<InputMoverBehaviour>();",
-                                       "Lemon.Behaviours.Register<"};
-        for (const std::string& a : anchors) {
-            const size_t at = src.find(a);
-            if (at != std::string::npos) {
-                src.insert(at, regLine + "\n        ");
-                std::ofstream out(main, std::ios::trunc);
-                out << src;
-                return true;
-            }
+        const size_t last = src.rfind("Behaviours.Register<");
+        if (last != std::string::npos) {
+            const size_t lineStart = src.rfind('\n', last) + 1;
+            const size_t lineEnd = src.find('\n', last);
+            const size_t nb = src.find_first_not_of(" \t", lineStart);
+            const std::string indent =
+                nb == std::string::npos ? std::string(8, ' ')
+                                        : src.substr(lineStart, nb - lineStart);
+            if (lineEnd == std::string::npos) src += "\n" + indent + regLine + "\n";
+            else src.insert(lineEnd + 1, indent + regLine + "\n");
+            std::ofstream out(main, std::ios::trunc);
+            out << src;
+            return true;
         }
         LEMON_WARN("脚本已建但未能自动注册（GameMain.cs 无注册锚点，请手加 %s）",
                    regLine.c_str());

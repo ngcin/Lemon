@@ -44,8 +44,14 @@ public:
     static std::vector<std::string> ExtractCompileErrors(const std::string& dotnetOutput);
 
     /// 新建行为脚本（M4.6 §5-4）：模板 .cs 落 gameDir/<类名>.cs（已存在 = false），
-    /// 并在 GameMain.cs 注册锚点前插 Register 行（锚点缺失 = 告警手注册，文件仍建）。
-    static bool AddBehaviourScript(const std::string& gameDirAbs, const std::string& className);
+    /// GameMain.cs 注册行**尾插**（最后一个 Register< 之后——typeId = 注册序的
+    /// 跨帧稳定契约；review 2026-11-02 F14 与 Inspector 新流 CreateNewScript
+    /// 收敛同语义）。knownTypeNames = 已注册类型短名表（菜单通道传
+    /// ScriptTypeNames()——短名撞车拒建；缺省空表 = 跳过该判）。
+    /// 锚点缺失 = 告警手注册，文件仍建。
+    static bool AddBehaviourScript(
+        const std::string& gameDirAbs, const std::string& className,
+        const std::vector<std::string>& knownTypeNames = {});
 
     /// 旧布局迁移（2026-10-14 布局归一）：顶层 Game/ 脚本工程 → Assets/Scripts/。
     /// 前提 = Game/ 内有 .csproj 且 Assets/Scripts 不存在（并存 = 告警交手动合并）；

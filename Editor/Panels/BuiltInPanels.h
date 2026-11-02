@@ -710,6 +710,10 @@ private:
         dirty_ = true;
         lintDirty_ = true; // 结构变更 → 跨资产 lint 重算（结构 lint 每帧 O(N+M) 直算）
     }
+    /// 值变更（条件阈值/参数默认值拖动）：存盘要，lint 判据不动（exitTime×源
+    /// 状态名的结构面——review 2026-11-02 F9：无差别 MarkDirty 会让拖动每帧
+    /// 置 lintDirty_ → 全项目 .ani 读盘 + JSON 解析，拖动卡顿真实可感）
+    void MarkValueDirty() { dirty_ = true; }
     void DrawCreateForm(EditorApp& app, bool ro);  // 空态新建表单（边沿开）
     void DrawCanvas(EditorApp& app, bool ro);      // 左画布（批⑩a：节点/边/拖动/相机）
     void DrawNodeInspector(EditorApp& app);        // 检查器：选中节点（批⑩b）

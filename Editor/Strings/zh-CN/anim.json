@@ -218,6 +218,7 @@
   "animctrl.ctx.terminal": "终态（any 边不命中）",
   "animctrl.ctx.new_edge": "新建出边",
   "animctrl.ctx.delete_state": "删除状态",
+  "animctrl.ctx.delete_state_last_tip": "最后一个状态不可删除——控制器至少保留一个状态才能保存",
   "animctrl.ctx.new_state": "新建状态",
   "animctrl.any.label": "任意",
   "animctrl.any.hint": "任意状态来源——连出的边适用于所有状态（先于状态出边求值；受击/死亡等全局中断）。节点可拖动（位置随档保存）；右键「删除」= 清空全部全局边",

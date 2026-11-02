@@ -102,9 +102,10 @@ std::string JsonEscape(std::string_view s);
 /// 返回 false 时 why 可带可直接上屏的原因（可空）。
 bool ValidateAssetName(std::string_view n, std::string* why = nullptr);
 
-/// 帧事件越界清理（M7a 批① M22）：删 `frame ≥ frames.size()` 的事件，返回删除
-/// 数。事件无 UI 编辑入口（作者面 = 手写/表驱动），删帧后不清 → TrySave 的
-/// roundtrip 预验必拒（解析侧对越界事件硬拒）→ 保存链自锁。
+/// 帧事件越界清理（M7a 批① M22；批⑫/⑬ 起事件有胶片带打点 + 编辑模态入口，
+/// 删帧级联仍走本兜底）：删 `frame ≥ frames.size()` 的事件，返回删除数。
+/// 删帧后不清 → TrySave 的 roundtrip 预验必拒（解析侧对越界事件硬拒）→
+/// 保存链自锁。
 size_t SanitizeClipEvents(ClipData& c);
 
 /// 帧序变更 → 事件帧重映射（M8 批⑫）：事件绑定帧**下标**，插帧/删帧/换位/拖拽
@@ -122,7 +123,14 @@ void RemapClipEvents(std::vector<ClipEventEdit>& events, F&& map) {
     out.reserve(events.size());
     for (const ClipEventEdit& e : events) {
         const int64_t nf = map(e.frame);
-        if (nf >= 0) out.push_back({(uint32_t)nf, e.id});
+        // 整体拷贝再覆盖 frame——⑬c 后事件带 val/hasVal，逐字段重建会静默丢
+        // 载荷（review 2026-11-02 F1：帧序操作后保存 = 打点数值从 .clip 消失，
+        // roundtrip 预验比较的是已丢数据的自身，天然放行）
+        if (nf >= 0) {
+            ClipEventEdit r = e;
+            r.frame = (uint32_t)nf;
+            out.push_back(r);
+        }
     }
     std::stable_sort(out.begin(), out.end(),
                      [](const ClipEventEdit& a, const ClipEventEdit& b) {

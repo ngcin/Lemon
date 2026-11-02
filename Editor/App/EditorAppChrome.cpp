@@ -1006,7 +1006,10 @@ void EditorApp::BuildPickersAndModals() {
         ImGui::BeginDisabled(!newScriptName_[0]);
         if (ImGui::Button(tr("modal.create_and_compile"), ImVec2(160, 0))) {
             const std::string gameDir = ScriptProjectDir();
-            if (ProjectWizard::AddBehaviourScript(gameDir, newScriptName_)) {
+            // review 2026-11-02 F14：短名查重接入（旧通道缺此判 + 注册行前插
+            // 平移 typeId，与 Inspector 新流分叉——现两通道同为尾插+查重）
+            if (ProjectWizard::AddBehaviourScript(gameDir, newScriptName_,
+                                                  ctx_.ScriptTypeNames())) {
                 LEMON_LOG("新脚本已建：Assets/Scripts/%s.cs（注册行已插，热重载排队）", newScriptName_);
                 ScriptSourceChanged(); // 吸收基线（编译走队列；watcher 不再二次重编）
                 QueueScriptRebuild("新建脚本");

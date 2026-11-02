@@ -133,6 +133,14 @@ retry_step "smoke-drag (viewport gizmo move+rotate+resize+zoom+sling+focus injec
 retry_step "smoke-ui (real-person session: shortcuts/undo/scrub/save/play/rename/reparent/nav/layout)" \
     "smoke-ui: .* => OK" \
     "${EDITOR}" --project "${TMP}/ui" --smoke-ui --frames 160 --no-reopen
+# review 2026-11-02 F12：HiDPI 密度路径防回归——全步钉 1× 旁路了批⑧（2026-10-14）
+# 双修复的整条路径（恢复修复前代码回归仍全绿，只有 4K/Retina 真人可察）；本步
+# 子 shell unset 后单跑：交换链像素 = 逻辑×密度 + 字号 16pt 设计值两断言
+#（1× 显示器上退化恒真——防线密度随显示器走，4K/Retina 本机回归即拦住两类回退）
+( unset LEMON_NO_HIGHDPI
+  grep_step "hidpi smoke (pixel=logic×density + 16pt design font; b8 regression guard)" \
+      "smoke-hidpi.*=> PASS" \
+      "${EDITOR}" --smoke-hidpi --frames 60 )
 
 if [ "${MODE}" = "full" ]; then
     grep_step "asset-chain smoke (import/hot-replace/thumbnail)" "editor-smoke PASS" \

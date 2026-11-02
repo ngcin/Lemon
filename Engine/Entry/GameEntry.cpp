@@ -1001,7 +1001,9 @@ int main(int argc, char** argv) {
                          renderer::kLightRtTexSlot, /*samplerLinear=*/0,
                          rhi::Format::RGBA8Unorm, device->SwapchainFormat());
     renderer::QualityManager quality;
-    if (smokeFx) quality.SetTier(renderer::QualityTier::Low); // 基线帧走 FX 关原路径
+    // review 2026-11-02 F42：smoke-light 同款钉 Low——默认 High 即 fxChain=true，
+    // 关灯段混入 FX 成本且「关灯原路径」口径失真（与 smokeFx 同判）
+    if (smokeFx || smokeLight) quality.SetTier(renderer::QualityTier::Low);
     // M8 批④ 后处理链（02 §4 FX Pass；编辑器 ViewportRenderer 同件镜像，防第三套
     // 实现）。显示终点 = 交换链（finalTargetFormat 参数化——批③ composite 直写
     // 同款语义）；RT 懒建（fxChain 开帧 EnsureTargets）+ 设备丢失回调自管

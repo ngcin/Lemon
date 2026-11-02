@@ -7,7 +7,7 @@
   "insp.clip_none": "(no clip · M2 pure timing)",
   "insp.open_in_anim": "Open in Animation Workbench",
   "insp.guid_dangling_fmt": "dangling {0}",
-  "insp.animset_none": "(no set · falls back to the clip's own set by name)",
+  "insp.clipset_none": "(no set · falls back to the clip's own set by name)",
   "insp.controller_none": "(no state machine · set binding only)",
   "insp.rml_none": "(no .rml · not loaded on Play)",
   "insp.audio_none": "(no clip · silent)",

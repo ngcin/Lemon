@@ -38,7 +38,7 @@ fi
 rm -f "${LOG}.build"
 
 echo
-Tools/editor-regression.sh full
+tools/editor-regression.sh full
 rc=$?
 
 # M8 批②：bench-lights 数字入日报（64 灯编辑态三段式单因子基准；退出码软门禁

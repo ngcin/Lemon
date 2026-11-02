@@ -82,7 +82,7 @@ public struct Animator2D : IComponent     // 28B（M6a 批①：尾加换段队�
     public float Speed;
     public byte Loop;          // T3b-2：LoopMode（0=Once/1=Loop/2=PingPong；见 Lemon.Anim.LoopMode）
     public byte PlayOnStart;
-    public ushort CurFrame;
+    public ushort CurFrame;     // 运行时帧号；0xFFFF = 段起点哨兵（未进帧——新段帧 0 打点必发，review 2026-11-02 F2；Lemon.Anim.Play 置位）
     public uint NextClipId;    // 换段队列目标（0 = 无；Lemon.Anim 写）
     public float FadeRemain;   // <0 = Queue（收尾/回绕点切）；>0 = CrossFade 倒计时
     public ushort NextLoop;    // 切换时写入 Loop

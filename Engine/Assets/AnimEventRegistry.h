@@ -10,8 +10,11 @@
 //   * 进程级单份、宿主注入（编辑器 = 开项目/Rescan 且 Play 中冻结快照；lemon-game
 //     = 启动装配脚本宿主前；script-tests = 夹具）。缺表/坏表 = 裸 id 模式照常
 //    （ADR-012 缺表保底哲学——编辑器降级显 #N（未命名），C# Define/OnFrame 红字）。
-//   * 线程口径：注入只发生在 Edit/装配期（主线程），Play 期只读（域线程订阅期
-//     一次解析后 C# 自缓存）——快照语义同 BuildPlayTableCache，无并发写。
+//   * 线程口径：注入只发生在 Edit/装配期（主线程）；Play 期唯一写入面 =
+//     AnimEventIdByName 的订阅者声明记录（queried，C# 域线程经桥调用）——写入
+//     只在域线程「投递命令 + Done.Wait()」栅栏窗口内发生，与主线程 lint 读
+//     经 OS 级栅栏互斥（review 2026-11-02 F16：原「Play 期只读」口径与
+//     「未命中不缓存重试桥」实现相悖，无锁是设计而非竞争，注释据实改口径）。
 #pragma once
 
 #include <cstddef>

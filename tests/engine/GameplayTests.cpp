@@ -995,7 +995,8 @@ void TestVerifyAnimatorFrameMapping() {
     for (int i = 0; i < 97; ++i) w.Step(dt); // 累计 120 tick
     Expect(ao.time <= 3.0f / 8.0f && ao.curFrame == 2 && sro.spriteId == 12u,
            "clip: non-loop clamps to last frame (time bounded)");
-    Expect(ap.time == 0.0f && ap.curFrame == 0 && srp.spriteId == 999u,
+    // F2 哨兵后：暂停实体从未进帧 → curFrame 冻结在 kFrameNone（原默认 0）
+    Expect(ap.time == 0.0f && ap.curFrame == kFrameNone && srp.spriteId == 999u,
            "clip: playOnStart=0 freezes all three");
     Expect(an.time == 0.0f && an.curFrame == 0 && srn.spriteId == 10u,
            "clip: negative speed clamps to frame 0");
@@ -1274,6 +1275,180 @@ void TestAnimEventPayload() {
            "anim-event-val: marker without val reads payload[1]=0");
     Expect(std::fabs(p0WithVal - 1.0f) < 1e-6f,
            "anim-event-val: payload[0] stays frame number");
+}
+
+// ---- review 2026-11-02 F2/F3：帧事件「不丢」防线（真 AnimatorSystem 驱动）----
+// F2 = 帧 0 边沿：新实体首帧 / 切段后新段首帧的帧 0 打点必发（原 curFrame 判据
+//       在两类场景吞帧 0，Once 段永不补发）；F3 = 一 tick 跨多帧时 (prev, f]
+//       区间补发（speed>1 / fps>tick 率不再静默丢中间帧打点）。
+void TestAnimEventFrameZeroAndSkip() {
+    // 每用例独立世界：实体不销毁会在后续 Step 继续发事件污染计数
+    struct EvFzFixture {
+        World w;
+        Scene* s = nullptr;
+        std::vector<std::pair<int, float>> hits;
+        EvFzFixture() {
+            w.InstallDefaultSystems();
+            s = &w.CreateScene("evfz");
+            w.SetActiveScene(s);
+            // clip 0x66：fps8×10 帧；打点 = 帧0:id10 / 帧2:id12 / 帧3:id13 / 帧5:id15
+            w.Clips().Add(0x66u, {100u, 101u, 102u, 103u, 104u, 105u, 106u, 107u, 108u, 109u},
+                          8.0f, true,
+                          {{0, 10, 0.f}, {2, 12, 0.f}, {3, 13, 0.f}, {5, 15, 0.f}});
+            // clip 0x61：单帧 Idle（F2 源段——curFrame 恒停 0 的典型形态）；打点 帧0:id20
+            w.Clips().Add(0x61u, {200u}, 8.0f, true, {{0, 20, 0.f}});
+            // clip 0x63：fps8×3 帧（回绕/折返夹具）；打点 = 帧0:id30 / 帧2:id32
+            w.Clips().Add(0x63u, {300u, 301u, 302u}, 8.0f, true, {{0, 30, 0.f}, {2, 32, 0.f}});
+            w.SetEventSink([this](World&, const EventPacket& p) {
+                if (p.type == GameEvent::AnimFrame)
+                    hits.emplace_back((int)p.user, p.payload[0]);
+            });
+        }
+        Animator2D& entity(const std::function<void(Animator2D&)>& cfg) {
+            Entity e = s->Create();
+            Animator2D& a = s->Emplace<Animator2D>(e);
+            cfg(a);
+            return a;
+        }
+        int count(int id) const {
+            return (int)std::count_if(hits.begin(), hits.end(),
+                                      [id](const auto& h) { return h.first == id; });
+        }
+    };
+    const float dt = 1.0f / 60.0f;
+
+    // ① F2 挂载即播：首 tick f=0 → 帧 0 打点必发（修前：curFrame 默认 0 吞帧 0）
+    {
+        EvFzFixture fx;
+        fx.entity([](Animator2D& a) {
+            a.clipId = 0x66u;
+            a.loop = 0;
+        });
+        fx.w.Step(dt);
+        Expect(fx.count(10) == 1, "anim-ev-fz: mount-play fires frame 0 (F2)");
+    }
+    // ② F2 切段：单帧 Idle（curFrame 停 0）→ SDK Play 语义直写切段 → 新段帧 0 必发
+    {
+        EvFzFixture fx;
+        fx.entity([](Animator2D& a) {
+            a.clipId = 0x61u; // Idle 首帧打点发出、curFrame 落 0
+            a.loop = 0;
+        });
+        fx.w.Step(dt);
+        Expect(fx.count(20) == 1, "anim-ev-fz: idle frame 0 fired");
+        // SDK Lemon.Anim.Play 同款纯字段写（含段起点哨兵）
+        fx.s->View<Animator2D>().each([](auto, Animator2D& a) {
+            a.clipId = 0x66u;
+            a.time = 0.0f;
+            a.loop = 0;
+            a.curFrame = kFrameNone;
+        });
+        fx.w.Step(dt);
+        Expect(fx.count(10) == 1,
+               "anim-ev-fz: switch from frame-0 idle fires new clip frame 0 (F2)");
+    }
+    // ③ F3 跳帧：speed 30 一 tick 推 0.5s = 4 帧（哨兵→f4）→ [0,4] 全发
+    {
+        EvFzFixture fx;
+        fx.entity([](Animator2D& a) {
+            a.clipId = 0x66u;
+            a.speed = 30.0f;
+            a.loop = 0;
+        });
+        fx.w.Step(dt); // time 0.5 → f4：帧 0/2/3 打点齐发（含中间帧）
+        Expect(fx.count(10) == 1 && fx.count(12) == 1 && fx.count(13) == 1 &&
+                   fx.count(15) == 0,
+               "anim-ev-fz: one-tick skip fires all crossed frames (F3)");
+        fx.w.Step(dt); // time 1.0 → f8：(4,8] 含帧 5 → 发
+        Expect(fx.count(15) == 1, "anim-ev-fz: subsequent interval hits frame 5");
+    }
+    // ④ loop 回绕并集：fps8×3（total 0.375），time 0.24(f1) + 0.19 → 0.43 回绕
+    //    到 f0——区间 (1,3)∪[0,0]：帧 2 中间帧补发 + 帧 0 重发（loop 重发语义）
+    {
+        EvFzFixture fx;
+        fx.entity([](Animator2D& a) {
+            a.clipId = 0x63u;
+            a.loop = 1;
+        });
+        fx.w.Step(0.24f); // f=1（哨兵→[0,1] 发帧 0）
+        Expect(fx.count(30) == 1 && fx.count(32) == 0, "anim-ev-fz: wrap setup at f1");
+        fx.w.Step(0.19f); // time 0.43 % 0.375 = 0.055 → f=0；prev=1 经帧 2 回绕
+        Expect(fx.count(32) == 1 && fx.count(30) == 2,
+               "anim-ev-fz: wrap union fires middle frame 2 + re-fires frame 0");
+    }
+    // ⑤ pingpong 折返：time 0.30(f2) + 0.21 → 0.51 越回绕点（totalPP 0.5）
+    //    → fmod 0.01 → f0——倒放经帧 1，区间 (0,2) 开区间 + 落点：帧 0（重发）
+    //    ——不误发帧 2
+    {
+        EvFzFixture fx;
+        fx.entity([](Animator2D& a) {
+            a.clipId = 0x63u;
+            a.loop = 2; // PingPong
+        });
+        fx.w.Step(0.30f); // pos 2.4 → f2（哨兵→[0,2]：帧 0+2 发）
+        Expect(fx.count(30) == 1 && fx.count(32) == 1, "pingpong setup at f2");
+        fx.w.Step(0.21f); // 0.51 % 0.5 = 0.01 → f0：倒放 (0,2)∪{0} → 帧 0 重发；帧 2 不重发
+        Expect(fx.count(30) == 2 && fx.count(32) == 1,
+               "anim-ev-fz: pingpong fold fires endpoint only, no stale re-fire");
+    }
+}
+
+// ---- review 2026-11-02 F11：any 边先评（批⑪）/ 终态白名单守卫（批⑮a）的真系统
+// 防线——EditorTests:1054 的表级模拟是手写 lambda 复刻评估循环（重构 Systems.cpp
+// 不红），这里 InstallDefaultSystems+Step 驱动真 AnimGraphSystem。
+void TestAnimGraphAnyEdgeAndTerminalSystem() {
+    const float dt = 1.0f / 60.0f;
+    World w;
+    w.InstallDefaultSystems();
+    Scene& s = w.CreateScene("anyterm");
+    w.SetActiveScene(&s);
+    // 两段同集 0x500（段名 A/C = controller 状态名，ADR-013 D4 绑定键）
+    Expect(w.Clips().Add(0xA1u, {10u, 11u}, 8.0f, true), "A clip registered");
+    Expect(w.Clips().Add(0xC1u, {20u, 21u}, 8.0f, true), "C clip registered");
+    Expect(w.Clips().RegisterSet(0x500u, {{"A", 0xA1u}, {"C", 0xC1u}}) == 2,
+           "set registered");
+    // controller 0x900：entry A；trigger 参数 hit；C 终态；any→C(hit) 全局中断 +
+    // C→A(hit) 显式复活边（编译期 any 前置 = transitions 文件序首条）
+    ControllerDef def;
+    def.states = {"A", "C"};
+    def.entry = 0;
+    def.params = {{"hit", AnimParamKind::Trigger, 0.0f}};
+    def.terminal = {0, 1}; // C = 终态（any 边在该状态不命中）
+    AnimTransitionDef anyToC;
+    anyToC.from = kAnimAnyFrom;
+    anyToC.to = 1;
+    anyToC.conds = {{0, AnimCondOp::Trigger, 0.0f}};
+    AnimTransitionDef cToA;
+    cToA.from = 1;
+    cToA.to = 0;
+    cToA.conds = {{0, AnimCondOp::Trigger, 0.0f}};
+    def.transitions = {anyToC, cToA};
+    Expect(w.Controllers().Add(0x900u, std::move(def)), "controller registered");
+
+    Entity e = s.Create();
+    Animator2D& an = s.Emplace<Animator2D>(e);
+    an.clipId = 0xA1u; // 初始 A（在集内 → 图接管，播种帧不 Play 重切）
+    AnimGraph& g = s.Emplace<AnimGraph>(e);
+    g.controllerGuid = 0x900u;
+    g.setGuid = 0x500u;
+    AnimParams& pm = s.Emplace<AnimParams>(e);
+
+    w.Step(dt); // 播种帧（inited 边沿：参数播种 + 在集确认）
+    Expect(an.clipId == 0xA1u, "graph: seeded, stays in A");
+
+    // ① 非终态 A：trigger → any 边先评命中 → 切 C（真系统断言位）
+    pm.v[0] = 1.0f;
+    w.Step(dt);
+    Expect(an.clipId == 0xC1u, "graph: any edge fires from non-terminal (real system)");
+    // ② 终态 C：trigger → any 边被 ⑮a 守卫拦 → 显式复活边 C→A 胜出
+    pm.v[0] = 1.0f;
+    w.Step(dt);
+    Expect(an.clipId == 0xA1u,
+           "graph: any edge blocked in terminal, explicit revive wins (real system)");
+    // ③ trigger 消费即清 + 无新 trigger → 驻留 A
+    w.Step(dt);
+    Expect(an.clipId == 0xA1u && pm.v[0] == 0.0f,
+           "graph: trigger consumed on hit edge, stays in A");
 }
 
 // ---- A 档补间单元（2026-09-28 用户插入项）：TweenTable 建链校验/缓动精确值/
@@ -1837,6 +2012,8 @@ void RunGameplayTests() {
     TestVerifyAnimatorQueue();
     TestVerifyAnimatorPingPong();
     TestAnimEventPayload(); // M8 批⑬c：帧事件数值载荷端到端
+    TestAnimEventFrameZeroAndSkip(); // review 2026-11-02 F2/F3：帧 0 边沿 + 跳帧补发
+    TestAnimGraphAnyEdgeAndTerminalSystem(); // review 2026-11-02 F11：any/终态真系统防线
     TestTweenTable();
     TestVerifyFxChannel();
     TestFxPresentationUpgradeMath(); // M7c 批① S2/S3：lag/UV 裁剪/Pop/寿命

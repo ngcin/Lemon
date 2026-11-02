@@ -87,6 +87,10 @@ struct EditorLaunch {
                                 // --play；gameRT 像素断言 + 独立裁决链，不并 editor-smoke 门）
     bool smokeLight = false;    // --smoke-light：M8 批② 光贴图冒烟（隐含 --smoke：
                                 // 三段式开灯帧 + 关灯帧逐位同 + SceneView gizmo + 三档 lightRT）
+    bool smokeHidpi = false;    // --smoke-hidpi：HiDPI 密度路径冒烟（review 2026-11-02
+                                // F12；隐含 --smoke：交换链像素=逻辑×密度 + 字号 16pt
+                                // 设计值——批⑧ 双修复点的机器防回归位；1× 显示器上
+                                // 退化恒真，防线密度随显示器走，4K/Retina 本机即有效）
     bool benchLights = false;   // --bench-lights：M8 批② 64 灯场 fps 压测（BenchVerdict 聚合）
     bool smokeFx = false;       // --smoke-fx：M8 批④ 后处理链冒烟（隐含 --smoke：bloom/
                                 // 色调/冲击波三断言 + 关链帧逐位同 + 档位切换）
@@ -98,7 +102,7 @@ struct EditorLaunch {
     bool AnySmokeMode() const {
         return smoke || smokeUi || smokeDrag || smokeAnim || smokeTemplate ||
                smokeGuid || smokeAudio || smokeUirml || smokeLight || smokeFx || playTest ||
-               finalTest || !smokeClose.empty();
+               finalTest || smokeHidpi || !smokeClose.empty();
     }
 };
 
@@ -362,6 +366,10 @@ private:
     void SmokeFxCapture(rhi::CommandList& cl, uint64_t frame);
     void SmokeFxSample(uint64_t frame);
     bool SmokeFxVerdict();
+    /// --smoke-hidpi 两挂点（review 2026-11-02 F12；EditorAppSmoke.cpp）：稳态帧
+    /// 采样（像素/逻辑尺寸 + 密度 + 字号设计值）/ 末帧裁决
+    void SmokeHidpiSample(uint64_t frame);
+    bool SmokeHidpiVerdict();
     /// --bench-survivor/--bench-scene 族三挂点（批③c-6 自 Run 外迁 EditorAppBench.cpp；
     /// 挂点原位逐位不变）：帧段累计（段界戳 Run 帧局部、十参数直传——结构体化
     /// 会跨帧残留）/ 停跑证据采集（返回 playAliveAtStop 等价增量）/ 末帧裁决

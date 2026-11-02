@@ -18,6 +18,9 @@
 
 #include "stb_image_write.h"
 
+#include <SDL3/SDL.h> // smoke-hidpi：GetWindowSize/GetWindowPixelDensity
+#include "Platform/Window.h" // smoke-hidpi：GetPixelSize/NativeHandle
+
 #include "App/ImGuiBackend.h"
 #include "Assets/AssetDatabase.h"
 #include "Assets/AnimAsset.h" // M6a 批② T3：smoke-anim clip 编辑链（面板数据面同款）
@@ -2525,6 +2528,58 @@ bool EditorApp::SmokeAnimVerdict() {
                 g_animSmoke.smokeTermCleanOk ? "YES" : "NO",
                 animOk ? "OK" : "FAIL");
     return animOk;
+}
+
+// ---- --smoke-hidpi（review 2026-11-02 F12）---------------------------------
+// 批⑧（2026-10-14）双修复的机器防回归位——回归脚本全步 export LEMON_NO_HIGHDPI=1
+// 钉 1×，HiDPI 路径整条被旁路（恢复修复前代码回归仍全绿）。本模式在**不设该
+// 变量**的进程里跑两个断言：
+//   ① 窗口像素尺寸 == 逻辑尺寸 × 密度（±1px）——恢复「建窗缺
+//      SDL_WINDOW_HIGH_PIXEL_DENSITY」修复①时，4K/Retina 上像素==逻辑 → 红；
+//   ② 字体 SizePixels == 16pt 设计值——恢复「ApplyScale 双重放大」追修②
+//      （pointSize×density）时，密度 >1 的机器上读到 32pt → 红。
+// 1× 显示器上两断言退化恒真（防线密度随显示器走）；PASS 行带 density 读数，
+// 4K/Retina 本机回归即可拦住两类回退。
+
+namespace {
+struct HidpiSmoke {
+    bool sampled = false;
+    int pw = 0, ph = 0, lw = 0, lh = 0;
+    float density = 0.0f, fontSize = 0.0f;
+};
+HidpiSmoke g_hidpiSmoke;
+} // namespace
+
+void EditorApp::SmokeHidpiSample(uint64_t frame) {
+    if (!Launch().smokeHidpi || frame != 8) return; // 稳态帧（首帧布局/字体就绪后）
+    HidpiSmoke& d = g_hidpiSmoke;
+    window_->GetPixelSize(d.pw, d.ph);
+    SDL_Window* w = (SDL_Window*)window_->NativeHandle();
+    SDL_GetWindowSize(w, &d.lw, &d.lh);
+    d.density = SDL_GetWindowPixelDensity(w);
+    // 字号设计值取 ImFont::LegacySize（AddFont 时传入的 size 原值，1.92 语义；
+    // ImFont::FontSize 是字体度量后的行高 ≠ 传入 size，不可作精确断言）
+    if (const ImFont* font = ImGui::GetFont()) d.fontSize = font->LegacySize;
+    d.sampled = true;
+}
+
+bool EditorApp::SmokeHidpiVerdict() {
+    const HidpiSmoke& d = g_hidpiSmoke;
+    bool ok = d.sampled && d.density >= 1.0f && d.fontSize > 0.0f;
+    if (ok) {
+        const float ew = (float)d.lw * d.density, eh = (float)d.lh * d.density;
+        const bool sizeOk = std::fabs((float)d.pw - ew) <= 1.0f &&
+                            std::fabs((float)d.ph - eh) <= 1.0f;
+        const bool fontOk = std::fabs(d.fontSize - 16.0f) < 0.01f; // 设计值（批⑧ 追修口径）
+        ok = sizeOk && fontOk;
+        std::printf("[smoke-hidpi] density=%.2f pixel=%dx%d logic=%dx%d font=%.1fpt "
+                    "(size=%d font=%d) => %s\n",
+                    d.density, d.pw, d.ph, d.lw, d.lh, d.fontSize, (int)sizeOk,
+                    (int)fontOk, ok ? "PASS" : "FAIL");
+    } else {
+        std::printf("[smoke-hidpi] sample missing => FAIL\n");
+    }
+    return ok;
 }
 } // namespace lemon::editor
 

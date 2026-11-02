@@ -189,6 +189,29 @@ void TestSceneArchiveBuildIntoAppends() {
     Expect(s.AliveCount() == 2, "load clears everything incl ddol (edit-mode semantics)");
 }
 
+void TestSceneArchiveBlob24FullWrite() {
+    // review 2026-11-02 F4 防线：C# fixed byte[24] 整写（公开推荐用法）可造出
+    // 无 \0 的满 24 字节 tag——写出侧必须 strnlen 钳制（修前 = 裸
+    // std::string(const char*) 存档期越界读 UB）；读侧 CopyTag24 截 23+\0
+    // （2026-10-11 超 24B tag 事故口径）
+    World w;
+    Scene& s = w.CreateScene("tagfull");
+    Entity e = s.Create();
+    s.Emplace<Transform2D>(e, Transform2D{{1.0f, 2.0f}});
+    Meta& m = s.Emplace<Meta>(e);
+    std::memset(m.tag, 'A', sizeof(m.tag)); // 24×'A'，无 \0
+    const std::string text = SceneArchive::Save(s);
+    Expect(text.find(std::string(24, 'A')) != std::string::npos,
+           "full 24-byte tag serializes bounded (strnlen)");
+    Expect(SceneArchive::Load(s, text), "reload ok");
+    bool sawTruncated = false;
+    s.Each([&](Entity ee) {
+        if (const Meta* mm = s.TryGet<Meta>(ee))
+            sawTruncated = std::string(mm->tag) == std::string(23, 'A');
+    });
+    Expect(sawTruncated, "reload truncates to 23+NUL (CopyTag24)");
+}
+
 void TestStateHashIgnoresMembership() {
     World w;
     Scene& s = w.CreateScene("hash");
@@ -920,6 +943,7 @@ void RunSceneTests() {
     TestSceneMembershipStampAndCount();
     TestSceneGroupTeardownKeepsDDOL();
     TestSceneArchiveBuildIntoAppends();
+    TestSceneArchiveBlob24FullWrite();      // review 2026-11-02 F4 防线
     TestStateHashIgnoresMembership();
     TestWorldSceneRecords();
     TestDdolRootBitLineageSemantics();       // 批⑦ D1

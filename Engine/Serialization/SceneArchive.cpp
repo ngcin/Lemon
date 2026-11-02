@@ -2,6 +2,7 @@
 #include "Serialization/SceneArchive.h"
 
 #include <algorithm>
+#include <cstring>
 #include <unordered_map>
 #include <vector>
 
@@ -143,7 +144,10 @@ Json WriteField(const FieldMeta& f, const char* comp,
         return "e" + std::to_string(it->second);
     }
     case FieldType::Blob24:
-        return std::string(comp + f.offset); // 定长 \0 结尾
+        // 定长 char[24]，契约 = \0 结尾；C# fixed byte[24] 整写（官方推荐用法）
+        // 填满即无 \0 —— strnlen 钳制兜底，防存档期越界读（读侧 CopyTag24 已
+        // 界内截断，review 2026-11-02 F4：写侧同款口径，一处覆盖所有写入链路）
+        return std::string(comp + f.offset, strnlen(comp + f.offset, 24));
     }
     return nullptr;
 }

@@ -56,6 +56,7 @@ public static class Anim
         an.NextClipId = 0;
         an.FadeRemain = 0f;
         an.Ended = 0; // T3d 批③：切段归零段末边沿（AnimFinished 只在新段收尾时再发）
+        an.CurFrame = ushort.MaxValue; // review 2026-11-02 F2：段起点哨兵——新段帧 0 打点必发
         g.SetComponent(an);
     }
 

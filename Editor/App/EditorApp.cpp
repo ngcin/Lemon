@@ -478,6 +478,10 @@ int EditorApp::Run(const EditorLaunch& launch) {
                     "状态驱动 + 链关复原 220 + 余量）");
         return 2;
     }
+    if (launch.smokeHidpi && launch.frames < 30) {
+        LEMON_ERROR("--smoke-hidpi 需要 --frames N（N>=30：稳态采样帧 8 + 余量）");
+        return 2;
+    }
     if (launch.benchLights && launch.frames < 480) {
         LEMON_ERROR("--bench-lights 需要 --frames N（N>=480：预热 120 + 测量窗 >=360）");
         return 2;
@@ -907,6 +911,8 @@ int EditorApp::Run(const EditorLaunch& launch) {
         SmokeLightSample(frame);
         // --smoke-fx 帧采样（M8 批④：捕获取回 + 差分断言）
         SmokeFxSample(frame);
+        // --smoke-hidpi 稳态帧采样（review 2026-11-02 F12：像素/逻辑/密度 + 字号）
+        SmokeHidpiSample(frame);
         if (firstFrameMs < 0.0)
             firstFrameMs = std::chrono::duration<double, std::milli>(
                                std::chrono::steady_clock::now() - tColdStart)
@@ -954,6 +960,8 @@ int EditorApp::Run(const EditorLaunch& launch) {
     if (launch.smokeLight && !SmokeLightVerdict()) exitCode = 1;
     // --smoke-fx 裁决（M8 批④：bloom/色调/冲击波三断言 + 关链逐位同）
     if (launch.smokeFx && !SmokeFxVerdict()) exitCode = 1;
+    // --smoke-hidpi 裁决（review 2026-11-02 F12：像素=逻辑×密度 + 16pt 设计值）
+    if (launch.smokeHidpi && !SmokeHidpiVerdict()) exitCode = 1;
     // --smoke-ui 裁决（裁决行已在帧 154 打印；此处只定退出码）
     // --smoke-ui 裁决（裁决行已在帧 154 打印；此处只定退出码）——外迁（批③c-2）
     if (launch.smokeUi && !SmokeUiVerdict()) exitCode = 1;

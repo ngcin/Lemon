@@ -612,6 +612,35 @@ void TestClipEventRemap() {
         Expect((e == ev({{0, 1}, {1, 4}, {2, 2}, {3, 3}})),
                "remap: drag rotation (src>i)");
     }
+    // 载荷存留（review 2026-11-02 F1）：⑬c 起 val/hasVal 是事件的一部分——
+    // remap 只改 frame，任何映射下载荷必须原样跟随（重建丢 val = 帧序操作后
+    // 保存即从 .clip 静默消失，roundtrip 预验放行）
+    {
+        ClipEventEdit withVal;
+        withVal.frame = 4;
+        withVal.id = 7;
+        withVal.val = 12.5f;
+        withVal.hasVal = true;
+        auto e = ev({{1, 1}, withVal});
+        RemapClipEvents(e, [](uint32_t f) -> int64_t { return f >= 2 ? f + 1 : f; });
+        Expect(e.size() == 2 && e[1].frame == 5 && e[1].id == 7 && e[1].val == 12.5f &&
+                   e[1].hasVal,
+               "remap: val payload survives insert shift");
+        RemapClipEvents(e, [](uint32_t f) -> int64_t {
+            return f == 1 ? -1 : (int64_t)f - 1;
+        });
+        Expect(e.size() == 1 && e[0].frame == 4 && e[0].val == 12.5f && e[0].hasVal,
+               "remap: val payload survives delete compact");
+        RemapClipEvents(e, [](uint32_t) -> int64_t { return 0; });
+        Expect(e.size() == 1 && e[0].frame == 0 && e[0].val == 12.5f && e[0].hasVal,
+               "remap: val payload survives collapse-to-zero");
+        // hasVal=false（写了 0 与未写的区分位）同样存留
+        ClipEventEdit noVal{2, 3, 0.0f, false};
+        auto e2 = ev({noVal});
+        RemapClipEvents(e2, [](uint32_t f) -> int64_t { return f + 9; });
+        Expect(e2.size() == 1 && e2[0].frame == 11 && !e2[0].hasVal && e2[0].val == 0.0f,
+               "remap: hasVal=false stays false");
+    }
     // 空事件表 no-op；全删清空
     {
         auto e = ev({});
@@ -1832,9 +1861,14 @@ void TestEditorUsability() {
         std::string main((std::istreambuf_iterator<char>(m)), std::istreambuf_iterator<char>());
         const size_t reg = main.find("Lemon.Behaviours.Register<ProbeBehaviour>();");
         const size_t anchor = main.find("Lemon.Behaviours.Register<InputMoverBehaviour>();");
-        Expect(reg != std::string::npos && anchor != std::string::npos && reg < anchor,
-               "register line inserted before existing anchor");
+        // review 2026-11-02 F14：尾插（typeId = 注册序契约——前插会平移既有 typeId）
+        Expect(reg != std::string::npos && anchor != std::string::npos && anchor < reg,
+               "register line appended after existing anchors (tail insert)");
     }
+    // F14：短名查重（knownTypeNames 命中 = 拒建——菜单旧通道曾缺此判）
+    Expect(!ProjectWizard::AddBehaviourScript(gameDir, "OtherScript",
+                                              {"InputMoverBehaviour", "OtherScript"}),
+           "known short-name collision refused");
     Expect(!ProjectWizard::AddBehaviourScript(gameDir, "ProbeBehaviour"),
            "duplicate class refused");
     Expect(!ProjectWizard::AddBehaviourScript(gameDir, "9BadName"), "digit-start refused");

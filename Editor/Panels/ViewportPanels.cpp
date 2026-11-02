@@ -855,7 +855,10 @@ void SceneViewPanel::DrawLightGizmos(EditorApp& app, ViewportRenderer& vr,
                 }
             }
         }
-        if (const ecs::BlobShadow2D* bs = s.TryGet<ecs::BlobShadow2D>(e)) {
+        // review 2026-11-02 F24：opacity≤0 = 渲染侧不存在（批③「blob opacity=0=关」）
+        // ——虚框同判（Light2D gizmo 滤启用位的同款口径，防关掉的 blob 留虚框误导）
+        if (const ecs::BlobShadow2D* bs = s.TryGet<ecs::BlobShadow2D>(e);
+            bs && bs->opacity > 0.0f) {
             const Vec2 c{wt.pos.x, wt.pos.y + bs->offsetY};
             const float ax = bs->radius * bs->aspect, ay = bs->radius;
             Vec2 prev = c + Vec2{ax, 0};
