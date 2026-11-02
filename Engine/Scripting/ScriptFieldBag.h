@@ -21,7 +21,8 @@
 #include <string>
 #include <utility>
 
-#include "Scripting/ScriptBox.h" // kMaxScriptsPerEntity（槽上限同源）
+#include "Scripting/ScriptBox.h"        // kMaxScriptsPerEntity（槽上限同源）
+#include "Scripting/ScriptFieldValue.h" // 批③：值类型族（Inspector 读写面）
 
 namespace lemon::scripting {
 
@@ -97,5 +98,15 @@ inline bool SetFieldsJson(ScriptFieldBag& bag, const char* className, std::strin
 inline void RemoveEntry(ScriptFieldBag& bag, const char* className) {
     SetFieldsJson(bag, className, std::string());
 }
+
+// ---- M8.5 批③：单字段读写（Inspector 消费面；实现 = ScriptFieldBag.cpp）----
+/// 读袋内字段值（kind 由 manifest 提供）。条目缺失 / 字段缺失 / 类型不符 = false
+/// ——调用方回落 manifest 的 "def"（"未编辑 = 用脚本默认"语义）。
+bool BagGetValue(const ScriptFieldBag* bag, const char* className, const char* field,
+                 ScriptFieldKind kind, ScriptFieldValue& out);
+/// 写袋内字段值（条目缺失自动建，未知键原样保留——改名期字段不丢）。false = 槽满/
+/// 坏 JSON（调用方须可见：写失败 = 用户改了没存上）。
+bool BagSetValue(ScriptFieldBag& bag, const char* className, const char* field,
+                 ScriptFieldKind kind, const ScriptFieldValue& v);
 
 } // namespace lemon::scripting

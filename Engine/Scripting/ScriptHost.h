@@ -12,6 +12,8 @@
 #include "ECS/World.h"
 #include "Scripting/CoreCLRHost.h"
 #include "Scripting/ScriptBox.h"
+#include "Scripting/ScriptFieldMeta.h"   // 批③：manifest 结构化表（ScriptFieldTypes）
+#include "Scripting/ScriptFieldValue.h"  // 批③：值类型族（原内联定义搬家）
 #include "Ui/UiBridge.h"
 
 namespace lemon::scripting {
@@ -51,23 +53,8 @@ struct SceneInfoC {
 static_assert(sizeof(SceneInfoC) == 332, "SceneInfoC 布局钉（C# Sequential 同构）");
 
 /// ---- M8.5 批①（字段元数据协议，ADR-020）：脚本字段值 POD 变体 ----
-/// 与 Lemon.SDK/ScriptFields.cs ScriptFieldValueC 逐字节一致（kind 4 + aux 4 +
-/// 8B union = 16B）。string 不走本结构：get 两段式（cap==0 查需求字节数）/
-/// set 裸 UTF-8。编辑器特权低频通道（Inspector/Undo/装载），sim 热路径零涉及。
-enum class ScriptFieldKind : int32_t {
-    None = 0, Bool = 1, Int32 = 2, UInt32 = 3, Float = 4, Double = 5,
-    String = 6, Enum = 7, Vec2 = 8, Color = 9, AssetRef = 10,
-};
-struct ScriptFieldValueC {
-    int32_t kind;   // ScriptFieldKind
-    uint32_t aux;   // 预留（AssetRef 批④ = 类别）
-    union {
-        double num;    // Float（精确展宽）/Double；Int 族经 u 精确传递
-        float v2[2];   // Vec2
-        uint64_t u;    // Bool/Int32/UInt32/Enum/Color/AssetRef(guid)
-    };
-};
-static_assert(sizeof(ScriptFieldValueC) == 16, "ScriptFieldValueC 布局钉（C# Explicit 同构）");
+/// 批③ 拆到 Scripting/ScriptFieldValue.h（编辑器/数据面共用，免拖 CoreCLR 头）；
+/// 类型名与语义不变：kind 4 + aux 4 + 8B union = 16B，与 C# 侧逐字节一致。
 
 /// native 函数表（低频语法糖通道；与 Lemon.SDK/NativeApi.cs 逐字节一致。注册走
 /// lemon_api_register2 尺寸握手——宿主传 sizeof(NativeApiVtable)，SDK 侧 min 拷贝 +
@@ -342,6 +329,10 @@ public:
     /// 消费）。惰性拉取缓存，失效点位与 BehaviourTypeNames 同处（装载/换装）。
     /// 旧 SDK 无导出 = 空串（null 挂空安全）。
     const std::string& ScriptFieldsManifest();
+    /// manifest 的结构化表（批③ Inspector 消费）：按 className 查字段描述（kind/
+    /// range/enum/tip/assetKind/def）。与 manifest 同点位失效（装载/换装）。
+    /// 旧 SDK 无 "def" 键 = hasDefault=false（面板显示"未设置"）。
+    const std::vector<ScriptTypeDesc>& ScriptFieldTypes();
     /// Play 态读实例字段：cap==0 → 返回需求字节数；cap>0 → 写 out 返回 kind。
     /// 失败码：-1 未命中 / -2 cap 不足 / -3 导出缺席或异常。POD 缓冲 = ScriptFieldValueC。
     int ScriptFieldGetRaw(uint64_t entity, const char* cls, const char* field, uint8_t* out,
@@ -433,6 +424,8 @@ private:
     int (*scriptsAttachExFn_)(int, uint64_t, const char*) = nullptr;
     std::string scriptFieldsManifest_; // 惰性缓存（manifest 原文）
     bool scriptFieldsPulled_ = false;  // 拉取标记（含"导出缺席 = 空表"终态）
+    std::vector<ScriptTypeDesc> scriptFieldTypes_; // 批③：manifest 结构化表（惰性）
+    bool scriptFieldTypesBuilt_ = false;           // 解析标记（随 manifest 同点位失效）
     mutable unsigned long long (*gcAllocFn_)() = nullptr; // 惰性解析一次（GetExport 每调
     // 一次会在托管侧分配——M3-7 GC 验收实测坑）
 

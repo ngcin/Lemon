@@ -87,6 +87,7 @@
 #include "Serialization/SceneArchive.h"
 #include "ECS/World.h"
 #include "Scripting/ScriptBox.h"
+#include "Scripting/ScriptFieldBag.h" // M8.5 批③：脚本字段袋 + 字段轨 Undo
 #endif
 
 using namespace lemon;
@@ -1914,6 +1915,83 @@ void TestAutosaveRecovery() {
 
 } // namespace
 
+// ---- M8.5 批③：脚本字段轨 Undo（袋 JSON 前后快照；比结构轨轻——不存整场景）----
+#ifdef LEMON_EDITOR_CORE
+void TestEditorScriptFieldUndo() {
+    using namespace lemon::ecs;
+    using lemon::editor::EditorContext;
+    namespace sc = lemon::scripting;
+
+    EditorContext ctx;
+    Entity e = ctx.CreateSpriteEntity("Tower", 0);
+    const uint64_t guid = ctx.EditScene().Get<Meta>(e).guid;
+    sc::ScriptBox& sb = ctx.EditScene().Emplace<sc::ScriptBox>(e);
+    sc::AppendSlot(sb, 0, "TowerBrain");
+
+    // 未编辑：快照空（= 无袋条目）
+    Expect(ctx.SnapshotScriptFields(e, "TowerBrain").empty(), "no fields before edit");
+
+    // 首次编辑：袋写入 → 快照非空
+    sc::ScriptFieldBag& bag = ctx.EditScene().Emplace<sc::ScriptFieldBag>(e);
+    sc::ScriptFieldValue v;
+    v.SetKind(sc::ScriptFieldKind::Float);
+    v.pod.num = 42.5;
+    Expect(sc::BagSetValue(bag, "TowerBrain", "damage", sc::ScriptFieldKind::Float, v),
+           "bag write ok");
+    const std::string after = ctx.SnapshotScriptFields(e, "TowerBrain");
+    Expect(!after.empty(), "snapshot after edit");
+
+    // 记录（before = 空 → 撤销应回到"未编辑"）
+    ctx.PushScriptFieldUndo("脚本字段", guid, "TowerBrain", std::string(), after);
+    Expect(ctx.Undo().CanUndo(), "undo record pushed");
+    Expect(ctx.Undo().Undo(), "undo applied");
+    Expect(ctx.SnapshotScriptFields(e, "TowerBrain").empty(), "undo restores 'unset'");
+    Expect(!ctx.EditScene().Has<sc::ScriptFieldBag>(e), "empty bag component removed on undo");
+    Expect(ctx.Undo().Redo(), "redo applied");
+    {
+        const sc::ScriptFieldBag* rb = ctx.EditScene().TryGet<sc::ScriptFieldBag>(e);
+        sc::ScriptFieldValue got;
+        Expect(rb && sc::BagGetValue(rb, "TowerBrain", "damage", sc::ScriptFieldKind::Float, got) &&
+                   got.pod.num == 42.5,
+               "redo restores value");
+    }
+
+    // 二次编辑的撤销（before 非空）：回到上一个显式值而非"未编辑"
+    const std::string before2 = ctx.SnapshotScriptFields(e, "TowerBrain");
+    v.pod.num = 7.25;
+    sc::ScriptFieldBag* bag2 = ctx.EditScene().TryGet<sc::ScriptFieldBag>(e);
+    Expect(bag2 && sc::BagSetValue(*bag2, "TowerBrain", "damage", sc::ScriptFieldKind::Float, v),
+           "second edit ok");
+    ctx.PushScriptFieldUndo("脚本字段", guid, "TowerBrain", before2,
+                            ctx.SnapshotScriptFields(e, "TowerBrain"));
+    Expect(ctx.Undo().Undo(), "second undo applied");
+    {
+        const sc::ScriptFieldBag* rb = ctx.EditScene().TryGet<sc::ScriptFieldBag>(e);
+        sc::ScriptFieldValue got;
+        Expect(rb && sc::BagGetValue(rb, "TowerBrain", "damage", sc::ScriptFieldKind::Float, got) &&
+                   got.pod.num == 42.5,
+               "undo restores previous explicit value");
+    }
+
+    // 落盘/读回：袋值随场景走（批② 序列化的编辑器侧闭环）
+    const std::string sceneJson = ctx.SnapshotSceneJson();
+    Expect(sceneJson.find("\"damage\":42.5") != std::string::npos, "bag value serialized");
+    World w2;
+    Scene& s2 = w2.CreateScene("reload");
+    Expect(SceneArchive::Load(s2, sceneJson), "scene reload ok");
+    bool found = false;
+    s2.Each([&](Entity en) {
+        const sc::ScriptFieldBag* rb = s2.TryGet<sc::ScriptFieldBag>(en);
+        if (!rb) return;
+        sc::ScriptFieldValue got;
+        if (sc::BagGetValue(rb, "TowerBrain", "damage", sc::ScriptFieldKind::Float, got) &&
+            got.pod.num == 42.5)
+            found = true;
+    });
+    Expect(found, "bag value survives save/load");
+}
+#endif
+
 void RunEditorTests() {
     TestMetaGuidRoundtrip();
     TestEditorMetaSanity();
@@ -1974,4 +2052,8 @@ void RunEditorTests() {
 #ifdef LEMON_EDITOR_CORE
     TestAutosaveRecovery();
 #endif
+#ifdef LEMON_EDITOR_CORE
+    TestEditorScriptFieldUndo();
+#endif
 }
+

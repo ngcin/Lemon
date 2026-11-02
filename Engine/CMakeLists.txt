@@ -45,6 +45,8 @@ add_library(lemon-engine STATIC
   Systems/Systems.cpp
   Scripting/CoreCLRHost.cpp
   Scripting/ScriptHost.cpp
+  Scripting/ScriptFieldBag.cpp
+  Scripting/ScriptFieldMeta.cpp
   Platform/Window.cpp
   Renderer/RHI.cpp
   Renderer/RmlUiBackend.cpp

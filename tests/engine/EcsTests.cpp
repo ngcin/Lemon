@@ -63,6 +63,7 @@
 #include "Scripting/ScriptBox.h"
 // ---------------------------------- M8.5 批②：脚本字段影子值袋（ADR-020 M4）--
 #include "Scripting/ScriptFieldBag.h"
+#include "Scripting/ScriptFieldMeta.h" // 批③：manifest 结构化表
 // --------------------------------------------------- M2 场景序列化(.scene) --
 #include "Serialization/SceneArchive.h"
 // ------------------------------------------------ M2 空间哈希 + Team -------
@@ -419,6 +420,123 @@ void TestScriptFieldBagArchive() {
     Expect(solo.count == scripting::kMaxScriptsPerEntity - 1 &&
                scripting::FindEntryIndex(solo, "C3") < 0,
            "remove entry compacts bag");
+}
+
+// ---- M8.5 批③（ADR-020 M3 消费端）：manifest 结构化解析 + 袋值读写 ----
+// 两面：manifest → 描述表（kind/range/enum/tip/assetKind/def；未知 kind 跳过）/
+// 袋单字段读写（kind 驱动编解码、未知键原样保留、类型不符 = 未命中）。
+void TestScriptFieldMetaAndBagValues() {
+    using lemon::scripting::ScriptFieldKind;
+    const std::string man = R"({"schemaVersion":1,"types":[
+      {"name":"TowerBrain","fields":[
+        {"name":"damage","kind":"float","range":[0,5000],"def":42.5},
+        {"name":"targetMode","kind":"enum","enum":["First","Strong","Close"],"def":1},
+        {"name":"blade","kind":"assetRef","assetKind":"prefab"},
+        {"name":"label","kind":"string","tip":"HUD 显示名","def":"TD塔"},
+        {"name":"dir","kind":"vec2","def":[1.5,-2.5]},
+        {"name":"tint","kind":"color","def":4278255615},
+        {"name":"flag","kind":"bool","def":false},
+        {"name":"count","kind":"int32","def":-7},
+        {"name":"id","kind":"uint32","def":3735928559},
+        {"name":"eps","kind":"double","def":0.25},
+        {"name":"bogus","kind":"futureKind"}]}]})";
+    const auto types = lemon::scripting::ParseScriptFieldsManifest(man);
+    Expect(types.size() == 1, "manifest parse: one type");
+    const auto* t = lemon::scripting::FindTypeDesc(types, "TowerBrain");
+    Expect(t != nullptr, "manifest parse: type found by class name");
+    if (!t) return;
+    Expect(t->fields.size() == 10, "unknown kind field skipped (11 -> 10)");
+    const auto* damage = lemon::scripting::FindFieldDesc(*t, "damage");
+    Expect(damage && damage->kind == ScriptFieldKind::Float && damage->hasRange &&
+               damage->rangeMin == 0.0f && damage->rangeMax == 5000.0f,
+           "field desc: kind + range");
+    Expect(damage && damage->hasDefault && damage->def.pod.num == 42.5,
+           "field desc: float default");
+    const auto* mode = lemon::scripting::FindFieldDesc(*t, "targetMode");
+    Expect(mode && mode->kind == ScriptFieldKind::Enum && mode->enumNames.size() == 3 &&
+               mode->enumNames[1] == "Strong" && mode->def.pod.u == 1,
+           "field desc: enum names + index default");
+    const auto* label = lemon::scripting::FindFieldDesc(*t, "label");
+    Expect(label && label->tip == "HUD 显示名" && label->hasDefault && label->def.str == "TD塔",
+           "field desc: tip + CJK string default");
+    const auto* blade = lemon::scripting::FindFieldDesc(*t, "blade");
+    Expect(blade && blade->kind == ScriptFieldKind::AssetRef && blade->assetKind == 0 &&
+               !blade->hasDefault,
+           "field desc: assetRef + assetKind, no default");
+    const auto* dir = lemon::scripting::FindFieldDesc(*t, "dir");
+    Expect(dir && dir->def.pod.v2[0] == 1.5f && dir->def.pod.v2[1] == -2.5f, "vec2 default");
+    const auto* tint = lemon::scripting::FindFieldDesc(*t, "tint");
+    Expect(tint && (uint32_t)tint->def.pod.u == 4278255615u, "color default (u32 ABGR)");
+    const auto* flag = lemon::scripting::FindFieldDesc(*t, "flag");
+    Expect(flag && flag->def.pod.u == 0 && flag->hasDefault, "bool false default");
+    const auto* count = lemon::scripting::FindFieldDesc(*t, "count");
+    Expect(count && (int32_t)(int64_t)count->def.pod.u == -7, "int32 negative default");
+    const auto* eps = lemon::scripting::FindFieldDesc(*t, "eps");
+    Expect(eps && eps->def.pod.num == 0.25, "double default");
+
+    // 袋值读写（kind 驱动；未知键原样保留 = 改名期字段不丢）
+    lemon::scripting::ScriptFieldBag bag{};
+    lemon::scripting::SetFieldsJson(bag, "TowerBrain", R"({"futureKey":{"n":[1,2]}})");
+    lemon::scripting::ScriptFieldValue v;
+    v.SetKind(ScriptFieldKind::Float);
+    v.pod.num = 12.5;
+    Expect(lemon::scripting::BagSetValue(bag, "TowerBrain", "damage", ScriptFieldKind::Float, v),
+           "bag set float");
+    lemon::scripting::ScriptFieldValue got;
+    Expect(lemon::scripting::BagGetValue(&bag, "TowerBrain", "damage", ScriptFieldKind::Float, got) &&
+               got.pod.num == 12.5,
+           "bag get float roundtrip");
+    // 类型不符 = 未命中（不静默转 0）
+    Expect(!lemon::scripting::BagGetValue(&bag, "TowerBrain", "damage", ScriptFieldKind::Bool, got),
+           "bag get with wrong kind = miss");
+    // string（CJK）/ vec2 / color / bool / enum
+    v = lemon::scripting::ScriptFieldValue{};
+    v.SetKind(ScriptFieldKind::String);
+    v.str = "TD塔";
+    Expect(lemon::scripting::BagSetValue(bag, "TowerBrain", "label", ScriptFieldKind::String, v) &&
+               lemon::scripting::BagGetValue(&bag, "TowerBrain", "label",
+                                             ScriptFieldKind::String, got) &&
+               got.str == "TD塔",
+           "bag string roundtrip (CJK)");
+    v = lemon::scripting::ScriptFieldValue{};
+    v.SetKind(ScriptFieldKind::Vec2);
+    v.pod.v2[0] = -1.25f;
+    v.pod.v2[1] = 3.5f;
+    Expect(lemon::scripting::BagSetValue(bag, "TowerBrain", "dir", ScriptFieldKind::Vec2, v) &&
+               lemon::scripting::BagGetValue(&bag, "TowerBrain", "dir", ScriptFieldKind::Vec2, got) &&
+               got.pod.v2[0] == -1.25f && got.pod.v2[1] == 3.5f,
+           "bag vec2 roundtrip");
+    v = lemon::scripting::ScriptFieldValue{};
+    v.SetKind(ScriptFieldKind::Color);
+    v.pod.u = 0xFF00FF00u;
+    Expect(lemon::scripting::BagSetValue(bag, "TowerBrain", "tint", ScriptFieldKind::Color, v) &&
+               lemon::scripting::BagGetValue(&bag, "TowerBrain", "tint", ScriptFieldKind::Color,
+                                             got) &&
+               (uint32_t)got.pod.u == 0xFF00FF00u,
+           "bag color roundtrip");
+    v = lemon::scripting::ScriptFieldValue{};
+    v.SetKind(ScriptFieldKind::Bool);
+    v.pod.u = 1;
+    Expect(lemon::scripting::BagSetValue(bag, "TowerBrain", "flag", ScriptFieldKind::Bool, v) &&
+               lemon::scripting::BagGetValue(&bag, "TowerBrain", "flag", ScriptFieldKind::Bool,
+                                             got) &&
+               got.pod.u == 1,
+           "bag bool roundtrip");
+    v = lemon::scripting::ScriptFieldValue{};
+    v.SetKind(ScriptFieldKind::AssetRef);
+    v.pod.u = 0x0011223344556677ull;
+    v.pod.aux = 0;
+    Expect(lemon::scripting::BagSetValue(bag, "TowerBrain", "blade", ScriptFieldKind::AssetRef, v) &&
+               lemon::scripting::BagGetValue(&bag, "TowerBrain", "blade",
+                                             ScriptFieldKind::AssetRef, got) &&
+               got.pod.u == 0x0011223344556677ull,
+           "bag assetRef roundtrip (guid hex form)");
+    // 未知键保留 + 未编辑字段保持缺键（"未编辑 = 用脚本默认"）
+    const char* raw = lemon::scripting::FieldsJsonOf(&bag, "TowerBrain");
+    Expect(raw && std::string(raw).find("\"futureKey\"") != std::string::npos,
+           "bag set preserves unknown keys");
+    Expect(raw && std::string(raw).find("\"eps\"") == std::string::npos,
+           "untouched field stays absent (default applies)");
 }
 
 void TestTeamTable() {
@@ -2136,6 +2254,7 @@ void RunEcsTests() {
     TestVerifyWorldAutoRegistersCatalog();
     TestSceneArchive();
     TestScriptFieldBagArchive(); // M8.5 批②：脚本字段袋 + scripts[].fields 往返
+    TestScriptFieldMetaAndBagValues(); // M8.5 批③：manifest 解析 + 袋值读写
     TestTeamTable();
     TestSpatialHash();
     TestSystemPipelineOrder();

@@ -314,6 +314,37 @@ const std::vector<std::string>& EditorContext::ScriptTypeNames() const {
     return scripts_ ? scripts_->BehaviourTypeNames() : kEmpty;
 }
 
+const std::vector<scripting::ScriptTypeDesc>& EditorContext::ScriptFieldTypes() const {
+    // M8.5 批③：manifest 结构化表（ScriptHost 侧惰性解析 + 同点位失效）；无宿主 =
+    // 空表（Inspector 退化为"只有脚本槽，无字段面"）
+    static const std::vector<scripting::ScriptTypeDesc> kEmpty;
+    return scripts_ ? scripts_->ScriptFieldTypes() : kEmpty;
+}
+
+std::string EditorContext::SnapshotScriptFields(ecs::Entity e, const char* className) {
+    const scripting::ScriptFieldBag* bag =
+        ActiveScene().TryGet<scripting::ScriptFieldBag>(e);
+    const char* j = scripting::FieldsJsonOf(bag, className);
+    return j ? std::string(j) : std::string();
+}
+
+void EditorContext::RestoreScriptFields(ecs::Entity e, const char* className,
+                                        const std::string& json) {
+    ecs::Scene& s = ActiveScene();
+    if (e.IsNull() || !s.Alive(e) || !className || !className[0]) return;
+    scripting::ScriptFieldBag* bag = s.TryGet<scripting::ScriptFieldBag>(e);
+    if (json.empty()) {
+        if (!bag) return;
+        scripting::RemoveEntry(*bag, className);
+        if (bag->count == 0) s.Remove<scripting::ScriptFieldBag>(e);
+    } else {
+        if (!bag) bag = &s.Emplace<scripting::ScriptFieldBag>(e);
+        if (!scripting::SetFieldsJson(*bag, className, json))
+            LEMON_WARN("脚本字段 Undo 恢复失败（袋槽满）：'%s'", className);
+    }
+    dirty = true;
+}
+
 int EditorContext::ResolveScriptTypeId(const char* className) const {
     if (!scripts_ || !className || !className[0]) return -1;
     const auto& names = scripts_->BehaviourTypeNames();
@@ -955,6 +986,25 @@ void EditorContext::PushPropertyUndo(const char* name, uint64_t guid, uint16_t c
 }
 
 std::string EditorContext::SnapshotSceneJson() { return SceneArchive::Save(ActiveScene()); }
+
+void EditorContext::PushScriptFieldUndo(const char* name, uint64_t guid, const char* className,
+                                        std::string beforeJson, std::string afterJson) {
+    // M8.5 批③：脚本字段轨——before/after = 袋条目 JSON 原文（无条目 = 空串）。
+    // 比结构轨（整场景 JSON 双快照）轻：字段拖拽是高频交互，10k 实体场景存不起。
+    if (Playing()) return; // Play 中禁用（§2.4 同款）
+    const std::string cls = className ? className : "";
+    undo_.Push({name, [this, guid, cls, b = std::move(beforeJson), a = std::move(afterJson)](
+                          bool u) {
+                    ecs::Entity e = FindByGuid(guid);
+                    if (e.IsNull()) {
+                        LEMON_WARN("Undo 目标实体不存在（guid %016llx 丢失）",
+                                   (unsigned long long)guid);
+                        return;
+                    }
+                    RestoreScriptFields(e, cls.c_str(), u ? b : a);
+                }});
+    dirty = true;
+}
 
 void EditorContext::PushStructuralUndo(const char* name, const std::string& beforeJson) {
     if (Playing()) return;

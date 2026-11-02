@@ -24,6 +24,10 @@
 #include "Localization/Localization.h"
 #include "Panels/BuiltInPanels.h"
 #include "Scripting/ScriptBox.h"
+#include "Scripting/ScriptFieldBag.h"  // M8.5 批③：影子值袋读写
+#include "Scripting/ScriptFieldMeta.h" // M8.5 批③：manifest 字段描述表
+#include "Scripting/ScriptFieldValue.h"
+#include "Scripting/ScriptHost.h"      // 批③：Play 态 field_get/set 桥
 #include "Tooling/TestHooks.h"
 #include "Tooling/Theme.h"
 #include "imgui.h"
@@ -772,6 +776,263 @@ FieldResult DrawField(EditorApp& app, const ecs::ComponentMeta& meta, ecs::Entit
 
 } // namespace
 
+// ---- M8.5 批③（ADR-020 M6）：脚本字段行 ----
+namespace {
+
+/// AssetKind（manifest 串序号，Prefab=0 … Table=7）→ 编辑器资产类型
+AssetType TypeOfAssetKind(uint8_t k) {
+    switch (k) {
+    case 1: return AssetType::Sprite;
+    case 2: return AssetType::Clip;
+    case 3: return AssetType::AnimSet;
+    case 4: return AssetType::Controller;
+    case 5: return AssetType::Rml;
+    case 6: return AssetType::Audio;
+    case 7: return AssetType::Table;
+    case 0:
+    default: return AssetType::Prefab;
+    }
+}
+
+/// AssetKind → AssetBrowser 拖拽载荷 kind（0=sprite 1=prefab 4=clip 5=table
+/// 6=animset 7=controller 8=rml 10=audio；BuiltInPanels.h AssetDragPayload 约定）
+uint8_t DragKindOfAssetKind(uint8_t k) {
+    switch (k) {
+    case 1: return 0;
+    case 2: return 4;
+    case 3: return 6;
+    case 4: return 7;
+    case 5: return 8;
+    case 6: return 10;
+    case 7: return 5;
+    case 0:
+    default: return 1;
+    }
+}
+
+} // namespace
+
+void InspectorPanel::DrawScriptFieldRow(EditorApp& app, ecs::Entity e,
+                                        const scripting::ScriptSlot& slot,
+                                        const scripting::ScriptFieldDesc& fd) {
+    using lemon::editor::loc::tr;
+    namespace sc = lemon::scripting;
+    EditorContext& ctx = app.Ctx();
+    const bool playing = ctx.Playing();
+    const char* cls = slot.className;
+
+    // ---- 取值（Play = 活体实例经 field_get；Edit = 影子值袋；都无 = 默认值）----
+    sc::ScriptFieldValue v;
+    v.SetKind(fd.kind);
+    bool stored = false;
+    if (playing && ctx.Scripts()) {
+        if (fd.kind == sc::ScriptFieldKind::String) {
+            const int need =
+                ctx.Scripts()->ScriptFieldGetRaw(e.id, cls, fd.name.c_str(), nullptr, 0);
+            if (need > 0) {
+                std::vector<uint8_t> buf((size_t)need + 1, 0);
+                if (ctx.Scripts()->ScriptFieldGetRaw(e.id, cls, fd.name.c_str(), buf.data(),
+                                                     (uint32_t)buf.size()) ==
+                    (int)sc::ScriptFieldKind::String) {
+                    v.str.assign((const char*)buf.data());
+                    stored = true;
+                }
+            }
+        } else {
+            uint8_t buf[sizeof(sc::ScriptFieldValueC)] = {};
+            if (ctx.Scripts()->ScriptFieldGetRaw(e.id, cls, fd.name.c_str(), buf,
+                                                 (uint32_t)sizeof buf) == (int)fd.kind) {
+                std::memcpy(&v.pod, buf, sizeof(sc::ScriptFieldValueC));
+                v.pod.kind = (int32_t)fd.kind;
+                stored = true;
+            }
+        }
+    } else if (!playing) {
+        const sc::ScriptFieldBag* bag = ctx.ActiveScene().TryGet<sc::ScriptFieldBag>(e);
+        stored = sc::BagGetValue(bag, cls, fd.name.c_str(), fd.kind, v);
+    }
+    if (!stored && fd.hasDefault) { // 未编辑：显示脚本默认值（不写档 = C# 默认生效）
+        v = fd.def;
+        v.SetKind(fd.kind);
+    }
+
+    const ecs::Meta* meta = ctx.ActiveScene().TryGet<ecs::Meta>(e);
+    const uint64_t guid = meta ? meta->guid : 0;
+    // 前值快照（Undo 原料）：只在 Edit 态有意义；袋 JSON 小，逐行取可接受
+    const std::string before = playing ? std::string() : ctx.SnapshotScriptFields(e, cls);
+
+    ImGui::PushID(fd.name.c_str());
+    ImGui::TableNextRow();
+    ImGui::TableNextColumn();
+    ImGui::TextUnformatted(fd.name.c_str());
+    if (!fd.tip.empty() && ImGui::IsItemHovered()) ImGui::SetTooltip("%s", fd.tip.c_str());
+    ImGui::TableNextColumn();
+    ImGui::SetNextItemWidth(-1);
+
+    bool changed = false;
+    switch (fd.kind) {
+    case sc::ScriptFieldKind::Bool: {
+        bool b = v.pod.u != 0;
+        if (ImGui::Checkbox("##v", &b)) {
+            v.pod.u = b ? 1 : 0;
+            changed = true;
+        }
+        break;
+    }
+    case sc::ScriptFieldKind::Int32: {
+        int32_t i = (int32_t)(int64_t)v.pod.u;
+        if (ImGui::DragInt("##v", (int*)&i, 1.0f)) {
+            if (fd.hasRange) i = (int32_t)Clampf((float)i, fd.rangeMin, fd.rangeMax);
+            v.pod.u = (uint64_t)(int64_t)i;
+            changed = true;
+        }
+        break;
+    }
+    case sc::ScriptFieldKind::UInt32: {
+        int32_t i = (int32_t)(uint32_t)v.pod.u;
+        if (ImGui::DragInt("##v", (int*)&i, 1.0f, fd.hasRange ? (int)fd.rangeMin : 0,
+                           fd.hasRange ? (int)fd.rangeMax : 0)) {
+            v.pod.u = (uint32_t)i;
+            changed = true;
+        }
+        break;
+    }
+    case sc::ScriptFieldKind::Float: {
+        float f = (float)v.pod.num;
+        if (ImGui::DragFloat("##v", &f, 1.0f)) {
+            if (fd.hasRange) f = Clampf(f, fd.rangeMin, fd.rangeMax);
+            v.pod.num = f;
+            changed = true;
+        }
+        break;
+    }
+    case sc::ScriptFieldKind::Double: {
+        double d = v.pod.num;
+        if (ImGui::DragScalar("##v", ImGuiDataType_Double, &d, 0.01f)) {
+            if (fd.hasRange)
+                d = (double)Clampf((float)d, fd.rangeMin, fd.rangeMax);
+            v.pod.num = d;
+            changed = true;
+        }
+        break;
+    }
+    case sc::ScriptFieldKind::String: {
+        // 字段名上限 63B 是 manifest 契约；值宽度不封顶（InputText 用 std::string 直绑）
+        char buf[256];
+        std::snprintf(buf, sizeof buf, "%s", v.str.c_str());
+        if (ImGui::InputText("##v", buf, sizeof buf)) {
+            v.str = buf;
+            changed = true;
+        }
+        break;
+    }
+    case sc::ScriptFieldKind::Enum: {
+        int64_t idx = (int64_t)v.pod.u;
+        const char* label = (idx >= 0 && idx < (int64_t)fd.enumNames.size())
+                                ? fd.enumNames[(size_t)idx].c_str()
+                                : "?";
+        if (ImGui::BeginCombo("##v", label)) {
+            for (size_t i = 0; i < fd.enumNames.size(); ++i)
+                if (ImGui::Selectable(fd.enumNames[i].c_str(), (int64_t)i == idx)) {
+                    v.pod.u = (uint64_t)i;
+                    changed = true;
+                }
+            ImGui::EndCombo(); // 命中不可提前 return（Begin/End 必须配对）
+        }
+        break;
+    }
+    case sc::ScriptFieldKind::Vec2: {
+        float xy[2] = {v.pod.v2[0], v.pod.v2[1]};
+        if (ImGui::DragFloat2("##v", xy, 1.0f)) {
+            v.pod.v2[0] = xy[0];
+            v.pod.v2[1] = xy[1];
+            changed = true;
+        }
+        break;
+    }
+    case sc::ScriptFieldKind::Color: {
+        // ABGR 打包与 C++ FieldHint::ColorHex 同口径（组件控件同款解包/回包）
+        const uint32_t c = (uint32_t)v.pod.u;
+        float col[4] = {((c >> 0) & 0xFF) / 255.0f, ((c >> 8) & 0xFF) / 255.0f,
+                        ((c >> 16) & 0xFF) / 255.0f, ((c >> 24) & 0xFF) / 255.0f};
+        if (ImGui::ColorEdit4("##v", col,
+                              ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_AlphaBar)) {
+            v.pod.u = (uint32_t)(col[0] * 255) | ((uint32_t)(col[1] * 255) << 8) |
+                      ((uint32_t)(col[2] * 255) << 16) | ((uint32_t)(col[3] * 255) << 24);
+            changed = true;
+        }
+        break;
+    }
+    case sc::ScriptFieldKind::AssetRef: {
+        // 批④ 的选择器族已就位（DrawGuidSlot kind 过滤 + 拖入 + 清空）：此处按
+        // manifest 的 assetKind 过滤类别，值 = u64 全量 guid（16-hex）
+        uint64_t g = v.pod.u;
+        DrawGuidSlot(app, (uint8_t*)&g, TypeOfAssetKind(fd.assetKind),
+                     DragKindOfAssetKind(fd.assetKind), tr("insp.script_asset_none"));
+        if (g != v.pod.u) {
+            v.pod.u = g;
+            v.pod.aux = fd.assetKind;
+            changed = true;
+        }
+        break;
+    }
+    case sc::ScriptFieldKind::None:
+    default:
+        ImGui::TextDisabled("?");
+        break;
+    }
+
+    // ---- 写回（Play = field_set；Edit = 袋 + dirty）----
+    if (changed) {
+        if (playing) {
+            if (ctx.Scripts()) {
+                if (fd.kind == sc::ScriptFieldKind::String)
+                    ctx.Scripts()->ScriptFieldSetRaw(e.id, cls, fd.name.c_str(),
+                                                     (const uint8_t*)v.str.c_str(),
+                                                     (uint32_t)v.str.size());
+                else
+                    ctx.Scripts()->ScriptFieldSetRaw(e.id, cls, fd.name.c_str(),
+                                                     (const uint8_t*)&v.pod,
+                                                     (uint32_t)sizeof(sc::ScriptFieldValueC));
+            }
+        } else {
+            sc::ScriptFieldBag* bag = ctx.ActiveScene().TryGet<sc::ScriptFieldBag>(e);
+            if (!bag) bag = &ctx.ActiveScene().Emplace<sc::ScriptFieldBag>(e);
+            if (!sc::BagSetValue(*bag, cls, fd.name.c_str(), fd.kind, v))
+                LEMON_WARN("脚本字段写入失败（袋槽满/原文损坏）：%s.%s", cls, fd.name.c_str());
+            ctx.dirty = true;
+        }
+    }
+
+    // ---- Undo（Edit 态）：首个变更帧拍前值，交互结束沿入栈（拖拽天然合并）----
+    if (!playing) {
+        if (changed && sfUndoField_ != (const void*)&fd) {
+            sfUndoBefore_ = before; // before 取自控件绘制前 = 变更前状态
+            sfUndoGuid_ = guid;
+            sfUndoField_ = (const void*)&fd;
+        }
+        const bool ended = ImGui::IsItemDeactivatedAfterEdit() ||
+                           (changed && !ImGui::IsItemActive());
+        if (sfUndoField_ == (const void*)&fd && sfUndoGuid_ == guid && ended) {
+            const std::string after = ctx.SnapshotScriptFields(e, cls);
+            if (after != sfUndoBefore_)
+                // 名字用字面量：UndoStack::Record.name 是 const char*（临时 std::string
+                // 的 c_str 会悬垂——Record 入 deque 时 lambda 内 string 也会随移动失效）
+                ctx.PushScriptFieldUndo("脚本字段", guid, cls, sfUndoBefore_, after);
+            sfUndoField_ = nullptr;
+        }
+    }
+
+    // 未覆盖标记：显示的是脚本默认值（写档后消失）
+    if (!stored) {
+        ImGui::SameLine();
+        ImGui::TextDisabled("(%s)", tr("insp.script_field_default"));
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("%s", tr("insp.script_field_default_tip"));
+    }
+    ImGui::PopID();
+}
+
 void InspectorPanel::OnGui(EditorApp& app) {
     using lemon::editor::loc::tr;
     using lemon::editor::loc::trFmt;
@@ -973,6 +1234,28 @@ void InspectorPanel::OnGui(EditorApp& app) {
                     const std::string before = ctx.SnapshotSceneJson();
                     ctx.RemoveScriptSlot(e, i);
                     if (!ctx.Playing()) ctx.PushStructuralUndo("移除脚本", before);
+                }
+                // ---- 字段表（M8.5 批③，ADR-020 M6）：manifest 有描述才展开。
+                // 值双态 = Edit 影子值袋 / Play field_get-set；控件族与 C++ 组件
+                // 同 hint 同控件（Bool/Enum/Color/Range/vec2/string/assetRef）
+                if (s.className[0]) {
+                    const auto& types = ctx.ScriptFieldTypes();
+                    if (const scripting::ScriptTypeDesc* td =
+                            scripting::FindTypeDesc(types, s.className);
+                        td && !td->fields.empty()) {
+                        ImGui::Indent(6.0f);
+                        if (ImGui::BeginTable("##script_fields", 2,
+                                              ImGuiTableFlags_SizingStretchProp)) {
+                            ImGui::TableSetupColumn(
+                                "name", ImGuiTableColumnFlags_WidthFixed,
+                                ImGui::CalcTextSize("sortingLayer").x + 20);
+                            ImGui::TableSetupColumn("value");
+                            for (const scripting::ScriptFieldDesc& fd : td->fields)
+                                DrawScriptFieldRow(app, e, s, fd);
+                            ImGui::EndTable();
+                        }
+                        ImGui::Unindent(6.0f);
+                    }
                 }
                 ImGui::PopID();
             }

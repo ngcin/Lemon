@@ -24,6 +24,10 @@
 #include "Tooling/FilePicker.h" // AnimationPanel 面板私有文件选择器（v3.1 选图）
 #include "Renderer/Camera2D.h"
 
+namespace lemon::scripting {
+struct ScriptSlot; // M8.5 批③：Inspector 脚本字段行的槽参数（ScriptBox.h 定义）
+}
+
 namespace lemon::editor {
 
 using renderer::Camera2D;
@@ -105,6 +109,14 @@ private:
     // 属性轨空闲缓存（M4.7d 修：按 组件键→快照 多槽——原单槽被"排最后的组件"
     // 的空闲刷新覆盖，编辑首个组件时 key 永不匹配 → 控件编辑不进 Undo）
     std::unordered_map<uint64_t, std::vector<uint8_t>> idleSnaps_;
+    // ---- M8.5 批③：脚本字段拖拽的 Undo 前值（袋 JSON 原文；激活沿拍一次，
+    // 松手沿入栈——拖拽天然合并，与组件属性轨同语义）----
+    std::string sfUndoBefore_;
+    uint64_t sfUndoGuid_ = 0;
+    const void* sfUndoField_ = nullptr; // 字段描述指针（配对校验，防跨行串值）
+    /// 脚本字段行（值双态：Edit = 影子值袋 / Play = field_get-set 桥）
+    void DrawScriptFieldRow(EditorApp& app, ecs::Entity e, const scripting::ScriptSlot& slot,
+                            const scripting::ScriptFieldDesc& fd);
 };
 
 /// SceneView（M4.2）：编辑相机 + 拾取 + Gizmo 三态 + 网格吸附（§2.2）

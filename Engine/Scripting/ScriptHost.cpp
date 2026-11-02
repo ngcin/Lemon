@@ -842,6 +842,8 @@ bool ScriptHost::LoadUserAssembly(const char* path) {
     behaviourNames_.clear();  // 换装程序集 → 类型名表重拉（M4.5 热重载同路径）
     scriptFieldsPulled_ = false; // M8.5 批①：manifest 缓存随装载失效（同点位纪律）
     scriptFieldsManifest_.clear();
+    scriptFieldTypes_.clear();   // 批③：结构化表同点位失效（双缓存单点失效）
+    scriptFieldTypesBuilt_ = false;
     return true;
 }
 
@@ -890,6 +892,8 @@ ScriptHost::HotReloadInfo ScriptHost::HotReloadAssembly(const char* path) {
         behaviourNames_.clear();  // 类型名表重拉
         scriptFieldsPulled_ = false; // M8.5 批①：manifest 缓存随换装失效
         scriptFieldsManifest_.clear();
+        scriptFieldTypes_.clear();   // 批③：结构化表同点位失效
+        scriptFieldTypesBuilt_ = false;
     }
     return info;
 }
@@ -1224,6 +1228,19 @@ const std::string& ScriptHost::ScriptFieldsManifest() {
     else if (n < 0)
         LEMON_WARN("script-fields manifest 拉取失败（code=%d）——字段面退化为空", n);
     return scriptFieldsManifest_;
+}
+
+const std::vector<ScriptTypeDesc>& ScriptHost::ScriptFieldTypes() {
+    // 惰性解析一次（编辑器频率）；manifest 变更经失效点位重置两个标记
+    if (scriptFieldTypesBuilt_) return scriptFieldTypes_;
+    const std::string& man = ScriptFieldsManifest();
+    if (man.empty()) return scriptFieldTypes_; // 未装载/旧 SDK：保持空表（下次再试）
+    scriptFieldTypes_ = ParseScriptFieldsManifest(man);
+    scriptFieldTypesBuilt_ = true;
+    if (scriptFieldTypes_.empty())
+        LEMON_WARN("script-fields manifest 解析为空（原文 %zu 字节）——Inspector 字段面退化",
+                   man.size());
+    return scriptFieldTypes_;
 }
 
 int ScriptHost::ScriptFieldGetRaw(uint64_t entity, const char* cls, const char* field,

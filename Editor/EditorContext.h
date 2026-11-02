@@ -14,6 +14,7 @@
 #include "ECS/Entity.h"
 #include "ECS/Scene.h"
 #include "ECS/World.h"
+#include "Scripting/ScriptFieldMeta.h" // 批③：字段描述表（ScriptFieldTypes 返回值）
 #include "Tooling/UndoStack.h"
 
 namespace lemon::scripting {
@@ -45,6 +46,12 @@ public:
     scripting::ScriptHost* Scripts() const { return scripts_; }
     /// 已注册脚本类型名（无 host/未加载 = 空）
     const std::vector<std::string>& ScriptTypeNames() const;
+    /// 脚本字段描述表（M8.5 批③：manifest 结构化；无 host/未装载 = 空）
+    const std::vector<scripting::ScriptTypeDesc>& ScriptFieldTypes() const;
+    /// 袋内该类字段 JSON 原文（M8.5 批③ Undo 快照用；无袋/无条目 = 空串）
+    std::string SnapshotScriptFields(ecs::Entity e, const char* className);
+    /// 写回袋内该类字段 JSON 原文（空串 = 删条目；Undo 恢复用）
+    void RestoreScriptFields(ecs::Entity e, const char* className, const std::string& json);
     int ResolveScriptTypeId(const char* className) const;
     /// 挂脚本（M6a 批⓪ 多槽：追加槽；同类型唯一入口闸——已有同类拒绝 + 告警；
     /// className 持久键，typeId 即时解析（无 host = -1））
@@ -170,6 +177,10 @@ public:
                           std::vector<uint8_t> before, std::vector<uint8_t> after);
     /// 结构轨：op 前抓 before 快照 → 执行 op → 本调用抓 after 并入栈（场景 JSON 双快照）
     void PushStructuralUndo(const char* name, const std::string& beforeJson);
+    /// 脚本字段轨（M8.5 批③）：袋条目 JSON 前后快照（比场景 JSON 轻——Inspector
+    /// 拖拽类交互每字段一次，不走全场景序列化）；Play 中禁用
+    void PushScriptFieldUndo(const char* name, uint64_t guid, const char* className,
+                             std::string beforeJson, std::string afterJson);
     /// 结构轨辅助：当前激活场景 JSON（SceneArchive::Save）
     std::string SnapshotSceneJson();
 
