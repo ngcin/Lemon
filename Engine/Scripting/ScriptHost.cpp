@@ -1123,12 +1123,25 @@ bool ScriptHost::PrepareAttach(ecs::Scene& scene, ecs::Entity e, int typeId) {
 
 void ScriptHost::ResolveSlotBehaviour(ecs::World& world, ecs::Scene& scene, ecs::Entity e,
                                       uint32_t slotIdx, int typeId) {
+    ResolveSlotBehaviourEx(world, scene, e, slotIdx, typeId, nullptr);
+}
+
+void ScriptHost::ResolveSlotBehaviourEx(ecs::World& world, ecs::Scene& scene, ecs::Entity e,
+                                        uint32_t slotIdx, int typeId,
+                                        const char* fieldsJson) {
     ScriptBox* sb = scene.TryGet<ScriptBox>(e);
     if (!sb || slotIdx >= sb->count) return;
     ScriptSlot& s = sb->slots[slotIdx];
     s.typeId = typeId;
     s.flags &= ~kScriptFlagDisabled;
-    if (scriptsAttachFn_) {
+    // M8.5 批②（ADR-020 M5）：袋内字段原文 → attach_ex（Awake 前落值）。空串折叠
+    // 为 null——旧档（无 fields 键）与 AttachBehaviour 逐位等价，金回放零重录的
+    // 机械前提。旧 SDK 无 attach_ex 导出 = 降级旧 attach（字段不应用，挂空安全）。
+    if (scriptsAttachExFn_) {
+        if (fieldsJson != nullptr && *fieldsJson == '\0') fieldsJson = nullptr;
+        NativeApiWindow win(&world, &scene);
+        scriptsAttachExFn_(typeId, e.id, fieldsJson);
+    } else if (scriptsAttachFn_) {
         NativeApiWindow win(&world, &scene);
         scriptsAttachFn_(typeId, e.id);
     }

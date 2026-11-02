@@ -35,7 +35,9 @@
 #include "ECS/StateHash.h"
 #include "ECS/World.h"
 #include "Scripting/CoreCLRHost.h"
+#include "Scripting/ScriptFieldBag.h" // M8.5 批②：影子值袋 → attach_ex 端到端
 #include "Scripting/ScriptHost.h"
+#include "Serialization/SceneArchive.h" // M8.5 批②：scripts[].fields 档装载
 #include "Systems/Systems.h"
 
 namespace {
@@ -2697,6 +2699,114 @@ void TestScriptFields() {
     Expect(eq, "empty-fields attach_ex ≡ legacy attach (observable equivalence)");
 }
 
+// ---- M8.5 批②（ADR-020 M4/M5）：影子值袋 → attach_ex 端到端 ----
+// 档（手写 .scene 原文，scripts[].fields）→ SceneArchive::Load → 袋 → 编辑器/装载
+// 同款解析入口（ResolveSlotBehaviourEx）→ Awake 报值。两阶段对拍：带字段档 = 档内
+// 值；无 fields 键档 = C# 默认值（旧档零漂移的可观察面）。
+void TestFieldBagAttach() {
+    using namespace lemon::ecs;
+    auto timeResetFn = (void (*)())GetExport("lemon_time_reset");
+    Expect(timeResetFn != nullptr, "M8.5 b2 bag-attach exports resolved");
+
+    struct Rep {
+        float speed, mode, flag, count, eps, labelBytes, dirX, dirY;
+        uint64_t id, labelHash, tint;
+        bool sawBag;
+        int cnt[9];
+    };
+    // 单阶段：独立世界（sink/时间隔离）+ 档装载 + 袋透传解析 + 两帧（Awake 报值经
+    // #15 到 sink；探针帧 2 自毁）
+    auto RunPhase = [&](const char* sceneJson, Rep& out) {
+        timeResetFn();
+        // 两阶段各自的实体句柄同号（每 World 首个实体）——必须清上一阶段的托管
+        // 实例表，否则 (typeId, 实体) 撞键（编辑器 EnterPlay 同款两拍：Time 归零 +
+        // ResetPlayDomain 清残留实例）
+        g_sh.ResetPlayDomain();
+        WorldDesc d;
+        d.threadCount = 1;
+        World w(d);
+        Scene& s = w.CreateScene("BagAttach");
+        w.SetActiveScene(&s);
+        w.SetScriptBackend(&g_sh);
+        w.Pipeline().AddSystem(std::make_unique<DestroyCommitSystem>());
+        w.Pipeline().AddSystem(std::make_unique<CSharpBatchSystem>());
+        w.Pipeline().AddSystem(std::make_unique<ScriptEventDispatchSystem>());
+        w.Pipeline().ResolveOrder();
+        out = Rep{};
+        w.SetEventSink([&](World&, const EventPacket& p) {
+            if (p.type != GameEvent::Custom || p.user < 2100 || p.user > 2108) return;
+            ++out.cnt[p.user - 2100];
+            switch (p.user) {
+            case 2100: out.speed = p.payload[0]; break;
+            case 2101: out.mode = p.payload[0]; break;
+            case 2102: out.flag = p.payload[0]; break;
+            case 2103: out.count = p.payload[0]; break;
+            case 2104: out.id = p.userArg; break;
+            case 2105: out.eps = p.payload[0]; break;
+            case 2106: out.labelBytes = p.payload[0]; out.labelHash = p.userArg; break;
+            case 2107: out.dirX = p.payload[0]; out.dirY = p.payload[1]; break;
+            case 2108: out.tint = p.userArg; break;
+            }
+        });
+        Expect(SceneArchive::Load(s, sceneJson), "bag-attach: scene archive loaded");
+        int resolved = 0;
+        bool sawBag = false;
+        s.Each([&](Entity e) {
+            lemon::scripting::ScriptBox* sb = s.TryGet<lemon::scripting::ScriptBox>(e);
+            if (!sb) return;
+            const lemon::scripting::ScriptFieldBag* bag = s.TryGet<lemon::scripting::ScriptFieldBag>(e);
+            if (bag) sawBag = true;
+            for (uint32_t i = 0; i < sb->count; ++i) {
+                if (sb->slots[i].typeId >= 0) continue;
+                // 装配入口 = 编辑器 EnterPlay / lemon-game 装载同一函数
+                g_sh.ResolveSlotBehaviourEx(w, s, e, i, 29,
+                                            lemon::scripting::FieldsJsonOf(bag, sb->slots[i].className));
+                ++resolved;
+            }
+        });
+        Expect(resolved == 1, "bag-attach: one slot resolved");
+        out.sawBag = sawBag;
+        w.Step(0.25f); // Awake 报值派发
+        w.Step(0.25f); // 探针自毁应用
+    };
+
+    // 阶段 A：档内字段生效（含 CJK string / vec2 / color）
+    Rep a{};
+    RunPhase(R"({"schemaVersion":2,"name":"BagAttach","entities":[)"
+             R"({"components":{"Transform2D":{"pos":[0,0]}},)"
+             R"("scripts":[{"guid":0,"class":"FieldMetaProbeBehaviour",)"
+             R"("fields":{"Speed":99,"Mode":2,"Flag":false,"Count":7,"Id":3735928559,)"
+             R"("Eps":0.5,"Label":"TD塔","Dir":[1.5,-2.5],"Tint":4278255615}}]}]})",
+             a);
+    Expect(a.sawBag, "phase A: bag built from scripts[].fields");
+    bool allOnceA = true;
+    for (int i = 0; i < 9; ++i) allOnceA = allOnceA && a.cnt[i] == 1;
+    Expect(allOnceA, "phase A: 9 reports exactly once");
+    Expect(a.speed == 99.0f && a.mode == 2.0f && a.flag == 0.0f && a.count == 7.0f &&
+               a.id == 3735928559ull && a.eps == 0.5f && a.dirX == 1.5f && a.dirY == -2.5f &&
+               a.tint == 4278255615ull,
+           "phase A: scene-archived fields visible in Awake (bag → attach_ex)");
+    Expect(a.labelBytes == 5.0f && a.labelHash == Fnv64("TD塔"),
+           "phase A: CJK string field applied from archive");
+
+    // 阶段 B：无 fields 键（旧档）= C# 默认值（零漂移）
+    Rep b{};
+    RunPhase(R"({"schemaVersion":2,"name":"BagAttach","entities":[)"
+             R"({"components":{"Transform2D":{"pos":[0,0]}},)"
+             R"("scripts":[{"guid":0,"class":"FieldMetaProbeBehaviour"}]}]})",
+             b);
+    Expect(!b.sawBag, "phase B: legacy archive has no bag");
+    bool allOnceB = true;
+    for (int i = 0; i < 9; ++i) allOnceB = allOnceB && b.cnt[i] == 1;
+    Expect(allOnceB, "phase B: 9 reports exactly once");
+    Expect(b.speed == 7.5f && b.mode == 1.0f && b.flag == 1.0f && b.count == -42.0f &&
+               b.id == 0x1234ABCDull && b.eps == 0.25f && b.dirX == 3.0f && b.dirY == -4.0f &&
+               b.tint == 0xFFCC8800ull,
+           "phase B: legacy archive yields ctor defaults");
+    Expect(b.labelBytes == 9.0f && b.labelHash == Fnv64("夜战塔"),
+           "phase B: default Label (9 bytes)");
+}
+
 int main() {
     Expect(g_sh.Initialize(nullptr, LEMON_SCRIPT_DIR "/Lemon.Entry.runtimeconfig.json",
                             LEMON_SCRIPT_DIR "/Lemon.Entry.dll"),
@@ -2764,6 +2874,7 @@ int main() {
     TestAnimEventBridge(); // M8 批⑬：帧事件注册表桥（Define 对账 + OnFrame 双路径）
     TestAnimFinishedSdk(); // M8 ⑮c：Anim.IsFinished 直读 ended 镜像三分支
     TestScriptFields();   // M8.5 批①：字段元数据协议（manifest/attach_ex/get-set/等价）
+    TestFieldBagAttach(); // M8.5 批②：影子值袋 → scripts[].fields 档 → attach_ex 端到端
 
     // M4.6 探针（编辑器切项目场景）：同进程二次 ScriptHost 生命周期。CoreCLR 运行时
     // 进程单例——第二次 Initialize 的真实行为必须钉板（成功/失败都合法，崩 = 缺陷）。

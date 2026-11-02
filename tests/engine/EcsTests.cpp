@@ -61,6 +61,8 @@
 #include "ECS/StateHash.h"
 #include "ECS/World.h"
 #include "Scripting/ScriptBox.h"
+// ---------------------------------- M8.5 批②：脚本字段影子值袋（ADR-020 M4）--
+#include "Scripting/ScriptFieldBag.h"
 // --------------------------------------------------- M2 场景序列化(.scene) --
 #include "Serialization/SceneArchive.h"
 // ------------------------------------------------ M2 空间哈希 + Team -------
@@ -290,6 +292,133 @@ void TestSceneArchive() {
     Expect(SceneArchive::Load(s4, withUnknown), "unknown component tolerated");
     Expect(!SceneArchive::Load(s4, "{ not json"), "invalid json rejected");
     Expect(!SceneArchive::Load(s4, R"({"name":"x","entities":[]})"), "missing version rejected");
+}
+
+// ---- M8.5 批②（ADR-020 M4/M5 数据面）：脚本字段影子值袋 + scripts[].fields ----
+// 四面：写侧键位（有字段才写）/ 往返等值（含未知字段原文保留 + CJK）/ 二次 Save
+// 不动点（键序确定化）/ 旧档无键零漂移 + 坏 fields 容错（非对象 = 跳过不阻断）。
+void TestScriptFieldBagArchive() {
+    RegisterAllComponents();
+    World world;
+    Scene& src = world.CreateScene("BagScene");
+
+    // 实体 A：两脚本槽；仅 TowerBrain 有字段（多 kind + 未知键 + CJK）
+    Entity a = src.Create();
+    src.Emplace<Transform2D>(a, Transform2D{{0, 0}});
+    scripting::ScriptBox& sba = src.Emplace<scripting::ScriptBox>(a);
+    scripting::AppendSlot(sba, 0x1111222233334444ull, "TowerBrain");
+    scripting::AppendSlot(sba, 0x5555666677778888ull, "WaveTable");
+    scripting::ScriptFieldBag& bag = src.Emplace<scripting::ScriptFieldBag>(a);
+    Expect(scripting::SetFieldsJson(
+               bag, "TowerBrain",
+               R"({"damage":42.5,"mode":2,"blade":{"guid":"0011223344556677","kind":"prefab"},)"
+               R"("label":"TD塔","futureKey":{"nested":[1,2]}})"),
+           "bag set fields");
+    Expect(scripting::FieldsJsonOf(&bag, "TowerBrain") != nullptr,
+           "FieldsJsonOf hits stored entry");
+    Expect(scripting::FieldsJsonOf(&bag, "WaveTable") == nullptr,
+           "FieldsJsonOf null for class without fields");
+
+    // 实体 B：有脚本无袋（旧档口径 = 无 fields 键）
+    Entity b = src.Create();
+    src.Emplace<Transform2D>(b, Transform2D{{1, 1}});
+    scripting::ScriptBox& sbb = src.Emplace<scripting::ScriptBox>(b);
+    scripting::AppendSlot(sbb, 0x9999aaaabbbbccccull, "PlainScript");
+
+    const std::string text = SceneArchive::Save(src);
+    auto CountOf = [](const std::string& hay, const std::string& needle) {
+        size_t n = 0;
+        for (size_t p = hay.find(needle); p != std::string::npos;
+             p = hay.find(needle, p + needle.size()))
+            ++n;
+        return n;
+    };
+    // 写侧：全档恰一处 fields（A.TowerBrain）；WaveTable/B 无键 = 旧档口径
+    Expect(CountOf(text, "\"fields\"") == 1, "save writes fields key exactly once");
+    Expect(text.find("\"label\":\"TD塔\"") != std::string::npos, "CJK value written as utf-8");
+    Expect(text.find("\"futureKey\"") != std::string::npos, "unknown key preserved on write");
+
+    // 载入 → 袋恢复（未知键原文保留）
+    World w2;
+    Scene& dst = w2.CreateScene("reload");
+    Expect(SceneArchive::Load(dst, text), "bag scene load ok");
+    Entity la = Entity::Null(), lb = Entity::Null();
+    dst.Each([&](Entity e) {
+        if (const scripting::ScriptBox* s = dst.TryGet<scripting::ScriptBox>(e)) {
+            if (s->count == 2) la = e;
+            else if (s->count == 1) lb = e;
+        }
+    });
+    Expect(!la.IsNull() && !lb.IsNull(), "both entities located after load");
+    const scripting::ScriptFieldBag* rbag = dst.TryGet<scripting::ScriptFieldBag>(la);
+    Expect(rbag != nullptr, "bag restored on load");
+    if (rbag) {
+        const char* j = scripting::FieldsJsonOf(rbag, "TowerBrain");
+        Expect(j != nullptr, "TowerBrain fields restored");
+        if (j) {
+            const std::string js(j);
+            Expect(js.find("\"damage\":42.5") != std::string::npos, "float value restored");
+            Expect(js.find("\"futureKey\":{\"nested\":[1,2]}") != std::string::npos,
+                   "unknown nested key restored verbatim");
+            Expect(js.find("\"label\":\"TD塔\"") != std::string::npos, "CJK restored");
+        }
+        Expect(scripting::FieldsJsonOf(rbag, "WaveTable") == nullptr,
+               "class without fields stays keyless");
+    }
+    Expect(!dst.Has<scripting::ScriptFieldBag>(lb), "entity without fields has no bag");
+
+    // 二次 Save = 不动点（键序/数值形态确定化——Stop 逐字节等值验收的前提）
+    const std::string text2 = SceneArchive::Save(dst);
+    Expect(text2 == text, "bag roundtrip is a fixed point");
+    World w3;
+    Scene& third = w3.CreateScene("reload2");
+    Expect(SceneArchive::Load(third, text2), "second load ok");
+    Expect(SceneArchive::Save(third) == text2, "second roundtrip fixed point");
+
+    // prefab 树同构（SaveEntityTree 共用 WriteEntity）：塔属性 = prefab + 脚本字段
+    const std::string tree = SceneArchive::SaveEntityTree(src, a);
+    Expect(tree.find("\"fields\"") != std::string::npos, "prefab tree carries fields");
+    World w4;
+    Scene& s4 = w4.CreateScene("prefab");
+    Entity root = SceneArchive::LoadEntityTree(s4, tree);
+    Expect(!root.IsNull(), "prefab tree load ok");
+    const scripting::ScriptFieldBag* pbag = s4.TryGet<scripting::ScriptFieldBag>(root);
+    Expect(pbag && scripting::FieldsJsonOf(pbag, "TowerBrain") != nullptr,
+           "prefab tree restores bag");
+
+    // 容错：fields 非对象 = 红字跳过（槽保留、字段面全默认）；空对象 = 不建袋
+    const std::string bad =
+        R"({"schemaVersion":2,"name":"bad","entities":[)"
+        R"({"components":{"Transform2D":{"pos":[0,0]}},)"
+        R"("scripts":[{"guid":0,"class":"TowerBrain","fields":[1,2]}]},)"
+        R"({"components":{"Transform2D":{"pos":[0,0]}},)"
+        R"("scripts":[{"guid":0,"class":"TowerBrain","fields":{}}]}]})";
+    World w5;
+    Scene& s5 = w5.CreateScene("bad");
+    Expect(SceneArchive::Load(s5, bad), "malformed fields tolerated (load ok)");
+    int boxCount = 0, bagCount = 0;
+    s5.Each([&](Entity e) {
+        if (s5.Has<scripting::ScriptBox>(e)) ++boxCount;
+        if (s5.Has<scripting::ScriptFieldBag>(e)) ++bagCount;
+    });
+    Expect(boxCount == 2, "script slots kept despite bad fields");
+    Expect(bagCount == 0, "non-object/empty fields produce no bag");
+
+    // helper 语义（批③ 编辑器写穿的口径）：空串 = 删条目；槽满 = false
+    scripting::ScriptFieldBag solo{};
+    Expect(scripting::SetFieldsJson(solo, "A", "{\"x\":1}") && solo.count == 1, "bag add");
+    Expect(scripting::SetFieldsJson(solo, "A", "") && solo.count == 0, "empty json removes entry");
+    for (int i = 0; i < (int)scripting::kMaxScriptsPerEntity; ++i) {
+        char name[8];
+        std::snprintf(name, sizeof name, "C%d", i);
+        Expect(scripting::SetFieldsJson(solo, name, "{\"x\":1}"), "bag fill");
+    }
+    Expect(!scripting::SetFieldsJson(solo, "Overflow", "{\"x\":1}"), "bag full rejects");
+    Expect(scripting::FindEntryIndex(solo, "C3") == 3, "bag keeps insertion order");
+    scripting::RemoveEntry(solo, "C3");
+    Expect(solo.count == scripting::kMaxScriptsPerEntity - 1 &&
+               scripting::FindEntryIndex(solo, "C3") < 0,
+           "remove entry compacts bag");
 }
 
 void TestTeamTable() {
@@ -2006,6 +2135,7 @@ void RunEcsTests() {
     TestComponentRegistry();
     TestVerifyWorldAutoRegistersCatalog();
     TestSceneArchive();
+    TestScriptFieldBagArchive(); // M8.5 批②：脚本字段袋 + scripts[].fields 往返
     TestTeamTable();
     TestSpatialHash();
     TestSystemPipelineOrder();

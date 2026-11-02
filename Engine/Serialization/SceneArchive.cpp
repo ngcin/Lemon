@@ -14,6 +14,7 @@
 #include "ECS/ComponentRegistry.h"
 #include "ECS/Hierarchy.h"
 #include "Scripting/ScriptBox.h"
+#include "Scripting/ScriptFieldBag.h"
 
 namespace lemon::ecs {
 namespace {
@@ -184,10 +185,29 @@ Json WriteEntity(Scene& scene, Entity e,
     if (const scripting::ScriptBox* sb = scene.TryGet<scripting::ScriptBox>(e)) {
         // M6a 批⓪ schema v2：scripts[] 多脚本（typeId 注册序不持久——代码增删即
         // 漂移，className 是持久键；guid 供资产侧追踪/热重载目标）
+        // M8.5 批②（ADR-020 M4）：袋有该类的 fields 原文才追加 "fields" 键——
+        // 无字段 = 不写键（旧档口径，"无键 = 全默认"单一事实源）
+        const scripting::ScriptFieldBag* bag = scene.TryGet<scripting::ScriptFieldBag>(e);
         Json arr = Json::array();
-        for (uint32_t i = 0; i < sb->count; ++i)
-            arr.push_back(Json{{"guid", sb->slots[i].scriptGuid},
-                               {"class", std::string(sb->slots[i].className)}});
+        for (uint32_t i = 0; i < sb->count; ++i) {
+            Json sj{{"guid", sb->slots[i].scriptGuid},
+                    {"class", std::string(sb->slots[i].className)}};
+            if (bag) {
+                const scripting::ScriptFieldEntry* fe =
+                    scripting::FindEntry(*bag, sb->slots[i].className);
+                if (fe && !fe->fieldsJson.empty()) {
+                    // 袋原文解析失败 = 内部态损坏（写侧唯一来源是 ReadEntity 的
+                    // dump 或批③ 编辑器写穿）——响亮跳过，不写空对象冒充"全默认"
+                    Json fields = Json::parse(fe->fieldsJson, nullptr, false);
+                    if (!fields.is_discarded() && fields.is_object() && !fields.empty())
+                        sj["fields"] = std::move(fields);
+                    else
+                        LEMON_WARN("scripts[].fields 原文不可用（脚本 '%s'）——本档不写字段",
+                                   sb->slots[i].className);
+                }
+            }
+            arr.push_back(std::move(sj));
+        }
         ent["scripts"] = std::move(arr);
     }
     return ent;
@@ -287,6 +307,22 @@ bool ReadEntity(Scene& scene, const Json& ent, Entity e, const Entity* remap,
             if (!scripting::AppendSlot(sb, guid, cls.c_str()))
                 LEMON_WARN("scripts[] 槽数超限（%u），多余项忽略",
                            scripting::kMaxScriptsPerEntity);
+            // M8.5 批②（ADR-020 M4）：fields → 影子值袋（原文保留；未知字段/改名期
+            // 字段照存，改名回来即复活）。只收对象形态——数组/标量 = 坏档红字跳过
+            //（不阻断装载：脚本槽已建，字段面回全默认）。
+            auto fit = sj.find("fields");
+            if (fit == sj.end() || fit->is_null()) continue;
+            if (!fit->is_object()) {
+                LEMON_WARN("scripts[].fields 非对象（脚本 '%s'）——字段面按全默认处理",
+                           cls.c_str());
+                continue;
+            }
+            if (fit->empty()) continue; // 空对象 ≡ 无字段（不建袋条目）
+            scripting::ScriptFieldBag* bag = scene.TryGet<scripting::ScriptFieldBag>(e);
+            if (!bag) bag = &scene.Emplace<scripting::ScriptFieldBag>(e);
+            if (!scripting::SetFieldsJson(*bag, cls.c_str(), fit->dump()))
+                LEMON_WARN("字段袋槽满（%u）——脚本 '%s' 字段丢弃",
+                           scripting::kMaxScriptsPerEntity, cls.c_str());
         }
         if (sb.count == 0) scene.Remove<scripting::ScriptBox>(e);
     }

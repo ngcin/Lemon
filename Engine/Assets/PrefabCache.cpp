@@ -10,6 +10,7 @@
 #include "ECS/Hierarchy.h"
 #include "Components/CoreComponents.h"
 #include "Scripting/ScriptBox.h"
+#include "Scripting/ScriptFieldBag.h"
 #include "Scripting/ScriptHost.h"
 #include "Serialization/SceneArchive.h"
 
@@ -95,7 +96,10 @@ ecs::Entity PrefabCache::InstantiateJson(ecs::Scene& s, const std::string& json,
 void PrefabCache::ResolveTreeScripts(ecs::World& w, ecs::Scene& s, ecs::Entity root,
                                      scripting::ScriptHost& host) {
     std::function<void(ecs::Entity)> resolveTree = [&](ecs::Entity e) {
-        if (scripting::ScriptBox* sb = s.TryGet<scripting::ScriptBox>(e))
+        if (scripting::ScriptBox* sb = s.TryGet<scripting::ScriptBox>(e)) {
+            // M8.5 批②：prefab 档的 scripts[].fields 已在 LoadEntityTree 装进袋
+            //（塔属性 = prefab + 脚本字段的作者路径数据面）
+            const scripting::ScriptFieldBag* bag = s.TryGet<scripting::ScriptFieldBag>(e);
             for (uint32_t i = 0; i < sb->count; ++i) {
                 scripting::ScriptSlot& sl = sb->slots[i];
                 if (sl.typeId >= 0) continue;
@@ -104,8 +108,10 @@ void PrefabCache::ResolveTreeScripts(ecs::World& w, ecs::Scene& s, ecs::Entity r
                     LEMON_WARN("Prefab spawn：脚本类型未注册（跳过）'%s'", sl.className);
                     continue;
                 }
-                host.ResolveSlotBehaviour(w, s, e, i, id);
+                host.ResolveSlotBehaviourEx(w, s, e, i, id,
+                                            scripting::FieldsJsonOf(bag, sl.className));
             }
+        }
         if (const ecs::Hierarchy* h = s.TryGet<ecs::Hierarchy>(e))
             for (ecs::Entity c = h->firstChild; !c.IsNull();) {
                 const ecs::Entity next = s.Get<ecs::Hierarchy>(c).next;

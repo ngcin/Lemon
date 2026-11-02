@@ -326,6 +326,13 @@ public:
     void ResolveSlotBehaviour(ecs::World& world, ecs::Scene& scene, ecs::Entity e,
                               uint32_t slotIdx, int typeId);
 
+    /// 同上 + 字段透传（M8.5 批② / ADR-020 M5）：fieldsJson = 影子值袋内该类原文
+    /// （null/空 = 与 ResolveSlotBehaviour 逐位等价——旧档零漂移，`ResolveSlotBehaviour`
+    /// 本即本函数的 nullptr 特例）。装载期一律走本入口（EnterPlay / prefab / lemon-game
+    /// / 异步换场集成后解析）。
+    void ResolveSlotBehaviourEx(ecs::World& world, ecs::Scene& scene, ecs::Entity e,
+                                uint32_t slotIdx, int typeId, const char* fieldsJson);
+
     /// 已注册脚本类型名表（M4.4 编辑器装配通路：Inspector 列表/className→typeId 解析；
     /// 未加载用户程序集返回空）。惰性拉取缓存。
     const std::vector<std::string>& BehaviourTypeNames();

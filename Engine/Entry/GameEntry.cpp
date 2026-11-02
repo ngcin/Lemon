@@ -82,6 +82,7 @@
 #include "Renderer/SceneExtractor.h"
 #include "Renderer/SpriteBatcher.h"
 #include "Scripting/ScriptBox.h"
+#include "Scripting/ScriptFieldBag.h"
 #include "Scripting/ScriptHost.h"
 #include "Serialization/SceneArchive.h"
 #include "Ui/UiMount.h"
@@ -935,6 +936,9 @@ int main(int argc, char** argv) {
         s.Each([&](ecs::Entity e) {
             scripting::ScriptBox* sb = s.TryGet<scripting::ScriptBox>(e);
             if (!sb) return;
+            // M8.5 批②：场景档 scripts[].fields 已在 BuildInto/Load 装进袋——引擎
+            // 侧零 C# 字段知识，原文透传给 attach_ex（Awake 前落值）
+            const scripting::ScriptFieldBag* bag = s.TryGet<scripting::ScriptFieldBag>(e);
             for (uint32_t i = 0; i < sb->count; ++i) {
                 scripting::ScriptSlot& sl = sb->slots[i];
                 if (sl.typeId >= 0) continue;
@@ -943,7 +947,8 @@ int main(int argc, char** argv) {
                     LEMON_WARN("lemon-game：脚本类型未注册（跳过）'%s'", sl.className);
                     continue;
                 }
-                host.ResolveSlotBehaviour(world, s, e, i, id);
+                host.ResolveSlotBehaviourEx(world, s, e, i, id,
+                                            scripting::FieldsJsonOf(bag, sl.className));
             }
         });
     };

@@ -6,10 +6,13 @@
 // （每实体多脚本）。迁移链 v1→v2 升级旧档；.prefab 的 LoadEntityTree 不走迁移，
 // ReadEntity 双读（复数优先/单数兼容）隐式升级。
 // 格式：{"schemaVersion":2, "name":"...", "entities":[{"components":{…},
-//   "scripts":[{"guid":…,"class":"…"}]}]}
+//   "scripts":[{"guid":…,"class":"…","fields":{…}}]}]}
 //   * 组件按注册表 name 匹配；未知组件名 = 新版档旧引擎 → 跳过并告警（前向兼容）；
 //   * 实体引用（EntityRef 字段）序列化为 "eN" 索引，读档时 remap；
-//   * 旧 schemaVersion 逐级迁移到当前版本后解析（03 §13 迁移链）。
+//   * 旧 schemaVersion 逐级迁移到当前版本后解析（03 §13 迁移链）；
+//   * scripts[].fields（M8.5 批② / ADR-020 M4）= C# 脚本字段影子值袋（纯增量键，
+//     schemaVersion 维持 2）：无键 = 全默认（旧档零漂移）；袋存 JSON 原文，装载侧
+//     原样透传给 attach_ex（Awake 前落值），未知字段原文保留。
 #pragma once
 
 #include <memory>
@@ -27,7 +30,8 @@ public:
 
     /// 导出为 JSON 文本（开发态 .scene；发布态 .baked 由 packager 转换，M7）
     /// 实体含 ScriptBox 时附加 "scripts":[{guid,class}] 数组（M6a 批⓪ v2，原单数
-    /// script；typeId 注册序不持久，装载侧按 className 找宿主映射）。
+    /// script；typeId 注册序不持久，装载侧按 className 找宿主映射）。袋内有该类
+    /// 字段原文时该条追加 "fields":{…}（M8.5 批②；无字段不写键）。
     static std::string Save(Scene& scene);
 
     /// 从 JSON 文本载入（清空目标 Scene 后重建）；失败返回 false（已告警）

@@ -116,3 +116,9 @@ L3 值（双态两份）     Edit 态 = C++ 影子值袋（Scene 侧，序列化
 - **勘误 2（规格微调）**：M5 "24B 定宽 POD 变体"实为 **16B**（kind 4 + aux 4 + 8B union；`ScriptFieldValueC`，两侧 static_assert/显式布局钉死）。契约语义不变。
 - **实现口径细化（非勘误）**："类型族外红字拒" = 拒**字段**不拒类型（红字 + 不入 manifest，游戏照跑）；manifest 字段序 = MetadataToken（声明序确定化）；C# 枚举显式值须 0..n-1 连续（值 = 名表下标约定）；color 的 C# 表示 = `Lemon.Color` struct（u32 ABGR，类型驱动免第 5 attribute）；attach_ex 的 JSON 容错 = warn + 丢字段计数 + 实例照常挂载。
 - **D1–D8 追认**：用户 2026-10-18"继续开工批①"（开工门 = 追认）+ D3/D5 点名复核后按原案继续——追认生效。
+
+## 追记（批② 实现期口径，2026-11-02）
+
+- **追记 3（M4"原文保留"的精确语义）**：袋内 `fields` 原文 = 读档时 `Json::dump()` 的**规范化**文本（键序 = nlohmann 默认 `std::map` 升序），不是文件字节原文。保留的是**键集合**（未知键/改名期键/未来 kind 全存），不保留空白与键序。收益 = `Save→Load→Save` 是不动点——`ExitPlay` 的"Stop 后逐字节等值"验收（`EditorContext.cpp:877`）直接依赖该性质；代价 = 手写档首次保存会被规范化（一次性 diff，非往返漂移）。
+- **追记 4（非注册表组件的拷贝责任）**：异步换场 `SceneSwitcher::IntegrateStaged` 走注册表元数据 memcpy + ScriptBox 特例，**袋必须并列补一条特例**（否则异步换场丢字段而同步换场正常 = 双路径不一致，最难查的一类缺陷）。凡"非注册表组件"新增一件，此处即新增一条拷贝。
+- **批② 敞口**：`World::SpawnPrefab`（Spawner/Shooter/WaveDirector 刷怪工厂）只实例化不解析脚本（`PrefabCache.h` 头注既有口径）——prefab 上的脚本槽 `typeId` 恒 -1，袋有值也无消费者。"塔属性 = prefab + 脚本字段"要跑通刷怪路径需"工厂出生即解析脚本"（= spawn 语义决策：引擎工厂是否持 ScriptHost），登记 M8.5 批⑥ TD 预演时拍板，批② 不改（改 = 既有行为与金回放面变动）。

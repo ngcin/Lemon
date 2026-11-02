@@ -25,6 +25,7 @@
 #include "ECS/Hierarchy.h"
 #include "Serialization/SceneArchive.h"
 #include "Scripting/ScriptBox.h"
+#include "Scripting/ScriptFieldBag.h"
 #include "Scripting/ScriptHost.h"
 #include "Systems/Systems.h"
 
@@ -390,6 +391,12 @@ void EditorContext::RemoveScriptSlot(ecs::Entity e, uint32_t slotIdx) {
     if (e.IsNull() || !s.Alive(e)) return;
     scripting::ScriptBox* sb = s.TryGet<scripting::ScriptBox>(e);
     if (!sb || slotIdx >= sb->count) return;
+    // M8.5 批②：字段袋随槽走（删了脚本值还在 = 同名再挂复活旧值；改名期字段的
+    // 原文保留是"同槽改类名"语义，不是"删槽"语义）
+    if (scripting::ScriptFieldBag* bag = s.TryGet<scripting::ScriptFieldBag>(e)) {
+        scripting::RemoveEntry(*bag, sb->slots[slotIdx].className);
+        if (bag->count == 0) s.Remove<scripting::ScriptFieldBag>(e);
+    }
     scripting::RemoveSlot(*sb, slotIdx);
     if (sb->count == 0) s.Remove<scripting::ScriptBox>(e);
     dirty = !Playing();
@@ -403,9 +410,12 @@ uint32_t EditorContext::SpriteIdOfGuidHex(const char* hex) const {
 void EditorContext::ResolvePlayScripts() {
     if (!scripts_ || !playScene_) return;
     // M6a 批⓪：逐槽解析（typeId=-1 待解析 → className 映射 → 原位落号挂实例）
+    // M8.5 批②：袋内字段原文透传（快照已带 scripts[].fields，Awake 前落值）
     playScene_->Each([this](ecs::Entity e) {
         scripting::ScriptBox* sb = playScene_->TryGet<scripting::ScriptBox>(e);
         if (!sb) return;
+        const scripting::ScriptFieldBag* bag =
+            playScene_->TryGet<scripting::ScriptFieldBag>(e);
         for (uint32_t i = 0; i < sb->count; ++i) {
             scripting::ScriptSlot& s = sb->slots[i];
             if (s.typeId >= 0) continue;
@@ -414,7 +424,8 @@ void EditorContext::ResolvePlayScripts() {
                 LEMON_WARN("Play 装配：脚本类型未注册（跳过）'%s'", s.className);
                 continue;
             }
-            scripts_->ResolveSlotBehaviour(*playWorld_, *playScene_, e, i, id);
+            scripts_->ResolveSlotBehaviourEx(*playWorld_, *playScene_, e, i, id,
+                                             scripting::FieldsJsonOf(bag, s.className));
         }
     });
 }
@@ -434,6 +445,8 @@ int EditorContext::RefreshScriptsAfterReload() {
     playScene_->Each([this, &n](ecs::Entity e) {
         scripting::ScriptBox* sb = playScene_->TryGet<scripting::ScriptBox>(e);
         if (!sb) return;
+        const scripting::ScriptFieldBag* bag =
+            playScene_->TryGet<scripting::ScriptFieldBag>(e);
         for (uint32_t i = 0; i < sb->count; ++i) {
             scripting::ScriptSlot& s = sb->slots[i];
             if (!s.className[0]) continue;
@@ -442,7 +455,10 @@ int EditorContext::RefreshScriptsAfterReload() {
                 LEMON_WARN("热重载：脚本类型未注册（保持挂起）'%s'", s.className);
                 continue;
             }
-            scripts_->ResolveSlotBehaviour(*playWorld_, *playScene_, e, i, id);
+            // M8.5 批②：Play 世界重挂同样带袋内值（批⑤ 再叠 StateBag 保值，
+            // 届时"实例现值 > 袋内编辑值"的优先级在 CaptureForHotReload 侧定）
+            scripts_->ResolveSlotBehaviourEx(*playWorld_, *playScene_, e, i, id,
+                                             scripting::FieldsJsonOf(bag, s.className));
             ++n;
         }
     });

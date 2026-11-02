@@ -11,6 +11,7 @@
 #include "ECS/SceneMembership.h"
 #include "ECS/World.h"
 #include "Scripting/ScriptBox.h"
+#include "Scripting/ScriptFieldBag.h"
 #include "Serialization/SceneArchive.h"
 
 namespace lemon::ecs {
@@ -249,6 +250,12 @@ std::vector<Entity> IntegrateStaged(Scene& live, Scene& staging,
         }
         if (const scripting::ScriptBox* sb = staging.TryGet<scripting::ScriptBox>(ledger[i]))
             live.Emplace<scripting::ScriptBox>(liveLedger[i]) = *sb;
+        // M8.5 批②：字段袋同款特例（非注册表组件不随上面 memcpy 走——漏此 = 异步
+        // 换场后脚本字段全丢，而同步换场（BuildInto→ReadEntity）正常 = 最难查的
+        // 双路径不一致）
+        if (const scripting::ScriptFieldBag* bag =
+                staging.TryGet<scripting::ScriptFieldBag>(ledger[i]))
+            live.Emplace<scripting::ScriptFieldBag>(liveLedger[i]) = *bag;
     }
 
     // EntityRef 重映射（拷贝后一遍——避免边拷边查的序依赖）
