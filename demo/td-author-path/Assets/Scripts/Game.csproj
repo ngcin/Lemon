@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- M8.5 批⑥ 样例：TD 作者路径（塔属性 = prefab + 脚本字段）
+       与向导产物同形：SDK 引用走绝对 HintPath（创建期固化；换机器用编辑器重开项目
+       或手改这一行即可）。 -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>enable</Nullable>
+    <AssemblyName>Game</AssemblyName>
+    <RootNamespace>Game</RootNamespace>
+    <GenerateRuntimeConfigurationFiles>false</GenerateRuntimeConfigurationFiles>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Lemon.SDK">
+      <HintPath>/Users/ngcin/ZCodeProject/GameEngine/Lemon/build/mac/Scripting/dotnet/Lemon.SDK.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+</Project>

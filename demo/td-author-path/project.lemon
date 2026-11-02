@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "name": "td-author-path",
+  "engineVersion": "0.4.0-m4",
+  "guid": "7fe02df5b94466a5",
+  "entryScene": "Scenes/Tower.scene"
+}

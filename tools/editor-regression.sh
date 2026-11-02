@@ -190,6 +190,25 @@ if [ "${MODE}" = "full" ]; then
     else
         echo "  SKIP game-smoke (missing ${GAME})"
     fi
+    # M8.5 批⑥：TD 作者路径样例端到端（出口验收载体）——塔属性 = prefab + 脚本字段：
+    # 样例拷进 tempdir（不在仓库里留 .lemon/bin）→ dotnet build 脚本 → lemon-game 跑
+    # 入口场景 → 脚本 Start 打印的字段值必须等于 .scene 里 scripts[].fields 的值
+    #（"档 → attach_ex → 脚本读到配置"全链；改回代码默认值/丢 fields 都会红）。
+    if [ -x "${GAME}" ] && [ -f demo/td-author-path/Assets/Scripts/Game.csproj ]; then
+        cp -R demo/td-author-path "${TMP}/td"
+        rm -rf "${TMP}/td/.lemon" # 不带开发机缓存（manifest 可能引已删夹具）
+        if dotnet build "${TMP}/td/Assets/Scripts/Game.csproj" -v q --nologo \
+                -o "${TMP}/td/.lemon/bin" >/dev/null 2>&1; then
+            grep_step "td-author-path smoke (prefab + scripts[].fields -> Play: tower fields from .scene; M8.5-b6)" \
+                "\[tower\] ready label=塔A range=320 dmg=25 interval=0.6 target=Closest" \
+                "${GAME}" --project "${TMP}/td" --frames 60
+        else
+            echo "  FAIL td-author-path (样例脚本编译失败：dotnet build ${TMP}/td)"
+            fail=$((fail+1))
+        fi
+    else
+        echo "  SKIP td-author-path (missing ${GAME} 或样例)"
+    fi
     # M7a 批⑤：出包链（lemon-packager 目录拷贝式：dylib 闭包 @rpath 重锚 + rpath
     # 卫生 + MoltenVK ICD 自举 + self-contained runtime + 预烤音频 + manifest.pkg.json
     # + 自检闭环/清单对账；包体**零参** --smoke = data/ 缺省路径端到端——"解包即跑"
