@@ -58,16 +58,8 @@ struct TextureRes {
     std::vector<uint8_t> pixels; // 自有纹理：设备丢失重上传备份（RGBA 预乘）
 };
 
-VkFormat ToVkFormat(rhi::Format f) {
-    switch (f) {
-        case rhi::Format::RGBA8Unorm: return VK_FORMAT_R8G8B8A8_UNORM;
-        case rhi::Format::BGRA8Unorm: return VK_FORMAT_B8G8R8A8_UNORM;
-        case rhi::Format::BGRA8UnormSrgb: return VK_FORMAT_B8G8R8A8_SRGB;
-        case rhi::Format::RGBA8UnormSrgb: return VK_FORMAT_R8G8B8A8_SRGB;
-        case rhi::Format::RGBA16Float: return VK_FORMAT_R16G16B16A16_SFLOAT;
-        default: return VK_FORMAT_UNDEFINED;
-    }
-}
+// F32：VkFormat 单源映射（rhi::VulkanFormatValue——原本地复制件删除，三份
+// 手工同步面收敛）
 
 // 列主序 out = a * b
 void MatMul(float* out, const float* a, const float* b) {
@@ -683,7 +675,7 @@ bool RmlUiBackend::Init(rhi::Device& device, rhi::Format colorFormat) {
     impl_ = std::make_unique<Impl>();
     Impl& i = *impl_;
     i.device = &device;
-    i.colorFormat = ToVkFormat(colorFormat);
+    i.colorFormat = (VkFormat)rhi::VulkanFormatValue(colorFormat); // F32 单源映射
     if (i.colorFormat == VK_FORMAT_UNDEFINED) {
         LEMON_ERROR("rmlui-backend: 不支持的 RT 格式（%d）", (int)colorFormat);
         impl_.reset();

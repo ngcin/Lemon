@@ -135,6 +135,13 @@ struct VulkanInteropHandles {
     uint32_t swapchainImageCount = 0;
 };
 
+/// rhi::Format → VkFormat 规范定值（uint32 值形式；消费侧 `(VkFormat)v`——枚举
+/// 值 ABI 稳定，头文件零 Vulkan 依赖）。review 2026-11-02 F32：原 RHI 内部 /
+/// RmlUiBackend / 编辑器后端 glue 三份手工映射收敛单源（M8 已实付三处同步
+/// 成本）；同 VulkanInteropHandles 豁免口径（编辑器后端 glue 与 Renderer
+/// 兄弟后端可用）。
+uint32_t VulkanFormatValue(Format f);
+
 // ------------------------------------------------------------ CommandList --
 // 由 Device 拥有（每帧在途 2 个）；BeginFrame() 取得本帧录制器，EndFrameAndPresent 提交。
 class CommandList {

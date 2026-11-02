@@ -389,6 +389,9 @@ private:
     /// --bench-survivor-lit 灯场播种（M8 批④；EditorAppBench.cpp：64 灯 + 8 blob
     /// 进 Play 场景——压测 A 干跑的含光照场）
     void SeedBenchLitField();
+    /// 两者共用的灯场本体（review F41：原两份逐字重复含 kBlendColors 两份——
+    /// 单侧改参即基准形态静默分叉）：Global 1 + Point 63 三混合轮转 + 8 blob
+    void SeedBenchLightField();
     /// --final 终验族五挂点（批③c-6 自 Run 外迁 EditorAppFinal.cpp；挂点原位
     /// 逐位不变）：向导播种 / 场景开+判据播种（守卫留原位）/ Play 中热重载播种 /
     /// fps 采样 / 末帧验收（play 往返四量以参数过桥——Run 跨族共享态）

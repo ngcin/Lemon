@@ -1014,6 +1014,14 @@ int main(int argc, char** argv) {
         rhi::Texture tex;
         uint32_t w = 0, h = 0;
     } sceneRt, lightRt;
+    // review F31：resize 停稳节流状态（编辑器 ViewportRenderer #98 kRtStableFrames
+    // 同款上移游戏壳）——拖拽期交换链逐事件变，RT 族（sceneRT/lightRT/fx 四 RT）
+    // 逐帧 WaitIdle 重建 = 命令录制期全帧停顿；连续 3 帧同尺寸才提交重建，漂移期
+    // 旧尺寸 RT 继续服役（全幅拉伸采样，拖拽中轻微模糊可接受）。首建立即
+    struct RtStable {
+        uint32_t w = 0, h = 0; // 已提交（RT 服役）尺寸
+        uint32_t pendW = 0, pendH = 0, pendFrames = 0;
+    } rtStable;
     auto EnsureLightTargets = [&](uint32_t sw, uint32_t sh) {
         // sceneRT 全分辨率跟交换链（resize 后尺寸变 = 自然重建）；lightRT 按质量档
         // 缩放（ADR-019 M5/D8：Low=1/4·Med=1/2·High=全；档变 = 重建，≥8px 防极小）
@@ -1174,11 +1182,13 @@ int main(int argc, char** argv) {
             const float asp = (float)device->SwapchainWidth() / (float)device->SwapchainHeight();
             const Rect view = gameCam.ViewRect(asp);
             auto chan = [&](float wx, float wy, int c) {
-                const uint32_t x = (uint32_t)(((wx - view.min.x) /
-                                               (view.max.x - view.min.x)) * (float)pw);
-                const uint32_t y = (uint32_t)(((wy - view.min.y) /
-                                               (view.max.y - view.min.y)) * (float)ph);
-                if (x >= pw || y >= ph) return 0;
+                // review F22：世界坐标出视口 = 负浮点→u32 转换 UB（UBSan 红）——
+                // 界判前置到浮点域（NaN 同拦），界外照旧返 0（黑）
+                const float fx = ((wx - view.min.x) / (view.max.x - view.min.x)) * (float)pw;
+                const float fy = ((wy - view.min.y) / (view.max.y - view.min.y)) * (float)ph;
+                if (!(fx >= 0.0f && fx < (float)pw && fy >= 0.0f && fy < (float)ph))
+                    return 0;
+                const uint32_t x = (uint32_t)fx, y = (uint32_t)fy;
                 return (int)px[((uint64_t)y * pw + x) * 4 + (uint32_t)c];
             };
             // 采样点取实体实际变换（布位锚 + f70 布局常量——相机漂移免疫）
@@ -1242,11 +1252,13 @@ int main(int argc, char** argv) {
             const float asp =
                 (float)device->SwapchainWidth() / (float)device->SwapchainHeight();
             const Rect view = gameCam.ViewRect(asp);
-            const uint32_t x = (uint32_t)(((world.x - view.min.x) /
-                                           (view.max.x - view.min.x)) * (float)w);
-            const uint32_t y = (uint32_t)(((world.y - view.min.y) /
-                                           (view.max.y - view.min.y)) * (float)h);
-            return std::pair{x < w ? x : 0, y < h ? y : 0};
+            // review F22：同 smoke-light chan——界判前置浮点域，负坐标/NaN 不进
+            // u32 转换（UB 面）；逐轴独立归零保旧语义
+            const float fx = ((world.x - view.min.x) / (view.max.x - view.min.x)) * (float)w;
+            const float fy = ((world.y - view.min.y) / (view.max.y - view.min.y)) * (float)h;
+            const uint32_t x = (fx >= 0.0f && fx < (float)w) ? (uint32_t)fx : 0u;
+            const uint32_t y = (fy >= 0.0f && fy < (float)h) ? (uint32_t)fy : 0u;
+            return std::pair{x, y};
         };
         // 取回（本帧渲染期已录制的捕获；DebugFetchCapture 内部 WaitIdle）
         if (fxCapReq == 1 && f == fxCapFrame) {
@@ -1546,6 +1558,25 @@ int main(int argc, char** argv) {
             lastRenderTime = now;
         }
         const uint32_t w = device->SwapchainWidth(), h = device->SwapchainHeight();
+        // F31：停稳判（rtStable 状态见 EnsureLightTargets 声明处）
+        auto StableRtSize = [&](uint32_t wantW, uint32_t wantH) {
+            if (rtStable.w == wantW && rtStable.h == wantH)
+                rtStable.pendFrames = 0; // 尺寸匹配：撤销待稳计数
+            else {
+                if (rtStable.pendW != wantW || rtStable.pendH != wantH) {
+                    rtStable.pendW = wantW;
+                    rtStable.pendH = wantH;
+                    rtStable.pendFrames = 0;
+                }
+                if (rtStable.w == 0 || ++rtStable.pendFrames >= 3) { // 首建立即
+                    rtStable.w = wantW;
+                    rtStable.h = wantH;
+                    rtStable.pendFrames = 0;
+                }
+            }
+            return std::pair{rtStable.w, rtStable.h};
+        };
+        const auto [rw, rh] = StableRtSize(w, h);
         const float aspect = (float)w / (float)h;
         const Rect view = gameCam.ViewRect(aspect);
         rm.SetViewport(gameCam.center, (view.max.x - view.min.x) * 0.5f,
@@ -1574,9 +1605,27 @@ int main(int argc, char** argv) {
         //     FX 链 → 交换链块（同构豁免段）
         //   Low 档（fxChain=false）：批③ 两分支逐字保留（关链零成本机械口径）
         const bool fxOn = quality.Params().fxChain;
+        // F35：三分支共尾单点（原豁免段+UI 收尾在分支①② 逐字重复——叠加编辑器
+        // 同构共四份相似块，改豁免段排布漏改任一份即两壳行为分叉。编辑器侧
+        // 对齐点 = ViewportRenderer 同段；vp 由各分支自带（相机同款））
+        auto FinishExemptAndUi = [&](const Mat3x2& vp) {
+            // 豁免段（text/fxBar 层 252/251 与位图文本 254 不受光不吃 FX）+ UI
+            batcher.Bake(atlas, {}, {}, textPackets,
+                         std::span<const SpritePacket>(fxBarPackets));
+            batcher.Record(cl, vp);
+            ui.Render(cl, w, h); // sprite 之后、EndPass 之前（动态块内唯一合法插入点）
+            cl.EndPass();
+        };
+        // FX 终段 = 交换链块开pass + fxFinal + 豁免段 + UI（分支①fxOn/分支② 共用）
+        auto FinishFxAndUi = [&](const Mat3x2& vp) {
+            cl.BeginPass(device->SwapchainFormat(), w, h, clear);
+            cl.SetViewportScissor(w, h);
+            postFx.RenderFinal(cl); // 交换链块内：扰动 + 加色 + 色调
+            FinishExemptAndUi(vp);
+        };
         if (rm.AliveLightCount() > 0 || rm.AliveBlobCount() > 0) {
-            EnsureLightTargets(w, h);
-            if (fxOn) postFx.EnsureTargets(w, h);
+            EnsureLightTargets(rw, rh); // F31：停稳尺寸（漂移期旧 RT 服役）
+            if (fxOn) postFx.EnsureTargets(rw, rh);
             const auto lightItems = rm.ExtractLights(alpha);
             const auto blobItems = rm.ExtractBlobs(alpha);
             lightCompositor.Prepare(lightItems, blobItems, quality.Params().lightBudget,
@@ -1585,7 +1634,7 @@ int main(int argc, char** argv) {
             // 场景段：精灵/粒子（受光层 ≤250；text/fxBar 走豁免通道不在此段）
             sceneBatcher.Bake(atlas, packets);
             cl.BeginOffscreenPass(sceneRt.tex, clear);
-            cl.SetViewportScissor(w, h);
+            cl.SetViewportScissor(rw, rh); // F31：离屏段 viewport = RT 服役尺寸
             sceneBatcher.Record(cl, vp);
             cl.EndPass();
             // 光照段：lightRT CLEAR = ambient 底色，光源四边形 + blob 椭圆暗斑
@@ -1595,45 +1644,33 @@ int main(int argc, char** argv) {
             // 合成段 + FX 链（M8 批④）：终点 fxSceneRT；Low 档 = 批③ 原语义直写交换链
             if (fxOn) {
                 cl.BeginOffscreenPass(postFx.SceneRt(), clear);
-                cl.SetViewportScissor(w, h);
+                cl.SetViewportScissor(rw, rh);
                 lightCompositor.RenderComposite(cl, /*offscreen=*/true);
                 cl.EndPass();
                 postFx.RenderChain(cl); // bloom 五离屏块
-                cl.BeginPass(device->SwapchainFormat(), w, h, clear);
-                cl.SetViewportScissor(w, h);
-                postFx.RenderFinal(cl); // 交换链块内：扰动 + 加色 + 色调
+                FinishFxAndUi(vp);
             } else {
                 cl.BeginPass(device->SwapchainFormat(), w, h, clear);
                 cl.SetViewportScissor(w, h);
                 lightCompositor.RenderComposite(cl);
+                FinishExemptAndUi(vp);
             }
-            // 豁免段（text/fxBar 层 252/251 与位图文本 254 不受光不吃 FX）+ UI
-            batcher.Bake(atlas, {}, {}, textPackets,
-                         std::span<const SpritePacket>(fxBarPackets));
-            batcher.Record(cl, vp);
-            ui.Render(cl, w, h);
-            cl.EndPass();
         } else if (fxOn) {
             // FX 开 + 关灯帧（M8 批④）：场景段渲 fxSceneRT → FX 链 → 交换链块。
             // 双格式分工维持（sceneBatcher RGBA8Unorm / batcher 交换链格式——帧内
             // 各 Bake 一次无 append）
-            postFx.EnsureTargets(w, h);
+            postFx.EnsureTargets(rw, rh); // F31：停稳尺寸
             const Mat3x2 vp = gameCam.ViewProj(aspect);
             sceneBatcher.Bake(atlas, packets);
             cl.BeginOffscreenPass(postFx.SceneRt(), clear);
-            cl.SetViewportScissor(w, h);
+            cl.SetViewportScissor(rw, rh); // F31：离屏段 viewport = RT 服役尺寸
             sceneBatcher.Record(cl, vp);
             cl.EndPass();
             postFx.RenderChain(cl);
-            cl.BeginPass(device->SwapchainFormat(), w, h, clear);
-            cl.SetViewportScissor(w, h);
-            postFx.RenderFinal(cl);
-            batcher.Bake(atlas, {}, {}, textPackets,
-                         std::span<const SpritePacket>(fxBarPackets));
-            batcher.Record(cl, vp);
-            ui.Render(cl, w, h);
-            cl.EndPass();
+            FinishFxAndUi(vp);
         } else {
+            // Low 档直渲（批③ 原语义）：场景精灵与豁免段同 pass（排布对齐
+            // FinishExemptAndUi——差异点仅 bake 含 packets，F35 注记）
             batcher.Bake(atlas, packets, {}, textPackets,
                          std::span<const SpritePacket>(fxBarPackets));
             cl.BeginPass(device->SwapchainFormat(), w, h, clear);

@@ -166,7 +166,13 @@ public abstract class LemonBehaviour
     /// name→id，热路径 m.User 逐位比较；未注册 = 启动红字 + 该订阅挂空。</summary>
     protected void OnFrame(GameObject g, string eventName, Action cb)
     {
-        if (cb == null || g.Entity.Id == 0) return;
+        if (cb == null) return;
+        if (g.Entity.Id == 0) { // review F36：未绑实体（典型 = 行为体构造器内——gameObject
+            // 挂载后才赋值；闭包捕获 default 拷贝 = 订阅永久死）——红字 + 挂空
+            Console.Error.WriteLine(
+                "[lemon][error] OnFrame: 目标实体 Id=0（构造器内调用？请在 Awake/Start 内订阅）——本次订阅挂空");
+            return;
+        }
         if (!AnimEvents.TryIdOf(eventName, out ushort id)) {
             AnimEvents.WarnUnresolved("OnFrame", eventName ?? "");
             return;
@@ -185,7 +191,12 @@ public abstract class LemonBehaviour
     /// 读取端。实体限定 = g 参数版；自身实体用双参字符串版。</summary>
     protected void OnFrame(GameObject g, string eventName, Action<GameEventMsg> cb)
     {
-        if (cb == null || g.Entity.Id == 0) return;
+        if (cb == null) return;
+        if (g.Entity.Id == 0) { // review F36：同上——未绑实体守卫（红字 + 挂空）
+            Console.Error.WriteLine(
+                "[lemon][error] OnFrame: 目标实体 Id=0（构造器内调用？请在 Awake/Start 内订阅）——本次订阅挂空");
+            return;
+        }
         if (!AnimEvents.TryIdOf(eventName, out ushort id)) {
             AnimEvents.WarnUnresolved("OnFrame", eventName ?? "");
             return;

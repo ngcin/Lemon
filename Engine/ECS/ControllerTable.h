@@ -85,11 +85,17 @@ public:
     bool Add(uint32_t controllerId, ControllerDef&& def);
     /// id=0 / 未登记 → nullptr（调用方旁路图评估，实体走纯指令层）
     const ControllerDef* Find(uint32_t controllerId) const;
-    void Clear() { controllers_.clear(); }
+    void Clear() {
+        controllers_.clear();
+        ++epoch_; // F10：表变更代际（AnimGraphSystem 直映射失效判据）
+    }
     uint32_t Count() const { return (uint32_t)controllers_.size(); }
+    /// 表变更代际（F10）：Add/Clear 自增——消费方据此作废 clipId→状态下标缓存。
+    uint32_t Epoch() const { return epoch_; }
 
 private:
     std::unordered_map<uint32_t, ControllerDef> controllers_;
+    uint32_t epoch_ = 0;
 };
 
 } // namespace lemon::ecs

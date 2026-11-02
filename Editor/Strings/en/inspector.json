@@ -44,6 +44,7 @@
   "insp.new_script_create": "Create",
   "insp.new_script_cancel": "Cancel",
   "insp.new_script_bad_name": "Invalid name: start with a letter/underscore; letters/digits/underscores only (max 48)",
+  "insp.new_script_keyword_name": "Name cannot be a C# keyword (class/static/var etc.)",
   "insp.new_script_exists": "A type or .cs file with this name already exists in that folder",
   "insp.add_component": "Add Component",
   "insp.reset_component": "Reset Component (restore defaults)",

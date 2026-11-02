@@ -8,9 +8,17 @@
 
 #include <cstdint>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace lemon::editor {
+
+/// 类名是否 C# 关键字（review 2026-11-02 F29）：标识符字符校验只拦字符集，
+/// 关键字类名（class/static/…）过校验后模板生成 `public sealed class class`
+/// 炸编译，两类失败都伪装成「15s 挂载超时（编译失败？）」——校验链单源
+///（Inspector 新建脚本对话框 + AddBehaviourScript 同判）。保留字 + 易混
+/// 上下文关键字（record/var/async 等）一律拒（fail-safe 方向）。
+bool IsCSharpKeyword(std::string_view name);
 
 struct ProjectDesc {
     std::string parentDir;       // 绝对父目录（项目落 <parent>/<name>/）

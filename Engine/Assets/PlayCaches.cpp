@@ -104,6 +104,8 @@ void BuildClipCache(ecs::World& world, const PlayCacheSource& src) {
     // ---- T3c 动画集（.ani → 集按名索引；EnterPlay 快照同语义，Play 中改不生效）。
     // Each() = relPath 升序 → 同段入多集/同集重名一律"路径序先到先得"，可复现。
     // 悬空段（clip 缺失/未登记）跳过不炸 Play；空集合法（脚本按名 miss = 报错）。
+    std::unordered_set<uint32_t> seenSetIds; // F33：低 32 位碰撞告警（clip/controller
+    // 同款纪律——RegisterSet 对碰撞集是静默段并入，两集内容无声混合）
     src.Each(AssetType::AnimSet, [&](uint64_t guid, const std::string& relPath,
                                      const std::string& absPath) {
         std::string text;
@@ -114,6 +116,12 @@ void BuildClipCache(ecs::World& world, const PlayCacheSource& src) {
             return;
         }
         const uint32_t setId = (uint32_t)guid; // 低 32 位（clipId/prefabId 同款映射）
+        if (!seenSetIds.insert(setId).second) {
+            LEMON_WARN("Play 动画集低 32 位碰撞：%s（guid %016llx）与先登记集同 id "
+                       "%08x——跳过后者（并入会两集段无声混合）",
+                       relPath.c_str(), (unsigned long long)guid, setId);
+            return;
+        }
         std::vector<std::pair<std::string, uint32_t>> segs;
         std::unordered_set<std::string> seenNames;
         for (const AnimSetSeg& sg : set.segments) {

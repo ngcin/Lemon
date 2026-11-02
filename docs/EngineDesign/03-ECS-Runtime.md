@@ -264,6 +264,11 @@ clipId = `.clip` 资产 GUID 低 32 位（prefabId 同款映射约定）；编�
 脚本直写优先于图（段被 Play 到集外/词表外 = 图让位不抢回）。exitTime = 非 loop
 段收尾边沿（an.ended；loop 段 exitTime 不触发，挂起）。缺绑目标状态 = warn-once
 保持当前状态（词表不对称的正当形态，ADR-013 D4）。不消费 RNG（不占子流）。
+热路径口径（review 2026-11-02 F10）：反查不走逐实体字符串链——系统持有
+(controllerGuid,setId)→{clipId→states 下标} 直映射缓存（表 epoch 变 = 整作废
+重建，Play 冻结期恒命中），稳态语义与 NameOfClip→StateIndex 逐位一致、零字符串
+操作；上述「运行时零字符串查找」自此在评估热路径上同样成立（字符串仅出现在
+缓存构建与 warn-once 冷路径）。
 
 ### 8.3 属性补间（A 档 tween；2026-09-28 用户插入项）
 

@@ -82,6 +82,25 @@ internal static unsafe class DomainManager
         if (cmd.Error != null) throw cmd.Error;
     }
 
+    /// <summary>换域/卸载/热重载共用的托管静态清场单点（review F37：原三份逐字
+    /// 重复清单——历史两次 ALC 泄漏复发都是漏改其一）。热重载先 CaptureForHotReload
+    /// 保字段值袋（M8.5 批⑤）再清实例；装载路径此位 = false（无旧实例可保）。
+    /// 须在域线程执行（Post 内）。</summary>
+    private static void ResetManagedStatics(bool hotReload)
+    {
+        if (hotReload) Lemon.Behaviours.CaptureForHotReload();
+        Lemon.Behaviours.Reset(); // 旧实例即弃（类型来自旧域，保着只会 pin）
+        Lemon.Scripting.Reset();
+        Lemon.Events.Reset();
+        Lemon.AnimEvents.Reset(); // M8 批⑬：名字解析缓存/Define 声明面随域清（Configure 重跑）
+        Lemon.UI.Reset();
+        Lemon.SceneOps.Reset();
+        Lemon.Anim.ResetWarnTables(); // L17：告警去重表随域清
+        Lemon.Table.ResetWarnTables();
+        Lemon.Time.Reset(); // M5 清障①：新局归零（编辑器重进 Play 走 lemon_time_reset 同语义）
+        s_tickFn = null; s_asm = null; s_alc = null; s_loadedPath = null;
+    }
+
     // ---- 域生命周期：装配与执行在域线程；卸载在 UCO 调用线程（M3-2b 实测矩阵）---
     // 本机 .NET 10.0.12 行为（今日实测 + spike 数据合并）：
     //   * 卸载线程必须从未触碰过 ALC（反射/执行/装配均不可）——UCO 主线程只发命令时 OK；
@@ -104,15 +123,7 @@ internal static unsafe class DomainManager
                 var alc = new ScriptAlc();
                 var asm = alc.LoadFromAssemblyPath(assemblyPath);
                 // 换域清注册表/事件订阅 + 装配入口约定：GameMain.Configure()（无则无脚本系统）
-                Lemon.Scripting.Reset();
-                Lemon.Events.Reset();
-                Lemon.AnimEvents.Reset(); // M8 批⑬：名字解析缓存/Define 声明面随域清（Configure 重跑）
-                Lemon.UI.Reset();
-                Lemon.Behaviours.Reset();
-                Lemon.SceneOps.Reset();
-                Lemon.Anim.ResetWarnTables(); // L17：告警去重表随域清
-                Lemon.Table.ResetWarnTables();
-                Lemon.Time.Reset(); // M5 清障①：新局归零（编辑器重进 Play 走 lemon_time_reset 同语义）
+                ResetManagedStatics(hotReload: false); // F37 单点（此处 s_* 本就空——幂等）
                 asm.GetType("GameMain")?.GetMethod("Configure", BindingFlags.Public | BindingFlags.Static)
                    ?.Invoke(null, null);
                 // "TestScript.Tick" = 测试台架入口（tests/script 消费；用户游戏走
@@ -144,21 +155,9 @@ internal static unsafe class DomainManager
     public static bool UnloadScript()
     {
         try {
-            // 先让域线程丢掉全部旧域引用再卸载（M14：原只置空三引用，
-            // Scripting/Events/SceneOps 静态表仍根住旧 ALC 类型 → Unload 后 GC
-            // 永远收不净、weak.IsAlive 恒真。与 LoadScript 的清理口径对称）
-            Post(() => {
-                s_tickFn = null; s_asm = null; s_alc = null; s_loadedPath = null;
-                Lemon.Scripting.Reset();
-                Lemon.Events.Reset();
-                Lemon.AnimEvents.Reset(); // M8 批⑬：名字解析缓存/Define 声明面随域清（Configure 重跑）
-                Lemon.UI.Reset();
-                Lemon.Behaviours.Reset();
-                Lemon.SceneOps.Reset();
-                Lemon.Anim.ResetWarnTables(); // L17：告警去重表随域清
-                Lemon.Table.ResetWarnTables();
-                Lemon.Time.Reset();
-            });
+            // 先让域线程丢掉全部旧域引用再卸载（M14：清根必须完整且先于 Unload+GC——
+            // 与 LoadScript 的清理口径对称，F37 起共用 ResetManagedStatics 单点）
+            Post(() => ResetManagedStatics(hotReload: false));
             var weak = s_alcWeak;
             s_alcWeak = null;
             if (weak == null) return true;
@@ -198,22 +197,9 @@ internal static unsafe class DomainManager
     {
         try {
             // 1) 域线程：捕获状态 + 释放旧域全部强引用（实例/委托/注册表）。
-            //    M14：清根必须完整且先于步骤 2 的 Unload+GC——原只 Behaviours.Reset，
-            //    Scripting/Events/SceneOps 在 GC 窗口期仍根住旧 ALC → 换装必记泄漏
-            //    （LoadScript 末尾的 Reset 只对新域生效，救不了已发生的 GC 轮询）
-            Post(() => {
-                Lemon.Behaviours.CaptureForHotReload();
-                Lemon.Behaviours.Reset(); // 旧实例即弃（类型来自旧域，保着只会 pin）
-                Lemon.Scripting.Reset();
-                Lemon.Events.Reset();
-                Lemon.AnimEvents.Reset(); // M8 批⑬：名字解析缓存/Define 声明面随域清（Configure 重跑）
-                Lemon.UI.Reset();
-                Lemon.SceneOps.Reset();
-                Lemon.Anim.ResetWarnTables(); // L17：告警去重表随域清
-                Lemon.Table.ResetWarnTables();
-                Lemon.Time.Reset();
-                s_tickFn = null; s_asm = null; s_alc = null; s_loadedPath = null;
-            });
+            //    M14：清根必须完整且先于步骤 2 的 Unload+GC——F37 起与 Load/Unload
+            //    共用 ResetManagedStatics 单点（hotReload: true = 先 Capture 值袋）
+            Post(() => ResetManagedStatics(hotReload: true));
             var weak = s_alcWeak;
             s_alcWeak = null;
             // 2) UCO 线程：尽力卸载。已知域线程执行模型下必 pin（ADR-010 修订）——

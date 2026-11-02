@@ -1324,6 +1324,21 @@ void CSharpBatchSystem::Tick(World& world, Scene& scene, float dt) {
 }
 
 // ------------------------------------------- #16 动画状态机评估（T3d）----
+// F10：clipId→states 下标直映射（惰性建/epoch 失效）。构建 = states 序正向扫 +
+// FindByName——多状态同名/多段名同 clip 时首个胜，与旧链 NameOfClip→StateIndex
+// （首段名 + 首同名下标）逐位一致；clip 不在集或段名不在 states = 不入映射 =
+// 评估侧 -1 让位（同旧链两段判据的合并结果）。
+const std::unordered_map<uint32_t, int32_t>& AnimGraphSystem::StateMapFor(
+    const ClipTable& clips, const ControllerDef& ctrl, uint32_t setId, uint32_t ctrlGuid) {
+    auto [it, fresh] = clipToState_.try_emplace((uint64_t(setId) << 32) | ctrlGuid);
+    if (fresh)
+        for (size_t i = 0; i < ctrl.states.size(); ++i) {
+            const uint32_t cid = clips.FindByName(setId, ctrl.states[i].c_str());
+            if (cid != 0) it->second.emplace(cid, (int32_t)i);
+        }
+    return it->second;
+}
+
 void AnimGraphSystem::Tick(World& world, Scene& scene, float dt) {
     (void)dt;
     // 分层（ADR-013 D1）：本系统只做决策——评估出边、写切段（= SDK Play 的直写
@@ -1331,6 +1346,13 @@ void AnimGraphSystem::Tick(World& world, Scene& scene, float dt) {
     // 空 controller 表 = 全体旁路（基准场零实例零成本，金回放零重录）。
     const ControllerTable& controllers = world.Controllers();
     if (controllers.Count() == 0) return;
+    // F10：表代际比对（每 tick 一次，非每实体）——换 Play/重装载（Clear+Add 自增
+    // epoch）后直映射缓存整作废，冻结期恒命中零重建。
+    if (clipEpoch_ != world.Clips().Epoch() || ctrlEpoch_ != controllers.Epoch()) {
+        clipToState_.clear();
+        clipEpoch_ = world.Clips().Epoch();
+        ctrlEpoch_ = controllers.Epoch();
+    }
     const ClipTable& clips = world.Clips();
     float zeroParams[8] = {};
     auto view = scene.View<AnimGraph, Animator2D>();
@@ -1366,13 +1388,17 @@ void AnimGraphSystem::Tick(World& world, Scene& scene, float dt) {
             continue; // 播种帧不评估出边（参数先就位，下一 tick 起评估）
         }
         if (!ctrl) continue; // 只绑集不绑图（批①纯绑定）= 不评估
-        // 当前状态反推：clipId → 段名 → 词表下标。不在集/不在词表 = 脚本直写了
+        // 当前状态反推：clipId → states 下标（F10 直映射，稳态零字符串——语义
+        // = 旧链 NameOfClip→StateIndex 的合并）。不在集/不在词表 = 脚本直写了
         // 图外段 → 图让位（脚本优先于图，ADR-013 D1）。
-        const std::string* curName = clips.NameOfClip(setId, an.clipId);
-        const int32_t cur = curName ? ctrl->StateIndex(*curName) : -1;
+        const auto& stateMap = StateMapFor(clips, *ctrl, setId, (uint32_t)graph.controllerGuid);
+        const auto curIt = stateMap.find(an.clipId);
+        const int32_t cur = curIt != stateMap.end() ? curIt->second : -1;
         if (cur < 0) {
             if (!warnedStateMiss_) {
                 warnedStateMiss_ = true;
+                // 冷路径（World 级一次）：告警文案才回落字符串反查
+                const std::string* curName = clips.NameOfClip(setId, an.clipId);
                 LEMON_WARN("AnimGraph 当前段「%s」不在词表/集内，图让位（脚本直写优先）",
                            curName ? curName->c_str() : "(不在集)");
             }

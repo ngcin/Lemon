@@ -39,10 +39,12 @@ std::string_view Trim(std::string_view s) {
 
 } // namespace
 
-/// 事件名 = 跨界窄串（桥 64B 缓冲）+ 下拉字面：空 / 控制字符 / 引号 / >64 字节拒
-///（单源导出：引擎行检 + 编辑器「新建事件」预检）
+/// 事件名 = 跨界窄串（桥 64B 缓冲）+ 下拉字面：空 / 控制字符 / 引号 / >63 字节拒
+///（单源导出：引擎行检 + 编辑器「新建事件」预检）。上限 63 非 64：桥缓冲 64B 含
+/// NUL 终止（SDK CopyUtf8(name, p, 63)），恰 64 字节名在 C# 侧永解析失败且截断
+/// 前缀有静默错绑面（review F21 两侧统一到桥可达域）
 bool ValidAnimEventName(std::string_view n) {
-    if (n.empty() || n.size() > 64) return false;
+    if (n.empty() || n.size() > 63) return false;
     for (char c : n)
         if ((unsigned char)c < 0x20 || c == '"') return false;
     return true;

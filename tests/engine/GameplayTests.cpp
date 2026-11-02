@@ -946,6 +946,14 @@ void TestVerifyAnimatorFrameMapping() {
     Expect(w.Clips().Find(0x77u) != nullptr && w.Clips().Find(0u) == nullptr &&
                w.Clips().Find(0x999u) == nullptr,
            "clip find semantics");
+    // review F20：非有限帧率（手写档 "fps":1e999 → inf；NaN 同径）钳 1，不进
+    // 帧映射的浮点→无符号转换 UB
+    const float inf = std::numeric_limits<float>::infinity();
+    const float nan = std::numeric_limits<float>::quiet_NaN();
+    Expect(w.Clips().Add(0xF1u, {1u}, inf, true) && w.Clips().Find(0xF1u)->fps == 1.0f,
+           "clip fps inf clamped to 1");
+    Expect(w.Clips().Add(0xF2u, {1u}, nan, true) && w.Clips().Find(0xF2u)->fps == 1.0f,
+           "clip fps NaN clamped to 1");
 
     Entity loopy = s.Create();
     SpriteRenderer& srl = s.Emplace<SpriteRenderer>(loopy);
@@ -1449,6 +1457,58 @@ void TestAnimGraphAnyEdgeAndTerminalSystem() {
     w.Step(dt);
     Expect(an.clipId == 0xA1u && pm.v[0] == 0.0f,
            "graph: trigger consumed on hit edge, stays in A");
+}
+
+// review 2026-11-02 F10：clipId→states 下标直映射缓存语义 = 旧链
+// NameOfClip→StateIndex 逐位一致——①同名状态首个胜（StateIndex 线性首匹配）；
+// ②表重建（Clear+Add，epoch 变）缓存作废，新绑定生效。
+void TestAnimGraphStateMapCacheSemantics() {
+    const float dt = 1.0f / 60.0f;
+    World w;
+    w.InstallDefaultSystems();
+    Scene& s = w.CreateScene("f10map");
+    w.SetActiveScene(&s);
+    Expect(w.Clips().Add(0xA1u, {10u, 11u}, 8.0f, true), "A clip registered");
+    Expect(w.Clips().Add(0xB1u, {30u, 31u}, 8.0f, true), "B clip registered");
+    Expect(w.Clips().RegisterSet(0x500u, {{"Dup", 0xA1u}, {"Other", 0xB1u}}) == 2,
+           "set registered");
+    // ① 同名状态 {"Dup","Dup"}：clipId 0xA1 必解析到下标 0（首同名胜）——
+    // 出边 from=1 挂在第二个 Dup 上，永不该从 0xA1 命中
+    ControllerDef def;
+    def.states = {"Dup", "Dup", "Other"};
+    def.entry = 0;
+    AnimTransitionDef dupToOther;
+    dupToOther.from = 1;
+    dupToOther.to = 2;
+    def.transitions = {dupToOther}; // 无条件边：若误判下标 1 即刻切走
+    Expect(w.Controllers().Add(0x900u, std::move(def)), "controller registered");
+    Entity e = s.Create();
+    Animator2D& an = s.Emplace<Animator2D>(e);
+    an.clipId = 0xA1u;
+    AnimGraph& g = s.Emplace<AnimGraph>(e);
+    g.controllerGuid = 0x900u;
+    g.setGuid = 0x500u;
+    w.Step(dt); // 播种帧
+    w.Step(dt); // 评估帧：若直映射把 0xA1 判到下标 1，无条件边立即切走
+    Expect(an.clipId == 0xA1u, "f10: duplicate state name resolves to first index");
+
+    // ② 表重建：集改绑 Dup→0xB1（0xA1 移出集）——epoch 变后缓存作废，0xA1
+    // 判集外让位；新实体挂 0xB1 应正常评估（若缓存未失效则仍按旧绑定判）
+    w.Clips().Clear();
+    Expect(w.Clips().Add(0xA1u, {10u, 11u}, 8.0f, true), "A re-registered");
+    Expect(w.Clips().Add(0xB1u, {30u, 31u}, 8.0f, true), "B re-registered");
+    Expect(w.Clips().RegisterSet(0x500u, {{"Dup", 0xB1u}, {"Other", 0xA1u}}) == 2,
+           "set re-registered with swapped binding");
+    Entity e2 = s.Create();
+    Animator2D& an2 = s.Emplace<Animator2D>(e2);
+    an2.clipId = 0xB1u; // 新绑定下的 Dup（下标 0）——from=1 的边不该命中
+    AnimGraph& g2 = s.Emplace<AnimGraph>(e2);
+    g2.controllerGuid = 0x900u;
+    g2.setGuid = 0x500u;
+    w.Step(dt); // e2 播种
+    w.Step(dt); // e2 评估
+    Expect(an2.clipId == 0xB1u, "f10: epoch bump invalidates cache, new binding honored");
+    Expect(an.clipId == 0xA1u, "f10: swapped-out clip yields to graph, stays");
 }
 
 // ---- A 档补间单元（2026-09-28 用户插入项）：TweenTable 建链校验/缓动精确值/
@@ -2014,6 +2074,7 @@ void RunGameplayTests() {
     TestAnimEventPayload(); // M8 批⑬c：帧事件数值载荷端到端
     TestAnimEventFrameZeroAndSkip(); // review 2026-11-02 F2/F3：帧 0 边沿 + 跳帧补发
     TestAnimGraphAnyEdgeAndTerminalSystem(); // review 2026-11-02 F11：any/终态真系统防线
+    TestAnimGraphStateMapCacheSemantics();   // review 2026-11-02 F10：直映射缓存语义
     TestTweenTable();
     TestVerifyFxChannel();
     TestFxPresentationUpgradeMath(); // M7c 批① S2/S3：lag/UV 裁剪/Pop/寿命

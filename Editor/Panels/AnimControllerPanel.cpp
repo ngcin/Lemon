@@ -89,6 +89,9 @@ void AnimControllerPanel::LoadFrom(const AssetDatabase& db, const AssetEntry& e)
     canvasFitPending_ = true;
     warnings_.clear();
     lintDirty_ = true;
+    saveMsg_.clear(); // review B9：换档/外部改动重读 = 新会话，旧档保存消息不残留
+    saveOk_ = false;
+    lintAssetStamp_ = 0; // F28：新会话戳强制重比对（避免同戳巧合跳过首算）
 }
 
 int AnimControllerPanel::StateIndex(const std::string& name) const {
@@ -203,13 +206,26 @@ void AnimControllerPanel::EnsureLoaded(EditorApp& app) {
         LoadFrom(app.Ctx().Assets(), *e);
     // 跨资产 lint 同步重算（OnGui 每帧也会做——此处保证无头路径（冒烟/未来
     // 命令行）不开窗也持有最新告警）
-    if (edit_.ok && lintDirty_) {
-        RecomputeLint(app);
-        lintDirty_ = false;
-    }
+    SyncLint(app);
 }
 
 // ---------------------------------------------------- 跨资产 lint（黄字）----
+
+void AnimControllerPanel::SyncLint(EditorApp& app) {
+    if (!edit_.ok) return;
+    // F28：组合戳 = 全部 .ani/.clip 资产 (guid,hash) 折叠（比对零 IO）——面板
+    // 打开期间外部改档（Rescan 后 hash 变）不再依赖本面板结构变更才重算黄字
+    uint64_t stamp = 0;
+    AssetDatabase& db = app.Ctx().Assets();
+    for (const AssetEntry& se : db.Entries())
+        if (!se.missing && (se.type == AssetType::AnimSet || se.type == AssetType::Clip))
+            stamp = stamp * 0x9E3779B97F4A7C15ull ^ (se.guid * 0x9E3779B97F4A7C15ull + se.hash);
+    if (lintDirty_ || stamp != lintAssetStamp_) {
+        RecomputeLint(app);
+        lintDirty_ = false;
+        lintAssetStamp_ = stamp;
+    }
+}
 
 void AnimControllerPanel::RecomputeLint(EditorApp& app) {
     // exitTime×Loop 脚枪扫描。词表约定 = 状态名即集段名（ADR-013 D4——集绑定
@@ -869,7 +885,9 @@ bool AnimControllerPanel::DrawCondRow(assets::ControllerTransitionEdit& t, size_
         if (kind == 2) {
             ImGui::TextUnformatted("trigger");
         } else if (kind == 1) {
-            if (ImGui::BeginCombo("##cop", "==")) {
+            // B14：预览显档面真实 op（手写档 bool 带 <、> 时不再谎报 "=="——
+            // 选 "==" 即归一 op=4；UI 面收窄契约照旧，OpForKind 注释）
+            if (ImGui::BeginCombo("##cop", OpLabel(c.op))) {
                 if (ImGui::Selectable("==") && c.op != 4) {
                     PushUndo();
                     c.op = 4;
@@ -1445,7 +1463,9 @@ void AnimControllerPanel::DrawCanvas(EditorApp& app, bool ro) {
                     summary.c_str());
     }
     // Play 态当前状态高亮（数据面：AnimGraph.controllerGuid + Animator2D.clipId
-    // → 集绑定反推段名 = 状态名，ADR-013 D4 约定）
+    // → 集绑定反推段名 = 状态名，ADR-013 D4 约定）。B13 口径：观察面 = 首个绑定
+    // 本 controller 的实体（break）——多实体各自异段时高亮其一，不代表全体；
+    // 逐实体观察走 Inspector（AnimGraph/Animator2D 字段），画布只作总体示意
     std::string playState;
     if (ro) {
         ecs::Scene& ps = app.Ctx().ActiveScene();
@@ -1545,7 +1565,10 @@ void AnimControllerPanel::OnGui(EditorApp& app) {
     // 冒烟探针（AnimationPanel animpanel.begin 同款）：Begin 成功 = 全量绘制路径
     testhooks::Stash("animctrl.begin", ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
     if (!winOpen) app.ClosePanel(Name());
-    keysFocused_ = ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows); // 键捕获仲裁（批⑩b）
+    // 键捕获仲裁（批⑩b）：焦点在本窗口上下文取（此后可能开子窗）；review F26——
+    // 仅真可编辑态声明（坏档/空态/Play 态面板不消费任何键，却让全局 Del/Ctrl+Z
+    // 让位 = 快捷键死区），判定延后到 edit_.ok/ro 就位处落 keysFocused_
+    const bool winFocused = ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows);
 
     EditorContext& ctx = app.Ctx();
     AssetDatabase& db = ctx.Assets();
@@ -1578,10 +1601,10 @@ void AnimControllerPanel::OnGui(EditorApp& app) {
         ImGui::End();
         return;
     }
-    if (lintDirty_) {
-        RecomputeLint(app);
-        lintDirty_ = false;
-    }
+    SyncLint(app); // 结构失效位 + F28 外部改档组合戳
+
+    // F26 落位点：焦点 × 可编辑态（坏档/空态/Play 不吃键不让位）
+    keysFocused_ = winFocused && !ro;
 
     // 面板本地编辑键（批⑩b）：Ctrl+Z/Ctrl+Shift+Z/Ctrl+Y/Del——只读态与输入中
     // 自守卫；EditorApp 侧经 CapturesUndoKeys 让位（BuildShortcuts）

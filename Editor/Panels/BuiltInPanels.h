@@ -723,6 +723,9 @@ private:
     bool DrawCondRow(assets::ControllerTransitionEdit& t, size_t j);
     void DrawParamsTable(EditorApp& app);          // 检查器：参数（≤8 拦）
     void RecomputeLint(EditorApp& app); // 跨资产 lint（exitTime×Loop 扫集，缓存剪枝）
+    /// lint 同步口（OnGui/EnsureLoaded 共用）：结构失效位（lintDirty_）或项目
+    /// .ani/.clip 组合戳变（F28：面板打开期间外部改档，Rescan 后 hash 变）→ 重算
+    void SyncLint(EditorApp& app);
     /// 状态名 → 下标（-1 = 未列；combo/入边归一单源）
     int StateIndex(const std::string& name) const;
     /// 选中/删除/建边/改名/撤销共用的结构变更（批⑩b）
@@ -768,6 +771,8 @@ private:
     bool saveOk_ = false;
     std::vector<std::string> warnings_; // 跨资产黄字（缓存）；结构 lint 每帧直算
     bool lintDirty_ = true;             // 跨资产 lint 失效位（结构变更/装载置位）
+    uint64_t lintAssetStamp_ = 0; // F28：项目 .ani/.clip 面 hash 组合戳——外部改档
+                                  // 经 Rescan 反映到 db hash，比对零 IO 即知需重算
     int selState_ = -1;                // 选中状态（检查器宿主；-1 = 未选）
     int selEdge_ = -1;                 // 选中边（transitions 全局下标；-1 = 无；优先于 selState_）
     // inline 改名（画布双击 / 检查器名称栏；AnimationPanel 段改名同款交互）

@@ -72,10 +72,12 @@ const LightCompositor::Plan& LightCompositor::Prepare(std::span<const LightItem>
             globalTaken = true;
             float col[4];
             UnpackColorHex(it.color, col);
-            for (int i = 0; i < 3; ++i)
-                plan_.ambient[i] = col[i] * it.intensity > 1.0f
-                                       ? 1.0f
-                                       : col[i] * it.intensity; // LDR 钳 [0,1]
+            for (int i = 0; i < 3; ++i) {
+                const float v = col[i] * it.intensity;
+                // LDR 钳 [0,1]（review F17：负 intensity 经 C# 整写通道产生负
+                // clearColor——UNORM saturate 成黑失去防御，下界同钳）
+                plan_.ambient[i] = v < 0.0f ? 0.0f : (v > 1.0f ? 1.0f : v);
+            }
             continue; // Global 无几何（ambient 即底色）
         }
         // 批③：SpriteMask 蒙版有效性把关（原批②无条件滤除作废）——无效 maskSprite

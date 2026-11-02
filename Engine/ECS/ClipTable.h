@@ -42,7 +42,10 @@ public:
              std::vector<ClipEventDef> events);
     /// clipId=0 / 未登记 → nullptr（调用方回退 M2 无 clip 路径，逐位不变）
     const ClipDef* Find(uint32_t clipId) const;
-    void Clear() { clips_.clear(); setsByName_.clear(); setOfSeg_.clear(); }
+    void Clear() {
+        clips_.clear(); setsByName_.clear(); setOfSeg_.clear(); setsByClip_.clear();
+        ++epoch_;
+    }
     uint32_t Count() const { return (uint32_t)clips_.size(); }
 
     // ---- T3c 动画集按名索引（.ani；World 持有非 ECS 零哈希——不入 StateHash，
@@ -61,11 +64,20 @@ public:
     /// clip 被集内多段名引用时 RegisterSet 已按输入序去重（首个段名胜，确定性）。
     /// 返回 nullptr = 不在该集（未绑集/悬空/裸 clip）。
     const std::string* NameOfClip(uint32_t setId, uint32_t clipId) const;
+    /// 表变更代际（F10）：Add/RegisterSet/Clear 自增——消费方（AnimGraphSystem
+    /// 的 clipId→状态下标直映射）据此整体作废缓存。表为 Play 快照（装载后冻结），
+    /// 稳态 epoch 恒定 = 缓存命中零重建。
+    uint32_t Epoch() const { return epoch_; }
 
 private:
     std::unordered_map<uint32_t, ClipDef> clips_;
     std::unordered_map<uint32_t, std::unordered_map<std::string, uint32_t>> setsByName_;
     std::unordered_map<uint32_t, uint32_t> setOfSeg_;
+    // F10：集内 clipId→段名 平行反查表（值 = setsByName_ 键址；unordered_map
+    // 节点基 → 键址稳定，RegisterSet 只增不改既有键，悬空不可达）。登记分支
+    // 与"实登记数 ++n"同步维护，语义与旧值匹配扫描逐位一致（集内 clipId 唯一）。
+    std::unordered_map<uint32_t, std::unordered_map<uint32_t, const std::string*>> setsByClip_;
+    uint32_t epoch_ = 0;
 };
 
 } // namespace lemon::ecs

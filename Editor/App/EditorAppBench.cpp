@@ -117,13 +117,10 @@ void BenchPrintSpikeAttribution(const char* tag) {
 // ---- --bench-lights 场景播种（M8 批②）：200 精灵底 + 64 灯（Global 1 + Point 63
 // 混合轮转）+ 8 blob 提取在场（blob 几何归批③）。编辑态三段式全开 = 压测 A
 // 含光照场的编辑器侧单因子基准。----
-void EditorApp::SeedBenchLightsScene() {
+// F41：灯场本体 = SeedBenchLightField 单源（原两份逐字重复，单侧改参即基准
+// 形态静默分叉——survivor-lit 与本场景恒同构）
+void EditorApp::SeedBenchLightField() {
     auto& s = ctx_.ActiveScene();
-    for (uint32_t gy = 0; gy < 10; ++gy)
-        for (uint32_t gx = 0; gx < 20; ++gx) {
-            ecs::Entity e = ctx_.CreateSpriteEntity("B", (uint32_t)(5 + ((gx + gy) % 3)));
-            s.Get<ecs::Transform2D>(e).pos = Vec2{64.0f + gx * 64.0f, 36.0f + gy * 64.0f};
-        }
     {
         ecs::Entity g = ctx_.CreateEntity("BGlobal");
         s.Get<ecs::Transform2D>(g).pos = Vec2{640, 360};
@@ -151,42 +148,25 @@ void EditorApp::SeedBenchLightsScene() {
         bs.aspect = 1.3f;
         bs.opacity = 0.5f;
     }
+}
+
+void EditorApp::SeedBenchLightsScene() {
+    auto& s = ctx_.ActiveScene();
+    for (uint32_t gy = 0; gy < 10; ++gy)
+        for (uint32_t gx = 0; gx < 20; ++gx) {
+            ecs::Entity e = ctx_.CreateSpriteEntity("B", (uint32_t)(5 + ((gx + gy) % 3)));
+            s.Get<ecs::Transform2D>(e).pos = Vec2{64.0f + gx * 64.0f, 36.0f + gy * 64.0f};
+        }
+    SeedBenchLightField(); // F41 单源灯场
     forceDefaultLayout_ = true; // 双视口可见（GameView 三段式在场 = 测量口径前提）
     LEMON_LOG("bench-lights: 播种 %u 灯 + 200 精灵 + 8 blob", (unsigned)kBenchLightsCount);
 }
 
 // ---- --bench-survivor-lit 灯场播种（M8 批④）：64 灯 + 8 blob 进 Play 场景
-//（survivor 怪海已由 Spawner 涨满——无精灵底需求；灯形态与 bench-lights 同构，
-// 压测 A 干跑口径 = ADR-019 M5 的 64 灯 + blob）。----
+//（survivor 怪海已由 Spawner 涨满——无精灵底需求；灯形态与 bench-lights 同构
+//（F41 起同一实现），压测 A 干跑口径 = ADR-019 M5 的 64 灯 + blob）。----
 void EditorApp::SeedBenchLitField() {
-    auto& s = ctx_.ActiveScene();
-    {
-        ecs::Entity g = ctx_.CreateEntity("BGlobal");
-        s.Get<ecs::Transform2D>(g).pos = Vec2{640, 360};
-        ecs::Light2D& lt = s.Emplace<ecs::Light2D>(g);
-        lt.type = ecs::kLightTypeGlobal;
-        lt.color = 0xFFD6F4FFu;
-    }
-    static constexpr uint32_t kBlendColors[3] = {0xFF0000FFu, 0xFFFFFF00u, 0xFF80A0FFu};
-    for (uint32_t i = 0; i < kBenchLightsCount - 1; ++i) {
-        ecs::Entity e = ctx_.CreateEntity("BLight");
-        s.Get<ecs::Transform2D>(e).pos =
-            Vec2{40.0f + (float)(i % 12) * 110.0f, 40.0f + (float)(i / 12) * 160.0f};
-        ecs::Light2D& lt = s.Emplace<ecs::Light2D>(e);
-        lt.type = ecs::kLightTypePoint;
-        lt.blend = i % 3;
-        lt.color = kBlendColors[i % 3];
-        lt.intensity = 1.5f;
-        lt.range = 220.0f;
-    }
-    for (uint32_t i = 0; i < 8; ++i) {
-        ecs::Entity e = ctx_.CreateEntity("BBlob");
-        s.Get<ecs::Transform2D>(e).pos = Vec2{120.0f + (float)i * 150.0f, 600.0f};
-        ecs::BlobShadow2D& bs = s.Emplace<ecs::BlobShadow2D>(e);
-        bs.radius = 42.0f;
-        bs.aspect = 1.3f;
-        bs.opacity = 0.5f;
-    }
+    SeedBenchLightField(); // F41 单源灯场（无精灵底/无布局旗标 = 与 lights 场唯二差异）
     LEMON_LOG("bench-survivor-lit: 播种 %u 灯 + 8 blob 进 Play 场景（FX 链 High 档）",
               (unsigned)kBenchLightsCount);
 }

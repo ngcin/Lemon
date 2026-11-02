@@ -600,6 +600,8 @@ void ViewportRenderer::RenderViewport(rhi::CommandList& cl, uint32_t idx, Sprite
         }
         // 豁免段（ADR-019 M3：血条 251/飘字 252/位图文本 254 与 RmlUi 不受光不吃
         // FX——按产包通道切分：text/fxBar 走 FX 后追加烘焙）→ UI
+        // F35 对齐注记：游戏壳 GameEntry 同构段已提炼 FinishExemptAndUi/FinishFxAndUi
+        // 单点（编辑器侧 append 烘焙形态不同暂不共享），改豁免段排布两侧同步
         const uint32_t headBatches = batcher.LastBatchCount();
         batcher.Bake(assets_.Registry(), {}, {}, textPackets,
                      std::span<const SpritePacket>(fxBarPackets), /*append=*/true);

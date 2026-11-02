@@ -44,6 +44,7 @@
   "insp.new_script_create": "创建",
   "insp.new_script_cancel": "取消",
   "insp.new_script_bad_name": "无效类名：字母/下划线开头，仅含字母/数字/下划线（≤48）",
+  "insp.new_script_keyword_name": "类名不能是 C# 关键字（class/static/var 等）",
   "insp.new_script_exists": "已存在同名类型或该目录下同名 .cs",
   "insp.add_component": "添加组件",
   "insp.reset_component": "重置组件（恢复默认值）",

@@ -356,6 +356,21 @@ public readonly struct Transform               // 视图结构：逐属性访问
   即刻失效）。
   **字符串跨界一律 UTF-8**（SDK `CopyUtf8`：ASCII 快路径零分配 + 多字节不切断——
   批④ 前逐 char 截字节只对 ASCII 正确，中文 HUD 会乱码）。
+  **M7 场景批追加 10 项（46→56→59 槽）**——批⑦ 7 项（SceneManager/Scene/
+  LoadSceneMode/DontDestroyOnLoad 族，明细见 §… 场景桥段）+ 批⑧ 3 项
+  （`sceneAsyncRequest/setActivation/query` 分帧异步装载状态机）。
+  **M8 批⑬a 尾加 1 项（59→60，review F38 补记）**——`animEventIdByName`：
+  帧事件注册表按名 → id（表 = `Assets/Tables/anim-events.tab`，ADR-013 ⑬；
+  低频桥药方：表尾追加、旧宿主判空降级 -1、热路径零新通道——AnimFrame 队列
+  照旧 u16 逐位比，名字不入模拟态 = 金回放零重录）。
+  SDK 新面（批⑬/⑮b/c）：**`Lemon.AnimEvents` 门面**（`Define(name)` 启动声明
+  （Configure 内，红字对账）+ 订阅期 `TryIdOf` 一次解析——未命中启动红字挂空、
+  命中即缓存不重试（写入仅经域线程栅栏窗口，F16 口径））；**`Anim.OnFrame/
+  IsFinished`**——OnFrame = 命名帧事件订阅（静态版 `Anim.OnFrame(g, name, cb)`
+  与行为体实例版 `OnFrame(name, cb)` 双路径，实体限定 = `m.Src` 比对，构造器内
+  调用 = Id 0 红字挂空（F36 守卫）；载荷版回调收 `GameEventMsg`（P0 = 帧号 /
+  P1 = .clip `val` 打点数值，⑬c））；IsFinished = `Animator2D.ended` 读（Once
+  段末判定，与 IsPlaying 互斥面组合完整）。
 
 ## 4. 事件队列桥（C++ → C# 批量派发）
 

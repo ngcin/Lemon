@@ -8,10 +8,8 @@
   "anim.status.pingpong": "PingPong (back and forth)",
   "anim.status.once_clamped": "Once (clamps to the last frame)",
   "anim.status.unsaved": "Unsaved changes",
-
   "anim.save.tooltip": "Writes the asset file directly (effective on next Enter Play; not part of scene undo)",
   "anim.save.tooltip_set": "Writes the asset file directly (effective on next Enter Play; not part of scene undo) — set mode saves the clip and the set together",
-
   "anim.play.readonly_banner": "Play in progress: this panel is read-only (the running game uses the snapshot taken at Play start; changes apply to the next run)",
   "anim.play.rewind": "Rewind to start",
   "anim.play.prev": "Previous frame",
@@ -19,7 +17,6 @@
   "anim.play.toggle": "Play/Pause (Space)",
   "anim.play.drop_hint": "Drag an Assets sprite here = add a frame; drag a .anim = copy its frame list",
   "anim.play.info_fmt": "Frame {0} / {1} · {2}s/frame · total {3}s",
-
   "anim.frame.empty_hint": "(No frames: use the \"+ Add Frame\" channels, or drag an Assets image/.anim into the preview above)",
   "anim.frame.add": "+ Add Frame",
   "anim.frame.add_empty": "Empty frame (inserted after the selection)",
@@ -40,7 +37,6 @@
   "anim.frame.zoom_in": "Enlarge frame thumbnails (Ctrl+wheel over the grid)",
   "anim.frame.thumb_missing": "Page not imported (thumbnail missing)",
   "anim.frame.thumb_dangling": "Dangling frame: sheet missing / unsliced sheet with cell≠0 / cell out of range",
-
   "anim.event.row_label": "Frame events",
   "anim.event.chip_fmt": "{0}·#{1}",
   "anim.event.more_fmt": "+{0}…",
@@ -58,7 +54,6 @@
   "anim.event.err_frame_fmt": "× Frame out of range (currently 0–{0})",
   "anim.event.err_id_range": "× Event id over limit (runtime is 16-bit — max 65535)",
   "anim.event.err_dup": "× Same-id event already exists on this frame (runtime would fire twice)",
-
   "anim.event.unreg_fmt": "#{0} (unnamed)",
   "anim.event.chip_name_fmt": "{0}·{1}",
   "anim.event.tip_item_fmt": "{0}·#{1}",
@@ -77,7 +72,6 @@
   "anim.event.err_table_fmt": "× Registry unusable ({0}) — not overwritten; fix it manually",
   "anim.event.err_write_fmt": "× Write failed: {0}",
   "anim.event.err_load_reject": "× Written but load rejected (conflicting rows) — see console",
-
   "anim.pick.title": "Add Frames from Sprite Sheet",
   "anim.pick.img_unavailable": "Image unavailable (page not imported — rescan Assets and retry)",
   "anim.pick.by_count": "By count",
@@ -98,21 +92,17 @@
   "anim.pick.add_fmt": "Add {0} Frame(s)",
   "anim.pick.replace_fmt": "Replace with {0} Frame(s)",
   "anim.pick.meta_write_failed": "Failed to write .meta (permissions/disk full?)",
-
   "anim.copypick.title": "Copy Frames from Animation Clip",
   "anim.copypick.hint": "Pick a clip; its whole frame list is appended to the end of the current animation",
-
   "anim.io.quick_assets": "Project Assets",
   "anim.io.pick_sheet_title": "Choose a sprite sheet image",
   "anim.io.pick_images_title": "Choose images (multi-select)",
-
   "anim.create.title": "Create Animation from Folder",
   "anim.create.button": "Create",
   "anim.create.summary_fmt": "{0} · {1} images (one frame each, in filename order)",
   "anim.create.no_images": "This folder has no images",
   "anim.create.save_dir_fmt": "Save location: {0}",
   "anim.create.err_no_images": "The folder has no images",
-
   "anim.err.load_failed_fmt": "Failed to load: {0}",
   "anim.err.save_bad_fmt": "× Corrupt data cannot be saved: {0}",
   "anim.err.save_no_frames": "× No frames: add at least one frame before saving (empty clips are skipped in Play)",
@@ -135,7 +125,6 @@
   "anim.err.no_importable": "× No importable images",
   "anim.err.clip_entry_dangling": "× Animation clip entry is dangling",
   "anim.err.src_clip_parse_fmt": "× Failed to parse the source clip: {0}",
-
   "anim.set.name": "Set name",
   "anim.set.search_hint": "Search animations...",
   "anim.set.new_anim_tooltip": "New animation (type a name like idle → Enter; the input stays open so you can create several in a row)\nAdd frames on the right afterwards (+ Add Frame / drag images)",
@@ -180,7 +169,6 @@
   "anim.set.dest_fmt": "Destination: {0}/",
   "anim.set.first_seg_check": "Also build the first segment from the source folder's images",
   "anim.set.src_count_fmt": "{0} ({1} images)",
-
   "anim.parse_set_failed_fmt": "Failed to parse animation set: {0}",
   "anim.parse_clip_failed_fmt": "Failed to parse clip: {0}",
   "anim.fix_json_hint": "Fix the JSON externally, then use Assets \"Rescan\" or reselect the target",
@@ -188,7 +176,6 @@
   "anim.hint_open_target": "Double-click an animation set (.ani) or animation clip (.clip) in Assets to open it",
   "anim.save_all_missing": "× Animation file lost (rescan won't recover it): it shows \"dangling\" in the left list — right-click \"Remove from set\", then create it again (the new file goes into the set's own subfolder and no longer clashes across sets)",
   "anim.save_all_saved": "√ Segment + set saved — effective on next Enter Play (the running game keeps the old snapshot)",
-
   "animctrl.hint_open_target": "Double-click a state machine (.controller) in Assets to open it, or create one",
   "animctrl.create.open_btn": "New Controller...",
   "animctrl.create.title": "New Animation Controller (.controller)",
@@ -223,7 +210,7 @@
   "animctrl.any.label": "Any",
   "animctrl.any.hint": "Any-state source — edges from it apply to every state (evaluated before state edges; global interrupts such as hit/death). The node is draggable (position saved with the asset); right-click 'Delete' clears all global edges",
   "animctrl.ctx.delete_any_fmt": "Delete Any node (clears {0} global edges)",
-  "animctrl.canvas.hint": "Middle-drag to pan · wheel to zoom · F to fit · drag nodes to move · drag an edge dot to connect · drag from Any = global interrupt · double-click a node to rename · right-click for menu (Space+LMB = pan)",
+  "animctrl.canvas.hint": "Middle-drag to pan · wheel to zoom · F to fit · drag nodes to move · drag an edge dot to connect · drag from Any = global interrupt · double-click a node to rename · Del deletes selection · right-click for menu (Space+LMB = pan)",
   "animctrl.canvas.hint_play": "Play read-only · middle-drag to pan · wheel to zoom · F to fit",
   "animctrl.canvas.edge_drag_hint": "Release to drop on a node · click a node to connect · Esc / empty space cancels",
   "animctrl.trans.exit_time": "on end",

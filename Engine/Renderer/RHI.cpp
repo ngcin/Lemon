@@ -1540,6 +1540,10 @@ void Device::SavePipelineCache() {
 
 const DeviceInfo& Device::Info() const { return m->info; }
 
+// F32：VkFormat 单源映射的豁免口出口（RmlUiBackend 与编辑器后端 glue 消费；
+// 值形式零 Vulkan 头依赖——ToVk 定义见文件头部，唯一权威）
+uint32_t VulkanFormatValue(Format f) { return (uint32_t)ToVk(f); }
+
 VulkanInteropHandles Device::GetVulkanInterop() const {
     VulkanInteropHandles out;
     out.instance = (void*)m->instance;

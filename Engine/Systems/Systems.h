@@ -5,9 +5,12 @@
 // 切分 = 组件池 packed 下标，块内独立、无共享写 → 与确定性回放兼容。
 #pragma once
 
+#include <unordered_map>
 #include <vector>
 
 #include "Core/Math.h"
+#include "ECS/ClipTable.h"
+#include "ECS/ControllerTable.h"
 #include "ECS/Entity.h"
 #include "ECS/Events.h"
 #include "ECS/SystemPipeline.h"
@@ -281,7 +284,7 @@ public:
 /// Play 完全同拍，回放语义零新增例外。不消费 RNG（不占子流，尾插不移位既有 id）。
 /// 当前状态 = 换段消费后的 clipId 经集绑定反查（ClipTable::NameOfClip），无逐帧
 /// 累加图状态；trigger 评估命中即清。脚本直写优先于图：段被 Play 到集外/词表外
-/// clip = 图让位（不抢回）。
+/// clip = 图让位（不抢回）。反查热路径走 F10 直映射缓存（稳态零字符串操作）。
 class AnimGraphSystem final : public ISystem {
 public:
     const char* Name() const override { return "AnimGraph"; }
@@ -290,6 +293,18 @@ public:
 private:
     bool warnedBindingMiss_ = false; // 图目标状态缺绑告警一次（World 级）
     bool warnedStateMiss_ = false;   // 当前段反查词表失败告警一次
+
+    /// F10 热路径缓存：(setId<<32|controllerGuid) → {clipId → states 下标} 直映射。
+    /// 两表为 Play 快照（装载后冻结），epoch 任一变（换 Play/重装载）= 缓存整
+    /// 作废重建；映射语义与旧链（NameOfClip→StateIndex）逐位一致——首段名胜 +
+    /// states 序首同名下标胜，均由 RegisterSet 去重与构建序保证。
+    uint32_t clipEpoch_ = 0, ctrlEpoch_ = 0;
+    std::unordered_map<uint64_t, std::unordered_map<uint32_t, int32_t>> clipToState_;
+    /// 取（或惰性建）该 (setId,controllerGuid) 的直映射
+    const std::unordered_map<uint32_t, int32_t>& StateMapFor(const ClipTable& clips,
+                                                             const ControllerDef& ctrl,
+                                                             uint32_t setId,
+                                                             uint32_t ctrlGuid);
 };
 
 /// #16.5 属性补间推进（A 档 tween，2026-09-28）：World.Tweens 表消费——推进 +

@@ -39,6 +39,7 @@ bool AnimCondsHold(const ControllerDef& def, const AnimTransitionDef& t,
 bool ControllerTable::Add(uint32_t controllerId, ControllerDef&& def) {
     if (controllerId == 0 || def.states.empty()) return false;
     controllers_.insert_or_assign(controllerId, std::move(def));
+    ++epoch_; // F10：表变更代际（AnimGraphSystem 直映射失效判据）
     return true;
 }
 

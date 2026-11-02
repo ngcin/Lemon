@@ -11,6 +11,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <unordered_set>
 #include <sstream>
 
 #include "stb_image_write.h"
@@ -364,6 +365,28 @@ std::vector<std::string> ProjectWizard::ExtractCompileErrors(const std::string& 
     return out;
 }
 
+bool IsCSharpKeyword(std::string_view name) {
+    static const std::unordered_set<std::string_view> kKeywords = {
+        // 保留字
+        "abstract", "as", "base", "bool", "break", "byte", "case", "catch", "char",
+        "checked", "class", "const", "continue", "decimal", "default", "delegate",
+        "do", "double", "else", "enum", "event", "explicit", "extern", "false",
+        "finally", "fixed", "float", "for", "foreach", "goto", "if", "implicit",
+        "in", "int", "interface", "internal", "is", "lock", "long", "namespace",
+        "new", "null", "object", "operator", "out", "override", "params",
+        "private", "protected", "public", "readonly", "ref", "return", "sbyte",
+        "sealed", "short", "sizeof", "stackalloc", "static", "string", "struct",
+        "switch", "this", "throw", "true", "try", "typeof", "uint", "ulong",
+        "unchecked", "unsafe", "ushort", "using", "virtual", "void", "volatile",
+        "while",
+        // 上下文关键字（类名位置合法但必致混淆，fail-safe 一并拒）
+        "async", "await", "and", "dynamic", "file", "get", "global", "init",
+        "nint", "nuint", "not", "or", "partial", "record", "required", "scoped",
+        "set", "value", "var", "when", "where", "with", "yield",
+    };
+    return kKeywords.count(name) != 0;
+}
+
 bool ProjectWizard::AddBehaviourScript(const std::string& gameDirAbs,
                                        const std::string& className,
                                        const std::vector<std::string>& knownTypeNames) {
@@ -372,6 +395,11 @@ bool ProjectWizard::AddBehaviourScript(const std::string& gameDirAbs,
     if (!std::isalpha((unsigned char)className[0]) && className[0] != '_') return false;
     for (char c : className)
         if (!std::isalnum((unsigned char)c) && c != '_') return false;
+    // review 2026-11-02 F29：C# 关键字拒（否则模板炸编译 → 伪装挂载超时）
+    if (IsCSharpKeyword(className)) {
+        LEMON_WARN("新建脚本失败：类名 %s 是 C# 关键字", className.c_str());
+        return false;
+    }
     // review 2026-11-02 F14：短名查重（注册表身份 = 类型短名——不同命名空间
     // 同名短名同样歧义；Inspector 新流同款判。菜单旧通道缺此判时可造
     // 「脚本建了、编译过了、挂不上且仅一行 error」的困惑路径）
@@ -398,6 +426,11 @@ bool ProjectWizard::AddBehaviourScript(const std::string& gameDirAbs,
           << "    protected override void Start() { }\n\n"
           << "    protected override void Update() { }\n"
           << "}\n";
+        f.close();
+        if (!f) { // review F29：模板写失败点名文件（否则伪装挂载超时）
+            LEMON_ERROR("新建脚本失败：无法写入 %s", cs.string().c_str());
+            return false;
+        }
     }
     // 注册行（类型可挂的前提）。review 2026-11-02 F14：尾插（最后一个
     // Register< 行之后）——typeId = 注册序（跨帧稳定契约），前插会平移既有
@@ -420,6 +453,12 @@ bool ProjectWizard::AddBehaviourScript(const std::string& gameDirAbs,
             else src.insert(lineEnd + 1, indent + regLine + "\n");
             std::ofstream out(main, std::ios::trunc);
             out << src;
+            out.close();
+            if (!out) { // review F29：写回失败点名 GameMain.cs（否则伪装挂载超时）
+                LEMON_ERROR("GameMain.cs 写回失败——%s 未落盘，请手动注册（磁盘满/权限）",
+                            regLine.c_str());
+                return false;
+            }
             return true;
         }
         LEMON_WARN("脚本已建但未能自动注册（GameMain.cs 无注册锚点，请手加 %s）",

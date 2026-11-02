@@ -370,6 +370,36 @@ void TestLightCompositorPlan() {
     const auto& plan3 = comp.Prepare(maskOnly, {}, 64, nullptr);
     Expect(plan3.drawLights == 0 && plan3.droppedLights == 1,
            "null atlas = all SpriteMask lights dropped");
+
+    // review F17：负 intensity Global → ambient 下界同钳（不产生负 clearColor）
+    LightItem neg = mkLight(kLightTypeGlobal, 0, 0xFFFFFFFFu, 0, 0);
+    neg.intensity = -2.0f;
+    const std::vector<LightItem> negItems{neg};
+    const auto& plan4 = comp.Prepare(negItems, {}, 64, &atlas);
+    Expect(plan4.ambient[0] == 0.0f && plan4.ambient[1] == 0.0f && plan4.ambient[2] == 0.0f,
+           "negative intensity clamps ambient to 0 (lower bound)");
+}
+
+// review F18：blob 视口剔除按渲染位置（posY+offsetY，FillBlobInstance 同源）——
+// 大偏移 blob 不因锚点在视口内而误留、不因锚点在视口外而误剔
+void TestBlobViewportCullOffsetY() {
+    using lemon::renderer::BlobItem;
+    lemon::renderer::RenderableManager rm;
+    const uint32_t id = rm.CreateBlob();
+    BlobItem b{};
+    b.posX = 100.0f;
+    b.posY = 100.0f;
+    b.offsetY = -60.0f; // 渲染位 y = 40
+    b.radius = 4.0f;
+    b.aspect = 1.0f;
+    b.opacity = 1.0f;
+    rm.SetBlobAll(id, b);
+    rm.SetViewport(Vec2{100, 100}, 100, 20, 0.0f); // y∈[90,110]：锚点界内、渲染位界外
+    Expect(rm.ExtractBlobs(1.0f).empty(),
+           "blob culled by render position (posY+offsetY), not anchor");
+    rm.SetViewport(Vec2{100, 40}, 100, 20, 0.0f); // y∈[30,50]：锚点界外、渲染位界内
+    Expect(rm.ExtractBlobs(1.0f).size() == 1,
+           "offset blob kept when render position inside viewport");
 }
 
 // 蒙版解析纯函数（批③）：有效号出 UV/页槽、悬空/零号/null 图集 false
@@ -431,6 +461,7 @@ void RunLightTests() {
     TestLightSpotAngular();
     TestLightExtractionChannel();
     TestLightCompositorPlan();
+    TestBlobViewportCullOffsetY(); // review F18：剔除按渲染位置（posY+offsetY）
     TestLightMaskResolve();
     TestBlobInstanceMapping();
 }

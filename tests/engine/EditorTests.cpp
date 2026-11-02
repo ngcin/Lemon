@@ -363,6 +363,21 @@ void TestClipEdit() {
                    std::fabs(back.events[0].val - 12.5f) < 1e-6f,
                "clip event val roundtrip");
     }
+    // review F25：非整值 to_chars 最短往返——0.15 保存后不再漂成 0.1/0.2，
+    // 7 位精度值严格 == 往返（旧 %.1f/%g(6 位) 双拒）
+    {
+        c.events[0].hasVal = true;
+        c.events[0].val = 0.15f;
+        const std::string j1 = assets::ClipToJson(c);
+        Expect(assets::ParseClipJson(j1).events[0].val == 0.15f,
+               "clip event val 0.15 exact roundtrip (to_chars shortest)");
+        c.events[0].val = 12345.678f;
+        const std::string j2 = assets::ClipToJson(c);
+        Expect(assets::ParseClipJson(j2).events[0].val == 12345.678f,
+               "clip event val 7-digit exact roundtrip");
+        Expect(j2.find("\"val\": 12345.678") != std::string::npos,
+               "clip event val shortest text form");
+    }
     c.events[0].hasVal = false; // 去 val → 序列化不出现 val 字段（旧档语义）
     Expect(assets::ClipToJson(c).find("\"val\"") == std::string::npos,
            "clip event val omitted when hasVal=false");
@@ -844,6 +859,19 @@ void TestControllerAndGraph() {
     Expect(c.transitions[0].conds[0].op == 2 && c.transitions[0].conds[0].value > 0.09f,
            "条件算子/阈值");
     Expect(assets::ControllerToJson(c) == golden, "controller roundtrip 逐字节");
+    // review F25：高精度阈值（%g 6 位 → 往返 != 拒保存）to_chars 最短往返修复
+    {
+        assets::ControllerData hc = assets::ParseControllerJson(
+            R"({ "name":"H", "params":[{"name":"speed","kind":"float"}],)"
+            R"( "entry":"A", "states":["A","B"], "transitions":[)"
+            R"({"from":"A","to":"B","when":[{"param":"speed",">":12345.678}]}] })");
+        Expect(hc.ok && hc.transitions[0].conds[0].value == 12345.678f,
+               "controller high-precision threshold parsed");
+        const assets::ControllerData back = assets::ParseControllerJson(
+            assets::ControllerToJson(hc));
+        Expect(back.ok && back.transitions[0].conds[0].value == 12345.678f,
+               "controller high-precision roundtrip exact (to_chars)");
+    }
     Expect(!assets::ParseControllerJson("{ \"states\": [] }").ok, "空 states 拒绝");
     Expect(!assets::ParseControllerJson(
                 R"({ "states": ["A"], "transitions": [{"from":"A","to":"B"}] })")

@@ -14,6 +14,7 @@
 #include "App/EditorApp.h"
 #include "Assets/AssetDatabase.h"
 #include "Assets/ControllerAsset.h" // assets::ParseControllerJson（AnimParams 具名化，批⑪ 七轮）
+#include "Assets/ProjectWizard.h"   // IsCSharpKeyword（新建脚本校验链，review F29）
 #include "Components/BehaviorComponents.h"
 #include "Components/CoreComponents.h"
 #include "Components/LightComponents.h"
@@ -1444,6 +1445,10 @@ void InspectorPanel::OnGui(EditorApp& app) {
                 }
             }
         }
+        if (ok && IsCSharpKeyword(name)) { // review F29：关键字类名炸编译 → 伪装挂载超时
+            ok = false;
+            why = tr("insp.new_script_keyword_name");
+        }
         if (ok && !PathWithin(absLoc, gameDir)) {
             ok = false;
             why = tr("insp.new_script_bad_path");
@@ -1604,6 +1609,12 @@ bool InspectorPanel::CreateNewScript(EditorApp& app, const std::string& name,
           << ind << "    }\n"
           << ind << "}\n";
         if (!ns.empty()) f << "}\n";
+        f.close();
+        if (!f) { // review F29：模板写失败点名文件（否则伪装挂载超时）
+            LEMON_ERROR("新建脚本失败：无法写入 %s",
+                        (dir / (name + ".cs")).string().c_str());
+            return false;
+        }
     }
     // GameMain.cs 末尾追加注册（全限定名与向导生成一致，不假设 using）；找不到
     // Register 行 = 手写工程，提示手动注册（脚本文件已建不回滚）
@@ -1626,6 +1637,13 @@ bool InspectorPanel::CreateNewScript(EditorApp& app, const std::string& name,
             else src.insert(lineEnd + 1, line);
             std::ofstream out(gameMain, std::ios::trunc);
             out << src;
+            out.close();
+            if (!out) { // review F29：写回失败点名 GameMain.cs（否则伪装挂载超时）
+                LEMON_ERROR("GameMain.cs 写回失败——%s 注册行未落盘，请手动注册"
+                            "（磁盘满/权限）",
+                            name.c_str());
+                return false;
+            }
         } else {
             LEMON_WARN("GameMain.cs 无 Behaviours.Register 行——请在 Configure 内"
                        "手动注册 %s",

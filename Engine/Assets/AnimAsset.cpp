@@ -2,6 +2,7 @@
 #include "Assets/AnimAsset.h"
 
 #include <algorithm>
+#include <charconv>
 #include <cstdio>
 
 #include "Assets/AssetTypes.h"
@@ -106,11 +107,15 @@ ClipData ParseClipJson(std::string_view text) {
 
 std::string ClipToJson(const ClipData& c) {
     if (!c.ok) return {};
-    char fpsBuf[24];
+    // 非整值 = to_chars 最短往返（review F25：原 %.1f 对 0.15/8.333 类值保存-重载
+    // 静默漂移 + 严格 == 预验拒保存；短值仍短——7.5→"7.5"），整值省小数（8 不写 8.0）
+    char fpsBuf[40];
     if (c.fps == (float)(long long)c.fps)
         std::snprintf(fpsBuf, sizeof(fpsBuf), "%lld", (long long)c.fps);
-    else
-        std::snprintf(fpsBuf, sizeof(fpsBuf), "%.1f", c.fps);
+    else {
+        const auto r = std::to_chars(fpsBuf, fpsBuf + sizeof(fpsBuf), c.fps);
+        *r.ptr = '\0';
+    }
     // 名字字段必须经 JsonEscape（review 2026-10-02 #5）——名字含引号/反斜杠时
     // 原样拼接写出非法 JSON，TrySave 覆写原档即数据丢失
     std::string out = "{\n  \"schemaVersion\": 1,\n  \"name\": ";
@@ -137,15 +142,17 @@ std::string ClipToJson(const ClipData& c) {
         out += ",\n  \"events\": [";
         for (size_t i = 0; i < c.events.size(); ++i) {
             // ⑬c：val 仅 hasVal 时落盘（旧档 no-edit 往返逐字节不变；格式与
-            // fps 同款——整值省小数、非整值一位小数）
-            char valBuf[32];
+            // fps 同款——整值省小数、非整值 to_chars 最短往返（F25））
+            char valBuf[40];
             if (c.events[i].hasVal) {
                 const float v = c.events[i].val;
                 if (v == (float)(long long)v)
                     std::snprintf(valBuf, sizeof valBuf, "%lld",
                                   (long long)v);
-                else
-                    std::snprintf(valBuf, sizeof valBuf, "%.1f", v);
+                else {
+                    const auto r = std::to_chars(valBuf, valBuf + sizeof(valBuf), v);
+                    *r.ptr = '\0';
+                }
             }
             char ev[128];
             if (c.events[i].id != 0)

@@ -2,6 +2,7 @@
 #include "Assets/ControllerAsset.h"
 
 #include <algorithm>
+#include <charconv>
 #include <cmath>
 #include <cstdio>
 #include <numeric>
@@ -54,12 +55,17 @@ const char* OpName(int o) {
 
 void AppendFloat(std::string& out, float v) {
     // #90：%g 最短有效表示（6 位）——原非整值恒 %.1f，过渡阈值 0.15 保存后变
-    // 0.1/0.2（游戏逻辑值经保存-重载静默漂移）；整值路径不变（1 不写成 1.0）
-    char buf[32];
+    // 0.1/0.2（游戏逻辑值经保存-重载静默漂移）；整值路径不变（1 不写成 1.0）。
+    // review F25：%g 6 位对高精度值（|v|≥10⁴ 两位小数/手写 7 位小数）往返 != 拒
+    // 保存——非整值改 to_chars 最短往返表示（float→文本→float 逐位还原且短值
+    // 仍短：0.15→"0.15"、12345.678→"12345.678"；C 不变 locale 同 %g 家族）
+    char buf[40];
     if (v == (float)(long long)v)
         std::snprintf(buf, sizeof(buf), "%lld", (long long)v);
-    else
-        std::snprintf(buf, sizeof(buf), "%g", (double)v);
+    else {
+        const auto r = std::to_chars(buf, buf + sizeof(buf), v);
+        *r.ptr = '\0';
+    }
     out += buf;
 }
 

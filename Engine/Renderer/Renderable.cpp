@@ -411,8 +411,11 @@ std::span<const BlobItem> RenderableManager::ExtractBlobs(float alpha) {
         it.posY = pos.y;
         const float r = e.radius * (e.aspect >= 1.0f ? e.aspect : 1.0f);
         if (hasViewport_) {
+            // 剔除 Y 界按渲染位置（posY+offsetY，FillBlobInstance 同源；review
+            // F18：大偏移 blob 在视口边缘按锚点误剔 → 闪现/消失）
+            const float ry = pos.y + e.offsetY;
             if (pos.x + r < viewport_.min.x || pos.x - r > viewport_.max.x ||
-                pos.y + r < viewport_.min.y || pos.y - r > viewport_.max.y)
+                ry + r < viewport_.min.y || ry - r > viewport_.max.y)
                 continue;
         }
         blobItems_.push_back(it);

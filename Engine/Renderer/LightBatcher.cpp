@@ -72,7 +72,20 @@ void LightBatcher::EnsureCapacity(uint32_t neededInstances) {
 
 void LightBatcher::Bake(const AtlasRegistry* atlas, std::span<const LightItem> items,
                         std::span<const BlobItem> blobs) {
-    EnsureCapacity((uint32_t)(items.size() + blobs.size()));
+    // review F30：Bake 是每帧可达路径（命令录制期），不做 WaitIdle+DestroyBuffer
+    // 扩容（全帧停顿）——容量经 Init/recreate 装足（预算 128 ≤ 初始 256 恒不
+    // 触发），公共 API 超量输入截断到容量 + 一次性 WARN（尾截：blob 桶尾语义）
+    if (const uint32_t n = (uint32_t)(items.size() + blobs.size()); n > capacity_) {
+        if (!overCapWarned_) {
+            overCapWarned_ = true;
+            LEMON_WARN("light inputs %u exceed ring capacity %u — tail truncated",
+                       n, capacity_);
+        }
+        const size_t over = n - capacity_;
+        const size_t cutItems = over < items.size() ? over : items.size();
+        items = items.first(items.size() - cutItems);
+        blobs = blobs.first(blobs.size() - (over - cutItems));
+    }
     LightInstance* seg = ringMapped_ + (uint64_t)ringFrame_ * capacity_;
 
     // 桶计数 → 前缀偏移 → 单遍落位（稳定：桶内保持提取序）。批③ 两路扩展：

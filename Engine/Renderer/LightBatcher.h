@@ -75,6 +75,7 @@ private:
     uint32_t lastInstanceCount_ = 0;
     bool blendWarned_ = false;   // blend 钳制告警只响一次
     bool maskFailWarned_ = false; // 蒙版解析失败告警只响一次（批③）
+    bool overCapWarned_ = false; // F30：Bake 超容量截断告警只响一次
 };
 
 } // namespace lemon::renderer

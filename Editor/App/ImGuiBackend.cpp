@@ -55,16 +55,8 @@ static bool ReadFileBytes(const char* path, std::vector<char>& out) {
     return f.good() || f.eof();
 }
 
-static VkFormat ToVkFormat(rhi::Format f) { // 引擎侧 ToVk 在 RHI.cpp 内部，此处复制最小映射
-    switch (f) {
-        case rhi::Format::RGBA8Unorm: return VK_FORMAT_R8G8B8A8_UNORM;
-        case rhi::Format::BGRA8Unorm: return VK_FORMAT_B8G8R8A8_UNORM;
-        case rhi::Format::BGRA8UnormSrgb: return VK_FORMAT_B8G8R8A8_SRGB;
-        case rhi::Format::RGBA8UnormSrgb: return VK_FORMAT_R8G8B8A8_SRGB;
-        case rhi::Format::RGBA16Float: return VK_FORMAT_R16G16B16A16_SFLOAT;
-        default: return VK_FORMAT_UNDEFINED;
-    }
-}
+// F32：VkFormat 单源映射经 rhi::VulkanFormatValue（原本地复制件删除——M8 实付
+// 过三处同步成本）；Undefined 防御见 InitVulkanBackend（漏补 = 静默坏格式进管线）
 
 // 批③c（M7）：SDL 事件旁听 tap（主线程约定——Window::PollEvents 与主循环同线）
 static std::function<void(const void*)> s_eventTap;
@@ -121,7 +113,12 @@ struct ImGuiBackend::Impl {
             if (err != VK_SUCCESS)
                 LEMON_WARN("imgui-vulkan: VkResult %d", (int)err);
         };
-        VkFormat colorFmt = ToVkFormat(device->SwapchainFormat());
+        const VkFormat colorFmt = (VkFormat)rhi::VulkanFormatValue(device->SwapchainFormat());
+        if (colorFmt == VK_FORMAT_UNDEFINED) { // F32：消费侧防御（漏补映射 = 坏格式管线）
+            LEMON_WARN("imgui-vulkan: swapchain format unmapped (%d), backend not inited",
+                       (int)device->SwapchainFormat());
+            return false;
+        }
         VkPipelineRenderingCreateInfo prci{VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO};
         prci.colorAttachmentCount = 1;
         prci.pColorAttachmentFormats = &colorFmt;
