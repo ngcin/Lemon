@@ -341,7 +341,7 @@ void TestDomainManager() {
         auto listFn = (int (*)(char*, int))GetExport("lemon_behaviours_list");
         char buf[4096];
         int n = listFn ? listFn(buf, (int)sizeof buf) : -1;
-        Expect(n == 30, "behaviours list after hot reload (+M11/M15/F-08.2/T3/b1/b2/T3c/T3d/A档tween/T5存档档/b3c UI/M6c b2 audio/M7c b1 fx/M7c b7 scene/M7c b8 async/b11 H1 stale/b11 R-a1 multi-slot/M8 b1 light/M8 b13 aname/M8 b15c animfin/M8.5 b1 fieldmeta probes)");
+        Expect(n == 31, "behaviours list after hot reload (+M11/M15/F-08.2/T3/b1/b2/T3c/T3d/A档tween/T5存档档/b3c UI/M6c b2 audio/M7c b1 fx/M7c b7 scene/M7c b8 async/b11 H1 stale/b11 R-a1 multi-slot/M8 b1 light/M8 b13 aname/M8 b15c animfin/M8.5 b1 fieldmeta/M8.5 b4 assetref probes)");
         // M4.6 回归（用户实测闪退根因）：相对路径进 dm_reload 曾抛 ArgumentException
         // 逃逸 UnmanagedCallersOnly → coreclr abort。拦截层必须转 0 返回且进程存活
         // （本断言能跑到 = 进程没死）。换装失败后旧域已弃——再换一次真路径恢复。
@@ -2490,9 +2490,13 @@ void TestScriptFields() {
     Expect(Has("\"kind\":\"bool\"") && Has("\"kind\":\"int32\"") && Has("\"kind\":\"uint32\"") &&
                Has("\"kind\":\"double\"") && Has("\"kind\":\"vec2\"") && Has("\"kind\":\"color\""),
            "all closed-family kinds present in probe");
+    Expect(Has("\"name\":\"Blade\",\"kind\":\"assetRef\",\"assetKind\":\"prefab\""),
+           "M8.5 b4: AssetRef field with [Asset(Prefab)] in manifest");
     Expect(!Has("NotExposedField"), "opt-in (D1): unattributed field absent from manifest");
     const auto& names = g_sh.BehaviourTypeNames();
-    Expect(names.size() == 30 && names[29] == kCls, "probe typeId 29 (tail registration)");
+    Expect(names.size() == 31 && names[29] == kCls &&
+               names[30] == "AssetRefProbeBehaviour",
+           "probe typeId 29 + assetRef probe typeId 30 (tail registration)");
 
     // ---- 2) 世界 + 报值 sink（2100-2108 段；精确值断言）----
     WorldDesc d;
@@ -2556,6 +2560,7 @@ void TestScriptFields() {
     const char* fieldsJson =
         "{\"Speed\":99,\"Mode\":2,\"Flag\":false,\"Count\":7,\"Id\":3735928559,"
         "\"Eps\":0.5,\"Label\":\"TD塔\",\"Dir\":[1.5,-2.5],\"Tint\":4278255615,"
+        "\"Blade\":{\"guid\":\"8899aabbccddeeff\",\"kind\":\"prefab\"},"
         "\"NotExposedField\":123}";
     Expect(attachEx(29, e1, fieldsJson) == 1, "attach_ex with fields accepted");
     Expect(behAttached() == 1, "probe attached");
@@ -2639,6 +2644,24 @@ void TestScriptFields() {
                (int)ScriptFieldKind::String,
            "get Label kind");
     Expect(std::strcmp(lb, "abc") == 0, "get Label roundtrip");
+    // M8.5 批④：assetRef 字段（值形态 {"guid","kind"}；U = guid 全量，Aux = 类别）
+    v = {};
+    Expect(fieldGet(e1, kCls, "Blade", (unsigned char*)&v, 16) ==
+               (int)ScriptFieldKind::AssetRef &&
+               v.u == 0x8899aabbccddeeffull && v.aux == 0,
+           "assetRef: attach_ex applied {guid,kind} (prefab)");
+    v = {};
+    v.kind = (int)ScriptFieldKind::AssetRef;
+    v.u = 0x0011223344556677ull;
+    v.aux = (uint32_t)lemon::scripting::AssetKindFromName("audio");
+    Expect(fieldSet(e1, kCls, "Blade", (const unsigned char*)&v, 16) == 1,
+           "assetRef: set guid+kind");
+    v = {};
+    Expect(fieldGet(e1, kCls, "Blade", (unsigned char*)&v, 16) ==
+               (int)ScriptFieldKind::AssetRef &&
+               v.u == 0x0011223344556677ull && v.aux == (uint32_t)lemon::scripting::AssetKindFromName("audio"),
+           "assetRef: get roundtrip keeps kind");
+
     // 失败码 + 错 kind 拒绝
     Expect(fieldGet(e1, kCls, "Nope", nullptr, 0) == -1, "get unknown field = -1");
     Expect(fieldGet(0xDEAD, kCls, "Speed", nullptr, 0) == -1, "get unknown entity = -1");
@@ -2807,6 +2830,39 @@ void TestFieldBagAttach() {
            "phase B: default Label (9 bytes)");
 }
 
+// ---- M8.5 批④（ADR-020 D7）：AssetRef 类型 + SDK 重载守卫 ----
+// 探针（typeId 30）在 Awake 跑断言集，事件 2111 载荷 = 失败计数（0 = 全过）：
+// FromHex/Hex 全宽往返、坏 hex = 空引用、GuidLow32 换算、值语义相等、以及
+// Instantiate.Prefab / Audio.Play 的"空/错类目不实例化不播"守卫。
+void TestAssetRefSdk() {
+    using namespace lemon::ecs;
+    auto timeResetFn = (void (*)())GetExport("lemon_time_reset");
+    Expect(timeResetFn != nullptr, "assetref probe exports resolved");
+    timeResetFn();
+
+    WorldDesc d;
+    d.threadCount = 1;
+    World w(d);
+    Scene& s = w.CreateScene("AREF");
+    w.SetActiveScene(&s);
+    w.SetScriptBackend(&g_sh);
+    w.Pipeline().AddSystem(std::make_unique<DestroyCommitSystem>());
+    w.Pipeline().AddSystem(std::make_unique<CSharpBatchSystem>());
+    w.Pipeline().AddSystem(std::make_unique<ScriptEventDispatchSystem>());
+    w.Pipeline().ResolveOrder();
+
+    int fails = -1;
+    w.SetEventSink([&](World&, const EventPacket& p) {
+        if (p.type == GameEvent::Custom && p.user == 2111) fails = (int)p.payload[0];
+    });
+    Entity e = s.Create();
+    g_sh.AttachBehaviour(w, s, e, 30); // AssetRefProbeBehaviour（表尾 typeId 30）
+    w.Step(0.25f);                     // Awake 报失败计数
+    w.Step(0.25f);                     // 探针自毁应用
+    Expect(fails == 0,
+           "AssetRef SDK: hex roundtrip/low32/equality + prefab+audio overload guards");
+}
+
 int main() {
     Expect(g_sh.Initialize(nullptr, LEMON_SCRIPT_DIR "/Lemon.Entry.runtimeconfig.json",
                             LEMON_SCRIPT_DIR "/Lemon.Entry.dll"),
@@ -2875,6 +2931,7 @@ int main() {
     TestAnimFinishedSdk(); // M8 ⑮c：Anim.IsFinished 直读 ended 镜像三分支
     TestScriptFields();   // M8.5 批①：字段元数据协议（manifest/attach_ex/get-set/等价）
     TestFieldBagAttach(); // M8.5 批②：影子值袋 → scripts[].fields 档 → attach_ex 端到端
+    TestAssetRefSdk();    // M8.5 批④：AssetRef 类型 + SDK 重载守卫
 
     // M4.6 探针（编辑器切项目场景）：同进程二次 ScriptHost 生命周期。CoreCLR 运行时
     // 进程单例——第二次 Initialize 的真实行为必须钉板（成功/失败都合法，崩 = 缺陷）。

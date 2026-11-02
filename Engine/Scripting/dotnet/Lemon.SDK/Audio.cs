@@ -43,6 +43,18 @@ public static class Audio
                                    AudioGroup group = AudioGroup.Sfx)
         => Play(clipGuidHex, volume, group, 0f, false);
 
+    /// <summary>AssetRef 重载（M8.5 批④）：空/类目不符 = 0（不播，不崩）。</summary>
+    public static uint Play(in AssetRef clip, float volume = 1f, AudioGroup group = AudioGroup.Sfx,
+                            float pan = 0f, bool loop = false)
+        => clip.Kind == AssetKind.Audio && !clip.IsNone
+               ? Play(clip.Hex, volume, group, pan, loop)
+               : 0;
+
+    /// <summary>AssetRef 重载（一次性音效）。</summary>
+    public static void PlayOneShot(in AssetRef clip, float volume = 1f,
+                                   AudioGroup group = AudioGroup.Sfx)
+        => Play(clip, volume, group, 0f, false);
+
     /// <summary>2D 空间播放（ADR-015 M5）：worldPos 触发时快照定衰减/声像（D7：
     /// 静态位，Unity PlayClipAtPoint 同构；移动声源用 AudioSource 组件）。衰减线性
     /// refDist 全增益 → maxDist 归零；默认 256/1024 对表模板相机。</summary>
@@ -60,6 +72,14 @@ public static class Audio
         return Native.Api.AudioPlayAt(guid, worldPos.X, worldPos.Y, volume, (int)group,
                                       refDist, maxDist, loop ? 1 : 0);
     }
+
+    /// <summary>AssetRef 重载（2D 空间播放）：空/类目不符 = 0。</summary>
+    public static uint PlayAt(in AssetRef clip, Vec2 worldPos, float volume = 1f,
+                              AudioGroup group = AudioGroup.Sfx, float refDist = 256f,
+                              float maxDist = 1024f, bool loop = false)
+        => clip.Kind == AssetKind.Audio && !clip.IsNone
+               ? PlayAt(clip.Hex, worldPos, volume, group, refDist, maxDist, loop)
+               : 0;
 
     /// <summary>BGM 单槽换曲（Bgm 组循环；D4：旧曲与新曲 fadeSec 交叉淡出，0 = 硬切）。
     /// 槽在引擎侧——热重载/连播不叠曲。</summary>

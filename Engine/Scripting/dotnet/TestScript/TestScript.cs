@@ -96,6 +96,10 @@ public static class GameMain
         // script-tests TestScriptFields 消费：manifest 对账 / attach_ex Awake 前落值 /
         // 空 fields 与旧槽等价 / field get-set roundtrip）
         Lemon.Behaviours.Register<FieldMetaProbeBehaviour>();
+        // M8.5 批④（ADR-020 D7）：AssetRef 类型 + SDK 重载守卫（typeId 30，表尾注册
+        // 同上约定——script-tests TestAssetRefSdk 消费：FromHex/Hex/GuidLow32 往返 +
+        // 空/错类目 = 不实例化不播的守卫面）
+        Lemon.Behaviours.Register<AssetRefProbeBehaviour>();
         // 批⑦：换场三事件订阅（Configure 期静态订阅，跨局存活）——事件序记录
         // "U:<name>:<valid>:<loaded>" / "L:<name>:<path>:<mode>" / "A:<old>><new>"
         Lemon.SceneManager.sceneUnloaded += st => SceneLog.Add(
@@ -1271,6 +1275,10 @@ public sealed class FieldMetaProbeBehaviour : Lemon.LemonBehaviour
     [ShowInInspector, Tooltip("HUD 名")] public string Label = "夜战塔";
     [ShowInInspector] public Vec2 Dir = new(3f, -4f);
     [ShowInInspector] public Color Tint = new(0xFFCC8800u);
+    // M8.5 批④：资产引用字段（值形态 {"guid":"hex","kind":"prefab"}；Awake 不报——
+    // 报值面仍是 2100-2108 九项，AssetRef 经 field_get/attach_ex 在测试侧断言）
+    [ShowInInspector, Asset(AssetKind.Prefab)] public AssetRef Blade =
+        AssetRef.FromHex("0011223344556677", AssetKind.Prefab);
     public float NotExposedField = 99f; // 对照：不入 manifest、不受 fields JSON 影响
 
     private static ulong Fnv64(byte[] bytes) // SDK internal 不可见（IVT 仅 Lemon.Entry）——自算
@@ -1299,5 +1307,60 @@ public sealed class FieldMetaProbeBehaviour : Lemon.LemonBehaviour
     protected override void Update()
     {
         if (Lemon.Time.FrameCount == 2) gameObject.Destroy(); // 报值后自毁（两阶段销毁）
+    }
+}
+
+/// <summary>M8.5 批④（ADR-020 D7）：AssetRef 类型 + SDK 重载守卫（typeId 30 表尾）。
+/// Awake 跑一遍断言集，事件 2111 载荷 = 失败计数（0 = 全过）；随后自毁。守卫口径 =
+/// "空/错类目不实例化不播"（运行时路由靠 Kind，静默降级不崩）。</summary>
+public sealed class AssetRefProbeBehaviour : Lemon.LemonBehaviour
+{
+    protected override void Awake()
+    {
+        int fails = 0;
+
+        // 1) 空引用语义
+        AssetRef none = AssetRef.None;
+        if (!none.IsNone || none.Guid != 0) fails++;
+
+        // 2) hex 往返（16 位全宽，非截断）
+        var blade = AssetRef.FromHex("0011223344556677", AssetKind.Prefab);
+        if (blade.IsNone || blade.Guid != 0x0011223344556677ul) fails++;
+        if (blade.Hex != "0011223344556677") fails++;
+        if (blade.Kind != AssetKind.Prefab) fails++;
+
+        // 3) 坏 hex = 空引用（不抛）
+        if (!AssetRef.FromHex("zz").IsNone) fails++;
+        if (!AssetRef.FromHex(null).IsNone) fails++;
+
+        // 4) 低 32 位换算（C++ 组件 prefabId 口径的唯一实现）
+        if (GuidLow32.Of(blade) != 0x44556677u) fails++;
+        if (GuidLow32.Of(none) != 0u) fails++;
+
+        // 5) 相等性（值语义）
+        if (blade != AssetRef.FromHex("0011223344556677")) fails++;
+        if (blade == new AssetRef(0x0011223344556677ul, AssetKind.Audio)) fails++;
+
+        // 6) 重载守卫：空/错类目 = 无效句柄（不实例化）
+        var p = Lemon.Instantiate.Prefab(none, default);
+        if (p.Alive) fails++;
+        var wrongKind = Lemon.Instantiate.Prefab(new AssetRef(0x1234, AssetKind.Audio), default);
+        if (wrongKind.Alive) fails++;
+        // 对类目但无资产库（script-tests 无项目）→ 原生返回 0 = 同样无效句柄
+        var unbound = Lemon.Instantiate.Prefab(new AssetRef(0x1234, AssetKind.Prefab), default);
+        if (unbound.Alive) fails++;
+
+        // 7) 音频重载守卫：空/错类目 = 0（不播）
+        if (Lemon.Audio.Play(none) != 0) fails++;
+        if (Lemon.Audio.Play(new AssetRef(0x1234, AssetKind.Prefab)) != 0) fails++;
+
+        var t = Lemon.Interop.GameEvent.Custom;
+        var h = default(Lemon.Interop.EntityHandle);
+        Lemon.Events.Push(t, 2111, h, h, fails);
+    }
+
+    protected override void Update()
+    {
+        if (Lemon.Time.FrameCount == 2) gameObject.Destroy();
     }
 }

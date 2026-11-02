@@ -11,6 +11,10 @@ public static class Assets
 {
     /// <summary>资产 GUID（16 位 hex 字符串，.meta 内 0x%016llx 形态）→ spriteId。</summary>
     public static uint SpriteOf(string guidHex) => Native.SpriteOfGuid(guidHex);
+
+    /// <summary>AssetRef 重载（M8.5 批④）：类目不符 = 0（静默降级，不崩——SDK 各入口同口径）。</summary>
+    public static uint SpriteOf(in AssetRef sprite)
+        => sprite.Kind == AssetKind.Sprite && !sprite.IsNone ? SpriteOf(sprite.Hex) : 0;
 }
 
 /// <summary>实体生成语法糖（Unity 心智；包装 M4.4 native spawn 通道）。</summary>
@@ -39,5 +43,14 @@ public static class Instantiate
     {
         ulong id = Native.InstantiatePrefabGuid(assetGuidHex, pos.X, pos.Y);
         return new GameObject(new Interop.EntityHandle { Id = id });
+    }
+
+    /// <summary>Prefab 实例化（AssetRef 重载，M8.5 批④）：空/类目不符 = 无效句柄
+    /// （Alive=false，与 hex 版失败同形态——调用方自查，不崩）。</summary>
+    public static GameObject Prefab(in AssetRef prefab, Vec2 pos)
+    {
+        if (prefab.IsNone || prefab.Kind != AssetKind.Prefab)
+            return new GameObject(new Interop.EntityHandle());
+        return Prefab(prefab.Hex, pos);
     }
 }

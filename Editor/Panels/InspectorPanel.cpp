@@ -299,6 +299,76 @@ bool DrawSpriteSlot(EditorApp& app, uint8_t* p, ecs::SpriteRenderer* sr) {
     return false; // 写入已就地完成（combo 尾置 → 属性轨由 Deactivated 捕获）
 }
 
+/// prefab 资产槽（FieldHint::PrefabRef；M8.5 批④）。值 = prefab GUID 低 32 位
+/// （Spawner.prefabId / Shooter.projectileId 的既有口径，**不变**——口径改动会破
+/// .scene 与 EnterPlay 映射）。下拉全列 / AssetBrowser 拖入（kind 1）/ 右键清空。
+/// 写入就地完成（combo 尾置 → 属性轨由 Deactivated 捕获，DrawClipSlot 同构）。
+bool DrawPrefabSlot(EditorApp& app, uint8_t* p) {
+    using lemon::editor::loc::tr;
+    using lemon::editor::loc::trFmt;
+    EditorContext& ctx = app.Ctx();
+    AssetDatabase& db = ctx.Assets();
+    uint32_t& id = *(uint32_t*)p;
+    const AssetEntry* entry = nullptr;
+    for (const AssetEntry& a : db.Entries())
+        if (a.type == AssetType::Prefab && !a.missing && (uint32_t)a.guid == id) {
+            entry = &a;
+            break;
+        }
+
+    char label[96];
+    if (entry)
+        std::snprintf(label, sizeof(label), "%s%s", entry->missing ? "⚠ " : "",
+                      entry->relPath.c_str());
+    else if (id != 0) {
+        char hex[16];
+        std::snprintf(hex, sizeof(hex), "%08x", id);
+        std::snprintf(label, sizeof(label), "%s",
+                      trFmt("insp.prefab_dangling_fmt", {hex}).c_str());
+    } else
+        std::snprintf(label, sizeof(label), "%s", tr("insp.prefab_none"));
+    ImGui::SetNextItemWidth(-1);
+    if (ImGui::BeginCombo("##prefabv", label)) {
+        for (const auto& e : db.Entries()) {
+            if (e.type != AssetType::Prefab || e.missing) continue;
+            char item[160];
+            std::snprintf(item, sizeof(item), "%s%s", (uint32_t)e.guid == id ? "√ " : "",
+                          e.relPath.c_str());
+            if (ImGui::Selectable(item, (uint32_t)e.guid == id)) {
+                id = (uint32_t)e.guid;
+                ctx.dirty = true;
+            }
+        }
+        ImGui::EndCombo();
+    }
+    if (ImGui::BeginDragDropTarget()) {
+        if (const ImGuiPayload* pay = ImGui::AcceptDragDropPayload("LemonAsset")) {
+            AssetDragPayload d{};
+            std::memcpy(&d, pay->Data, sizeof(d));
+            if (d.kind == 1) { // prefab（AssetBrowser KindOf）
+                id = (uint32_t)d.guid;
+                ctx.dirty = true;
+            }
+        }
+        ImGui::EndDragDropTarget();
+    }
+    if (ImGui::BeginPopupContextItem("prefab_ctx")) {
+        if (ImGui::MenuItem(tr("insp.clear_ref"))) {
+            id = 0;
+            ctx.dirty = true;
+        }
+        ImGui::EndPopup();
+    }
+    if (entry && ImGui::IsItemHovered()) {
+        char hex[24];
+        std::snprintf(hex, sizeof(hex), "%016llx", (unsigned long long)entry->guid);
+        ImGui::SetTooltip("%s", trFmt("insp.prefab_info_fmt",
+                                      {entry->relPath.c_str(), hex})
+                                    .c_str());
+    }
+    return false; // 写入已就地完成
+}
+
 /// clip 资产槽（FieldHint::ClipRef；M5 批③）。值 = .clip 资产 GUID 低 32 位
 /// （Animator2D.clipId；映射约定同 prefabId）。下拉全列 / AssetBrowser 拖入（kind 4）/
 /// 右键清空。写入就地完成（combo 尾置 → 属性轨由 Deactivated 捕获）。
@@ -510,6 +580,7 @@ FieldResult DrawField(EditorApp& app, const ecs::ComponentMeta& meta, ecs::Entit
         !ecs::HasHint(ed.hints, FieldHint::ControllerRef) &&
         !ecs::HasHint(ed.hints, FieldHint::RmlRef) &&
         !ecs::HasHint(ed.hints, FieldHint::AudioRef) &&
+        !ecs::HasHint(ed.hints, FieldHint::PrefabRef) &&
         !ecs::HasHint(ed.hints, FieldHint::Enum) &&
         !ecs::HasHint(ed.hints, FieldHint::ColorHex) &&
         (f.type == FieldType::Float || f.type == FieldType::Double ||
@@ -546,7 +617,8 @@ FieldResult DrawField(EditorApp& app, const ecs::ComponentMeta& meta, ecs::Entit
         !ecs::HasHint(ed.hints, ecs::FieldHint::AnimSetRef) &&
         !ecs::HasHint(ed.hints, ecs::FieldHint::ControllerRef) &&
         !ecs::HasHint(ed.hints, ecs::FieldHint::RmlRef) &&
-        !ecs::HasHint(ed.hints, ecs::FieldHint::AudioRef)) {
+        !ecs::HasHint(ed.hints, ecs::FieldHint::AudioRef) &&
+        !ecs::HasHint(ed.hints, ecs::FieldHint::PrefabRef)) {
         const float iconSz = ImGui::GetFrameHeight() - 4.0f;
         ImGui::SameLine();
         // slack 必须在 SameLine 之后取：文本绘制后光标已换行到列首，之前取到的
@@ -599,6 +671,10 @@ FieldResult DrawField(EditorApp& app, const ecs::ComponentMeta& meta, ecs::Entit
         // M6c 批③：AudioSource.clipGuid（0 = 无片静默；AudioSystem 红字告警面在
         // 悬空 guid ≠ 0 时——无片是有意的合法态）
         DrawGuidSlot(app, p, AssetType::Audio, 10, tr("insp.audio_none"));
+    } else if (ecs::HasHint(ed.hints, FieldHint::PrefabRef) && f.type == FieldType::UInt32) {
+        // M8.5 批④：Spawner.prefabId / Shooter.projectileId 槽控件化（值仍是 u32
+        // 低 32 位口径——改口径会破 .scene 与 EnterPlay 映射，作者面只换控件）
+        DrawPrefabSlot(app, p);
     } else if (ecs::HasHint(ed.hints, FieldHint::Enum)) {
         changed = DrawEnumControl(f, ed, p);
     } else if (ecs::HasHint(ed.hints, FieldHint::ColorHex) && f.type == FieldType::UInt32) {
@@ -1746,33 +1822,9 @@ void InspectorPanel::DrawComponent(EditorApp& app, const ComponentMeta& meta, ec
             ImGui::EndTable();
         }
         DrawArraySeg(app, meta, comp, anyActive, anyDeactivated);
-        // M5 清障②：Spawner.prefabId / Shooter.projectileId 反查（uint32 = prefab 资产
-        // GUID 低 32 位约定；EnterPlay 时同口径建映射）。拖拽绑定进 M5 编辑器批次
-        // （与 tag 资产化同族，等 prefab 字段级元数据）。
-        if (std::strcmp(meta.name, "Spawner") == 0 || std::strcmp(meta.name, "Shooter") == 0) {
-            const bool isSpawner = meta.name[1] == 'p'; // Spawner vs Shooter
-            const uint32_t pid = isSpawner ? ((const ecs::Spawner*)comp)->prefabId
-                                           : ((const ecs::Shooter*)comp)->projectileId;
-            const AssetEntry* pf = nullptr;
-            for (const AssetEntry& a : ctx.Assets().Entries())
-                if (a.type == AssetType::Prefab && !a.missing && (uint32_t)a.guid == pid) {
-                    pf = &a;
-                    break;
-                }
-            if (pf) {
-                char hex[24];
-                std::snprintf(hex, sizeof(hex), "%016llx", (unsigned long long)pf->guid);
-                ImGui::TextDisabled("%s", trFmt("insp.prefab_info_fmt",
-                                                {pf->relPath.c_str(), hex})
-                                              .c_str());
-            } else {
-                ImGui::TextDisabled("%s",
-                                    trFmt("insp.prefab_info_unbound_fmt",
-                                          {pid == 0 ? std::string_view(tr("insp.prefab_unbound"))
-                                                    : std::string_view(tr("insp.prefab_invalid"))})
-                                        .c_str());
-            }
-        }
+        // M8.5 批④：Spawner.prefabId / Shooter.projectileId 已由 FieldHint::PrefabRef
+        // 槽控件（DrawPrefabSlot：下拉/拖入/清空 + relPath 反查 + hex tooltip）接管，
+        // 原"只读反查"文本块退役——作者面不再需要手填 GUID 低 32 位。
         // 属性轨提交：交互结束帧 = before(空闲缓存) vs after(现状)；空闲帧刷新缓存。
         // 顺序纪律：提交判定必须在前——ImGui 释放帧 IsItemActive 已翻 false 而
         // IsItemDeactivated 为 true，若先判 !anyActive 会把空闲缓存刷成改后值，

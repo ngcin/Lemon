@@ -35,6 +35,7 @@ namespace {
 #define ED_CLIPREF(tip) { FieldHint::ClipRef, 0, 0, nullptr, 0, tip } // M5 批③
 #define ED_RMLREF(tip) { FieldHint::RmlRef, 0, 0, nullptr, 0, tip } // M6b 批③d 前置
 #define ED_AUDIOREF(tip) { FieldHint::AudioRef, 0, 0, nullptr, 0, tip } // M6c 批③
+#define ED_PREFABREF(tip) { FieldHint::PrefabRef, 0, 0, nullptr, 0, tip } // M8.5 批④
 #define ED_SETREF(tip) { FieldHint::AnimSetRef, 0, 0, nullptr, 0, tip } // T3d 批①（批⑪ 七轮接通）
 #define ED_CTRLREF(tip) { FieldHint::ControllerRef, 0, 0, nullptr, 0, tip } // T3d 批①（批⑪ 七轮接通）
 
@@ -222,8 +223,9 @@ constexpr FieldMeta kShooter[] = {
     FIELD(Shooter, projectileId, UInt32), FIELD(Shooter, interval, Float),
     FIELD(Shooter, range, Float), FIELD(Shooter, targetTeam, TeamRef),
     FIELD_RT(Shooter, cooldown, Float), FIELD_RT(Shooter, target, EntityRef)};
-constexpr FieldEditorMeta kEdShooter[] = {ED, ED_RANGE(0.0f, 600.0f), ED_RANGE(0.0f, 4096.0f),
-                                          ED, ED, ED};
+constexpr FieldEditorMeta kEdShooter[] = {
+    ED_PREFABREF("弹幕 prefab（值 = GUID 低 32 位；EnterPlay 建映射）"),
+    ED_RANGE(0.0f, 600.0f), ED_RANGE(0.0f, 4096.0f), ED, ED, ED};
 constexpr FieldMeta kProjectile[] = {
     FIELD(Projectile, speed, Float), FIELD(Projectile, lifetime, Float),
     FIELD(Projectile, damage, Float), FIELD_RT(Projectile, age, Float),
@@ -249,8 +251,9 @@ constexpr FieldMeta kSpawner[] = {
     FIELD(Spawner, burst, UInt16), FIELD(Spawner, range, Float),
     FIELD(Spawner, maxAlive, UInt32), FIELD(Spawner, spawnTeam, TeamRef),
     FIELD_RT(Spawner, cooldown, Float)};
-constexpr FieldEditorMeta kEdSpawner[] = {ED, ED_RANGE(0.0f, 600.0f), ED, ED_RANGE(0.0f, 4096.0f),
-                                          ED, ED, ED};
+constexpr FieldEditorMeta kEdSpawner[] = {
+    ED_PREFABREF("prefab 资产（值 = GUID 低 32 位；EnterPlay 建映射）"),
+    ED_RANGE(0.0f, 600.0f), ED, ED_RANGE(0.0f, 4096.0f), ED, ED, ED};
 constexpr FieldMeta kHazard[] = {FIELD(Hazard, dps, Float),
                                  FIELD(Hazard, tickInterval, Float),
                                  FIELD_RT(Hazard, tickPhase, Float),

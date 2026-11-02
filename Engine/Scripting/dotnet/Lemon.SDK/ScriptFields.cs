@@ -134,6 +134,7 @@ internal static unsafe class ScriptFields
         else if (ft == typeof(string)) kind = FieldKind.String;
         else if (ft == typeof(Vec2)) kind = FieldKind.Vec2;
         else if (ft == typeof(Color)) kind = FieldKind.Color;
+        else if (ft == typeof(AssetRef)) kind = FieldKind.AssetRef;
         else if (ft.IsEnum) {
             // C++ FieldHint::Enum 约定"值 = 名表下标"——显式值非 0..n-1 连续会对不上
             var names = Enum.GetNames(ft);
@@ -144,8 +145,7 @@ internal static unsafe class ScriptFields
             kind = FieldKind.Enum;
             enumNames = names;
         } else
-            return $"类型族外（{ft.Name}；封闭集 = bool/int/uint/float/double/string/enum/Vec2/Color"
-                   + "，AssetRef 随批④）";
+            return $"类型族外（{ft.Name}；封闭集 = bool/int/uint/float/double/string/enum/Vec2/Color/AssetRef）";
 
         var range = f.GetCustomAttribute<RangeAttribute>();
         if (range != null && kind is not (FieldKind.Float or FieldKind.Double or FieldKind.Int32
@@ -153,7 +153,7 @@ internal static unsafe class ScriptFields
             return "[Range] 仅数值字段可用";
         var asset = f.GetCustomAttribute<AssetAttribute>();
         if (asset != null && kind != FieldKind.AssetRef)
-            return "[Asset] 仅 AssetRef 字段可用（类型随批④ 落地）";
+            return "[Asset] 仅 AssetRef 字段可用";
 
         desc = new ScriptFieldDesc {
             Name = f.Name, Kind = kind, Info = f,
@@ -294,7 +294,12 @@ internal static unsafe class ScriptFields
             v.X = vec.X; v.Y = vec.Y; break;
         }
         case FieldKind.Color: v.U = ((Color)d.Info.GetValue(b)!).Abgr; break;
-        // AssetRef（批④）：类型落地后经 U=guid / Aux=kind 打包
+        case FieldKind.AssetRef: { // 批④：U = guid 全量，Aux = kind（D7 值内含 kind）
+            var r = (AssetRef)d.Info.GetValue(b)!;
+            v.U = r.Guid;
+            v.Aux = (uint)r.Kind;
+            break;
+        }
         default: v.U = 0; break;
         }
         return v;
@@ -322,7 +327,8 @@ internal static unsafe class ScriptFields
             FieldKind.Enum => Enum.ToObject(d.Info.FieldType, (long)v.U),
             FieldKind.Vec2 => (object)new Vec2(v.X, v.Y),
             FieldKind.Color => (object)new Color((uint)v.U),
-            _ => null, // AssetRef 批④；不可达（注册期已拒）
+            FieldKind.AssetRef => (object)new AssetRef(v.U, (AssetKind)v.Aux),
+            _ => null, // 不可达（注册期已拒）
         };
         if (val == null) return 0;
         d.Info.SetValue(b, val);
@@ -425,8 +431,25 @@ internal static unsafe class ScriptFields
                 long c = e.GetInt64();
                 if (c < 0 || c > uint.MaxValue) return false;
                 val = new Color((uint)c); return true;
+            case FieldKind.AssetRef: {
+                // 值形态与 .scene / C++ 编解码同口径：{"guid":"<16位hex>","kind":"prefab"}
+                if (e.ValueKind != System.Text.Json.JsonValueKind.Object) return false;
+                if (!e.TryGetProperty("guid", out var g) ||
+                    g.ValueKind != System.Text.Json.JsonValueKind.String)
+                    return false;
+                if (!ulong.TryParse(g.GetString(), System.Globalization.NumberStyles.HexNumber,
+                                    System.Globalization.CultureInfo.InvariantCulture, out ulong gv))
+                    return false;
+                var kind = AssetKind.Prefab;
+                if (e.TryGetProperty("kind", out var k) &&
+                    k.ValueKind == System.Text.Json.JsonValueKind.String &&
+                    Enum.TryParse(k.GetString(), ignoreCase: true, out AssetKind pk))
+                    kind = pk;
+                val = new AssetRef(gv, kind);
+                return true;
+            }
             default:
-                return false; // AssetRef 批④
+                return false;
             }
         } catch (System.Text.Json.JsonException) {
             return false;
