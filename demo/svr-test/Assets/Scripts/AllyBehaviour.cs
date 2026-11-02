@@ -16,13 +16,18 @@ using Lemon.Interop;
 /// 零 RNG（偏转角查表式确定），升级卡片冻结（dt=0）时移动/转向/拖尾同停。</summary>
 public sealed class AllyBehaviour : LemonBehaviour
 {
-    // 模板资产 GUID（与 svr-test Assets/Prefabs 内 .meta 对账，勿改）
-    internal const string kHeroSheet = "5bd31a7c10000001";     // dungeon_hero_1.png
-    internal const string kBladePng = "7e57000000000004";      // 拖尾光点源（青白）
-    internal const string kFlySwordPng = "7e570000000000a1";   // 指向性飞剑贴图
-    internal const string kFlySwordPrefab = "7e571000000000a1"; // FlySword.prefab
-    internal const uint kFlySwordPrefabLow = 0x000000A1;       // FlySword.prefab 低 32 位
-    internal const uint kHeroWalkClip = 536870913u;            // hero-walk.clip 低 32 位
+    // 模板资产引用（与 svr-test Assets/Prefabs 内 .meta 对账，勿改）。M8.5 批⑤：
+    // 全量 GUID + 类目，低 32 位写 C++ 组件时经 GuidLow32 换算（原手算常量已清零）。
+    internal static readonly AssetRef kHeroSheet =
+        AssetRef.FromHex("5bd31a7c10000001", AssetKind.Sprite);   // dungeon_hero_1.png
+    internal static readonly AssetRef kBladePng =
+        AssetRef.FromHex("7e57000000000004", AssetKind.Sprite);   // 拖尾光点源（青白）
+    internal static readonly AssetRef kFlySwordPng =
+        AssetRef.FromHex("7e570000000000a1", AssetKind.Sprite);   // 指向性飞剑贴图
+    internal static readonly AssetRef kFlySwordPrefab =
+        AssetRef.FromHex("7e571000000000a1", AssetKind.Prefab);   // FlySword.prefab
+    internal static readonly uint kHeroWalkClip =
+        Anim.ClipId("5bd31a7c20000001");                         // hero-walk.clip
 
     private const float kFollowSpeed = 150f; // 跟随速度（> 玩家基础移速，掉队可追回）
     private const float kFollowGap = 56f;    // 贴身距离（小于此不再逼近）
@@ -131,7 +136,7 @@ public sealed class AllyBehaviour : LemonBehaviour
             ClipId = kHeroWalkClip, Speed = 1f, Loop = 1, PlayOnStart = 1,
         });
         gameObject.SetComponent(new Shooter {
-            ProjectileId = kFlySwordPrefabLow,
+            ProjectileId = GuidLow32.Of(kFlySwordPrefab),
             Interval = 0.9f,
             Range = 400f,
             TargetTeam = 1,

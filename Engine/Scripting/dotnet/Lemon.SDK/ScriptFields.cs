@@ -104,7 +104,7 @@ internal static unsafe class ScriptFields
         List<ScriptFieldDesc>? list = null;
         foreach (var f in fields) {
             if (f.GetCustomAttribute<ShowInInspectorAttribute>() == null) continue;
-            string err = ValidateAndMap(f, out var desc);
+            string? err = ValidateAndMap(f, out var desc);
             if (err != null) {
                 Console.Error.WriteLine(
                     $"[lemon][error] [{t.Name}.{f.Name}] [ShowInInspector] {err}——字段被拒（不入 manifest）");
@@ -379,6 +379,109 @@ internal static unsafe class ScriptFields
             }
         }
         return applied;
+    }
+
+    // ---- 热重载自动保值（M8.5 批⑤；ADR-020 M6）----
+    //
+    // 为什么需要：`[ShowInInspector]` 字段的**编辑态真源**是 .scene 的 scripts[].fields
+    // （EnterPlay 时 attach_ex 落值）；Play 中调参改的是活体实例，换装后实例重建 ⇒
+    // 值退回 .scene 快照。本组方法在换装边界把活值抄进 StateBag（键 `__f:<字段>`），
+    // 新域挂载时抄回——**string 除外**（托管引用，见 StateBag 白名单纪律）。
+    //
+    // 归一化（关键）：enum 装箱值类型来自旧域 ⇒ 既 pin 旧 ALC 又在新域类型不匹配。
+    // 因此 enum 一律转 long 入包、恢复时 Enum.ToObject(新字段类型, v)。其余 kind 的
+    // 装箱类型都是 corelib 基元或 SDK 常驻结构体，跨域安全。
+
+    /// <summary>捕获到包（`Behaviours.CaptureForHotReload` 在 OnHotReloadOut 之前调）。
+    /// 返回丢弃字段数（string / 类型族外）——string 丢弃是设计（见 StateBag 白名单）。</summary>
+    internal static int CaptureForHotReload(LemonBehaviour b, ScriptFieldDesc[] fields, StateBag bag)
+    {
+        int dropped = 0;
+        foreach (var d in fields) {
+            object? boxed;
+            try {
+                switch (d.Kind) {
+                case FieldKind.Bool: boxed = (bool)d.Info.GetValue(b)!; break;
+                case FieldKind.Int32: boxed = (int)d.Info.GetValue(b)!; break;
+                case FieldKind.UInt32: boxed = (uint)d.Info.GetValue(b)!; break;
+                case FieldKind.Float: boxed = (float)d.Info.GetValue(b)!; break;
+                case FieldKind.Double: boxed = (double)d.Info.GetValue(b)!; break;
+                case FieldKind.Enum: // 转 long（见上：不装箱旧域 enum 类型）
+                    boxed = Convert.ToInt64(d.Info.GetValue(b), null); break;
+                case FieldKind.Vec2: boxed = (Vec2)d.Info.GetValue(b)!; break;
+                case FieldKind.Color: boxed = (Color)d.Info.GetValue(b)!; break;
+                case FieldKind.AssetRef: boxed = (AssetRef)d.Info.GetValue(b)!; break;
+                default: ++dropped; continue; // string：托管引用不入包
+                }
+            } catch (Exception) { // 反射边缘异常 = 丢该字段，不阻断换装
+                ++dropped;
+                continue;
+            }
+            bag.SetRaw(StateBag.kAutoPrefix + d.Name, boxed);
+        }
+        return dropped;
+    }
+
+    /// <summary>从包恢复（`Behaviours.AttachEx` 在 OnHotReloadIn 之前调——自动保值是
+    /// 默认行为，用户显式 In 可覆盖）。返回恢复字段数；`dropped` = 类型不符/缺失计数。
+    /// 对账 warn 走 `warn` 回调（Behaviours 带去重表，避免 N 实例刷屏）。</summary>
+    internal static int RestoreForHotReload(LemonBehaviour b, ScriptFieldDesc[] fields, StateBag bag,
+                                            string cls, out int dropped, Action<string> warn)
+    {
+        dropped = 0;
+        int restored = 0;
+        foreach (var d in fields) {
+            string key = StateBag.kAutoPrefix + d.Name;
+            if (d.Kind == FieldKind.String) {
+                // string 从不入包：静默（不是对账事件，是协议边界）
+                if (bag.Contains(key)) { ++dropped; warn($"{cls}.{d.Name}"); }
+                continue;
+            }
+            object? val = null;
+            bool ok;
+            switch (d.Kind) {
+            case FieldKind.Bool: ok = bag.TryGet(key, out bool vb); val = vb; break;
+            case FieldKind.Int32: ok = bag.TryGet(key, out int vi); val = vi; break;
+            case FieldKind.UInt32: ok = bag.TryGet(key, out uint vu); val = vu; break;
+            case FieldKind.Float: ok = bag.TryGet(key, out float vf); val = vf; break;
+            case FieldKind.Double: ok = bag.TryGet(key, out double vd); val = vd; break;
+            case FieldKind.Enum: {
+                ok = bag.TryGet(key, out long vl);
+                if (ok) {
+                    try { val = Enum.ToObject(d.Info.FieldType, vl); }
+                    catch (Exception) { ok = false; }
+                }
+                break;
+            }
+            case FieldKind.Vec2: ok = bag.TryGet(key, out Vec2 v2); val = v2; break;
+            case FieldKind.Color: ok = bag.TryGet(key, out Color vc); val = vc; break;
+            case FieldKind.AssetRef: ok = bag.TryGet(key, out AssetRef vr); val = vr; break;
+            default: ok = false; break;
+            }
+            if (!ok) {
+                // 对账信号：包里有该实例但本字段无值 = 新加字段，或字段类型被改过
+                ++dropped;
+                warn($"{cls}.{d.Name}");
+                continue;
+            }
+            try {
+                d.Info.SetValue(b, val);
+                ++restored;
+            } catch (Exception) {
+                ++dropped;
+                warn($"{cls}.{d.Name}");
+            }
+        }
+        // 反向对账：包里带前缀但类型已无该字段 = 字段被删（值丢弃）
+        foreach (var key in bag.Keys)
+            if (key.StartsWith(StateBag.kAutoPrefix, StringComparison.Ordinal)) {
+                string name = key.Substring(StateBag.kAutoPrefix.Length);
+                bool declared = false;
+                foreach (var d in fields)
+                    if (d.Name == name) { declared = true; break; }
+                if (!declared) { ++dropped; warn($"{cls}.{name}"); }
+            }
+        return restored;
     }
 
     private static bool TryReadJson(System.Text.Json.JsonElement e, ScriptFieldDesc d, out object? val)

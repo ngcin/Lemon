@@ -69,18 +69,29 @@ public static class Behaviours
     // 热重载待恢复包（M4.5；键 = (类名, 实体 id)）。独立于 Reset()——LoadScript 换域
     // 清注册表时本表必须存活，直到新域 Attach 消费（或下次换装覆盖）。
     private static readonly Dictionary<(string Class, ulong Entity), StateBag> s_hotBags = new();
-    private static int s_hotDropped; // In 阶段缺键/类型不匹配丢弃计数（诊断）
+    // M8.5 批⑤：换装诊断计数（**每次换装重置**，不是累计——测试/Profiler 读"上一次"）
+    private static int s_hotDroppedBags;   // 上轮未消费的包（实例已不存在/类已删）
+    private static int s_hotFieldDropped;  // 字段级丢弃：捕获期（string 不入包）+ 恢复期
+                                           //（新加字段/类型变更/字段已删）
+    private static int s_hotFieldRestored; // 字段级恢复（`__f:` 自动保值成功项）
+    private static readonly HashSet<string> s_hotWarned = new(); // 对账 warn 去重（类.字段）
 
-    /// <summary>换装前捕获全部实例的可迁移状态（域线程；DomainManager.ReloadScript 调）。</summary>
+    /// <summary>换装前捕获全部实例的可迁移状态（域线程；DomainManager.ReloadScript 调）。
+    /// M8.5 批⑤：先按 `[ShowInInspector]` 字段自动保值（键 `__f:<字段>`），再让脚本
+    /// 的 OnHotReloadOut 追加自有键——自动键在包里已占位，用户 Set 同名键会覆盖自动值
+    /// （`__f:` 是保留前缀，见 StateBag）。</summary>
     internal static int CaptureForHotReload()
     {
         // 上轮未消费的包 = 实例已不存在或类被删 → 计丢弃并清场
-        s_hotDropped += s_hotBags.Count;
+        s_hotDroppedBags = s_hotBags.Count;
         s_hotBags.Clear();
+        s_hotFieldDropped = 0;
+        s_hotFieldRestored = 0;
         int n = 0;
         foreach (var slot in Slots)
             foreach (var b in slot.Instances) {
                 var bag = new StateBag();
+                s_hotFieldDropped += ScriptFields.CaptureForHotReload(b, slot.Fields, bag);
                 try { b.OnHotReloadOut(bag); } // 异常不阻断换装：丢弃该实例状态
                 catch { continue; }
                 if (bag.Count > 0) {
@@ -91,8 +102,23 @@ public static class Behaviours
         return n;
     }
 
-    /// <summary>诊断：上次换装 In 阶段丢弃的字段数（类型不匹配/缺失）。</summary>
-    public static int HotReloadDroppedFields => s_hotDropped;
+    /// <summary>诊断：上次换装字段级丢弃数（string 不入包 / 类型不符 / 字段已删）。</summary>
+    public static int HotReloadDroppedFields => s_hotFieldDropped;
+
+    /// <summary>诊断：上次换装字段级恢复数（`__f:` 自动保值成功项）。</summary>
+    public static int HotReloadRestoredFields => s_hotFieldRestored;
+
+    /// <summary>诊断：上次换装未消费的包数（实例/类已不存在）。</summary>
+    public static int HotReloadDroppedBags => s_hotDroppedBags;
+
+    /// <summary>对账 warn（去重：N 个实例同字段只报一行）。</summary>
+    private static void WarnHotField(string classAndField)
+    {
+        if (!s_hotWarned.Add(classAndField)) return;
+        Console.Error.WriteLine(
+            $"[lemon][warn] 热重载保值：{classAndField} 无对应值（新加字段/类型变更/字段已删）" +
+            "——取场景或声明值");
+    }
 
     private static void RebuildOrder()
     {
@@ -213,9 +239,13 @@ public static class Behaviours
         // 的类型带 fieldsJson 也走此处——逐键 warn "未声明"，不静默吞）
         SafeCall(slot, idx, b, LifecycleBits.Awake);
         SafeCall(slot, idx, b, LifecycleBits.OnEnable);
-        // 热重载恢复（M4.5）：同 (类名, 实体) 的待恢复包 → OnHotReloadIn。
-        // Start/Update 照常跑（需要保持的状态由脚本自己写进包；Awake/In 之后 Start 之前）。
+        // 热重载恢复（M4.5）：同 (类名, 实体) 的待恢复包 → 自动保值字段 → OnHotReloadIn。
+        // M8.5 批⑤ 序：`__f:` 自动值先落（默认行为），用户 In 后跑（可覆盖/修正）；
+        // Start/Update 照常（需要保持的状态由脚本自己写进包；Awake/In 之后 Start 之前）。
         if (s_hotBags.Remove((slot.Name, e.Id), out var bag)) {
+            s_hotFieldRestored += ScriptFields.RestoreForHotReload(
+                b, slot.Fields, bag, slot.Name, out int hotDropped, WarnHotField);
+            s_hotFieldDropped += hotDropped;
             try { b.OnHotReloadIn(bag); }
             catch (Exception ex) {
                 Console.Error.WriteLine($"[lemon][error] behaviour '{slot.Name}' OnHotReloadIn: {ex.Message}");
@@ -355,6 +385,7 @@ public static class Behaviours
         s_ordered.Clear();
         s_attached = 0;
         ScriptFields.InvalidateManifest(); // M8.5 批①：类型表清 = manifest 缓存失效
+        s_hotWarned.Clear();               // M8.5 批⑤：新域 = 新字段集，对账去重表重来
         ClearEntityIndex();
     }
 

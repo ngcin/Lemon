@@ -1445,10 +1445,6 @@ public sealed class PlayerCombat : LemonBehaviour
     private static float AddVal(string s, float fallback)
         => float.TryParse(s, System.Globalization.CultureInfo.InvariantCulture,
                           out var v) && v != 0f ? v : fallback;
-    /// 16 位 GUID hex → 低 32 位（引擎 prefabId 口径；WaveTableLoader 同款）。
-    private static uint GuidLow32(string hex)
-        => hex.Length == 16 ? (uint)Convert.ToUInt64(hex, 16) : 0u;
-
     protected override void Update()
     {
         if (GameMain.Run.Dead) {
@@ -1545,7 +1541,7 @@ public sealed class PlayerCombat : LemonBehaviour
             var w = ById(_weapons, up.Value);
             var sh = gameObject.GetComponent<Shooter>();
             if (w != null && w.Prefab.Length == 16) {
-                sh.ProjectileId = GuidLow32(w.Prefab);
+                sh.ProjectileId = GuidLow32.OfHex(w.Prefab);
                 gameObject.SetComponent(sh);
             } else {
                 Console.Error.WriteLine("[lemon][warn] PlayerCombat：换弹种 '" + up.Value

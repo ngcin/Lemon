@@ -100,8 +100,9 @@ public sealed class PlayerBehaviour : LemonBehaviour
     private float _bladeSpeed = 2.2f; // 环绕角速 rad/s（blade.speed；缺表 = 原硬编码值）
     private float _bladeRadius = 90f; // 环绕轨道半径 px（blade.radius）
     // 散射参数（weapons.scatter 行；count≤1 = 无散射语义，OnSpawn 直通）
-    private string _scatterPrefab = "7e57100000100005";
-    private uint _scatterPrefabLow;   // Shooter.ProjectileId 口径（低 32 位）
+    // M8.5 批⑤：散射弹种引用持全量 AssetRef（低 32 位在写入 Shooter 时才换算，
+    // 换算唯一实现 = SDK `GuidLow32`——原 string + uint 双份副本已收口）
+    private AssetRef _scatterPrefab = AssetRef.FromHex("7e57100000100005", AssetKind.Prefab);
     private float _scatterCount = 1f, _scatterAngle = 30f, _scatterSpeed = 300f;
     private int _scatterShots;        // 补发次数（svr.scatter 诊断出口——bench 断言用）
 
@@ -238,7 +239,7 @@ public sealed class PlayerBehaviour : LemonBehaviour
         Audio.PlayOneShot(kSfxShoot, 0.3f); // M6c 竖切批：主弹发射音（Shooter 间隔节流）
         if (_scatterCount <= 1f) return;
         var sh = gameObject.GetComponent<Shooter>();
-        if (sh.ProjectileId != _scatterPrefabLow) return; // 只在散射弹种激活期
+        if (sh.ProjectileId != GuidLow32.Of(_scatterPrefab)) return; // 只在散射弹种激活期
         var main = GameObject.From(m.Src);
         if (!main.Alive || !main.TryGetComponent<Velocity>(out var mv)) return;
         float baseAng = System.MathF.Atan2(mv.V.Y, mv.V.X);
@@ -292,10 +293,7 @@ public sealed class PlayerBehaviour : LemonBehaviour
                 gameObject.SetComponent(sh);
             }
             if (ById(_weapons, "scatter") is { } sc) { // 散射参数行（验收② 演示武器）
-                if (sc.Prefab.Length == 16) {
-                    _scatterPrefab = sc.Prefab;
-                    _scatterPrefabLow = GuidLow32(sc.Prefab);
-                }
+                if (sc.Prefab.Length == 16) _scatterPrefab = AssetRef.FromHex(sc.Prefab);
                 if (sc.Count > 1f) _scatterCount = sc.Count;
                 if (sc.Angle > 0f) _scatterAngle = sc.Angle;
                 if (sc.Speed > 0f) _scatterSpeed = sc.Speed;
@@ -365,10 +363,6 @@ public sealed class PlayerBehaviour : LemonBehaviour
     private static float AddVal(string s, float fallback)
         => float.TryParse(s, System.Globalization.CultureInfo.InvariantCulture,
                           out var v) && v != 0f ? v : fallback;
-    /// 16 位 GUID hex → 低 32 位（引擎 prefabId 口径；WaveTableLoader 同款）。
-    private static uint GuidLow32(string hex)
-        => hex.Length == 16 ? (uint)Convert.ToUInt64(hex, 16) : 0u;
-
     protected override void Start()
     {
         LoadTables(); // 批② T4：升级池/武器参数/XP 曲线（缺表保底，永不炸 Play）
@@ -633,7 +627,7 @@ public sealed class PlayerBehaviour : LemonBehaviour
             var w = ById(_weapons, up.Value);
             var sh = gameObject.GetComponent<Shooter>();
             if (w != null && w.Prefab.Length == 16) {
-                sh.ProjectileId = GuidLow32(w.Prefab);
+                sh.ProjectileId = GuidLow32.OfHex(w.Prefab);
                 if (w.Interval > 0f) sh.Interval = w.Interval; // 散射 0.4s 慢射速补偿多弹
                 gameObject.SetComponent(sh);
             } else {

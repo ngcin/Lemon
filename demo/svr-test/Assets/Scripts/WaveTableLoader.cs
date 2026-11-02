@@ -46,7 +46,7 @@ public class WaveTableLoader : LemonBehaviour
             def.EntryCount = (byte)Math.Clamp(Table.Int(TableGuid, r, 2), 0, 4);
             for (int e = 0; e < 4; e++) {
                 var en = def.GetEntry(e);
-                en.PrefabId = GuidLow32(Table.Str(TableGuid, r, 3 + e * 4));
+                en.PrefabId = GuidLow32.OfHex(Table.Str(TableGuid, r, 3 + e * 4));
                 en.Count = (ushort)Table.Int(TableGuid, r, 4 + e * 4);
                 en.Interval = Table.Float(TableGuid, r, 5 + e * 4);
                 en.Range = Table.Float(TableGuid, r, 6 + e * 4);
@@ -58,12 +58,6 @@ public class WaveTableLoader : LemonBehaviour
         gameObject.SetComponent(wd);
         Console.Error.WriteLine($"[lemon] 波次表 {TableGuid} 载入：{n} 波（首波 t={wd.GetWave(0).StartTime}）");
     }
-
-    /// <summary>16 位 GUID hex → 低 32 位（引擎 prefabId 口径）；空/坏 = 0。</summary>
-    static uint GuidLow32(string hex)
-        => string.IsNullOrEmpty(hex) || hex.Length < 8
-               ? 0
-               : Convert.ToUInt32(hex.Substring(hex.Length - 8), 16);
 }
 
 /// <summary>火山场波次表载入器（M7c 批⑨；Assets/tables/waves_volcano.tab——

@@ -105,6 +105,16 @@ internal static unsafe class Exports
     [UnmanagedCallersOnly]
     public static int lemon_hr_leaks() => DomainManager.LeakCount;
 
+    /// <summary>M8.5 批⑤：上次换装的字段级保值读数（restored / dropped）——测试与
+    /// Profiler 的机器可读出口。dropped 含 string 不入包、类型不符、字段已删三类。</summary>
+    [UnmanagedCallersOnly]
+    public static int lemon_hr_fields(int* restored, int* dropped)
+    {
+        if (restored != null) *restored = Lemon.Behaviours.HotReloadRestoredFields;
+        if (dropped != null) *dropped = Lemon.Behaviours.HotReloadDroppedFields;
+        return Lemon.Behaviours.HotReloadDroppedBags;
+    }
+
     /// <summary>帧执行（域线程）；未加载返回 NaN 哨兵。
     /// 唯一执行用户代码却无护栏的 UCO 导出（M4.6 纪律漏网——Post 会把域线程
     /// 异常重抛到本导出，TestScript.Tick 抛 = coreclr abort）——补 try/catch。</summary>

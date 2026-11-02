@@ -35,13 +35,19 @@ using Lemon.Interop;
 /// = 无 GUI 跑法的机器可读出口。调参：改 consts 后热重载 → Stop/Play 重播。</summary>
 public sealed class RedVsBlue : LemonBehaviour
 {
-    // 资产 GUID（与 Assets/Prefabs 内 .meta 对账，勿改）
-    private const string kHeroSheet = "5bd31a7c10000001";      // dungeon_hero_1.png
-    private const string kSwordPng = "7e570000000000a1";       // flysword.png
-    private const string kFlySwordPrefab = "7e571000000000a1"; // FlySword.prefab
-    private const uint kFlySwordLow = 0x000000A1;              // FlySword.prefab 低 32 位
-    private const uint kBulletLow = 0x00000003;                // Bullet.prefab 低 32 位
-    private const uint kHeroWalkClip = 536870913u;             // hero-walk.clip 低 32 位
+    // 资产引用（与 .meta 对账，勿改）。M8.5 批⑤：全量 GUID + 类目（AssetRef），
+    // 低 32 位只在写 C++ 组件时经 GuidLow32 换算——硬编码低 32 位常量已清零
+    // （原 kFlySwordLow/kBulletLow/kHeroWalkClip 三处手算，改 guid 忘改常量即错位）。
+    private static readonly AssetRef kHeroSheet =
+        AssetRef.FromHex("5bd31a7c10000001", AssetKind.Sprite);   // dungeon_hero_1.png
+    private static readonly AssetRef kSwordPng =
+        AssetRef.FromHex("7e570000000000a1", AssetKind.Sprite);   // flysword.png
+    private static readonly AssetRef kFlySwordPrefab =
+        AssetRef.FromHex("7e571000000000a1", AssetKind.Prefab);   // FlySword.prefab
+    private static readonly AssetRef kBulletPrefab =
+        AssetRef.FromHex("7e57100000000003", AssetKind.Prefab);   // Bullet.prefab
+    private static readonly uint kHeroWalkClip =
+        Anim.ClipId("5bd31a7c20000001");                         // hero-walk.clip
 
     // 阵营（默认势力表敌对对：1↔3；见类注释）
     private const uint kRedTeam = 1, kBlueTeam = 3;
@@ -115,7 +121,7 @@ public sealed class RedVsBlue : LemonBehaviour
         Subscribe(GameEvent.Spawn, m => {
             var shooter = GameObject.From(m.Dst);
             if (!shooter.TryGetComponent<Shooter>(out var sh) ||
-                sh.ProjectileId != kFlySwordLow) return;
+                sh.ProjectileId != GuidLow32.Of(kFlySwordPrefab)) return;
             var sword = GameObject.From(m.Src);
             if (!sword.TryGetComponent<Velocity>(out var sv)) return;
             float speed = Length(sv.V);
@@ -280,7 +286,7 @@ public sealed class RedVsBlue : LemonBehaviour
             // FlySword.prefab（穿透弹道；弧线由 Spawn 认领驱动）
             g.SetComponent(new Health { Max = 45f, Cur = 45f });
             g.SetComponent(new Shooter {
-                ProjectileId = kFlySwordLow,
+                ProjectileId = GuidLow32.Of(kFlySwordPrefab),
                 Interval = 6.5f + r1 * 2.0f,
                 Range = 360f,
                 TargetTeam = enemy,
@@ -291,7 +297,7 @@ public sealed class RedVsBlue : LemonBehaviour
             // （伤害 8/命中即毁），行军途中点射；射速快于队友
             g.SetComponent(new Health { Max = 60f, Cur = 60f });
             g.SetComponent(new Shooter {
-                ProjectileId = kBulletLow,
+                ProjectileId = GuidLow32.Of(kBulletPrefab),
                 Interval = 5.0f + r1 * 1.5f,
                 Range = 320f,
                 TargetTeam = enemy,

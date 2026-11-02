@@ -2863,6 +2863,165 @@ void TestAssetRefSdk() {
            "AssetRef SDK: hex roundtrip/low32/equality + prefab+audio overload guards");
 }
 
+// ---- M8.5 批⑤（ADR-020 M6）：热重载自动保值（`__f:` 前缀）----
+// 回路：.scene 真源 → attach_ex 落值 → Play 中调参（活值）→ 整域换装（自动捕获）→
+// 重挂（带**同一份** scene fieldsJson）→ 断言活值赢过 scene 值。
+// 关键两条：
+//   1) 活值优先：重挂时 attach_ex 先落 scene 快照，自动保值随后覆盖 —— 若顺序反了
+//      （或自动保值没生效），Speed/Count/Mode 会退回 scene 值，断言当场红；
+//   2) string 不入包：Label 必须回 scene 值（"场景"），且 dropped 计数 = 1 —— 这是
+//      白名单边界的机械证，不是"顺手实现"。
+void TestHotReloadFieldPreservation() {
+    using namespace lemon::ecs;
+    using lemon::scripting::ScriptFieldValueC;
+    using lemon::scripting::ScriptFieldKind;
+    constexpr const char* kCls = "FieldMetaProbeBehaviour";
+
+    auto timeResetFn = (void (*)())GetExport("lemon_time_reset");
+    auto attachEx = (int (*)(int, uint64_t, const char*))GetExport("lemon_scripts_attach_ex");
+    auto fieldGet = (int (*)(uint64_t, const char*, const char*, unsigned char*, int))GetExport(
+        "lemon_script_field_get");
+    auto fieldSet = (int (*)(uint64_t, const char*, const char*, const unsigned char*, int))GetExport(
+        "lemon_script_field_set");
+    auto behAttached = (int (*)())GetExport("lemon_behaviours_attached");
+    auto hrFields = (int (*)(int*, int*))GetExport("lemon_hr_fields");
+    Expect(timeResetFn && attachEx && fieldGet && fieldSet && behAttached && hrFields,
+           "M8.5 b5 hot-reload exports resolved");
+    timeResetFn();
+
+    WorldDesc d;
+    d.threadCount = 1;
+    World w(d);
+    Scene& s = w.CreateScene("HotBag");
+    w.SetActiveScene(&s);
+    w.SetScriptBackend(&g_sh);
+    w.Pipeline().AddSystem(std::make_unique<DestroyCommitSystem>());
+    w.Pipeline().AddSystem(std::make_unique<CSharpBatchSystem>());
+    w.Pipeline().AddSystem(std::make_unique<ScriptEventDispatchSystem>());
+    w.Pipeline().ResolveOrder();
+
+    // .scene 真源（重挂时原样再喂一次：模拟"换装后从存档重建"）
+    const char* sceneFields = R"({"Speed":1.5,"Count":7,"Mode":0,"Label":"场景"})";
+    Entity e = s.Create();
+    const uint64_t eid = e.id;
+    Expect(attachEx(29, eid, sceneFields) == 1, "b5: attach_ex with scene fields");
+    ScriptFieldValueC v{};
+    Expect(fieldGet(eid, kCls, "Speed", (unsigned char*)&v, 16) == (int)ScriptFieldKind::Float &&
+               v.num == 1.5,
+           "b5: scene value applied");
+
+    // Play 中调参（活值）——九个非 string 字段全改，Label 也改（验证它被丢弃）
+    v = {};
+    v.kind = (int)ScriptFieldKind::Float;
+    v.num = 42.25;
+    Expect(fieldSet(eid, kCls, "Speed", (const unsigned char*)&v, 16) == 1, "b5: set Speed");
+    v = {};
+    v.kind = (int)ScriptFieldKind::Int32;
+    v.u = (uint64_t)(long)-9;
+    Expect(fieldSet(eid, kCls, "Count", (const unsigned char*)&v, 16) == 1, "b5: set Count");
+    v = {};
+    v.kind = (int)ScriptFieldKind::Enum;
+    v.u = 2;
+    Expect(fieldSet(eid, kCls, "Mode", (const unsigned char*)&v, 16) == 1, "b5: set Mode");
+    v = {};
+    v.kind = (int)ScriptFieldKind::Bool;
+    v.u = 0;
+    Expect(fieldSet(eid, kCls, "Flag", (const unsigned char*)&v, 16) == 1, "b5: set Flag");
+    v = {};
+    v.kind = (int)ScriptFieldKind::UInt32;
+    v.u = 0xFEEDFACE;
+    Expect(fieldSet(eid, kCls, "Id", (const unsigned char*)&v, 16) == 1, "b5: set Id");
+    v = {};
+    v.kind = (int)ScriptFieldKind::Double;
+    v.num = 1.0 / 3.0;
+    Expect(fieldSet(eid, kCls, "Eps", (const unsigned char*)&v, 16) == 1, "b5: set Eps");
+    v = {};
+    v.kind = (int)ScriptFieldKind::Vec2;
+    v.v2[0] = -12.5f;
+    v.v2[1] = 8.25f;
+    Expect(fieldSet(eid, kCls, "Dir", (const unsigned char*)&v, 16) == 1, "b5: set Dir");
+    v = {};
+    v.kind = (int)ScriptFieldKind::Color;
+    v.u = 0xA1B2C3D4u;
+    Expect(fieldSet(eid, kCls, "Tint", (const unsigned char*)&v, 16) == 1, "b5: set Tint");
+    v = {};
+    v.kind = (int)ScriptFieldKind::AssetRef;
+    v.u = 0xCAFEBABE12345678ull;
+    v.aux = (uint32_t)lemon::scripting::AssetKindFromName("audio");
+    Expect(fieldSet(eid, kCls, "Blade", (const unsigned char*)&v, 16) == 1, "b5: set Blade");
+    const char* liveLabel = "活值";
+    Expect(fieldSet(eid, kCls, "Label", (const unsigned char*)liveLabel, 6) == 1,
+           "b5: set Label (string, 不入包)");
+
+    // ---- 整域换装：自动捕获 ----
+    const auto info = g_sh.HotReloadAssembly(LEMON_SCRIPT_DIR "/TestScript.dll");
+    Expect(info.ok, "b5: hot reload ok");
+    Expect(behAttached() == 0, "b5: instances dropped by reload");
+    int restored = -1, dropped = -1;
+    int bags = hrFields(&restored, &dropped);
+    std::printf("script-tests: [diag] hot-reload fields: restored=%d dropped=%d bags=%d\n",
+                restored, dropped, bags);
+    Expect(bags == 0, "b5: no unconsumed bag");
+    Expect(restored == 0 && dropped == 1,
+           "b5: capture = 9 fields in bag + 1 string dropped (Label)");
+
+    // ---- 重挂（同一份 scene 快照）：自动保值覆盖 scene 值 ----
+    Expect(attachEx(29, eid, sceneFields) == 1, "b5: re-attach after reload");
+    Expect(hrFields(&restored, &dropped) == 0 && restored == 9 && dropped == 1,
+           "b5: restore = 9 fields, 1 drop (string boundary)");
+
+    v = {};
+    Expect(fieldGet(eid, kCls, "Speed", (unsigned char*)&v, 16) == (int)ScriptFieldKind::Float &&
+               v.num == 42.25,
+           "b5: live Speed survives reload (beats scene 1.5)");
+    v = {};
+    Expect(fieldGet(eid, kCls, "Count", (unsigned char*)&v, 16) == (int)ScriptFieldKind::Int32 &&
+               (int)(long)v.u == -9,
+           "b5: live Count survives (negative int32)");
+    v = {};
+    Expect(fieldGet(eid, kCls, "Mode", (unsigned char*)&v, 16) == (int)ScriptFieldKind::Enum &&
+               v.u == 2,
+           "b5: live enum survives (long-normalized in bag)");
+    v = {};
+    Expect(fieldGet(eid, kCls, "Flag", (unsigned char*)&v, 16) == (int)ScriptFieldKind::Bool &&
+               v.u == 0,
+           "b5: live bool survives");
+    v = {};
+    Expect(fieldGet(eid, kCls, "Id", (unsigned char*)&v, 16) == (int)ScriptFieldKind::UInt32 &&
+               (uint32_t)v.u == 0xFEEDFACEu,
+           "b5: live uint32 survives");
+    v = {};
+    Expect(fieldGet(eid, kCls, "Eps", (unsigned char*)&v, 16) == (int)ScriptFieldKind::Double &&
+               v.num == 1.0 / 3.0,
+           "b5: live double survives (bit-exact)");
+    v = {};
+    Expect(fieldGet(eid, kCls, "Dir", (unsigned char*)&v, 16) == (int)ScriptFieldKind::Vec2 &&
+               v.v2[0] == -12.5f && v.v2[1] == 8.25f,
+           "b5: live vec2 survives");
+    v = {};
+    Expect(fieldGet(eid, kCls, "Tint", (unsigned char*)&v, 16) == (int)ScriptFieldKind::Color &&
+               (uint32_t)v.u == 0xA1B2C3D4u,
+           "b5: live color survives");
+    v = {};
+    Expect(fieldGet(eid, kCls, "Blade", (unsigned char*)&v, 16) ==
+               (int)ScriptFieldKind::AssetRef &&
+               v.u == 0xCAFEBABE12345678ull &&
+               v.aux == (uint32_t)lemon::scripting::AssetKindFromName("audio"),
+           "b5: live assetRef survives (guid + kind)");
+    int need = fieldGet(eid, kCls, "Label", nullptr, 0);
+    char lb[16] = {};
+    Expect(need == 7 && fieldGet(eid, kCls, "Label", (unsigned char*)lb, (int)sizeof lb) ==
+                            (int)ScriptFieldKind::String &&
+               std::strcmp(lb, "场景") == 0,
+           "b5: string NOT preserved (bag contract) — scene value back");
+
+    // 收尾：探针自毁（帧 2 入队 → 帧 3 应用）→ 实例表归零，不给后续用例留残留
+    w.Step(0.25f);
+    w.Step(0.25f);
+    w.Step(0.25f);
+    Expect(behAttached() == 0, "b5: probe destroyed after assertions");
+}
+
 int main() {
     Expect(g_sh.Initialize(nullptr, LEMON_SCRIPT_DIR "/Lemon.Entry.runtimeconfig.json",
                             LEMON_SCRIPT_DIR "/Lemon.Entry.dll"),
@@ -2932,6 +3091,7 @@ int main() {
     TestScriptFields();   // M8.5 批①：字段元数据协议（manifest/attach_ex/get-set/等价）
     TestFieldBagAttach(); // M8.5 批②：影子值袋 → scripts[].fields 档 → attach_ex 端到端
     TestAssetRefSdk();    // M8.5 批④：AssetRef 类型 + SDK 重载守卫
+    TestHotReloadFieldPreservation(); // M8.5 批⑤：热重载自动保值（__f: 前缀）
 
     // M4.6 探针（编辑器切项目场景）：同进程二次 ScriptHost 生命周期。CoreCLR 运行时
     // 进程单例——第二次 Initialize 的真实行为必须钉板（成功/失败都合法，崩 = 缺陷）。

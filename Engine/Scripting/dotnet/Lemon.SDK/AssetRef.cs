@@ -51,9 +51,29 @@ public readonly struct AssetRef : IEquatable<AssetRef>
 }
 
 /// <summary>GUID 低 32 位换算（C++ 组件 prefabId/projectileId 口径的唯一实现）。
-/// 旧代码在 PlayerBehaviour / WaveTableLoader 各抄一份且实现不同——收口在此。</summary>
+/// 旧代码在 PlayerBehaviour / WaveTableLoader / PlayerCombat×2 各抄一份且实现不同
+/// （一份 16 位严格且坏串裸抛、一份接受 ≥8 位）——M8.5 批⑤ 收口在此。</summary>
 public static class GuidLow32
 {
     public static uint Of(ulong guid) => (uint)guid;
     public static uint Of(AssetRef r) => (uint)r.Guid;
+
+    /// <summary>hex 串 → 低 32 位（表列/常量走这里，别再手抄）。
+    /// 容错口径 = 空/坏/短于 8 位 → 0，**绝不抛**：表数据是手写资产，坏一行不该炸
+    /// Play（旧两份拷贝一份会抛）。可选 `0x` 前缀；长于 8 位取末 8 位（= 全量 hex
+    /// 的低 32 位，与 `Of(ulong)` 同值）。</summary>
+    public static uint OfHex(string? hex) => TryOfHex(hex, out uint v) ? v : 0;
+
+    /// <summary>同 `OfHex` 但区分"合法且低 32 位恰为 0"与"串不合法"（需要告警的调用方用）。</summary>
+    public static bool TryOfHex(string? hex, out uint value)
+    {
+        value = 0;
+        if (string.IsNullOrEmpty(hex)) return false;
+        var s = hex;
+        if (s.Length > 2 && s[0] == '0' && (s[1] == 'x' || s[1] == 'X')) s = s.Substring(2);
+        if (s.Length < 8) return false;
+        if (s.Length > 8) s = s.Substring(s.Length - 8);
+        return uint.TryParse(s, System.Globalization.NumberStyles.HexNumber,
+                             System.Globalization.CultureInfo.InvariantCulture, out value);
+    }
 }

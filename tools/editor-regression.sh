@@ -112,6 +112,10 @@ echo "-- ctest --"
 step "ctest 4/4 (engine-tests/imgui-isolation/script-tests/pkg-pe-selftest)" \
     ctest --test-dir "${BUILD}" --output-on-failure
 
+echo "-- static lint --"
+# M8.5 批⑤：手填 GUID 防线（hex→低 32 位换算/硬编码常量只能出现在 SDK 的 GuidLow32）
+step "guid-lint (手填 GUID 换算/常量收口防线)" tools/guid-lint.sh
+
 echo "-- editor smoke --"
 grep_step "basic smoke (shell/panels/font/ID sweep)" "editor-smoke PASS" \
     "${EDITOR}" --smoke --frames 120

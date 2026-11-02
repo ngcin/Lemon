@@ -29,14 +29,11 @@ public static class Anim
     }
 
     /// <summary>clip 资产 GUID（16 位 hex）→ clipId（GUID 低 32 位直取，零跨界）。
-    /// 非法 hex = 0 + 红字一次（TryParse 口径，与 GuidOf/ResolveClip/Audio 一致——
-    /// 原 ulong.Parse 裸抛，#59）。</summary>
+    /// 换算委托 `GuidLow32.OfHex`（M8.5 批⑤：低 32 位只有一处实现）；非法 hex = 0 +
+    /// 红字一次（去重表，与 GuidOf/ResolveClip/Audio 一致——原 ulong.Parse 裸抛，#59）。</summary>
     public static uint ClipId(string clipGuidHex)
     {
-        if (clipGuidHex != null &&
-            ulong.TryParse(clipGuidHex, System.Globalization.NumberStyles.HexNumber,
-                           null, out var v))
-            return (uint)v;
+        if (GuidLow32.TryOfHex(clipGuidHex, out uint v)) return v;
         if (s_missed.Add("clipid:" + (clipGuidHex ?? "(null)")))
             Console.Error.WriteLine(
                 $"[lemon][warn] Anim.ClipId: '{clipGuidHex ?? "(null)"}' 非 GUID hex → 0");
