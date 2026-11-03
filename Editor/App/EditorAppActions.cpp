@@ -60,7 +60,8 @@ void EditorApp::MenuOpenRecentScene(std::string path) {
         ConfirmUnsaved(PendingSceneOp::RecentScene);
         return;
     }
-    ctx_.OpenScene(path);
+    // 批⑫ #74：检查返回值（失败只往 Console 打 WARN——菜单界面看不出成败）
+    if (!ctx_.OpenScene(path)) LEMON_WARN("打开最近场景失败：%s", path.c_str());
 }
 
 void EditorApp::MenuSaveScene() {

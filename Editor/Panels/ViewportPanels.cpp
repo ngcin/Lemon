@@ -375,7 +375,7 @@ void SceneViewPanel::OnGui(EditorApp& app) {
             // 摘根两个入口 Ctrl+Z 行为不一致
             const std::string before = ctx.SnapshotSceneJson();
             if (SceneSetParent(ctx.ActiveScene(), dropped, Entity::Null())) {
-                ctx.dirty = true;
+                ctx.MarkSceneDirty();
                 if (!ctx.Playing()) ctx.PushStructuralUndo("摘根（视口拖放）", before);
             }
         }
@@ -583,7 +583,7 @@ void SceneViewPanel::UpdateGizmoDrag(EditorApp& app, Vec2 world) {
             tf.scale = Vec2{start.scale.x * f, start.scale.y * f};
         }
     }
-    ctx.dirty = true;
+    ctx.MarkSceneDirty();
 }
 
 void SceneViewPanel::EndGizmoDrag(EditorApp& app, bool dragged) {
@@ -619,7 +619,7 @@ void SceneViewPanel::CancelGizmoDrag(EditorApp& app) {
     dragActive_ = false;
     dragTfs_.clear();
     clickPending_ = false;
-    ctx.dirty = true;
+    // 批⑫ #30：置位删除——世界已恢复起点快照（零净变更），置 dirty = 纯误报
 }
 
 void SceneViewPanel::FocusSelection(EditorApp& app, uint32_t rtW, uint32_t rtH) {

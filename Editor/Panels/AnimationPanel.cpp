@@ -797,6 +797,13 @@ void AnimationPanel::DrawSheetPicker(EditorApp& app) {
     // 上拖动变成拖走整个对话框"）+ 底行动态按钮（左侧空档放 meta 状态提示）。
     // **添加时**才写 .meta：SetGridSlice → Rescan（连号块分配）→ guid 重查。
     // 1×1 且未切片 = 整图引用（不写 meta）。
+    // 批⑫ #21：Play 只读守卫（DrawEventModal F8 同款双判——入口侧 AssetBrowser/
+    // 工具条已随 ro 禁用，此处防跨 Play 悬置与注入）：「添加」会写 .meta + Rescan
+    if (app.Ctx().Playing()) {
+        pickOpen_ = false;
+        pickPending_ = false;
+        return;
+    }
     if (!pickOpen_) return;
     using lemon::editor::loc::tr;
     using lemon::editor::loc::trFmt;
@@ -1173,6 +1180,13 @@ void AnimationPanel::AppendClipFrames(EditorApp& app, uint64_t clipGuid) {
 
 void AnimationPanel::DrawClipPickModal(EditorApp& app) {
     // 从 .clip 复制帧（v3.1 加帧通道）：列表弹窗（排除当前编辑目标）。边沿触发。
+    // 批⑫ #21：Play 只读守卫（同 DrawEventModal——「选择 .clip」改编辑态 + 后续
+    // 保存落盘）
+    if (app.Ctx().Playing()) {
+        clipPickOpen_ = false;
+        clipPickPending_ = false;
+        return;
+    }
     if (!clipPickOpen_) return;
     using lemon::editor::loc::tr;
     const char* pickTitle = tr("anim.copypick.title"); // OpenPopup/BeginPopupModal 同帧同串
@@ -1998,6 +2012,13 @@ void AnimationPanel::DrawSetModals(EditorApp& app) {
     using lemon::editor::loc::trFmt;
     AssetDatabase& db = app.Ctx().Assets();
 
+    // 批⑫ #21：Play 只读守卫（同 DrawEventModal——「创建」写 .clip + .ani 落盘）
+    if (app.Ctx().Playing()) {
+        setCreateOpen_ = false;
+        setCreatePending_ = false;
+        return;
+    }
+
     if (setCreateOpen_) {
         testhooks::Stash("animset.queued", ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
         const char* createTitle = tr("anim.set.create_title"); // OpenPopup/BeginPopupModal 同帧同串
@@ -2105,6 +2126,12 @@ void AnimationPanel::DrawFolderCreate(EditorApp& app) {
     // "落点"一词退役），创建后自动进面板可改名/调参。原向导的精灵表/空白
     // 创建通道随之退役：集内 inline 新建段 + 加帧四通道覆盖（先起名后选帧，
     // 顺序更顺）；独立 clip 仅此一入口。wizPending_ = 边沿触发（同新建集）。
+    // 批⑫ #21：Play 只读守卫（同 DrawEventModal——「创建」落盘 .clip + Rescan）
+    if (app.Ctx().Playing()) {
+        wizOpen_ = false;
+        wizPending_ = false;
+        return;
+    }
     if (!wizOpen_) return;
     using lemon::editor::loc::tr;
     using lemon::editor::loc::trFmt;
@@ -2914,7 +2941,11 @@ void AnimationPanel::OnGui(EditorApp& app) {
     }
     testhooks::Stash("animpanel.begin", ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
     if (!winOpen) app.ClosePanel(Name());
-    keysFocused_ = ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows); // 键捕获仲裁
+    // 批⑫ #67：Play 态不声明键捕获（AnimControllerPanel F26 同款）——HandleKeys
+    // 在 ro 态直接早退，若仍按焦点声明，Play 中本面板持焦点时全局 Del/Ctrl+D
+    // 让位却无人消费 = 快捷键死区（ro 即 ctx.Playing()，此处早于 ctx 声明直取）
+    keysFocused_ =
+        ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows) && !app.Ctx().Playing();
 
     EditorContext& ctx = app.Ctx();
     AssetDatabase& db = ctx.Assets();

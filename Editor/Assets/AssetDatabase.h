@@ -144,10 +144,15 @@ public:
         return const_cast<AssetEntry*>(std::as_const(*this).FindByPath(relPath));
     }
     const std::vector<AssetEntry>& Entries() const { return entries_; }
-    /// 指定目录直下条目（dirPrefix "" = 根；含子目录占位由 UI 自理）
-    std::vector<const AssetEntry*> EntriesInDir(const std::string& dirPrefix) const;
-    /// 全部目录表（排序；"" 恒在首位）
-    std::vector<std::string> Directories() const;
+    /// 指定目录直下条目（dirPrefix "" = 根；含子目录占位由 UI 自理）。
+    /// 批⑫ #33：结果按成员关系世代缓存（Rescan/Rename/Remove 自增）——面板每帧
+    /// 两调原为 O(E×深度×D)/O(E) 全扫 + 每帧 vector 分配。返回常引用：调用方
+    /// 即刻消费（range-for），不得跨 Rescan 持有
+    const std::vector<const AssetEntry*>& EntriesInDir(const std::string& dirPrefix) const;
+    /// 全部目录表（排序；"" 恒在首位）。批⑫ #33：同款世代缓存（Rescan 时一次构建）
+    const std::vector<std::string>& Directories() const;
+    /// 成员关系世代（Directories/EntriesInDir 缓存键；调用方一般无需直读）
+    uint64_t DataEpoch() const { return dataEpoch_; }
     uint32_t SpriteAssetCount() const;
 
     const std::string& ProjectRoot() const { return root_; }
@@ -202,6 +207,9 @@ private:
     bool GuidReferenced(uint64_t guid);
     /// 清扫本体（自动/手动共用）：遍历源缺失的 .meta，零引用删之、被引用留之。
     OrphanSweepResult SweepOrphanMetasInternal();
+    /// 批⑫ #33：查询缓存按世代整体重建（dataEpoch_ ≠ queryEpoch_ 时；const 侧
+    /// mutable 缓存——成员关系变更点 Rescan/Rename/Remove 自增 dataEpoch_）
+    void InvalidateQueryCache() const;
     /// 资产族复名迁移（2026-10-13，ADR-013 D2 修订）：.anim→.clip、.override→.ani。
     /// OpenProject 专用（manifest 载入后、首次 Rescan 前）：文件 + .meta 同行改名
     ///（guid/type 零迁移）+ manifestCarry_ 键随行重映射（spriteId 不漂）。
@@ -244,6 +252,11 @@ private:
     uint32_t healthIssues_ = 0;
     bool opened_ = false;
     ChangeSet lastChange_;
+    // ---- 批⑫ #33：目录/成员查询缓存（世代 = dataEpoch_，成员关系变更点自增）----
+    uint64_t dataEpoch_ = 1;
+    mutable uint64_t queryEpoch_ = 0;   // 缓存建造世代（≠ dataEpoch_ = 整体重建）
+    mutable std::vector<std::string> dirsCache_;
+    mutable std::unordered_map<std::string, std::vector<const AssetEntry*>> dirEntriesCache_;
 };
 
 } // namespace lemon::editor

@@ -268,7 +268,7 @@ bool DrawSpriteSlot(EditorApp& app, uint8_t* p, ecs::SpriteRenderer* sr) {
                     sr->spriteGuid = e.guid; // M6a 批⓪ T2：guid/id 双写（guid 真源）
                     sr->flags |= ecs::kSrEnabled;
                 }
-                ctx.dirty = true;
+                ctx.MarkSceneDirty();
             }
         }
         ImGui::EndCombo();
@@ -284,7 +284,7 @@ bool DrawSpriteSlot(EditorApp& app, uint8_t* p, ecs::SpriteRenderer* sr) {
                     sr->spriteGuid = d.guid; // M6a 批⓪ T2：拖入载荷带 guid（AssetBrowser）
                     sr->flags |= ecs::kSrEnabled;
                 }
-                ctx.dirty = true;
+                ctx.MarkSceneDirty();
             }
         }
         ImGui::EndDragDropTarget();
@@ -293,7 +293,7 @@ bool DrawSpriteSlot(EditorApp& app, uint8_t* p, ecs::SpriteRenderer* sr) {
         if (ImGui::MenuItem(tr("insp.clear_ref"))) {
             id = 0;
             if (sr) sr->spriteGuid = 0; // 双清（防残留 guid 在下轮装载复活旧引用）
-            ctx.dirty = true;
+            ctx.MarkSceneDirty();
         }
         ImGui::EndPopup();
     }
@@ -337,7 +337,7 @@ bool DrawPrefabSlot(EditorApp& app, uint8_t* p) {
                           e.relPath.c_str());
             if (ImGui::Selectable(item, (uint32_t)e.guid == id)) {
                 id = (uint32_t)e.guid;
-                ctx.dirty = true;
+                ctx.MarkSceneDirty();
             }
         }
         ImGui::EndCombo();
@@ -348,7 +348,7 @@ bool DrawPrefabSlot(EditorApp& app, uint8_t* p) {
             std::memcpy(&d, pay->Data, sizeof(d));
             if (d.kind == 1) { // prefab（AssetBrowser KindOf）
                 id = (uint32_t)d.guid;
-                ctx.dirty = true;
+                ctx.MarkSceneDirty();
             }
         }
         ImGui::EndDragDropTarget();
@@ -356,7 +356,7 @@ bool DrawPrefabSlot(EditorApp& app, uint8_t* p) {
     if (ImGui::BeginPopupContextItem("prefab_ctx")) {
         if (ImGui::MenuItem(tr("insp.clear_ref"))) {
             id = 0;
-            ctx.dirty = true;
+            ctx.MarkSceneDirty();
         }
         ImGui::EndPopup();
     }
@@ -401,7 +401,7 @@ bool DrawClipSlot(EditorApp& app, uint8_t* p) {
                           e.relPath.c_str());
             if (ImGui::Selectable(item, (uint32_t)e.guid == id)) {
                 id = (uint32_t)e.guid;
-                ctx.dirty = true;
+                ctx.MarkSceneDirty();
             }
         }
         ImGui::EndCombo();
@@ -412,7 +412,7 @@ bool DrawClipSlot(EditorApp& app, uint8_t* p) {
             std::memcpy(&d, pay->Data, sizeof(d));
             if (d.kind == 4) { // clip（AssetBrowser KindOf）
                 id = (uint32_t)d.guid;
-                ctx.dirty = true;
+                ctx.MarkSceneDirty();
             }
         }
         ImGui::EndDragDropTarget();
@@ -422,7 +422,7 @@ bool DrawClipSlot(EditorApp& app, uint8_t* p) {
             app.OpenAnimationEditor(entry->guid); // T3c：归属集解析在 EditorApp 汇聚
         if (ImGui::MenuItem(tr("insp.clear_ref"))) {
             id = 0;
-            ctx.dirty = true;
+            ctx.MarkSceneDirty();
         }
         ImGui::EndPopup();
     }
@@ -461,7 +461,7 @@ bool DrawGuidSlot(EditorApp& app, uint8_t* p, AssetType type, uint8_t dragKind,
                           e.relPath.c_str());
             if (ImGui::Selectable(item, e.guid == guid)) {
                 guid = e.guid;
-                ctx.dirty = true;
+                ctx.MarkSceneDirty();
             }
         }
         ImGui::EndCombo();
@@ -472,7 +472,7 @@ bool DrawGuidSlot(EditorApp& app, uint8_t* p, AssetType type, uint8_t dragKind,
             std::memcpy(&d, pay->Data, sizeof(d));
             if (d.kind == dragKind && d.guid != 0) {
                 guid = d.guid;
-                ctx.dirty = true;
+                ctx.MarkSceneDirty();
             }
         }
         ImGui::EndDragDropTarget();
@@ -480,7 +480,7 @@ bool DrawGuidSlot(EditorApp& app, uint8_t* p, AssetType type, uint8_t dragKind,
     if (ImGui::BeginPopupContextItem("guid_ctx")) {
         if (ImGui::MenuItem(loc::tr("insp.clear_ref"))) {
             guid = 0;
-            ctx.dirty = true;
+            ctx.MarkSceneDirty();
         }
         ImGui::EndPopup();
     }
@@ -632,7 +632,7 @@ FieldResult DrawField(EditorApp& app, const ecs::ComponentMeta& meta, ecs::Entit
                 meta.constructFn(def);
                 const std::vector<uint8_t> before = ctx.SnapshotComponent(e, meta.id);
                 std::memcpy(p, def + f.offset, FieldSizeOf(f.type));
-                ctx.dirty = true;
+                ctx.MarkSceneDirty();
                 if (!ctx.Playing() && guid)
                     ctx.PushPropertyUndo(
                         ("重置 " + std::string(meta.name) + "." + f.name).c_str(), guid,
@@ -845,7 +845,7 @@ FieldResult DrawField(EditorApp& app, const ecs::ComponentMeta& meta, ecs::Entit
     ImGui::PopID();
     if (resetDone) return FieldResult::ResetToDefault;
     if (changed) {
-        ctx.dirty = true;
+        ctx.MarkSceneDirty();
         return FieldResult::Edited;
     }
     return FieldResult::Unchanged;
@@ -966,10 +966,16 @@ void InspectorPanel::DrawScriptFieldRow(EditorApp& app, ecs::Entity e,
         break;
     }
     case sc::ScriptFieldKind::UInt32: {
-        int32_t i = (int32_t)(uint32_t)v.pod.u;
-        if (ImGui::DragInt("##v", (int*)&i, 1.0f, fd.hasRange ? (int)fd.rangeMin : 0,
-                           fd.hasRange ? (int)fd.rangeMax : 0)) {
-            v.pod.u = (uint32_t)i;
+        // 批⑫ #65：u32 全量直拖（与组件字段 UInt32 同款 DragScalar）——原经
+        // int32 窄化往返，≥2^31 的合法值显示为负、拖 +1 即回绕跳变
+        uint32_t u = (uint32_t)v.pod.u;
+        if (ImGui::DragScalar("##v", ImGuiDataType_U32, &u, 1.0f, nullptr, nullptr, "%u")) {
+            if (fd.hasRange) { // range 在 manifest 是 float（提示性），钳到 u32 域
+                const uint32_t lo = (uint32_t)std::max(0.0f, fd.rangeMin);
+                const uint32_t hi = (uint32_t)std::max(0.0f, fd.rangeMax);
+                if (hi >= lo) u = u < lo ? lo : (u > hi ? hi : u);
+            }
+            v.pod.u = u;
             changed = true;
         }
         break;
@@ -1075,24 +1081,30 @@ void InspectorPanel::DrawScriptFieldRow(EditorApp& app, ecs::Entity e,
             if (!bag) bag = &ctx.ActiveScene().Emplace<sc::ScriptFieldBag>(e);
             if (!sc::BagSetValue(*bag, cls, fd.name.c_str(), fd.kind, v))
                 LEMON_WARN("脚本字段写入失败（袋槽满/原文损坏）：%s.%s", cls, fd.name.c_str());
-            ctx.dirty = true;
+            ctx.MarkSceneDirty();
         }
     }
 
     // ---- Undo（Edit 态）：首个变更帧拍前值，交互结束沿入栈（拖拽天然合并）----
-    if (!playing) {
-        if (changed && sfUndoField_ != (const void*)&fd) {
+    // 批⑫ #28：配对键 (guid, &fd) 且 guid!=0——&fd 是 manifest 描述符地址（跨实体
+    // 同址），单用会把别实体同名字段的编辑错配进旧会话；guid=0（无 Meta）不参与
+    //（FindByGuid(0) 会落到错误实体）。行仍在绘制时刷新帧号，OnGui 帧首按帧号
+    // 超时清配对（结束沿 IsItemDeactivatedAfterEdit 只在释放后那一帧有效——行
+    // 未提交即消失（段折叠/滚出裁剪/切换选中）则永不可达，陈旧配对必须作废）
+    if (!playing && guid) {
+        const bool tracked = sfUndoField_ == (const void*)&fd && sfUndoGuid_ == guid;
+        if (tracked) sfUndoFrame_ = ImGui::GetFrameCount();
+        if (changed && !tracked) {
             sfUndoBefore_ = before; // before 取自控件绘制前 = 变更前状态
             sfUndoGuid_ = guid;
             sfUndoField_ = (const void*)&fd;
+            sfUndoFrame_ = ImGui::GetFrameCount();
         }
         const bool ended = ImGui::IsItemDeactivatedAfterEdit() ||
                            (changed && !ImGui::IsItemActive());
         if (sfUndoField_ == (const void*)&fd && sfUndoGuid_ == guid && ended) {
             const std::string after = ctx.SnapshotScriptFields(e, cls);
             if (after != sfUndoBefore_)
-                // 名字用字面量：UndoStack::Record.name 是 const char*（临时 std::string
-                // 的 c_str 会悬垂——Record 入 deque 时 lambda 内 string 也会随移动失效）
                 ctx.PushScriptFieldUndo("脚本字段", guid, cls, sfUndoBefore_, after);
             sfUndoField_ = nullptr;
         }
@@ -1121,6 +1133,10 @@ void InspectorPanel::OnGui(EditorApp& app) {
     }
     if (!winOpen) app.ClosePanel(Name());
     EditorContext& ctx = app.Ctx();
+    // 批⑫ #28：帧号超时兜底——配对行上一帧没画（段折叠/滚出裁剪/切换选中）即清
+    // 配对（结束沿只在释放后那一帧有效，行不画则永不可达；陈旧配对会让后续
+    // 编辑按旧 before 错配/静默失 Undo）
+    if (sfUndoField_ && ImGui::GetFrameCount() - sfUndoFrame_ > 1) sfUndoField_ = nullptr;
     // Play 横幅（M5 批④ / ADR-011）：显式告知调参改动随 Stop 丢弃——正路 =
     // 编辑态改 → Play 验证（波次表/数值全是编辑态可改的字段）
     if (ctx.Playing()) {
@@ -1190,7 +1206,7 @@ void InspectorPanel::OnGui(EditorApp& app) {
         if (ImGui::InputText("##tag", &s)) {
             std::memset(m->tag, 0, 24);
             std::memcpy(m->tag, s.c_str(), std::min<size_t>(s.size(), 23));
-            ctx.dirty = true;
+            ctx.MarkSceneDirty();
         }
         ImGui::TextDisabled("id %llu  guid %016llx", (unsigned long long)e.id,
                             (unsigned long long)m->guid);
@@ -1207,7 +1223,7 @@ void InspectorPanel::OnGui(EditorApp& app) {
             ImGui::PopStyleColor();
             if (ImGui::Button(tr("insp.prefab_apply"))) { // 实例写回源（含子树）
                 ctx.ApplyPrefabInstance(e);
-                ctx.dirty = true;
+                ctx.MarkSceneDirty();
             }
             ImGui::SameLine();
             if (ImGui::Button(tr("insp.prefab_revert"))) { // 整体回到源资产态（destroy + 重建）
@@ -1559,7 +1575,7 @@ void InspectorPanel::OnGui(EditorApp& app) {
                 const std::string before = ctx.SnapshotSceneJson();
                 meta.emplaceFn(ctx.ActiveScene(), e);
                 autoExpandCompId_ = (int)meta.id; // 新增自动展开：挂完直接配（Unity 同款）
-                ctx.dirty = true; // 新登记组件零编辑器代码即出现在此（验收点）
+                ctx.MarkSceneDirty(); // 新登记组件零编辑器代码即出现在此（验收点）
                 if (!ctx.Playing())
                     ctx.PushStructuralUndo("添加组件", before);
             }
@@ -1798,7 +1814,7 @@ void InspectorPanel::DrawComponent(EditorApp& app, const ComponentMeta& meta, ec
             const std::vector<uint8_t> before = ctx.SnapshotComponent(e, meta.id);
             meta.removeFn(ctx.ActiveScene(), e);
             meta.emplaceFn(ctx.ActiveScene(), e);
-            ctx.dirty = true;
+            ctx.MarkSceneDirty();
             if (guid && meta.sizeOf > 0)
                 ctx.PushPropertyUndo("重置组件", guid, meta.id, before,
                                      ctx.SnapshotComponent(e, meta.id));
@@ -1865,9 +1881,16 @@ void InspectorPanel::DrawComponent(EditorApp& app, const ComponentMeta& meta, ec
                     idleSnaps_.erase(it);
                 }
             } else if (!anyActive) {
-                if (idleSnaps_.size() > 64) idleSnaps_.clear(); // 换实体/长会话护栏
-                idleSnaps_[key] = ctx.SnapshotComponent(e, meta.id);
+                // 批⑫ #28：错过 deactivated 的护栏（脚本字段轨同款）——上一帧仍在
+                // 交互、本帧既无 active 也无 deactivated = 结束沿被吞（交互尾帧该
+                // 组件段被折叠/滚出裁剪）。此帧不得把空闲快照刷成改后值（否则该次
+                // 编辑永不出现在 Undo）；快照保持改前值，与后续编辑合并为一条
+                if (ImGui::GetFrameCount() - lastFieldActiveFrame_ > 1) {
+                    if (idleSnaps_.size() > 64) idleSnaps_.clear(); // 换实体/长会话护栏
+                    idleSnaps_[key] = ctx.SnapshotComponent(e, meta.id);
+                }
             }
+            if (anyActive) lastFieldActiveFrame_ = ImGui::GetFrameCount();
         }
     }
     ImGui::PopStyleVar();
@@ -1875,7 +1898,7 @@ void InspectorPanel::DrawComponent(EditorApp& app, const ComponentMeta& meta, ec
     if (!open && !ProtectedComponent(meta.name) && meta.removeFn) {
         const std::string before = ctx.SnapshotSceneJson();
         meta.removeFn(ctx.ActiveScene(), e);
-        ctx.dirty = true;
+        ctx.MarkSceneDirty();
         LEMON_LOG("移除组件 %s（实体 %llu）", meta.name, (unsigned long long)e.id);
         if (!ctx.Playing() && guid) ctx.PushStructuralUndo("移除组件", before);
     }
@@ -1934,7 +1957,7 @@ void InspectorPanel::DrawArraySeg(EditorApp& app, const ComponentMeta& meta, voi
                         ImGui::TextUnformatted("?"); // Vec2/Double 等暂只读（现无 seg 用到）
                         break;
                 }
-                if (changed) ctx.dirty = true;
+                if (changed) ctx.MarkSceneDirty();
                 anyActive |= ImGui::IsItemActive();
                 anyDeactivated |= ImGui::IsItemDeactivated();
                 ImGui::PopID();

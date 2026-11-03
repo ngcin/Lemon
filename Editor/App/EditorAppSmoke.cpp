@@ -1301,6 +1301,9 @@ struct AnimSmokeState {
     // 不变式 / 头插-头删的重映射往返 / 删除还原
     bool smokeEventsAddOk = false, smokeEventsDupOk = false, smokeEventsRtOk = false,
          smokeEventsSyncOk = false, smokeEventsDelOk = false, smokeEventsDone = false;
+    // M8.5 批⑫ #21 回归位：Play 态创建族模态守卫——选帧对话框在 Play 中开即被
+    // 收起（f47 开 / f48 断言；四模态同款守卫，探针面取有 getter 的选帧框代表）
+    bool smokeModalPlayGuardOk = false;
     // M8 批⑬：帧事件注册表链（f134-136，Edit 态）：新建事件写表+注入 / 按名
     // 打点（档面 id = 注册表 id）/ 裸 id 未注册 badge 面 / 基线还原。表落临时
     // 项目（会话即弃）——种子档盘面零改动（b11 教训续）
@@ -1835,6 +1838,16 @@ void EditorApp::SmokeAnimFrame(uint64_t frame) {
                 }
             }
         } else if (frame == 40) {
+            // 批⑫ #21 时序重排：创建族模态链（新建集/选帧/极简创建/从 .clip 复制）
+            // 自本批起 Play 只读收起——链改 Edit 态驱动。历史：playTest 会话 f0 起
+            // 在 Play，旧口径允许 Play 中开创建模态落盘 = 评审 #21 修掉的契约打穿。
+            // 切段链随迁 f49（Play 窗口② = f46 进 / f68 出，back 锁存窗 ~10 tick）
+            if (ctx_.Playing() && !StopPlay())
+                LEMON_ERROR("smoke-anim：模态链前退 Play 失败（#21 时序重排）");
+            // 种子期排队的模态在 f0（playTest 已进 Play）就被守卫永久收起——
+            // 退 Play 后重新排队，f41 OnGui 起模态可见
+            OpenAnimationCreateSet("");
+        } else if (frame == 42) {
             ImVec2 mn, mx;
             if (testhooks::Find("animset.create", mn, mx)) {
                 g_animSmoke.smokeCreatePt = Vec2{(mn.x + mx.x) * 0.5f, (mn.y + mx.y) * 0.5f};
@@ -1848,7 +1861,7 @@ void EditorApp::SmokeAnimFrame(uint64_t frame) {
                             "begin=%d queued=%d）",
                             skip ? 1 : 0, began ? 1 : 0, queued ? 1 : 0);
             }
-        } else if (frame == 41 && g_animSmoke.smokeCreatePt.x > -1.0e8f) {
+        } else if (frame == 43 && g_animSmoke.smokeCreatePt.x > -1.0e8f) {
             ui_->SetInputOverride(g_animSmoke.smokeCreatePt.x, g_animSmoke.smokeCreatePt.y, 0);
         } else if (frame == 45 && !g_animSmoke.smokeSetCreateFlowDone) {
             g_animSmoke.smokeSetCreateFlowDone = true;
@@ -1859,6 +1872,23 @@ void EditorApp::SmokeAnimFrame(uint64_t frame) {
                     static_cast<AnimationPanel*>(en->panel)->SetGuidForTest() == ne->guid;
             if (!g_animSmoke.smokeSetCreateOpenOk)
                 LEMON_ERROR("smoke-anim：模态创建后未开新集（setGuid_ 未切到 player）");
+        }
+        // ---- 批⑫ #21 时序重排：Play 窗口②（f46-f67）——切段链（f49）与 queue
+        // hit/back 锁存需要运行态；同窗口内钉 Play 守卫回归位（f47 开/f48 断言）
+        else if (frame == 46) {
+            if (!EnterPlayProgrammatic())
+                LEMON_ERROR("smoke-anim：模态链后再进 Play 失败（#21 时序重排）");
+        } else if (frame == 47) {
+            // #21 回归位：Play 态语义开选帧对话框 → 下一帧 OnGui 守卫应立即收起
+            if (PanelRegistry::Entry* en = panels_.FindEntry("Animation"))
+                static_cast<AnimationPanel*>(en->panel)
+                    ->OpenSheetPickForTest(*this, kAnimSheetGuid);
+        } else if (frame == 48) {
+            if (PanelRegistry::Entry* en = panels_.FindEntry("Animation"))
+                g_animSmoke.smokeModalPlayGuardOk =
+                    !static_cast<AnimationPanel*>(en->panel)->SheetPickOpenForTest();
+            if (!g_animSmoke.smokeModalPlayGuardOk)
+                LEMON_ERROR("smoke-anim：Play 态选帧对话框未收起（#21 守卫回归）");
         }
         // ---- T3-UX4：选择器系统式多选全链（真实弹窗 + 注入点击 + 语义直调）。
         // 原料 = 播种 9 张 pick*.png + smoke.png + yami 图（Assets 无子目录 →
@@ -1913,6 +1943,10 @@ void EditorApp::SmokeAnimFrame(uint64_t frame) {
         // 在（计数确画在右参数区的证据）→ f84/85 点「取消」→ f88 断言对话框
         // 关（pickOpen_ 回落防悬空开态）。
         else if (frame == 68) {
+            // 批⑫ #21 时序重排：Play 窗口②收口（切段链 back 已锁存）——f70 起
+            // 选帧对话框链回 Edit 态驱动（f68/69 的选择器取消点击与 Play 态无关）
+            if (ctx_.Playing() && !StopPlay())
+                LEMON_ERROR("smoke-anim：选帧链前退 Play 失败（#21 时序重排）");
             ImVec2 mn, mx;
             if (testhooks::Find("picker.cancel", mn, mx)) {
                 g_animSmoke.smokeSheetPt = Vec2{(mn.x + mx.x) * 0.5f, (mn.y + mx.y) * 0.5f};
@@ -2109,7 +2143,10 @@ void EditorApp::SmokeAnimFrame(uint64_t frame) {
         // 不切）。Play 往返标志（LastExitVerified）在 Stop 调用点置位——关机
         // 裁决 play-roundtrip 不依赖退出时点。
         else if (frame == 119) {
-            StopPlay();
+            // 批⑫ #21 时序重排：创建链已在 f68 退 Play——此处仅兜底（f130 段会
+            // 再进；重复 Stop 返回 false 会误报红字，故条件化）
+            if (ctx_.Playing() && !StopPlay())
+                LEMON_ERROR("smoke-anim：QuickCreate 链前退 Play 失败");
             namespace fs = std::filesystem;
             std::error_code cec;
             const fs::path a = fs::path(ctx_.Assets().ProjectRoot()) / "Assets";
@@ -2387,9 +2424,11 @@ void EditorApp::SmokeAnimSample(uint64_t frame) {
                     fx.Bar(ecs::Scene::FromEntt(ent).id, 0.5f);
             });
         }
-        // M6a 批①切段链（frame 60 一次）：受击组合拳字段等价写（= Anim.Play(hit,
-        // loop:false) + Anim.Queue(walk)；冒烟侧无脚本——编辑器域直写 play 场景）
-        if (frame == 60) {
+        // M6a 批①切段链（一次；批⑫ #21 时序重排：原 f60 → f49，随 Play 窗口②
+        //前移——hit 2帧@12fps 回切 ~10 tick，f68 出窗前完成锁存）：受击组合拳
+        // 字段等价写（= Anim.Play(hit, loop:false) + Anim.Queue(walk)；冒烟侧无
+        // 脚本——编辑器域直写 play 场景）
+        if (frame == 49) {
             ps.View<ecs::Animator2D>().each([&](auto, ecs::Animator2D& a) {
                 if (a.clipId != (uint32_t)kAnimClipGuid) return;
                 a.clipId = (uint32_t)kAnimHitClipGuid;
@@ -2467,6 +2506,7 @@ bool EditorApp::SmokeAnimVerdict() {
              g_animSmoke.smokeEventsAddOk && g_animSmoke.smokeEventsDupOk &&
              g_animSmoke.smokeEventsRtOk && g_animSmoke.smokeEventsSyncOk &&
              g_animSmoke.smokeEventsDelOk &&
+             g_animSmoke.smokeModalPlayGuardOk && // 批⑫ #21：Play 守卫回归位
              g_animSmoke.smokeRegCreateOk && g_animSmoke.smokeRegPickOk &&
              g_animSmoke.smokeRegUnregOk && g_animSmoke.smokeRegDelOk &&
              g_animSmoke.smokeLintHitOk && g_animSmoke.smokeLintCleanOk &&
@@ -2480,7 +2520,7 @@ bool EditorApp::SmokeAnimVerdict() {
                 "multiadd(count=%s order=%s) create(folder=%s dblclip=%s adopt=%s) "
                 "drag(item=%s) leftcol(meta=%s) ctrl(open=%s load=%s save=%s gate=%s "
                 "layout=%s edge=%s any=%s ro=%s zoom=%s click=%s) "
-                "events(add=%s dup=%s rt=%s sync=%s del=%s) "
+                "events(add=%s dup=%s rt=%s sync=%s del=%s guard=%s) "
                 "reg(create=%s pick=%s unreg=%s del=%s) "
                 "lint(hit=%s clean=%s) "
                 "term(toggle=%s lint=%s clean=%s) "
@@ -2517,6 +2557,7 @@ bool EditorApp::SmokeAnimVerdict() {
                 g_animSmoke.smokeEventsRtOk ? "YES" : "NO",
                 g_animSmoke.smokeEventsSyncOk ? "YES" : "NO",
                 g_animSmoke.smokeEventsDelOk ? "YES" : "NO",
+                g_animSmoke.smokeModalPlayGuardOk ? "YES" : "NO",
                 g_animSmoke.smokeRegCreateOk ? "YES" : "NO",
                 g_animSmoke.smokeRegPickOk ? "YES" : "NO",
                 g_animSmoke.smokeRegUnregOk ? "YES" : "NO",

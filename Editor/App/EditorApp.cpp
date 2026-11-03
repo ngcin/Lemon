@@ -1150,6 +1150,9 @@ int EditorApp::Run(const EditorLaunch& launch) {
 
     watcher_.Stop();          // 先停 watcher 线程（此后无资产重扫）
     scriptWatcher_.Stop();    // 与 Game/ 源监视同批收尾
+    ctx_.SetScriptHost(nullptr); // 批⑫ #73：先摘 ctx 再毁宿主（EditorAppScripts
+                                 // 既定顺序——指针永不悬空；收尾期任何经 ctx.Scripts()
+                                 // 的触碰都不再触达将毁对象）
     host_.reset();            // C# 宿主卸载（无脚本时为空操作）
     device_->WaitIdle(); // ImGui 后端资源（描述符池/采样器）可能被在途帧引用，先等闲
     ui_->Shutdown();

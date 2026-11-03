@@ -862,7 +862,9 @@ void EditorApp::BuildPickersAndModals() {
                 case PendingSceneOp::NewScene: MenuNewScene(); break;
                 case PendingSceneOp::OpenProject: MenuOpenProject(); break;
                 case PendingSceneOp::RecentScene: // M4.8-b：路径已持有，无需选择器
-                    if (!pendingScenePath_.empty()) ctx_.OpenScene(pendingScenePath_);
+                    // 批⑫ #74：检查返回值（与 EditorAppChrome 选择器分支同口径）
+                    if (!pendingScenePath_.empty() && !ctx_.OpenScene(pendingScenePath_))
+                        LEMON_WARN("打开最近场景失败：%s", pendingScenePath_.c_str());
                     pendingScenePath_.clear();
                     break;
                 default: break;
@@ -978,8 +980,13 @@ void EditorApp::BuildPickersAndModals() {
                 ImGui::CloseCurrentPopup();
                 wizOpen_ = false;
                 if (OpenProjectPipeline(root)) {
-                    ctx_.OpenScene(root + "/Scenes/Main.scene");
-                    LEMON_LOG("新项目已打开：%s（保存场景后即可 Play）", root.c_str());
+                    // 批⑫ #74：向导路径检查返回值——场景打开失败时不再无条件打印
+                    //「已打开」（用户会以为项目就绪）
+                    if (ctx_.OpenScene(root + "/Scenes/Main.scene"))
+                        LEMON_LOG("新项目已打开：%s（保存场景后即可 Play）", root.c_str());
+                    else
+                        LEMON_WARN("新项目场景打开失败（重建/移动过 Scenes/Main.scene？）：%s",
+                                   root.c_str());
                 }
             }
 #else

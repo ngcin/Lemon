@@ -65,6 +65,10 @@ private:
 
     std::string filter_;
     std::unordered_set<uint64_t> openedOnce_;
+    // 批⑫ #32：openedOnce_ 的场景代数锚（ActiveScene 指针）——换场景/进出 Play
+    // 即整集清空（首见默认展开语义只需在单场景渲染会话内有效；Play 期 spawn
+    // 实体 id 逐条入集原为单调增长永不回收）
+    const ecs::Scene* openedOnceScene_ = nullptr;
     std::vector<ecs::Entity> rootCache_; // 根收集复用容量（性②：每帧 Each 一次）
     ecs::Entity renaming_{};    // 重命名中的实体（Null = 无）
     bool renameFocus_ = false; // 重命名输入框首帧聚焦
@@ -114,6 +118,15 @@ private:
     std::string sfUndoBefore_;
     uint64_t sfUndoGuid_ = 0;
     const void* sfUndoField_ = nullptr; // 字段描述指针（配对校验，防跨行串值）
+    // 批⑫ #28：配对键升级为 (guid, &fd) 且 guid!=0；帧号 = 配对行最近一次
+    // 绘制帧——行未绘制（段折叠/滚出裁剪/切换选中）超一帧即清配对（结束沿
+    // IsItemDeactivatedAfterEdit 只在释放后那一帧有效，行不画则永不可达，
+    // 陈旧配对会让后续别实体同名字段的编辑静默失 Undo）
+    int sfUndoFrame_ = 0;
+    // 批⑫ #28：组件属性轨同款护栏——上一帧仍在交互（anyActive）、本帧既无
+    // active 也无 deactivated = 结束沿被吞（段折叠/滚出），空闲快照不得刷成
+    // 改后值（否则该次编辑永不出现在 Undo）
+    int lastFieldActiveFrame_ = 0;
     /// 脚本字段行（值双态：Edit = 影子值袋 / Play = field_get-set 桥）
     void DrawScriptFieldRow(EditorApp& app, ecs::Entity e, const scripting::ScriptSlot& slot,
                             const scripting::ScriptFieldDesc& fd);
@@ -204,8 +217,10 @@ private:
 struct AssetDragPayload {         // "LemonAsset" 拖拽载荷（面板间约定）
     uint64_t guid;
     uint32_t spriteId;
-    uint8_t kind;                 // 0=sprite 1=prefab 2=script 3=generic 4=clip（M5 批③）
-                                  // 5=table（M6a 批②；暂无消费者，占位防后续重编）
+    uint8_t kind;                 // 与 AssetBrowserPanel::KindOf 单一出处对齐（批⑫ #66
+                                  // 补全 6–10——此前注释停在 M6a 批②，按旧表接线会接错）：
+                                  // 0=sprite 1=prefab 2=script 3=generic(兜底) 4=clip
+                                  // 5=table 6=animset 7=controller 8=rml 9=rcss 10=audio
 };
 
 class AssetBrowserPanel final : public IEditorPanel {

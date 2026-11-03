@@ -2865,6 +2865,62 @@ void TestAssetRefSdk() {
            "AssetRef SDK: hex roundtrip/low32/equality + prefab+audio overload guards");
 }
 
+// ---- M8.5 批⑫（评审 #63）：op4/C# AddComponent 运行期挂载携带袋内序列化字段 ----
+// ApplyStructural case 4 原走 AttachBehaviour（无字段）——运行期经 C# AddComponent
+// 挂上的脚本永远拿不到 scripts[].fields 序列化值（ADR-020 M5 承诺缺口）。修后：
+// 实体袋有该类条目 → 单发 attach_ex 携带 FieldsJsonOf（Awake 前落值）；无袋实体
+// 仍走批量路径（零扰动）。对拍两阶段：有袋 = 档内值；无袋 = C# 默认值。
+void TestOp4AttachFields() {
+    using namespace lemon::ecs;
+    auto timeResetFn = (void (*)())GetExport("lemon_time_reset");
+    auto opsSubmit =
+        (void (*)(unsigned char, unsigned char, uint64_t))GetExport("lemon_ops_submit");
+    Expect(timeResetFn != nullptr && opsSubmit != nullptr, "op4-fields: exports resolved");
+
+    struct Rep {
+        float speed = -1.0f;
+        int cnt[9] = {};
+    };
+    auto RunPhase = [&](bool withBag, Rep& out) {
+        timeResetFn();
+        g_sh.ResetPlayDomain(); // 每 Phase 独立世界，实体同号——清托管实例表防撞键
+        WorldDesc d;
+        d.threadCount = 1;
+        World w(d);
+        Scene& s = w.CreateScene("Op4Bag");
+        w.SetActiveScene(&s);
+        w.SetScriptBackend(&g_sh);
+        w.Pipeline().AddSystem(std::make_unique<DestroyCommitSystem>());
+        w.Pipeline().AddSystem(std::make_unique<CSharpBatchSystem>());
+        w.Pipeline().AddSystem(std::make_unique<ScriptEventDispatchSystem>());
+        w.Pipeline().ResolveOrder();
+        out = Rep{};
+        w.SetEventSink([&](World&, const EventPacket& p) {
+            if (p.type != GameEvent::Custom || p.user < 2100 || p.user > 2108) return;
+            ++out.cnt[p.user - 2100];
+            if (p.user == 2100) out.speed = p.payload[0];
+        });
+        Entity e = s.Create();
+        if (withBag) { // 袋条目 = 场景档 scripts[].fields 装载后的编辑态同构
+            auto& bag = s.Emplace<lemon::scripting::ScriptFieldBag>(e);
+            lemon::scripting::SetFieldsJson(bag, "FieldMetaProbeBehaviour",
+                                            R"({"Speed":123})");
+        }
+        opsSubmit(4, 29 /*FieldMetaProbeBehaviour typeId*/, e.id); // C# AddComponent 同队列
+        w.Step(0.25f); // ApplyStructural 帧首应用：attach_ex 带 fields → Awake 报值
+        w.Step(0.25f); // 事件派发/探针自毁余波
+    };
+
+    Rep a{};
+    RunPhase(true, a);
+    Expect(a.cnt[0] == 1 && a.speed == 123.0f,
+           "op4 with bag: Awake sees serialized Speed=123 (attach_ex fields landed)");
+    Rep b{};
+    RunPhase(false, b);
+    Expect(b.cnt[0] == 1 && b.speed == 7.5f,
+           "op4 without bag: C# default 7.5 (legacy batch path untouched)");
+}
+
 // ---- M8.5 批⑤（ADR-020 M6）：热重载自动保值（`__f:` 前缀）----
 // 回路：.scene 真源 → attach_ex 落值 → Play 中调参（活值）→ 整域换装（自动捕获）→
 // 重挂（带**同一份** scene fieldsJson）→ 断言活值赢过 scene 值。
@@ -3325,6 +3381,7 @@ int main() {
     TestAnimFinishedSdk(); // M8 ⑮c：Anim.IsFinished 直读 ended 镜像三分支
     TestScriptFields();   // M8.5 批①：字段元数据协议（manifest/attach_ex/get-set/等价）
     TestFieldBagAttach(); // M8.5 批②：影子值袋 → scripts[].fields 档 → attach_ex 端到端
+    TestOp4AttachFields(); // M8.5 批⑫ #63：op4 运行期挂载携带袋内字段（ADR-020 M5 收口）
     TestAssetRefSdk();    // M8.5 批④：AssetRef 类型 + SDK 重载守卫
     TestHotReloadFieldPreservation(); // M8.5 批⑤：热重载自动保值（__f: 前缀）
     TestSdkGuards();      // M8.5 批⑪：SDK 入口护栏（StateBag enum/事件界/hex/Anim0/UI null+去重键）

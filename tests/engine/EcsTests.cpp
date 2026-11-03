@@ -540,6 +540,74 @@ void TestScriptFieldMetaAndBagValues() {
            "untouched field stays absent (default applies)");
 }
 
+// ---- M8.5 批⑫（评审 #16/#64）：值编码出口护栏 + assetKind 未知类别显式拒 ----
+// #16：ValueToJson 非法 UTF-8 不抛（nlohmann 316 曾直穿编辑器 UI 回调）、非有限
+// 数值拒编空串（dump 会静默写 "null" → 存档后字段退脚本默认）；BagSetValue 收
+// 空串走 false 红字且不碰袋原文。#64：AssetRef 未知 kind 串解析期拒收（0xFF 曾
+// 经 EncodeValue 越界回退在下次存档时静默变回 "prefab" = 类别往返漂移）。
+void TestScriptFieldEncodeGuards() {
+    using lemon::scripting::ScriptFieldKind;
+    using lemon::scripting::ScriptFieldValue;
+
+    // #16a：非法 UTF-8 String——ValueToJson 不抛、返回空串；BagSetValue false
+    ScriptFieldValue bad;
+    bad.SetKind(ScriptFieldKind::String);
+    bad.str = std::string("a\xFF\xFE z"); // 孤立续字节/无效序列（ImGui 不校验可入）
+    bool survived = true;
+    const std::string j = lemon::scripting::ValueToJson(ScriptFieldKind::String, bad);
+    (void)survived; // 抛出 = 测试进程直接死（比断言更强）
+    Expect(j.empty(), "#16 invalid-UTF8 string: ValueToJson returns empty (no throw)");
+    lemon::scripting::ScriptFieldBag bag{};
+    lemon::scripting::SetFieldsJson(bag, "P", R"({"hp":1})");
+    Expect(!lemon::scripting::BagSetValue(bag, "P", "name", ScriptFieldKind::String, bad),
+           "#16 invalid-UTF8 string: BagSetValue rejects (red path)");
+    const char* kept = lemon::scripting::FieldsJsonOf(&bag, "P");
+    Expect(kept && std::string(kept) == R"({"hp":1})",
+           "#16 rejected write leaves bag intact");
+
+    // #16b：非有限 float/double/vec2 → 拒编（空串），不入袋
+    ScriptFieldValue nf;
+    nf.SetKind(ScriptFieldKind::Float);
+    nf.pod.num = std::numeric_limits<double>::quiet_NaN();
+    Expect(lemon::scripting::ValueToJson(ScriptFieldKind::Float, nf).empty(),
+           "#16 NaN float: encode rejects");
+    nf.pod.num = std::numeric_limits<double>::infinity();
+    Expect(!lemon::scripting::BagSetValue(bag, "P", "hp", ScriptFieldKind::Float, nf),
+           "#16 inf float: BagSetValue rejects");
+    nf.SetKind(ScriptFieldKind::Vec2);
+    nf.pod.v2[0] = 1.0f;
+    nf.pod.v2[1] = std::numeric_limits<float>::quiet_NaN();
+    Expect(lemon::scripting::ValueToJson(ScriptFieldKind::Vec2, nf).empty(),
+           "#16 NaN vec2 component: encode rejects");
+
+    // #64a：值侧——assetRef "kind" 未知串 → ParseValueJson false（存档/袋读均拒）
+    ScriptFieldValue out;
+    Expect(!lemon::scripting::ParseValueJson(
+               R"({"guid":"0011223344556677","kind":"bogus"})",
+               ScriptFieldKind::AssetRef, out),
+           "#64 unknown assetKind in value: decode rejects");
+    // 合法类别照常往返（kind 保真；kNames 序：animset=3 audio=6）
+    Expect(lemon::scripting::ParseValueJson(
+               R"({"guid":"0011223344556677","kind":"animset"})",
+               ScriptFieldKind::AssetRef, out) &&
+               out.pod.aux == 3,
+           "#64 known assetKind decodes (aux=3 animset)");
+    const std::string enc =
+        lemon::scripting::ValueToJson(ScriptFieldKind::AssetRef, out);
+    Expect(enc.find("\"kind\":\"animset\"") != std::string::npos,
+           "#64 assetRef kind survives encode roundtrip");
+
+    // #64b：manifest 侧——assetKind 未知串 → 该字段跳过（面板既有红字路径）
+    const auto types = lemon::scripting::ParseScriptFieldsManifest(
+        R"({"types":[{"name":"Q","fields":[)"
+        R"({"name":"a","kind":"assetRef","assetKind":"bogus"},)"
+        R"({"name":"b","kind":"assetRef","assetKind":"audio"}]}]})");
+    const auto* qt = lemon::scripting::FindTypeDesc(types, "Q");
+    Expect(qt && qt->fields.size() == 1 && qt->fields[0].name == "b" &&
+               qt->fields[0].assetKind == 6,
+           "#64 manifest: unknown assetKind field skipped, known kept (audio=6)");
+}
+
 void TestTeamTable() {
     TeamTable t = TeamTable::Default();
     Expect(t.Relation(0, 1) == TeamRelation::Hostile, "player vs monsters hostile");
@@ -2371,6 +2439,7 @@ void RunEcsTests() {
     TestSceneArchive();
     TestScriptFieldBagArchive(); // M8.5 批②：脚本字段袋 + scripts[].fields 往返
     TestScriptFieldMetaAndBagValues(); // M8.5 批③：manifest 解析 + 袋值读写
+    TestScriptFieldEncodeGuards(); // M8.5 批⑫ #16/#64：编码护栏 + assetKind 显式拒
     TestTeamTable();
     TestSpatialHash();
     TestSystemPipelineOrder();

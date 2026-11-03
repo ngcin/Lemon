@@ -92,7 +92,22 @@ const AssetEntry* AssetDatabase::FindClipByLowId(uint32_t lowId) const {
     return nullptr;
 }
 
-std::vector<const AssetEntry*> AssetDatabase::EntriesInDir(const std::string& dirPrefix) const {
+// 批⑫ #33：两个目录/成员查询按 dataEpoch_ 世代缓存——AssetBrowser 每帧两调
+//（OnGui Directories + EntriesInDir），原为全量线性扫 + 每帧 vector 分配；缓存
+// 在首个查询帧一次构建，Rescan/Rename/Remove 自增世代后整体重建（成员关系才
+// 动世代；meta 参数类字段变更不影响目录/成员关系）
+void AssetDatabase::InvalidateQueryCache() const {
+    if (queryEpoch_ == dataEpoch_) return;
+    queryEpoch_ = dataEpoch_;
+    dirsCache_.clear();
+    dirEntriesCache_.clear();
+}
+
+const std::vector<const AssetEntry*>& AssetDatabase::EntriesInDir(
+    const std::string& dirPrefix) const {
+    InvalidateQueryCache();
+    auto it = dirEntriesCache_.find(dirPrefix);
+    if (it != dirEntriesCache_.end()) return it->second;
     std::vector<const AssetEntry*> out;
     const std::string prefix = dirPrefix.empty() ? "" : dirPrefix + "/";
     for (const auto& e : entries_) {
@@ -102,10 +117,12 @@ std::vector<const AssetEntry*> AssetDatabase::EntriesInDir(const std::string& di
         if (e.relPath.find('/', prefix.size()) != std::string::npos) continue; // 子目录
         out.push_back(&e);
     }
-    return out;
+    return dirEntriesCache_.emplace(dirPrefix, std::move(out)).first->second;
 }
 
-std::vector<std::string> AssetDatabase::Directories() const {
+const std::vector<std::string>& AssetDatabase::Directories() const {
+    InvalidateQueryCache();
+    if (!dirsCache_.empty()) return dirsCache_;
     std::vector<std::string> dirs{""};
     for (const auto& e : entries_) {
         if (e.missing) continue;
@@ -117,7 +134,8 @@ std::vector<std::string> AssetDatabase::Directories() const {
         }
     }
     std::sort(dirs.begin() + 1, dirs.end());
-    return dirs;
+    dirsCache_ = std::move(dirs);
+    return dirsCache_;
 }
 
 uint32_t AssetDatabase::SpriteAssetCount() const {
@@ -676,6 +694,7 @@ bool AssetDatabase::GuidReferenced(uint64_t guid) {
 
 void AssetDatabase::Rescan() {
     if (!opened_) return;
+    ++dataEpoch_; // 批⑫ #33：成员关系世代（目录/成员查询缓存重建）
     // review 2026-10-02 #7：Remove() 预入队的 removed 事件须穿越本次重扫——此前
     // 首行整体清空使唯一消费者（RescanAssets 先 Rescan 再读）永远读不到，GPU
     // 幽灵页回收「即时触达」承诺不成立；出表路径对 missing 态不重推，不会双发
@@ -971,6 +990,7 @@ bool AssetDatabase::Rename(AssetEntry& e, const std::string& newRelPath) {
                     oldAbs.c_str(), newAbs.c_str());
     }
     hashCache_.erase(e.relPath); // #31：旧路径缓存键作废（改名后按新路径重记）
+    ++dataEpoch_;                // 批⑫ #33：成员关系变更（目录/成员查询缓存重建）
     e.relPath = newRelPath;
     e.type = assets::TypeOf(newRelPath);
     e.hash = HashFile(AbsolutePath(e));
@@ -1063,6 +1083,7 @@ bool AssetDatabase::Remove(AssetEntry& e) {
     // review 2026-10-02 #7 勘误：此前被 Rescan 首行清空，事件永不可达）→ GPU
     // 幽灵页回收（RescanAssets Evict）即时触达。
     e.missing = true;
+    ++dataEpoch_; // 批⑫ #33：同帧隐藏 = 成员关系变更（查询缓存重建，不待下轮 Rescan）
     lastChange_.removed.push_back(e.guid);
     SaveManifest();
     LEMON_WARN("资产已删除：%s（guid %016llx；条目下轮扫描出表，引用悬空装载期告警）",

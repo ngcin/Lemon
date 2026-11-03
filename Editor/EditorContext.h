@@ -185,6 +185,10 @@ public:
     std::string SnapshotSceneJson();
 
     bool dirty = false; // 场景脏标记（Ctrl+S/关闭确认/状态栏 ●）
+    /// 面板侧置脏唯一入口（批⑫ #30 收口）：规则 = Play 中编辑落 Play World
+    ///（决议 #5），不动编辑侧脏标记（Stop 即丢）——面板一律调本函数，不得直写
+    /// dirty = true（原散写点在 Play 可达路径上误报「有未保存更改」）
+    void MarkSceneDirty() { dirty = !Playing(); }
 
     // ---- C# native 钩子入参形态（EditorApp 装进 SetEditorAssetHooks；M4.4 #8）----
     /// GUID hex（C# Assets.SpriteOf 参数）→ spriteId（0 = 无/悬空）

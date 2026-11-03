@@ -193,6 +193,7 @@ void AssetBrowserPanel::OnGui(EditorApp& app) {
     const int cols =
         std::max(1, (int)((avail + st.ItemSpacing.x) / (cellW + st.ItemSpacing.x)));
     int col = 0;
+    int folderCells = 0; // 批⑫ #33：文件夹段已占格位（条目 clipper 行号换算基准）
 
     // 子目录文件夹单元格（M4.7d 补全：面包屑只向上，向下进子目录靠这里——
     // 旧目录下拉删除后曾出现"子目录进不去"的导航缺口，smoke-ui 真人链路抓到）。
@@ -219,6 +220,7 @@ void AssetBrowserPanel::OnGui(EditorApp& app) {
             const std::string rest = outsideAssets ? d : d.substr(prefix.size());
             if (!filter_.empty() && !StrIStr(rest.c_str(), filter_.c_str())) continue;
             if (col++ > 0) ImGui::SameLine();
+            ++folderCells;
             ImGui::PushID(d.c_str());
             ImGui::BeginGroup();
             void* tex = app.Viewport().IconTex();
@@ -237,8 +239,11 @@ void AssetBrowserPanel::OnGui(EditorApp& app) {
                 ImGui::SetTooltip("%s", loc::trFmt("assets.folder_tip_fmt", {d}).c_str());
             // 右键：动画创建入口（T3-UX7 精简：集入口已删——集都从 Animations 下
             // 空白区右键建，用户实测定论；文件夹右键只留"从此文件夹创建动画"）
+            // 批⑫ #21：Play 中灰显（面板侧 DrawFolderCreate 有双判，此处入口门
+            // ——与 new_controller 路径的 DrawCreateForm ro 守卫对齐）
             if (ImGui::BeginPopupContextItem("folder_ctx")) {
-                if (ImGui::MenuItem(tr("assets.ctx.create_anim_from_folder")))
+                if (ImGui::MenuItem(tr("assets.ctx.create_anim_from_folder"), nullptr,
+                                    false, !ctx.Playing()))
                     app.OpenAnimationCreateFromFolder(d);
                 ImGui::EndPopup();
             }
@@ -292,12 +297,49 @@ void AssetBrowserPanel::OnGui(EditorApp& app) {
             default: return true;
         }
     };
-    for (const AssetEntry* e : db.EntriesInDir(entryDir)) {
-        if (!passType(e->type)) continue;
-        if (!filter_.empty() && !StrIStr(e->FileName().c_str(), filter_.c_str())) continue;
-        if (col++ > 0) ImGui::SameLine();
-        DrawItem(app, *e);
-        if (col >= cols) col = 0;
+    // 批⑫ #33：条目网格超阈走 ImGuiListClipper（HierarchyPanel kClipThreshold 同阈
+    // 同性质——此前对目录内全部条目逐个提交，万级资产 = 可持续察觉的每帧开销）。
+    // 文件夹段继续内联流式（数量小、与条目共享行）；clipper 行号按「文件夹占位
+    // 后的绝对格位」换算 = 与内联路径逐位同构。过滤（类型/子串）先物化 shown
+    //（clipper 需要稠密下标；阈值内仍走零分配的原路径）
+    const std::vector<const AssetEntry*>& dirEntries = db.EntriesInDir(entryDir);
+    constexpr int kGridClipThreshold = 256;
+    if ((int)dirEntries.size() <= kGridClipThreshold) {
+        for (const AssetEntry* e : dirEntries) {
+            if (!passType(e->type)) continue;
+            if (!filter_.empty() && !StrIStr(e->FileName().c_str(), filter_.c_str())) continue;
+            if (col++ > 0) ImGui::SameLine();
+            DrawItem(app, *e);
+            if (col >= cols) col = 0;
+        }
+    } else {
+        std::vector<const AssetEntry*> shown;
+        shown.reserve(dirEntries.size());
+        for (const AssetEntry* e : dirEntries) {
+            if (!passType(e->type)) continue;
+            if (!filter_.empty() && !StrIStr(e->FileName().c_str(), filter_.c_str())) continue;
+            shown.push_back(e);
+        }
+        const int firstPos = folderCells; // 文件夹段占位后的条目起始绝对格位
+        const int total = (int)shown.size();
+        const int rows = (firstPos + total + cols - 1) / cols;
+        // 单元格高 = 卡片（kThumb + 2×FramePadding）+ 行距 + 单行名（居中省略号
+        // 钉宽 = 行高恒定，clipper 均匀行假设成立）
+        const float cellH = kThumb + st.FramePadding.y * 2.0f + st.ItemSpacing.y +
+                            ImGui::GetTextLineHeightWithSpacing();
+        ImGuiListClipper clipper;
+        clipper.Begin(rows, cellH);
+        while (clipper.Step()) {
+            for (int row = clipper.DisplayStart; row < clipper.DisplayEnd; ++row) {
+                const int i0 = std::max(0, row * cols - firstPos);
+                const int i1 = std::min(total, (row + 1) * cols - firstPos);
+                int c = (firstPos + i0) % cols;
+                for (int i = i0; i < i1; ++i) {
+                    if (c++ > 0) ImGui::SameLine();
+                    DrawItem(app, *shown[(size_t)i]);
+                }
+            }
+        }
     }
 
     // 空区右键：导入 + 新建动画集（T3-UX7 精简：「新建动画剪辑…」已删——独立
@@ -307,7 +349,9 @@ void AssetBrowserPanel::OnGui(EditorApp& app) {
     if (ImGui::BeginPopupContextWindow("assets_bg", ImGuiPopupFlags_NoOpenOverItems)) {
         if (ImGui::MenuItem(tr("menu.import_file"))) app.MenuImportAsset();
         ImGui::Separator();
-        if (ImGui::MenuItem(tr("assets.ctx.new_anim_set"))) app.OpenAnimationCreateSet(entryDir);
+        // 批⑫ #21：Play 中灰显（创建写盘——面板侧 DrawSetModals 有双判）
+        if (ImGui::MenuItem(tr("assets.ctx.new_anim_set"), nullptr, false, !ctx.Playing()))
+            app.OpenAnimationCreateSet(entryDir);
         // M8 批⑨：新建动画状态机（.controller——状态机库是全项目共享，落点默认
         // Assets/Controllers；此处仍跟随浏览器目录，作者自选）
         if (ImGui::MenuItem(tr("assets.ctx.new_controller"))) app.OpenAnimControllerCreate(entryDir);

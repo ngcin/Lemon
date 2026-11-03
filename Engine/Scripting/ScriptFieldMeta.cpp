@@ -4,6 +4,7 @@
 // 解析是编辑器频率（manifest 一次性拉取后缓存），不进任何热路径。
 #include "Scripting/ScriptFieldMeta.h"
 
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 
@@ -99,9 +100,14 @@ bool DecodeValue(const Json& v, ScriptFieldKind kind, ScriptFieldValue& out) {
         if (g == v.end() || !g->is_string()) return false;
         out.pod.u = GuidFromHex(g->get<std::string>());
         auto k = v.find("kind");
-        out.pod.aux = (k != v.end() && k->is_string())
-                          ? (uint32_t)AssetKindFromName(k->get<std::string>().c_str())
-                          : 0u;
+        if (k != v.end() && k->is_string()) {
+            // 批⑫ #64：未知类别显式拒——0xFF 曾被 EncodeValue 的越界回退在下次
+            // 存档时静默改写回 "prefab"（类别在存/取往返中漂移）；拒收走调用方
+            // 既有红字路径（BagSetValue false / ParseValueJson false）
+            const uint8_t ak = AssetKindFromName(k->get<std::string>().c_str());
+            if (ak == 0xFF) return false;
+            out.pod.aux = (uint32_t)ak;
+        }
         return true;
     }
     case ScriptFieldKind::None:
@@ -115,11 +121,21 @@ Json EncodeValue(ScriptFieldKind kind, const ScriptFieldValue& v) {
     case ScriptFieldKind::Bool: return v.pod.u != 0;
     case ScriptFieldKind::Int32: return (int32_t)(int64_t)v.pod.u;
     case ScriptFieldKind::UInt32: return (uint32_t)v.pod.u;
-    case ScriptFieldKind::Float: return (float)v.pod.num;
-    case ScriptFieldKind::Double: return v.pod.num;
+    // 批⑫ #16：非有限值显式拒（nullptr → ValueToJson 空串）——dump() 会把
+    // NaN/inf 静默写成 "null"，存档后字段退回脚本默认值（暗坑）；拒收让调用方
+    // 响亮红字。Inspector 的 DragFloat 可键入 nan/inf，此处是编码侧唯一闸
+    case ScriptFieldKind::Float:
+        if (!std::isfinite(v.pod.num)) return nullptr;
+        return (float)v.pod.num;
+    case ScriptFieldKind::Double:
+        if (!std::isfinite(v.pod.num)) return nullptr;
+        return v.pod.num;
     case ScriptFieldKind::String: return v.str;
     case ScriptFieldKind::Enum: return (int64_t)v.pod.u;
-    case ScriptFieldKind::Vec2: return Json::array({v.pod.v2[0], v.pod.v2[1]});
+    case ScriptFieldKind::Vec2:
+        if (!(std::isfinite(v.pod.v2[0]) && std::isfinite(v.pod.v2[1])))
+            return nullptr;
+        return Json::array({v.pod.v2[0], v.pod.v2[1]});
     case ScriptFieldKind::Color: return (uint32_t)v.pod.u;
     case ScriptFieldKind::AssetRef: {
         Json o = Json::object();
@@ -159,7 +175,17 @@ bool ParseValueJson(const std::string& jsonText, ScriptFieldKind kind, ScriptFie
 }
 
 std::string ValueToJson(ScriptFieldKind kind, const ScriptFieldValue& v) {
-    return EncodeValue(kind, v).dump();
+    // 批⑫ #16：与 ParseValueJson 对称的异常护栏——String 含非法 UTF-8 时 dump()
+    // 抛 nlohmann 316（ImGui InputText 不校验字节），异常逃进编辑器 UI 回调即崩
+    //（CopyTag24 同款前科）；is_null() = EncodeValue 拒收（非有限/未知 kind），
+    // 空串返回让 BagSetValue 走 false 红字，不静默存 "null"（存档后字段退默认）
+    try {
+        Json j = EncodeValue(kind, v);
+        if (j.is_null()) return std::string();
+        return j.dump();
+    } catch (const Json::exception&) {
+        return std::string();
+    }
 }
 
 const ScriptFieldDesc* FindFieldDesc(const ScriptTypeDesc& type, const char* fieldName) {
@@ -215,9 +241,14 @@ std::vector<ScriptTypeDesc> ParseScriptFieldsManifest(const std::string& json) {
                     if (auto en = fj.find("enum"); en != fj.end() && en->is_array())
                         for (const Json& n : *en)
                             if (n.is_string()) d.enumNames.push_back(n.get<std::string>());
-                    if (auto ak = fj.find("assetKind");
-                        ak != fj.end() && ak->is_string())
-                        d.assetKind = AssetKindFromName(ak->get<std::string>().c_str());
+                    if (auto ak = fj.find("assetKind"); ak != fj.end() && ak->is_string()) {
+                        // 批⑫ #64：未知类别跳过该字段（面板既有红字路径）——0xFF
+                        // 流入 Inspector 会成为资产槽过滤类别，且编码往返把它改写
+                        // 回 "prefab"（类别静默漂移）
+                        if ((d.assetKind = AssetKindFromName(ak->get<std::string>().c_str())) ==
+                            0xFF)
+                            continue;
+                    }
                     // "def"（批③ SDK 扩展）：缺键 = 旧 SDK，面板显示"未设置"
                     if (auto df = fj.find("def"); df != fj.end() && !df->is_null())
                         d.hasDefault = DecodeValue(*df, d.kind, d.def);

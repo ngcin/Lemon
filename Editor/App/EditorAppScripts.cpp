@@ -195,8 +195,14 @@ bool EditorApp::OpenProjectPipeline(const std::string& projectRoot) {
         std::string buildOut;
         if (ProjectWizard::BuildGameProject(csproj, ctx_.Assets().ProjectRoot() + "/.lemon/bin",
                                             &buildMs, &buildOut) == 0) {
-            InitScriptHostFrom(dll);
-            LEMON_LOG("脚本工程编译 %.0fms → %s", buildMs, dll.c_str());
+            // 批⑫ #19：装配失败必须可见（原丢弃返回值 + 无条件打印就绪日志 =
+            // 会话静默无脚本）。失败时 Play 阻断（PlayBlockedByScripts 按
+            // IsUserLoaded 判「域死」），修错保存触发重编译换装恢复
+            if (InitScriptHostFrom(dll))
+                LEMON_LOG("脚本工程编译 %.0fms → %s", buildMs, dll.c_str());
+            else
+                LEMON_ERROR("脚本宿主装配失败（项目可编辑，Play 阻断直至修错重载）：%s",
+                            dll.c_str());
         } else {
             LEMON_ERROR("脚本工程编译失败（项目仍可编辑，无脚本）：dotnet build %s", csproj.c_str());
             LogCompileErrors(buildOut); // M4.6 §5-6：启动期编译错误同样红字可读
@@ -221,9 +227,12 @@ bool EditorApp::OpenProjectPipeline(const std::string& projectRoot) {
 }
 
 bool EditorApp::PlayBlockedByScripts() {
-    if (host_) return false;
+    // 批⑫ #20：按「域可用」而非「宿主对象存活」判定——换装失败后宿主仍存活
+    //（CoreCLR 进程单例，是再换装的唯一通道），但旧 ALC 已卸 = 无脚本可跑，
+    // 与未装配同态（阻断 Play 直至修错保存触发重编译换装）
+    if (host_ && host_->IsUserLoaded()) return false;
     std::string csproj, dll;
-    return FindGameProject(csproj, dll); // 带 Game/ 工程而无宿主 = 启动期编译/装配失败
+    return FindGameProject(csproj, dll); // 带 Game/ 工程而无可用域 = 编译/装配/换装失败
 }
 
 // M6c 批②：World::SetAudioBackend 的 guid→clipId 解析壳已随 AudioMount 下沉引擎

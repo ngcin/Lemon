@@ -85,7 +85,7 @@ void HierarchyPanel::CommitRename(EditorApp& app, ecs::Entity e, bool apply) {
                 std::vector<uint8_t> before =
                     cm ? ctx.SnapshotComponent(e, cm->id) : std::vector<uint8_t>{};
                 std::memcpy(m->tag, next, sizeof(next));
-                ctx.dirty = true;
+                ctx.MarkSceneDirty();
                 if (!ctx.Playing() && cm)
                     ctx.PushPropertyUndo("重命名实体", m->guid, cm->id, std::move(before),
                                          ctx.SnapshotComponent(e, cm->id));
@@ -119,6 +119,13 @@ void HierarchyPanel::OnGui(EditorApp& app) {
     if (!winOpen) app.ClosePanel(Name());
     EditorContext& ctx = app.Ctx();
     ecs::Scene& scene = ctx.ActiveScene();
+    // 批⑫ #32：场景代数锚（ActiveScene 指针——换场景/进出 Play 即切换）变化时
+    // 清 openedOnce_：首见默认展开记录只需在单场景渲染会话内有效，原只增不清
+    //（Play 期 spawn 实体 id 逐条入集 = 无界单调增长）
+    if (&scene != openedOnceScene_) {
+        openedOnce_.clear();
+        openedOnceScene_ = &scene;
+    }
 
     // 重命名态自愈：实体没了（删除/Undo/切场景）→ 静默退出编辑
     if (!renaming_.IsNull() && !scene.Alive(renaming_)) renaming_ = ecs::Entity::Null();
@@ -173,7 +180,7 @@ void HierarchyPanel::OnGui(EditorApp& app) {
                 ecs::UIDocument& ud = ctx.ActiveScene().Emplace<ecs::UIDocument>(ne);
                 ud.sourceAssetGuid = en.guid;
                 ctx.Select(ne, false);
-                ctx.dirty = true;
+                ctx.MarkSceneDirty();
                 if (!ctx.Playing()) ctx.PushStructuralUndo("创建 UI Document", before);
                 LEMON_LOG("创建 UIDocument 实体（%s）——进 Play 声明式装载",
                           en.relPath.c_str());
@@ -271,7 +278,7 @@ void HierarchyPanel::OnGui(EditorApp& app) {
                 std::memcpy(&dropped, p->Data, sizeof(dropped));
                 const std::string before = ctx.SnapshotSceneJson();
                 if (SceneSetParent(scene, dropped, ecs::Entity::Null())) {
-                    ctx.dirty = true;
+                    ctx.MarkSceneDirty();
                     if (!ctx.Playing()) ctx.PushStructuralUndo("脱离父级", before);
                 }
             }
@@ -554,7 +561,7 @@ bool HierarchyPanel::DrawNodeRow(EditorApp& app, ecs::Entity e) {
                             (unsigned long long)(dropped.id & 0xFFFFFFFF),
                             (unsigned long long)(e.id & 0xFFFFFFFF));
             if (SceneSetParent(scene, dropped, e)) {
-                ctx.dirty = true;
+                ctx.MarkSceneDirty();
                 if (!ctx.Playing()) ctx.PushStructuralUndo("挂接父子", before);
             }
         }
@@ -581,7 +588,7 @@ bool HierarchyPanel::DrawNodeRow(EditorApp& app, ecs::Entity e) {
         if (ImGui::MenuItem(tr("hier.detach"))) {
             const std::string before = ctx.SnapshotSceneJson();
             if (SceneDetach(scene, e)) {
-                ctx.dirty = true;
+                ctx.MarkSceneDirty();
                 if (!ctx.Playing()) ctx.PushStructuralUndo("脱离父级", before);
             }
         }

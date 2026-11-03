@@ -1,5 +1,6 @@
 // Lemon 引擎 — 脚本宿主桥实现（批量帧缓冲构造在管线线程；执行在托管域线程）
 #include "Scripting/ScriptHost.h"
+#include "Scripting/ScriptFieldBag.h" // 批⑫ #63：op4 带袋字段（FieldsJsonOf/ScriptFieldBag）
 
 #include <cstdio>
 #include <cstring>
@@ -894,6 +895,17 @@ ScriptHost::HotReloadInfo ScriptHost::HotReloadAssembly(const char* path) {
         scriptFieldsManifest_.clear();
         scriptFieldTypes_.clear();   // 批③：结构化表同点位失效
         scriptFieldTypesBuilt_ = false;
+    } else {
+        // 批⑫ #20：换装失败——DomainManager 先卸旧 ALC 再装新（失败 = 用户程序集
+        // 已没了），宿主对象存活但域死。清缓存 + userLoaded_=false 让查询面自失效
+        //（BehaviourTypeNames/ScriptFieldTypes 返回空表，Inspector 不再按死域旧表
+        // 画槽），Play 阻断与「重新编译脚本」可用性由 EditorApp 按 IsUserLoaded 判
+        userLoaded_ = false;
+        behaviourNames_.clear();
+        scriptFieldsPulled_ = false;
+        scriptFieldsManifest_.clear();
+        scriptFieldTypes_.clear();
+        scriptFieldTypesBuilt_ = false;
     }
     return info;
 }
@@ -1428,13 +1440,33 @@ void ScriptHost::ApplyStructural(ecs::World& world, ecs::Scene& scene) {
                 // Emplace = entt 池损坏的旧坑已由 TryGet 分支消除）
                 ecs::Entity e = Resolve(op.entity);
                 if (e.IsNull()) break;
+                // 批⑫ #63（ADR-020 M5 收口）：实体袋内有该类字段 → 单发 attach_ex
+                // 携带序列化值（批量导出无字段位；无字段实体仍走批量路径零成本）。
+                // 段序保持：先 flush 已累积段——直发 attach 必须排在先前 ops 之后
+                //（FlushSeg 内含 native 窗口）。typeId = BehaviourTypeNames 下标，
+                // 与装载侧 typeIdOf 同源；未注册类型查不到名 = 无字段可带
+                const char* fields = nullptr;
+                {
+                    const auto& names = BehaviourTypeNames();
+                    if ((int)op.compId < (int)names.size()) {
+                        if (const ScriptFieldBag* bag = scene.TryGet<ScriptFieldBag>(e))
+                            fields = FieldsJsonOf(bag, names[op.compId].c_str());
+                    }
+                }
+                if (fields) {
+                    FlushSeg();
+                    AttachBehaviourEx(world, scene, e, (int)op.compId, fields);
+                    break;
+                }
                 if (scriptsAttachBatchFn_) {
                     if (PrepareAttach(scene, e, (int)op.compId)) {
                         batchTypes_.push_back((int)op.compId);
                         batchEnts_.push_back(e.id);
                     }
                 } else {
-                    AttachBehaviour(world, scene, e, (int)op.compId);
+                    // fields=null 与旧 AttachBehaviour 逐位等价（ScriptHost.h 批①
+                    // 契约注）；统一走 Ex 保持单实现
+                    AttachBehaviourEx(world, scene, e, (int)op.compId, nullptr);
                 }
                 break;
             }

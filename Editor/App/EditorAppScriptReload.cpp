@@ -107,7 +107,13 @@ bool EditorApp::InitScriptHostFrom(const std::string& dllAbs) {
             LEMON_LOG("脚本域换装至：%s（复用宿主）", dllAbs.c_str());
             return true;
         }
-        LEMON_WARN("脚本域换装失败（%s）——转无脚本状态（修错后可再装配）", dllAbs.c_str());
+        // 批⑫ #19：不留孤儿态——ctx 指针回填（开头已摘）。宿主对象存活且是再换装
+        // 的唯一通道（CoreCLR 进程单例，重建必失败）；换装失败侧 ScriptHost 已把
+        // userLoaded_ 置 false（#20），类型/字段表自动呈空 = 「域死」自洽可视，
+        // Play 阻断由 PlayBlockedByScripts 按 IsUserLoaded 判定
+        ctx_.SetScriptHost(host_.get());
+        LEMON_WARN("脚本域换装失败（%s）——脚本停摆（修错保存触发重编译换装）",
+                   dllAbs.c_str());
         return false;
     }
     host_ = std::make_unique<scripting::ScriptHost>();
@@ -203,8 +209,17 @@ bool EditorApp::TryHotReloadScripts(const char* reason) {
             return false;
         }
     }
+    // 批⑫ #20：InitScriptHostFrom 同款不变量——换装前摘 ctx 指针（Profiler 每帧
+    // 经 ctx.Scripts() 触托管导出，域切换期不得持有）；成败在此分野：成功 → 回填
+    // + Play 世界原位重挂；失败 → 保持摘除（host_ 存活可再换装，类型表随
+    // userLoaded_=false 自清，Play 阻断按 IsUserLoaded 判定）
+    ctx_.SetScriptHost(nullptr);
     const auto info = host_->HotReloadAssembly(dll.c_str());
-    const int reattached = ctx_.RefreshScriptsAfterReload();
+    int reattached = 0;
+    if (info.ok) {
+        ctx_.SetScriptHost(host_.get());
+        reattached = ctx_.RefreshScriptsAfterReload();
+    }
     hotReloadMs_ = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0)
                        .count();
     if (!info.ok) {
