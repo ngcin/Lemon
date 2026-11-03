@@ -1,10 +1,12 @@
-// Lemon 编辑器 — 文件监视器实现（快照轮询；跳过点开头目录/文件）
+// Lemon 编辑器 — 文件监视器实现（快照轮询；排除表 = ScanPolicy 单源，批⑭ #69——
+// 监控范围与 Rescan 索引范围对齐：项目根 + SkipDirTop/SkipDirAny）
 #include "Assets/FileWatcher.h"
 
 #include <chrono>
 #include <filesystem>
 #include <utility>
 
+#include "Assets/ScanPolicy.h"
 #include "Core/Log.h"
 
 namespace lemon::editor {
@@ -35,10 +37,17 @@ void FileWatcher::PollLoop() {
              it != fs::recursive_directory_iterator(); it.increment(ec)) {
             if (ec) break;
             const std::string name = it->path().filename().string();
-            if (name.empty() || name[0] == '.') {
-                if (it->is_directory(ec)) it.disable_recursion_pending();
+            // 批⑭ #69：目录排除与 Rescan 同表（顶层 Scenes/Data/Builds/Game、任意层
+            // obj/bin、点目录）——监控根扩为项目根后，出包/构建设置与场景存档的
+            // 写盘不再误触发重扫，根级 Prefabs/ 的外部增删改则纳入置脏
+            if (it->is_directory(ec)) {
+                const std::string relDir = fs::relative(it->path(), root_, ec).generic_string();
+                const bool top = !ec && relDir.find('/') == std::string::npos;
+                if (ec || (top ? SkipDirTop(name) : SkipDirAny(name)))
+                    it.disable_recursion_pending();
                 continue;
             }
+            if (name.empty() || name[0] == '.') continue;
             if (!it->is_regular_file(ec)) continue;
             auto lm = it->last_write_time(ec);
             if (ec) continue;

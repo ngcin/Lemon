@@ -185,11 +185,16 @@ void AssetGpuCache::RebuildAll(rhi::Device& device) {
     device_ = &device;
     pages_.clear(); // 纹理已随设备丢失销毁；登记号已由 AtlasRegistry.Reset 清空
     if (!db_) return;
-    for (const auto& e : db_->Entries()) {
-        if (e.missing || e.type != AssetType::Sprite) continue;
-        // 按 DB 记账号升序重导入（与程序化页拼接后追加序 = 原分配序 → 编号复原）
-        ImportSprite(e);
-    }
+    // 批⑭ #72：按 spriteId 升序重导入（与 OpenProjectPipeline 同口径——原注释
+    // 声称「记账号升序」而实走 relPath 升序的 Entries()，槽位分配序与打开项目不一致；
+    // 注册表同批重建虽自洽，「设备丢失前后槽位稳定」的不变量按此排序才成立）
+    std::vector<const AssetEntry*> imps;
+    for (const AssetEntry& e : db_->Entries())
+        if (!e.missing && e.type == AssetType::Sprite) imps.push_back(&e);
+    std::sort(imps.begin(), imps.end(), [](const AssetEntry* a, const AssetEntry* b) {
+        return a->spriteId < b->spriteId;
+    });
+    for (const AssetEntry* e : imps) ImportSprite(*e);
 }
 
 void* AssetGpuCache::Thumbnail(uint64_t guid) const {

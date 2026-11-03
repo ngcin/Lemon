@@ -8,12 +8,14 @@
 #include <ctime>
 #include <filesystem>
 #include <fstream>
+#include <unordered_set>
 
 #include <nlohmann/json.hpp>
 
 #include "Core/FileOps.h"
 #include "Core/Guid.h"
 #include "Core/Log.h"
+#include "Assets/ScanPolicy.h" // 批⑭ #69：扫描排除表单源（FileWatcher 同走本表）
 #include "Assets/TableAsset.h" // ParseCsv/TableToJson（CSV 导入转换；M7a 批② 引擎件）
 
 namespace lemon::editor {
@@ -31,10 +33,16 @@ std::string AssetEntry::Dir() const {
 }
 
 // ---------------------------------------------------------------- 查询 ----
+// 批⑭ #35：两条查询原为 entries_ 线性扫，被 Rescan 逐文件循环调用 = O(n²)
+//（watcher 500ms 轮询每次保存都触发，UI 线程）。索引在 Rescan/Rename 变更点
+// 维护（增量 + 整体重建），语义与线性扫描逐点同构：
+//   * guidIdx_ 不含 missing 过滤——原线性对 missing 态照样命中（调用方自查）；
+//   * spriteIdIdx_ 命中后核 missing（原线性跳过 missing 找后继——号只增不减，
+//     missing 条目占住的 id 无活条目可复用，行为等价）；
+//   * 键重复时首见者胜 = 线性「首个匹配」（RebuildIndexes 按排序后序 emplace）。
 const AssetEntry* AssetDatabase::FindByGuid(uint64_t guid) const {
-    for (const auto& e : entries_)
-        if (e.guid == guid) return &e;
-    return nullptr;
+    const auto it = guidIdx_.find(guid);
+    return it != guidIdx_.end() ? &entries_[it->second] : nullptr;
 }
 
 const AssetEntry* AssetDatabase::FindByPath(const std::string& relPath) const {
@@ -63,12 +71,12 @@ const AssetEntry* AssetDatabase::FindByPathFold(const std::string& relPath) cons
 
 const AssetEntry* AssetDatabase::FindBySpriteId(uint32_t spriteId) const {
     if (spriteId == 0) return nullptr;
-    for (const auto& e : entries_) {
-        if (e.missing) continue; // #89：与 FindClipByLowId/EntriesInDir 同口径——Remove()
-                                 // 后到下轮 Rescan 前的同帧窗口不再报"已登记"
-        if (e.spriteId == spriteId) return &e;
-    }
-    return nullptr;
+    const auto it = spriteIdIdx_.find(spriteId);
+    if (it == spriteIdIdx_.end()) return nullptr;
+    const AssetEntry& e = entries_[it->second];
+    if (e.missing) return nullptr; // #89：与 FindClipByLowId/EntriesInDir 同口径——Remove()
+                                   // 后到下轮 Rescan 前的同帧窗口不再报"已登记"
+    return &e;
 }
 
 bool AssetDatabase::SpriteIdRegistered(uint32_t spriteId) const {
@@ -292,19 +300,34 @@ static bool IsLow32Keyed(AssetType t) {
 }
 
 uint64_t AssetDatabase::GenerateUniqueGuid(AssetType type) const {
+    // 批⑭ #35：查重走哈希索引（原 entries_ 线性扫——fresh 项目逐文件发号
+    // O(n²)；索引键集在 Rescan 增量段/冲突重发窗口与 entries_ 同步，见下方注释）
     for (;;) {
         const uint64_t g = GenerateGuid();
         if (g == 0) continue; // 0 = "无 guid"哨兵，不发
-        const uint32_t low = (uint32_t)g;
-        bool clash = false;
-        for (const AssetEntry& e : entries_) {
-            if (e.guid == g || (e.type == type && (uint32_t)e.guid == low)) {
-                clash = true;
-                break;
-            }
-        }
-        if (!clash) return g;
+        if (guidIdx_.count(g) != 0) continue;
+        if (low32Idx_.count(((uint64_t)type << 32) | (uint32_t)g) != 0) continue;
+        return g;
     }
+}
+
+// 批⑭ #35：索引维护（增量段/整体重建；维护点 = Rescan 建表与排序后、Rename
+// 排序后）。索引只存 entries_ 下标——push_back 挪动底层存储不换位次；sort 置换
+// 元素后才需整体重建。
+void AssetDatabase::IndexEntry(size_t idx) {
+    const AssetEntry& e = entries_[idx];
+    if (e.guid != 0) {
+        guidIdx_.emplace(e.guid, idx);
+        low32Idx_.emplace(((uint64_t)e.type << 32) | (uint32_t)e.guid, idx);
+    }
+    if (e.spriteId != 0) spriteIdIdx_.emplace(e.spriteId, idx);
+}
+
+void AssetDatabase::RebuildIndexes() {
+    guidIdx_.clear();
+    spriteIdIdx_.clear();
+    low32Idx_.clear();
+    for (size_t i = 0; i < entries_.size(); ++i) IndexEntry(i);
 }
 
 void AssetDatabase::SyncMeta(AssetEntry& e) const {
@@ -313,67 +336,73 @@ void AssetDatabase::SyncMeta(AssetEntry& e) const {
 
     // 读：guid 优先取档（.meta 随文件走 = 外部移动也能找回）
     bool metaExists = false;
+    bool metaHasGuid = false; // 批⑭ #68：档内 guid 可解析（补写门——仅在缺 guid 时补一次）
+    Json existing = Json::object(); // 解析成功的原档（补写时整档保留，importer 段不丢）
     if (std::ifstream mf(metaPath, std::ios::binary); mf) {
         metaExists = true;
         std::string text((std::istreambuf_iterator<char>(mf)), std::istreambuf_iterator<char>());
         Json doc = Json::parse(text, nullptr, false);
-        if (!doc.is_discarded() && doc.contains("guid")) {
-            const Json& g = doc.at("guid");
-            uint64_t got = 0;
-            if (g.is_string()) got = HexToGuid(g.get<std::string>().c_str());
-            else if (g.is_number_unsigned()) got = g.get<uint64_t>();
-            if (got != 0 && e.guid == 0) e.guid = got;
-        }
         if (!doc.is_discarded()) {
-            ParseGridImporter(doc, e); // 每次重扫重读（热改 meta 即生效）
-            if (e.type == AssetType::Audio) ParseAudioImporter(doc, e);
-            if (e.type == AssetType::Font) ParseFontImporter(doc, e);
+            if (doc.is_object()) existing = std::move(doc);
+            if (existing.contains("guid")) {
+                const Json& g = existing.at("guid");
+                uint64_t got = 0;
+                if (g.is_string()) got = HexToGuid(g.get<std::string>().c_str());
+                else if (g.is_number_unsigned()) got = g.get<uint64_t>();
+                if (got != 0) {
+                    metaHasGuid = true;
+                    if (e.guid == 0) e.guid = got;
+                }
+            }
+            ParseGridImporter(existing, e); // 每次重扫重读（热改 meta 即生效）
+            if (e.type == AssetType::Audio) ParseAudioImporter(existing, e);
+            if (e.type == AssetType::Font) ParseFontImporter(existing, e);
         }
     }
     if (e.guid == 0) e.guid = GenerateUniqueGuid(e.type);
-    if (metaExists) return; // 已在档：不重写（500ms 轮询重扫不做写放大）
+    if (metaExists && metaHasGuid) return; // 已在档：不重写（500ms 轮询重扫不做写放大）
 
-    Json doc;
+    // 批⑭ #68：.meta 在但 guid 解不出（坏档/无键/guid=0）——新 guid 原子补写回档。
+    // 原实现 metaExists 即提前返回，guid 只落 manifest：按 06 §2.2 医嘱「删 manifest
+    // 重开自愈」后无 meta guid 的资产重发新号，旧引用静默断链且孤儿清扫/红字体检
+    // 全抓不到——补写让 .meta 重新成为 guid 权威源（解析成功的原档整档保留，只补
+    // guid/type/hash；坏档按新建模板重写）。写失败红字可见（与新建路径同款）。
+    Json doc = std::move(existing);
     doc["guid"] = GuidToHex(e.guid);
     doc["type"] = AssetTypeName(e.type);
-    doc["hash"] = e.hash;
-    doc["importedAt"] = (uint64_t)std::time(nullptr);
-    if (e.type == AssetType::Audio) { // 批①：音频默认 importer 段（全曲循环 + 非预载）
-        Json imp;
-        imp["loop"] = {0.0, 0.0};
-        imp["preload"] = false;
-        doc["importer"] = imp;
+    if (!doc.contains("hash")) doc["hash"] = e.hash;
+    if (!doc.contains("importedAt")) doc["importedAt"] = (uint64_t)std::time(nullptr);
+    if (!doc.contains("importer")) {
+        // 原档已带 importer 段 = 整档保留；新建（或坏档无段）按类型落默认段
+        if (e.type == AssetType::Audio) { // 批①：音频默认 importer 段（全曲循环 + 非预载）
+            Json imp;
+            imp["loop"] = {0.0, 0.0};
+            imp["preload"] = false;
+            doc["importer"] = imp;
+        }
+        if (e.type == AssetType::Font) { // M7c 批①：字体默认 importer 段（ASCII 95 无描边）
+            Json imp;
+            imp["charset"] = "";
+            imp["size"] = 24;
+            imp["outline"] = {0, "ff202020"};
+            doc["importer"] = imp;
+        }
     }
-    if (e.type == AssetType::Font) { // M7c 批①：字体默认 importer 段（ASCII 95 无描边）
-        Json imp;
-        imp["charset"] = "";
-        imp["size"] = 24;
-        imp["outline"] = {0, "ff202020"};
-        doc["importer"] = imp;
-    }
-    // #33：新建 .meta 走原子替换（同文件 SetGridSlice 的既定纪律）——裸 ofstream
+    // #33：新建/补写 .meta 走原子替换（同文件 SetGridSlice 的既定纪律）——裸 ofstream
     // trunc 直写在崩溃时留半截 JSON → 解析 discarded → 下一轮重发 guid → 场景
     // spriteGuid/clip 引用静默断链且永不自愈；写失败（磁盘满/权限）红字可见
     const std::string text = doc.dump(2) + "\n";
     if (!WriteFileAtomic(metaPath, text.data(), text.size()))
-        LEMON_ERROR("新建 .meta 写入失败（guid %016llx 将于下轮重扫重发）：%s",
+        LEMON_ERROR(".meta 写入失败（guid %016llx 将于下轮重扫重发）：%s",
                     (unsigned long long)e.guid, metaPath.c_str());
 }
 
 // ------------------------------------------------------------ Open/Scan ----
-namespace {
-// 扫描排除：点开头（.lemon/.git 等）与 obj/bin 任何层级（2026-10-14 布局归一后
-// obj/bin 深藏 Assets/Scripts/ 下，任意层排除仍是主防线）；顶层 Scenes/Data/Builds
-// 整树排除（场景/数据/出包目录不是资产源）。Game/ 保留为旧布局兜底排除
-//（MigrateLegacyGameDir 迁移失败/未开过的极旧项目）
-bool SkipDirAny(const std::string& name) {
-    return name.empty() || name[0] == '.' || name == "obj" || name == "bin";
-}
-bool SkipDirTop(const std::string& name) {
-    return SkipDirAny(name) || name == "Game" || name == "Scenes" ||
-           name == "Data" || name == "Builds";
-}
-} // namespace
+// 扫描排除表已单源 ScanPolicy.h（批⑭ #69——FileWatcher 轮询同走本表，监控范围 =
+// 索引范围；原文注释：点开头（.lemon/.git 等）与 obj/bin 任何层级（2026-10-14
+// 布局归一后 obj/bin 深藏 Assets/Scripts/ 下，任意层排除仍是主防线）；顶层
+// Scenes/Data/Builds 整树排除（场景/数据/出包目录不是资产源）；Game/ 保留为旧
+// 布局兜底排除（MigrateLegacyGameDir 迁移失败/未开过的极旧项目））
 
 bool AssetDatabase::OpenProject(const std::string& projectRoot, uint32_t spriteIdBase) {
     // 相对路径入（向导手敲 ./x 等）→ 入库即绝对化：LoadFromAssemblyPath 只收绝对路径，
@@ -709,6 +738,9 @@ void AssetDatabase::Rescan() {
     std::unordered_map<std::string, AssetEntry> old;
     for (auto& e : entries_) old.emplace(e.relPath, e);
     entries_.clear();
+    guidIdx_.clear(); // 批⑭ #35：索引随表重建（增量段见下方 push_back）
+    spriteIdIdx_.clear();
+    low32Idx_.clear();
 
     std::error_code ec;
     if (!fs::is_directory(root_)) {
@@ -739,7 +771,8 @@ void AssetDatabase::Rescan() {
         files.push_back(de.path());
     }
     std::sort(files.begin(), files.end());
-    std::vector<std::string> seenPaths;
+    std::unordered_set<std::string> seenPaths; // 批⑭ #35：消失判定 O(1)（原 vector +
+                                               // std::find 逐轮 O(n²) 全串比较）
     for (const fs::path& file : files) {
         const std::string name = file.filename().string();
         if (name.empty() || name[0] == '.') continue;
@@ -754,7 +787,7 @@ void AssetDatabase::Rescan() {
 
         std::string rel = fs::relative(file, root_, ec).generic_string();
         if (ec) continue;
-        seenPaths.push_back(rel);
+        seenPaths.insert(rel);
 
         AssetEntry e;
         e.relPath = rel;
@@ -854,13 +887,15 @@ void AssetDatabase::Rescan() {
             e.sliceCount = 0;
         }
         entries_.push_back(std::move(e));
+        IndexEntry(entries_.size() - 1); // 批⑭ #35：增量入索引（扫描序 = 线性扫语义，
+                                         // 循环内 FindByGuid/FindBySpriteId 查「已扫到的」）
     }
 
     // 消失文件 → 条目出表（墓碑 2026-10-01 退役，06 §2.2 修订：误删恢复由 .meta
     // 随文件走 + 版本管理承担）。源+meta 双亡但仍被引用 → 红字一次（悬空可见性；
     // meta 独存的情形归下方孤儿清扫 pass 报，不双报）。
     for (auto& [path, prev] : old) {
-        if (std::find(seenPaths.begin(), seenPaths.end(), path) != seenPaths.end()) continue;
+        if (seenPaths.count(path) != 0) continue;
         hashCache_.erase(path); // #31：缓存随文件消失出表（防换项目前残值误命中）
         if (!prev.missing) lastChange_.removed.push_back(prev.guid);
         std::error_code ec2;
@@ -908,6 +943,10 @@ void AssetDatabase::Rescan() {
             }
         }
     }
+
+    // 批⑭ #35：排序 + 冲突重发（上两轮体检会置换元素/改 guid）后索引整体重建，
+    // 此后查询面回到 O(1)
+    RebuildIndexes();
 
     // 孤儿 .meta 清扫（源缺失）：零引用 = 垃圾自动清（Unity/Cocos 同款，2026-10-01
     // 拍板）；仍被引用 = 保留 + 红字（"只恢复源文件"场景的复链钩子，盲删永久断引用
@@ -994,11 +1033,14 @@ bool AssetDatabase::Rename(AssetEntry& e, const std::string& newRelPath) {
     e.relPath = newRelPath;
     e.type = assets::TypeOf(newRelPath);
     e.hash = HashFile(AbsolutePath(e));
+    const uint64_t guid = e.guid; // 批⑭ #70：sort 置换 entries_ 后 &e 可能已是别人
+                                  //——日志取局部副本（非 UAF，防错值）
     std::sort(entries_.begin(), entries_.end(),
               [](const AssetEntry& a, const AssetEntry& b) { return a.relPath < b.relPath; });
+    RebuildIndexes(); // 批⑭ #35：sort 置换下标 → 索引重建
     SaveManifest();
     LEMON_LOG("资产重命名：%s（guid %016llx 引用不断）", newRelPath.c_str(),
-              (unsigned long long)e.guid);
+              (unsigned long long)guid);
     return true;
 }
 

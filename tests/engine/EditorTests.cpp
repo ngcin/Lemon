@@ -1875,6 +1875,34 @@ void TestEditorUsability() {
                "warnings are not errors");
     }
 
+    // 批⑭ #34：编译命令拼串元字符防线（BuildDotnetCommand 单源）——项目名白名单
+    // 之外，父目录/派生路径的 `"`/`$`/反引号原可击穿 popen 双引号 = 命令注入
+    {
+#if !defined(_MSC_VER)
+        // POSIX：sh 双引号内 \ " $ ` 四件反斜杠转义——$(…) 注入失效、引号不截断
+        const std::string cmd = ProjectWizard::BuildDotnetCommand(
+            R"(/tmp/a$b"c`d\e/Game.csproj)", R"(/tmp/o"ut)");
+        Expect(cmd == R"(dotnet build "/tmp/a\$b\"c\`d\\e/Game.csproj" -c Release)"
+                       R"( --nologo -v q -o "/tmp/o\"ut" 2>&1)",
+               "posix command escapes \\ \" $ ` inside double quotes");
+        // 命令替换注入形态：$ 被转义后 shell 不再展开
+        const std::string inj =
+            ProjectWizard::BuildDotnetCommand(R"(/tmp/$(touch /tmp/pwned)/x.csproj)", "/tmp/o");
+        Expect(inj.find(R"(\$()") != std::string::npos, "command substitution defused");
+#else
+        // Windows（cmd /c 无字符级转义口）：含 " / % 的路径拒收（返回空 = 拒）
+        Expect(ProjectWizard::BuildDotnetCommand(R"(/tmp/a"b/x.csproj)", "/tmp/o").empty(),
+               "windows command rejects double quote in path");
+        Expect(ProjectWizard::BuildDotnetCommand("/tmp/a%b/x.csproj", "/tmp/o").empty(),
+               "windows command rejects percent in path");
+#endif
+        // 两平台同款：换行路径一律拒
+        Expect(ProjectWizard::BuildDotnetCommand("/tmp/a\nb/x.csproj", "/tmp/o").empty(),
+               "newline path rejected");
+        Expect(ProjectWizard::BuildDotnetCommand("/tmp/ok.csproj", "/tmp/o").size() > 10,
+               "clean path still builds command");
+    }
+
     // AddBehaviourScript：模板落盘 + GameMain 注册锚点插入 + 非法名/重名拒绝
     const fs::path parent = fs::temp_directory_path() /
                             ("lemon-test-newscript-" + std::to_string(lemon::CurrentProcessId()));

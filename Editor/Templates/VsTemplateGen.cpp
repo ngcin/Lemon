@@ -1866,6 +1866,15 @@ bool RunGuidSmokeChain(uint32_t spriteIdBase) {
     const fs::path tmp = fs::temp_directory_path() /
                          ("lemon-smoke-guid-" + std::to_string(lemon::CurrentProcessId()));
     fs::remove_all(tmp, ec);
+    // 批⑭ #71：RAII 清理守卫——此前只在成功路径 remove_all，中间 10 处失败 return
+    // 全部遗漏，每次冒烟失败都在系统 temp 遗留一份完整模板拷贝
+    struct TmpDirGuard {
+        fs::path p;
+        ~TmpDirGuard() {
+            std::error_code e;
+            fs::remove_all(p, e);
+        }
+    } tmpGuard{tmp};
     ProjectDesc d;
     d.parentDir = tmp.string();
     d.name = "GuidSmoke";
@@ -1994,8 +2003,7 @@ bool RunGuidSmokeChain(uint32_t spriteIdBase) {
     }
     std::printf("[lemon] smoke-guid: entities=%zu drift=%d/7 renamed=OK dangling=0 => OK\n",
                 after.size(), drifted);
-    fs::remove_all(tmp, ec);
-    return true;
+    return true; // tmp 清理归 TmpDirGuard（批⑭ #71——失败/成功同径）
 }
 } // namespace vs_template
 

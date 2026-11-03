@@ -40,8 +40,15 @@ public:
     /// Game/ 脚本工程内容（csproj + GameMain + 示例脚本；独立出来供测试断言）
     static bool WriteGameProject(const ProjectDesc& d, uint64_t spawnGuid);
 
+    /// 编译命令拼串（批⑭ #34 单源——BuildGameProject 消费，纯函数可单测）：
+    /// POSIX 双引号内转义 `\ " $ `` 四件（sh 在 "..." 内仍展开 $( )/反引号 = 命令
+    /// 注入面）；Windows（cmd /c）无字符级转义口，含 `"`/`%` 的路径拒收。
+    /// 含换行的路径两平台一律拒。返回空串 = 拒收（红字已发）。
+    static std::string BuildDotnetCommand(const std::string& csprojAbs,
+                                          const std::string& outDir);
+
     /// dotnet build 包装（热重载/向导共用）：编译 <csproj> → 输出目录 outDir。
-    /// 返回 0 = 成功；非 0 = 退出码（-1 = 启动 dotnet 失败）。
+    /// 返回 0 = 成功；非 0 = 退出码（-1 = 启动 dotnet 失败/路径含 cmd 元字符拒收）。
     /// outOutput 非空时回捕合并 stdout/stderr（M4.6 §5-6 编译错误解析原料）。
     static int BuildGameProject(const std::string& csprojAbs, const std::string& outDir,
                                 double* outSeconds = nullptr,

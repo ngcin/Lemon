@@ -296,6 +296,45 @@ bool ProjectWizard::WriteGameProject(const ProjectDesc& d, uint64_t spawnGuid) {
     return true;
 }
 
+std::string ProjectWizard::BuildDotnetCommand(const std::string& csprojAbs,
+                                              const std::string& outDir) {
+    // 批⑭ #34（review 2026-11-03）：BuildGameProject 原把未转义路径直接拼进
+    // popen 双引号命令串——项目名有白名单（IsValidProjectName），但父目录/派生
+    // 路径零校验，`"`/`$`/反引号可击穿双引号 = 命令注入或编译命令静默失败。
+    // 本函数 = 拼串唯一入口：
+    //   * POSIX：sh 双引号内的展开面只有 `\ " $ ``（; & | 等在 "..." 内是字面量）
+    //     → 逐字符反斜杠转义；
+    //   * Windows：_popen 走 cmd /c，双引号内仍有 `"` 翻转引用态与 %VAR% 展开、
+    //     且无字符级转义口 → 含 `"`/`%` 拒收（红字，红字发在 BuildGameProject）；
+    //   * 换行两平台一律拒（路径含换行即非正常输入）。
+    // 根治 = 进程抽象（POSIX posix_spawn/execvp 走 argv 不经 shell / Windows
+    // CreateProcessW，本文件下方既有计划注释），落地后本函数与 popen 分支整体退役。
+    for (const std::string* p : {&csprojAbs, &outDir}) {
+        if (p->find_first_of("\r\n") != std::string::npos) return {};
+#if defined(_MSC_VER)
+        if (p->find_first_of("\"%") != std::string::npos) return {};
+#endif
+    }
+    const auto shEscape = [](const std::string& s) {
+        std::string o;
+        o.reserve(s.size() + 8);
+        for (char c : s) {
+            if (c == '\\' || c == '"' || c == '$' || c == '`') o += '\\';
+            o += c;
+        }
+        return o;
+    };
+#if defined(_MSC_VER)
+    const std::string& qCsproj = csprojAbs; // 已过拒收门
+    const std::string& qOutDir = outDir;
+#else
+    const std::string qCsproj = shEscape(csprojAbs);
+    const std::string qOutDir = shEscape(outDir);
+#endif
+    return "dotnet build \"" + qCsproj + "\" -c Release --nologo -v q -o \"" + qOutDir +
+           "\" 2>&1";
+}
+
 int ProjectWizard::BuildGameProject(const std::string& csprojAbs, const std::string& outDir,
                                     double* outSeconds, std::string* outOutput) {
     const auto t0 = std::chrono::steady_clock::now();
@@ -303,11 +342,22 @@ int ProjectWizard::BuildGameProject(const std::string& csprojAbs, const std::str
     fs::create_directories(outDir, ec);
     // 外置 dotnet CLI（04 §6：M4 用外置；内嵌 Roslyn 后置）。M4.6 起捕获合并输出
     // （编译错误行是 Console 解析原料；-v q 只剩错误/警告，量小）。
-    std::string cmd = "dotnet build \"" + csprojAbs + "\" -c Release --nologo -v q -o \"" +
-                      outDir + "\" 2>&1";
+    // 批⑭ #34：拼串走 BuildDotnetCommand 单源（元字符转义/拒收）。
     // Windows 阻断项④（07 §3.6）过渡口径：MSVC CRT 的 _popen 编译等价（cmd.exe 同样
     // 支持 "..." 引用与 2>&1 重定向）。中文路径的 codepage 行为归 Windows 真机首调
-    // 验证（届时按 07 原方案换 CreateProcessW 进程抽象）
+    // 验证；根治 = posix_spawn/CreateProcessW 进程抽象（M8.5 批⑭ 登记，落地后
+    // BuildDotnetCommand 与本 popen 分支整体退役——argv 直传不经 shell，注入面归零）
+    const std::string cmd = BuildDotnetCommand(csprojAbs, outDir);
+    if (cmd.empty()) {
+        LEMON_ERROR("脚本工程编译拒绝：路径含 shell 元字符（POSIX 已转义面之外或 cmd "
+                    "无转义口，见 BuildDotnetCommand 注释）——csproj=%s outDir=%s",
+                    csprojAbs.c_str(), outDir.c_str());
+        if (outSeconds)
+            *outSeconds = std::chrono::duration<double, std::milli>(
+                              std::chrono::steady_clock::now() - t0)
+                              .count();
+        return -1;
+    }
 #if defined(_MSC_VER)
     #define LEMON_POPEN _popen
     #define LEMON_PCLOSE _pclose

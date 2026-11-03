@@ -1,7 +1,10 @@
-// Lemon 编辑器 — 文件监视器（M4.md §3.1 Assets/；06 §2.2 热重载入口）
+// Lemon 编辑器 — 文件监视器（M4.md §3.1；06 §2.2 热重载入口）
 // 线程轮询快照比对（Luma FileWatcher 同款语义，轮询间隔 500ms）：任何增删改
 // 置脏标志，主线程 ConsumeDirty 取走并触发 AssetDatabase::Rescan。逐事件细分
 // 不做——Rescan 的 ChangeSet 已给出精确的 added/modified/removed。
+// 批⑭ #69：监控根 = 项目根（与 Rescan 索引范围对齐，调用方传 ProjectRoot()），
+// 排除表单源 ScanPolicy.h（顶层 Scenes/Data/Builds/Game、任意层 obj/bin、点目录
+// 不监控）——此前只盯 Assets/，根级 Prefabs/ 的外部改动不置脏。
 // 归属：Editor/Assets（编辑器工具；引擎运行时资产热替换经同款回调接 M6）。
 #pragma once
 

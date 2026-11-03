@@ -510,6 +510,63 @@ void TestAssetDatabaseLifecycle() {
 }
 #endif // LEMON_EDITOR_CORE
 
+// ---- 批⑭ #68：SyncMeta 缺 guid 补写——.meta 重新成为 guid 权威源 ----
+//（原缺陷：.meta 在但无 guid 键时现场发号不回写，guid 只落 manifest；按 06 §2.2
+// 医嘱「删 manifest 重开自愈」→ 该资产重发新号 → 引用静默断链且零红字）
+#ifdef LEMON_EDITOR_CORE
+void TestMetaGuidBackfill() {
+    namespace fs = std::filesystem;
+    using lemon::editor::AssetDatabase;
+    using lemon::editor::AssetEntry;
+    using lemon::editor::AssetType;
+
+    const fs::path root =
+        fs::temp_directory_path() /
+        ("lemon-test-meta-backfill-" + std::to_string(lemon::CurrentProcessId()));
+    std::error_code ec;
+    fs::remove_all(root, ec);
+    fs::create_directories(root / "Assets", ec);
+    {
+        std::ofstream f(root / "Assets" / "hero.png", std::ios::binary);
+        f << "png-x";
+    }
+    // .meta 在但无 guid 键（漂移态：手改/外部工具写坏型）
+    {
+        std::ofstream m(root / "Assets" / "hero.png.meta", std::ios::trunc);
+        m << "{\n  \"type\": \"sprite\"\n}\n";
+    }
+    AssetDatabase db;
+    Expect(db.OpenProject(root.string(), /*spriteIdBase=*/10), "open project");
+    const AssetEntry* hero = db.FindByPath("Assets/hero.png");
+    Expect(hero && hero->type == AssetType::Sprite, "entry located");
+    const uint64_t firstGuid = hero ? hero->guid : 0;
+    Expect(firstGuid != 0, "guid generated");
+    // 补写落档：.meta 现含该 guid（原子写，批⑭ #68 主体断言）
+    {
+        std::ifstream m(root / "Assets" / "hero.png.meta", std::ios::binary);
+        std::string text((std::istreambuf_iterator<char>(m)), std::istreambuf_iterator<char>());
+        Expect(text.find(AssetDatabase::GuidToHex(firstGuid)) != std::string::npos,
+               "guid backfilled into existing .meta");
+        Expect(text.find("\"type\": \"sprite\"") != std::string::npos,
+               "backfill preserves original type key");
+    }
+    // 报告场景：删 manifest 重开（06 §2.2 自愈医嘱）→ guid 不重发（.meta 权威源生效）
+    fs::remove(root / ".lemon" / "manifest.json", ec);
+    AssetDatabase db2;
+    Expect(db2.OpenProject(root.string(), 10), "reopen without manifest");
+    const AssetEntry* hero2 = db2.FindByPath("Assets/hero.png");
+    Expect(hero2 && hero2->guid == firstGuid,
+           "guid stable across manifest wipe (meta is authority)");
+    // 同轮稳定性：再次 Rescan 不重写（补写门 = 仅缺 guid 时一次，防写放大）
+    const auto mtimeBefore = fs::last_write_time(root / "Assets" / "hero.png.meta", ec);
+    db2.Rescan();
+    const auto mtimeAfter = fs::last_write_time(root / "Assets" / "hero.png.meta", ec);
+    Expect(mtimeBefore == mtimeAfter, "no meta rewrite when guid present (no write amplification)");
+
+    fs::remove_all(root, ec);
+}
+#endif // LEMON_EDITOR_CORE
+
 // ---- F-02（2026-09-24）：路径 containment——重命名/导入/项目名不得越出项目根 ----
 // ---- M6a 批② T3b-3：SetGridSlice（.meta importer 写入 → Rescan 连号块/烧号/撤销）----
 
@@ -2147,6 +2204,7 @@ void RunAssetsTests() {
 #endif
 #ifdef LEMON_EDITOR_CORE
     TestAssetDatabaseLifecycle();
+    TestMetaGuidBackfill(); // 批⑭ #68：缺 guid 的 .meta 原子补写（manifest 自愈不断链）
 #endif
 #ifdef LEMON_EDITOR_CORE
     TestGridSliceConfig();

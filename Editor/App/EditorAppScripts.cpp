@@ -174,7 +174,8 @@ bool EditorApp::OpenProjectPipeline(const std::string& projectRoot) {
             gpuAssets_.RebuildAll(d);
         });
     }
-    watcher_.Start(ctx_.Assets().AssetsRoot());
+    watcher_.Start(ctx_.Assets().ProjectRoot()); // 批⑭ #69：监控根 = 项目根（与
+                                 // Rescan 索引范围对齐；排除表 ScanPolicy.h 单源）
     // 旧布局迁移（2026-10-14 布局归一）：顶层 Game/ 脚本工程 → Assets/Scripts/
     //（必须在 watcher/宿主装配前——随后两行都以新路径为前提）
     ProjectWizard::MigrateLegacyGameDir(projectRoot);

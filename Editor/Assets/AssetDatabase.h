@@ -196,8 +196,13 @@ public:
 
 private:
     static uint64_t HashFile(const std::string& absPath);
-    /// 读 sidecar .meta（无/坏 → 0）；wantWrite = 缺失时按 e 现值写一份
+    /// 读 sidecar .meta（无/坏 → 补发 guid 并原子补写回档——批⑭ #68）
     void SyncMeta(AssetEntry& e) const;
+    /// 批⑭ #35：单条目入哈希索引（Rescan 增量段用；键已存在 = 首见者胜，
+    /// 与线性扫「返回首个匹配」语义一致）
+    void IndexEntry(size_t idx);
+    /// 批⑭ #35：索引整体重建（entries_ 排序/冲突重发等置换型变更后调用）
+    void RebuildIndexes();
     /// 新发号：全宽全库唯一 + 同类型域内低 32 位唯一（运行时映射约定的安全前提，
     /// 2026-10-01 svr-test Player/Mob 低 32 位碰撞实证后立；Rescan 体检兜手工 .meta）
     uint64_t GenerateUniqueGuid(AssetType type) const;
@@ -257,6 +262,14 @@ private:
     mutable uint64_t queryEpoch_ = 0;   // 缓存建造世代（≠ dataEpoch_ = 整体重建）
     mutable std::vector<std::string> dirsCache_;
     mutable std::unordered_map<std::string, std::vector<const AssetEntry*>> dirEntriesCache_;
+    // ---- 批⑭ #35：guid/spriteId → entries_ 下标哈希索引 ----
+    // Rescan 重建 entries_ 时增量维护（扫描序 = 线性扫语义），排序/冲突重发后
+    // RebuildIndexes 整体重建；Rename 的 sort 后同样重建。Remove() 的 missing
+    // 同帧位不换键——查询侧按位核 missing，与线性扫描同窗同语义。GenerateUniqueGuid
+    // 的全宽/低 32 位查重一并走索引（fresh 项目逐文件发号原为第二处 O(n²)）。
+    std::unordered_map<uint64_t, size_t> guidIdx_;
+    std::unordered_map<uint32_t, size_t> spriteIdIdx_;
+    std::unordered_map<uint64_t, size_t> low32Idx_; // key = (type<<32)|低 32 位
 };
 
 } // namespace lemon::editor

@@ -132,6 +132,10 @@ MyGame/                                   # 用户项目（升级永不触碰）
 > 落位全套目录 + project.lemon（engineVersion 锚点）+ 零配置 Game/ 脚本工程 +
 > 种子资产（spawn.png 固定 guid 与模板 SpawnerBehaviour 直连——"新建项目到刷怪
 > 场景零代码"的闭环）。
+> **M8.5 批⑭ 补记（2026-11-03）**：`FileWatcher` 监控根同步由 `Assets/` 扩为**项目根**
+> ——监控范围 = 索引范围（排除表单源 `Editor/Assets/ScanPolicy.h`，Rescan 与轮询同走）；
+> 根级 `Prefabs/` 的外部增删改从此置脏自动重扫（此前 git checkout/外部工具改
+> Prefabs/ 只能手动兜底），构建设置（obj/bin）与出包（Builds/）写盘不误触发。
 
 ## 3. 场景与数据格式（JSON + 行程编码，可 diff 的紧凑格式）
 
