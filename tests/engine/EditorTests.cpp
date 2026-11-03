@@ -887,6 +887,18 @@ void TestControllerAndGraph() {
     Expect(!assets::ParseControllerJson("{ \"states\": [\"A\"], \"params\": [" + nine + "] }").ok,
            "参数 >8 拒绝");
     Expect(!assets::ParseControllerJson(R"({ "states": ["A","A"] })").ok, "状态重名拒绝");
+    // M8.5 #48：非有限 def/条件阈值解析期拒（F20 同口径；"1e999" 被 nlohmann
+    // 扫成 inf，序列化点 (long long) 转换 UB 的源头上游封死）
+    Expect(!assets::ParseControllerJson(
+                R"({ "states": ["A"], "params": [{"name":"p","def":1e999}] })")
+                .ok,
+           "非有限 def 拒绝");
+    Expect(!assets::ParseControllerJson(
+                R"({ "states": ["A","B"], "params": [{"name":"p"}], ")"
+                R"("transitions": [{"from":"A","to":"B",)"
+                R"("when": [{"param":"p",">":1e999}]}] })")
+                .ok,
+           "非有限条件阈值拒绝");
     // 坏档 ok=false → ToJson 空串（assets::ClipToJson 同款约定）；好档无 error
     Expect(c.error.empty(), "好档无 error");
     assets::ControllerData bad = assets::ParseControllerJson("{ \"states\": [] }");

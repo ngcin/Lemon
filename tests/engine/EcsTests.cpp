@@ -122,10 +122,11 @@ void TestSceneLifecycle() {
     Expect(scene.PendingDestroyCount() == 0, "queue drained");
     Expect(scene.DestroyedTotal() == 1, "destroy counter");
 
-    // 重复入队幂等
+    // 重复入队幂等（#51：push_back 纳入打标闸——队列态不虚高）
     Entity f = scene.Create();
     scene.Destroy(f);
     scene.Destroy(f);
+    Expect(scene.PendingDestroyCount() == 1, "duplicate destroy queued once");
     scene.CommitDestroys();
     Expect(scene.DestroyedTotal() == 2, "duplicate destroy idempotent");
 
@@ -1059,6 +1060,47 @@ void TestSpatialHashRangeClamp() {
 // 位图整格早退——语义零漂移的机制证明（无 Meta 恒放行 / 越界恒不命中 / 掩码
 // 命中集合与回调序 = 默认过滤 + 回调内手过滤逐项一致）
 
+// M8.5 #8：坐标幅值越 int32 cell 域——L11 只查 isfinite 不够（有限但
+// |coord·invCell_| ≥ 2^31 的 float→int 是 UB，主流 ABI 饱和 INT32_MIN：
+// ±大坐标实体折进同一垃圾 cell 互报命中；查询循环跨度可达 2^31 次）。
+// 钳位后：Rebuild 剪除超幅实体（与 team/layer 越界同档坏数据防线）、
+// 超幅查询空结果快速返回、界内语义零漂移
+void TestSpatialHashMagnitudeClamp() {
+    World world;
+    Scene& s = world.CreateScene("magnitude");
+    Entity huge1 = s.Create();
+    s.Emplace<Transform2D>(huge1, Transform2D{{1e12f, 0.0f}});
+    Entity huge2 = s.Create();
+    s.Emplace<Transform2D>(huge2, Transform2D{{-1e12f, 0.0f}});
+    Entity ok = s.Create();
+    s.Emplace<Transform2D>(ok, Transform2D{{5.0f, 5.0f}});
+
+    SpatialHash hash;
+    hash.Configure(64.0f);
+    hash.Rebuild(s);
+    Expect(hash.ItemCount() == 1, "magnitude-out-of-range entities dropped at rebuild");
+
+    // 修复前此查询在 UB 折叠下可把 huge1/huge2 报成互命中，且格循环
+    // 跨度 2^31（x0 溢出 INT32_MIN）——现在即时返回空
+    int hits = 0;
+    auto magnitudeCb = [&](Entity, const Transform2D&) {
+        ++hits;
+        return true;
+    };
+    hash.OverlapCircle(s, {-1e11f, 0.0f}, 1e11f, QueryFilter{}, 0.0f, magnitudeCb);
+    Expect(hits == 0, "huge-radius query: empty result, no UB fold / 2^31 span");
+    hash.OverlapBox(s, Rect{{-1e12f, -1e12f}, {1e12f, 1e12f}}, QueryFilter{}, 0.0f,
+                    magnitudeCb);
+    Expect(hits == 0, "huge-box query: empty result");
+    // 界内查询不受扰（钳域 ±(1<<20) 格 = 64px cell 下 ±6.7e7px）
+    hash.OverlapCircle(s, {0.0f, 0.0f}, 64.0f, QueryFilter{}, 0.0f, magnitudeCb);
+    Expect(hits == 1, "in-range query unaffected by clamp");
+
+    // R-b4 另一半：两有限大值 reach 相加溢出 inf → 空结果（不进循环）
+    hash.OverlapCircle(s, {0.0f, 0.0f}, 3e38f, QueryFilter{}, 3e38f, magnitudeCb);
+    Expect(hits == 1, "inf-overflow reach: empty result, in-range hits unchanged");
+}
+
 void TestSpatialHashQueryFastPath() {
     World world;
     Scene& s = world.CreateScene("fastpath");
@@ -1797,6 +1839,18 @@ void TestVerifyBoxQueryAndStaleEntries() {
 
 // ---- Raycast：命中/截距/背面/退化方向 ----
 
+// M8.5 #53：RtUiChannel::At 越界钳（与 SceneRecordAt 同款自校验口径；
+// kMaxSlots 常量化消 slots_[8]/>=8 双处硬编码失同步面）
+void TestRtUiChannelAtClamp() {
+    RtUiChannel rt;
+    Expect(rt.Count() == 0, "rtui: empty channel");
+    Expect(rt.At(0).key[0] == '\0' && rt.At(999).key[0] == '\0',
+           "rtui: At out-of-range clamps to empty first slot (no OOB read)");
+    Expect(rt.Set("hp", "100", 0.5f) && rt.Set("mp", "50", -1.0f), "rtui: set two slots");
+    Expect(rt.At(rt.Count()).key[0] != '\0', "rtui: At(count) clamps into valid slot 0");
+    Expect(std::strcmp(rt.At(0).key, "hp") == 0, "rtui: slot order = write order");
+}
+
 void TestVerifyRaycast() {
     World w;
     Scene& s = w.CreateScene("ray");
@@ -1818,6 +1872,14 @@ void TestVerifyRaycast() {
 
     hit = h.Raycast(s, {0, 0}, {0, 0}, 1000.0f, QueryFilter{}, 8.0f);
     Expect(!hit.entity.IsNull(), "ray: degenerate dir falls back to point query");
+    // #55：退化分支补确定字段——命中时 distance=0（点查询命中即在原点，
+    // 原实现留 3.4e38 哨兵 = 「命中」与「距离未命中」矛盾信号）+ 法线
+    // {0,-1}（原留零向量，消费方 Normalize 再退化）；未命中哨兵自洽
+    Expect(hit.distance == 0.0f, "ray: degenerate hit distance = 0 (not sentinel)");
+    Expect(hit.normal == Vec2(0.0f, -1.0f), "ray: degenerate hit normal deterministic");
+    hit = h.Raycast(s, {500.0f, 500.0f}, {0, 0}, 1000.0f, QueryFilter{}, 8.0f);
+    Expect(hit.entity.IsNull() && hit.distance >= 3.4e38f,
+           "ray: degenerate miss keeps null + sentinel self-consistent");
 }
 
 // ---- ParallelFor：单线程档与多线程池全下标恰一次覆盖 ----
@@ -2317,6 +2379,7 @@ void RunEcsTests() {
     TestArchiveArraySegAndRuntimeFields();
     TestArchiveMalformedTolerance();
     TestSpatialHashRangeClamp();
+    TestSpatialHashMagnitudeClamp(); // M8.5 #8：坐标幅值钳（UB 折叠/2^31 跨度）
     TestSpatialHashQueryFastPath();
     TestTargetBoardGridEquivalence();
     TestTargetBoardBadCoordDefense();
@@ -2333,6 +2396,7 @@ void RunEcsTests() {
     TestVerifyArrayCountClamped();
     TestVerifyBoxQueryAndStaleEntries();
     TestVerifyRaycast();
+    TestRtUiChannelAtClamp(); // M8.5 #53：At 越界钳
     TestVerifyParallelForCoverage();
     TestVerifyRingQueueGrowOrder();
     TestVerifyPoolSlotReuse();

@@ -43,15 +43,18 @@ struct RtUiSlot {
 
 class RtUiChannel {
 public:
+    static constexpr uint32_t kMaxSlots = 8; // HUD 行上限（Set 满槽闸共用，#53）
     bool Set(const char* key, const char* text, float frac,
              uint32_t color = 0); // 命中覆写/空槽即占；text 截断 47 字符
     bool Clear(const char* key);  // 删单行（M5 批④：结算后清 HUD；尾槽前移）
     void Clear() { count_ = 0; }
     uint32_t Count() const { return count_; }
-    const RtUiSlot& At(uint32_t i) const { return slots_[i]; }
+    /// 越界钳首槽（#53：与 SceneRecordAt 越界 nullptr 同款自校验口径——
+    /// 调用方仍应按 Count() 遍历）
+    const RtUiSlot& At(uint32_t i) const { return i < count_ ? slots_[i] : slots_[0]; }
 
 private:
-    RtUiSlot slots_[8]{};
+    RtUiSlot slots_[kMaxSlots]{};
     uint32_t count_ = 0;
 };
 

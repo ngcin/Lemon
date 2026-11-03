@@ -52,6 +52,20 @@ ProjectFile LoadProjectFile(const std::string& projectRoot) {
 
 namespace {
 
+/// 项目相对寻址红线单源（M8.5 #14）：绝对路径 / 词法归一后含 ".." = 拒绝（空串）；
+/// 通过则返回归一后的项目相对串（generic 分隔符）。ResolveScene 与
+/// ResolveEntryScene 共用——entryScene 声明分支原缺此闸：POSIX 下
+/// fs::path(root) / "/etc/x.scene" 按 operator/= 规则整体替换为绝对右操作数，
+/// "../../x.scene" 亦逃逸（与 L19 同款「C# 可越项目根读任意文件」面）
+std::string NormalizeInProject(std::string_view rel) {
+    const fs::path p(rel);
+    if (p.is_absolute()) return std::string();
+    const fs::path norm = p.lexically_normal();
+    for (const auto& part : norm)
+        if (part == "..") return std::string();
+    return norm.generic_string();
+}
+
 /// 项目内 .scene 全量收集（Scenes/ 惯例落位 + Assets/ 内嵌合法；ResolveEntryScene
 /// 唯一性回退与 ResolveScene stem 寻址共用）
 void CollectSceneFiles(const std::string& projectRoot, std::vector<std::string>& out) {
@@ -85,8 +99,11 @@ void CollectSceneFiles(const std::string& projectRoot, std::vector<std::string>&
 std::string ResolveEntryScene(const std::string& projectRoot, const ProjectFile& pf) {
     std::error_code ec;
     if (!pf.entryScene.empty()) {
-        if (fs::is_regular_file(fs::path(projectRoot) / pf.entryScene, ec))
-            return pf.entryScene;
+        // #14：声明路径同受项目相对寻址红线（越根/绝对路径 = 拒绝，与
+        // ResolveScene 单源）；越根拒绝与悬空同语义——返回空由调用方红字
+        const std::string rel = NormalizeInProject(pf.entryScene);
+        if (!rel.empty() && fs::is_regular_file(fs::path(projectRoot) / rel, ec))
+            return rel;
         // 声明悬空不静默回退（声明 = 作者意图，错路径要响亮可见）；
         // 继续唯一 .scene 探测并在悬空时双报由调用方红字，此处返回空
         return std::string();
@@ -101,14 +118,12 @@ std::string ResolveEntryScene(const std::string& projectRoot, const ProjectFile&
 std::string ResolveScene(const std::string& projectRoot, const ProjectFile& pf,
                          const std::string& nameOrPath) {
     if (nameOrPath.empty()) return ResolveEntryScene(projectRoot, pf);
-    const fs::path p(nameOrPath);
-    if (p.is_absolute()) return std::string(); // 项目相对寻址红线（越根 = 拒绝）
     // L19（review 2026-10-09）：".." 越根——头注承诺只兑现了一半（"../x.scene"
-    // 拼根后 stat 照常命中）；词法归一后必须仍位于项目根之下（UiSubsystem
-    // lexically_normal 先例同款；C# LoadScene 可越项目根读任意文件）
-    const fs::path norm = p.lexically_normal();
-    for (const auto& part : norm)
-        if (part == "..") return std::string();
+    // 拼根后 stat 照常命中）；#14 起与 ResolveEntryScene 共用 NormalizeInProject
+    // 单源（绝对路径拒 + 归一后拒 ".."，顺带消 ① 返回未归一 p 的小不一致）
+    const std::string norm = NormalizeInProject(nameOrPath);
+    if (norm.empty()) return std::string(); // 项目相对寻址红线（越根 = 拒绝）
+    const fs::path p(norm);
     std::error_code ec;
     // ① 路径精确命中（"Scenes/Forest.scene" / "Assets/UI/Main.scene"）
     if (fs::is_regular_file(fs::path(projectRoot) / p, ec)) return p.generic_string();

@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <charconv>
+#include <cmath>
 #include <cstdio>
 
 #include "Assets/AssetTypes.h"
@@ -33,6 +34,10 @@ ClipData ParseClipJson(std::string_view text) {
     if (doc.contains("name") && doc.at("name").is_string())
         out.name = doc.at("name").get<std::string>();
     out.fps = doc.at("fps").get<float>();
+    // #48（F20 同口径）：非有限 fps 解析期拒——nlohmann 浮点扫描不查 ERANGE
+    //（"1e999" 得 inf），序列化点 (long long) 转换对 inf 是 UB
+    if (!std::isfinite(out.fps))
+        return Fail("clip 解析失败：fps 非有限（inf/NaN）", 0);
     // T3b-2：loopMode 可选字段优先；缺省从 legacy "loop" bool 派生（缺 loop = true）
     if (doc.contains("loopMode") && doc.at("loopMode").is_number_integer()) {
         const int64_t m = doc.at("loopMode").get<int64_t>();
@@ -89,6 +94,11 @@ ClipData ParseClipJson(std::string_view text) {
                     id = (uint32_t)j.get<int64_t>();
                 else
                     return Fail("事件 id 负数/超界", idx);
+                // #47：id 是 u16 线上格式（ClipEventDef.id uint16_t，1..65535、
+                // 0 保留）——超域解析期硬拒（与帧号越帧表同款），否则 PlayCaches
+                // 窄化静默截断（70000→4464）与编辑器 lint 口径互相矛盾
+                if (id > 65535)
+                    return Fail("事件 id 超 16 位域（1..65535）", idx);
             }
             ClipEventEdit def; // ⑬c：val 可选数值载荷（hasVal 区分未写与写了 0）
             def.frame = frame;
@@ -96,6 +106,8 @@ ClipData ParseClipJson(std::string_view text) {
             if (ev.contains("val")) {
                 if (!ev.at("val").is_number()) return Fail("事件 val 非数值", idx);
                 def.val = ev.at("val").get<float>();
+                if (!std::isfinite(def.val))
+                    return Fail("事件 val 非有限（inf/NaN）", idx); // #48 同 fps
                 def.hasVal = true;
             }
             out.events.push_back(def);

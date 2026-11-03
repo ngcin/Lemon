@@ -32,9 +32,13 @@ void Scene::Destroy(Entity e) {
         // 锁内同时打销毁标记，提取/查询层按 DestroyQueueTag 过滤当帧待删实体；
         // Commit 时随 destroy 移除。
         std::lock_guard<std::mutex> lock(destroyMutex_);
-        if (registry_.valid(ent) && !registry_.all_of<DestroyQueueTag>(ent))
+        // #51：push_back 纳入打标闸（已打标 = 已在队列）——队列态幂等，
+        // PendingDestroyCount 不虚高；提交侧 valid() 兜底保留（version 失配
+        // 的历史入队仍安全跳过）。无效实体不入队（提交时也会被 valid() 跳过）
+        if (registry_.valid(ent) && !registry_.all_of<DestroyQueueTag>(ent)) {
             registry_.emplace<DestroyQueueTag>(ent);
-        destroyQueue_.push_back(ent);
+            destroyQueue_.push_back(ent);
+        }
     }
 }
 

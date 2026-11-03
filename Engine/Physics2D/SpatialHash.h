@@ -128,8 +128,10 @@ private:
     /// 慢路径：内联位放行后的兜底检查（valid + exclude——与旧 PassFilter 除
     /// team/layer 外逐项一致；team/layer 已由内联位先行裁决）
     bool PassSlow(ecs::Scene& s, uint32_t entRaw, const QueryFilter& f) const;
-    /// 内联位快路径：false = 该候选必不命中（越界 team/layer 或掩码不含）。
-    /// 无 Meta（kBitsNoMeta）返回 true 转慢路径（旧语义恒放行）
+    /// 内联位快路径：true = 该候选必不命中（越界 team/layer 或掩码不含）——
+    /// 三处调用点均 `if (FastReject(...)) continue`。无 Meta（kBitsNoMeta）
+    /// 返回 false 转慢路径（旧语义恒放行）。（#54：原注释把返回值语义写反，
+    /// 纯注释失真，代码正确）
     static bool FastReject(uint16_t bits, const QueryFilter& f) {
         if (bits & kBitsNoMeta) return false;
         if (bits & kBitsBad) return true;

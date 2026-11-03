@@ -94,7 +94,10 @@ public:
         return registry_.storage<T>();
     }
 
-    /// 遍历全部活跃实体（SceneArchive / 提取层用；序 = 实体池内部序）。
+    /// 遍历全部活跃实体（SceneArchive / 提取层用）。遍历序 = EnTT packed 数组
+    /// **逆序**（sparse_set 迭代器递增即下标递减），且随创建/回收历史变化——
+    /// 需要创建序/句柄序的消费方必须自行 sort（SceneArchive::Save 即此先例），
+    /// 勿依赖「首个匹配」语义（#50：原注释「序 = 实体池内部序」与实况不符）。
     /// 过滤无效槽位：entt 3.15 swap_only 策略下死亡槽位以 tombstone 留在池内。
     template <typename F>
     void Each(F&& fn) {

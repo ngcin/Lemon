@@ -18,7 +18,7 @@ bool RtUiChannel::Set(const char* key, const char* text, float frac, uint32_t co
             break;
         }
     if (found == count_) {
-        if (count_ >= 8) return false; // 满槽忽略（8 行 HUD 上限，文档声明）
+        if (count_ >= kMaxSlots) return false; // 满槽忽略（HUD 上限，#53 常量化）
         ++count_;
     }
     RtUiSlot& s = slots_[found];

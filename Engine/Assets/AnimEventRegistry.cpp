@@ -125,10 +125,12 @@ bool SetAnimEventTable(std::string_view tabJson, std::string* error) {
         next.defs.push_back(std::move(def));
     }
 
-    // id 漂移告警：同名异 id（手改既有行）——语义漂移风险面，提示新建行替代
+    // id 漂移告警：同名异 id（手改既有行）——语义漂移风险面，提示新建行替代。
+    // #15：比较对象 = next.prevIds（第 58 行 move 进来的上份基线）；原读
+    // st.prevIds 是 move 源（恒空）→ prev==end() 恒真，告警永不触发（死代码）
     for (const auto& [name, id] : next.byName) {
-        const auto prev = st.prevIds.find(name);
-        if (prev == st.prevIds.end() || prev->second == id) continue;
+        const auto prev = next.prevIds.find(name);
+        if (prev == next.prevIds.end() || prev->second == id) continue;
         const std::string key = name + "|" + std::to_string(prev->second) + "|" +
                                 std::to_string(id);
         if (next.driftWarned.emplace(std::move(key), 1).second)

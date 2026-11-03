@@ -114,8 +114,13 @@ ControllerData ParseControllerJson(std::string_view text) {
                 p.kind = KindOf(pm.at("kind").get<std::string>());
                 if (p.kind < 0) return Fail("参数 kind 未识别（float/bool/trigger）", idx);
             }
-            if (pm.contains("def") && pm.at("def").is_number())
+            if (pm.contains("def") && pm.at("def").is_number()) {
                 p.def = pm.at("def").get<float>();
+                // #48（F20 同口径）：非有限 def 解析期拒（序列化点 (long long)
+                // 转换对 inf 是 UB——AppendFloat 整值快路径）
+                if (!std::isfinite(p.def))
+                    return Fail("参数 def 非有限（inf/NaN）", idx);
+            }
             for (const ControllerParamEdit& prev : out.params)
                 if (prev.name == p.name) return Fail("参数重名", idx);
             out.params.push_back(p);
@@ -181,6 +186,8 @@ ControllerData ParseControllerJson(std::string_view text) {
                             if (c.op < 0) return Fail("条件算子未识别（< <= > >= == trigger）", idx);
                             if (!it.value().is_number()) return Fail("条件阈值非数值", idx);
                             c.value = it.value().get<float>();
+                            if (!std::isfinite(c.value))
+                                return Fail("条件阈值非有限（inf/NaN）", idx); // #48
                             got = true;
                         }
                     }

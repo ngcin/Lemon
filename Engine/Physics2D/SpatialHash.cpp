@@ -14,6 +14,24 @@ using ecs::Entity;
 using ecs::Scene;
 using ecs::Transform2D;
 
+namespace {
+
+// M8.5 #8：cell 换算钳位单源——L11 只查 isfinite 不够，有限但 |coord·invCell_|
+// ≥ 2^31 的 float→int 仍是 UB（主流 ABI 饱和为 INT32_MIN，±大坐标实体被折进
+// 同一垃圾 cell，查询报数万亿像素外实体；查询循环跨度可达 2^31 次）。钳域
+// ±(1<<20) 格 = 64px cell 下 ±6.7e7px，远超任何 2D 场景——越界即坏数据
+//（脚本写 Transform/手改场景档），与 team/layer 越界同档防线。NaN 亦在此被拒
+//（NaN 比较恒 false），L11 非有限剪除由此一并覆盖。
+constexpr double kCellClamp = 1048576.0; // 1 << 20 格
+bool CellOf(float v, float invCell, int32_t& out) {
+    const double c = std::floor((double)v * (double)invCell);
+    if (!(c >= -kCellClamp && c <= kCellClamp)) return false;
+    out = (int32_t)c;
+    return true;
+}
+
+} // namespace
+
 void SpatialHash::Rebuild(Scene& scene) {
     items_.clear();
 
@@ -22,12 +40,11 @@ void SpatialHash::Rebuild(Scene& scene) {
     auto view = scene.View<Transform2D>();
     items_.reserve(scene.Pool<Transform2D>().size());
     for (auto [ent, tf] : view.each()) {
-        // L11（review 2026-10-09，#19 同款）：非有限坐标的 float→int 是 UB——
-        // 脚本写 Transform/手改场景档可达；静默剪除（不收录 = 不命中，坏数据
-        // 只丢功能不炸）
-        if (!std::isfinite(tf.pos.x) || !std::isfinite(tf.pos.y)) continue;
-        int32_t cx = (int32_t)std::floor(tf.pos.x * invCell_);
-        int32_t cy = (int32_t)std::floor(tf.pos.y * invCell_);
+        // L11（review 2026-10-09，#19 同款）+#8：非有限/超幅坐标静默剪除
+        //（不收录 = 不命中，坏数据只丢功能不炸）
+        int32_t cx = 0, cy = 0;
+        if (!CellOf(tf.pos.x, invCell_, cx) || !CellOf(tf.pos.y, invCell_, cy))
+            continue;
         uint16_t bits = 0;
         if (const ecs::Meta* m = scene.Registry().try_get<ecs::Meta>(ent)) {
             if (m->team >= 32) bits |= kBitsBadTeam;         // 数据错误 → 恒不命中
@@ -93,11 +110,14 @@ void SpatialHash::OverlapCircle(Scene& scene, Vec2 center, float radius,
     if (!std::isfinite(center.x) || !std::isfinite(center.y) ||
         !std::isfinite(radius) || !std::isfinite(probeRadius))
         return;
-    float reach = radius + probeRadius;
-    int32_t x0 = (int32_t)std::floor((center.x - reach) * invCell_);
-    int32_t x1 = (int32_t)std::floor((center.x + reach) * invCell_);
-    int32_t y0 = (int32_t)std::floor((center.y - reach) * invCell_);
-    int32_t y1 = (int32_t)std::floor((center.y + reach) * invCell_);
+    // #8 / R-b4 另一半：两有限大值相加溢出为 inf 的 reach 也拒（域外与
+    // 非有限同口径——空结果，不进循环）
+    const float reach = radius + probeRadius;
+    if (!std::isfinite(reach)) return;
+    int32_t x0 = 0, x1 = 0, y0 = 0, y1 = 0;
+    if (!CellOf(center.x - reach, invCell_, x0) || !CellOf(center.x + reach, invCell_, x1) ||
+        !CellOf(center.y - reach, invCell_, y0) || !CellOf(center.y + reach, invCell_, y1))
+        return; // 覆盖格超钳域 = 坏查询，空结果（#8）
 
     for (int32_t cy = y0; cy <= y1; ++cy) {
         for (int32_t cx = x0; cx <= x1; ++cx) {
@@ -131,10 +151,10 @@ void SpatialHash::OverlapBox(Scene& scene, Rect box, const QueryFilter& f,
         !std::isfinite(probeRadius))
         return;
     Rect reach = box.Expanded(probeRadius);
-    int32_t x0 = (int32_t)std::floor(reach.min.x * invCell_);
-    int32_t x1 = (int32_t)std::floor(reach.max.x * invCell_);
-    int32_t y0 = (int32_t)std::floor(reach.min.y * invCell_);
-    int32_t y1 = (int32_t)std::floor(reach.max.y * invCell_);
+    int32_t x0 = 0, x1 = 0, y0 = 0, y1 = 0;
+    if (!CellOf(reach.min.x, invCell_, x0) || !CellOf(reach.max.x, invCell_, x1) ||
+        !CellOf(reach.min.y, invCell_, y0) || !CellOf(reach.max.y, invCell_, y1))
+        return; // 覆盖格超钳域 = 坏查询，空结果（#8）
 
     for (int32_t cy = y0; cy <= y1; ++cy) {
         for (int32_t cx = x0; cx <= x1; ++cx) {
@@ -169,10 +189,17 @@ RayHit SpatialHash::Raycast(Scene& scene, Vec2 origin, Vec2 dir, float maxDist,
         return best; // 未命中哨兵
     Vec2 d = Normalize(dir);
     if (d == Vec2::Zero()) {
-        // 退化：按点查询处理
+        // 退化：按点查询处理。#55：命中补确定 distance=0（点查询命中即在
+        // 原点上；原实现留 3.4e38 哨兵 = 「命中」与「距离未命中」两矛盾信号）
+        // 与确定法线 {0,-1}（d 为零向量不可取 -d；零向量会让消费方 Normalize
+        // 再退化）。未命中维持哨兵（entity Null + 3.4e38 自洽）。
         Entity e = PointQuery(scene, origin, f, probeRadius);
         best.entity = e;
         best.point = origin;
+        if (!e.IsNull()) {
+            best.distance = 0.0f;
+            best.normal = Vec2{0.0f, -1.0f};
+        }
         return best;
     }
 
@@ -181,12 +208,16 @@ RayHit SpatialHash::Raycast(Scene& scene, Vec2 origin, Vec2 dir, float maxDist,
     float cellSize = 1.0f / invCell_;
     float step = cellSize * 0.5f;
     Vec2 start = origin - d * probeRadius;
-    float total = maxDist + probeRadius;
+    // #8：maxDist + probeRadius 两有限大值相加可溢出为 inf → t <= inf 步进
+    // 永真（t 涨到 inf 后 inf+step 仍 inf）= 无限循环；同 OverlapCircle reach 口径拒
+    const float total = maxDist + probeRadius;
+    if (!std::isfinite(total)) return best;
 
     for (float t = 0.0f; t <= total; t += step) {
         Vec2 p = start + d * t;
-        int32_t cx = (int32_t)std::floor(p.x * invCell_);
-        int32_t cy = (int32_t)std::floor(p.y * invCell_);
+        int32_t cx = 0, cy = 0;
+        if (!CellOf(p.x, invCell_, cx) || !CellOf(p.y, invCell_, cy))
+            continue; // 该采样点超钳域：跳过（射线后续采样点可能回界内，#8）
         // 该采样点 cell 及邻接 cell（防步长跨 cell 漏检）
         for (int32_t oy = -1; oy <= 1; ++oy) {
             for (int32_t ox = -1; ox <= 1; ++ox) {

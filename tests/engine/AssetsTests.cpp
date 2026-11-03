@@ -146,6 +146,30 @@ void TestProjectFile() {
     bare.entryScene = "Scenes/Gone.scene";
     Expect(ResolveEntryScene(root.string(), bare).empty(),
            "dangling declaration = empty (no silent fallback)");
+    // #14：越根/绝对路径红线（文件真实存在也拒——防线在归一而非探测）。
+    // POSIX fs::path(root) / "/abs" 整体替换 = 绝对路径逃逸；"../" 拼根后
+    // stat 照常命中 = 越根逃逸（两反例的目标文件都真实落盘）
+    {
+        const fs::path outside =
+            root.parent_path() /
+            ("lemon-test-escape-" + std::to_string(lemon::CurrentProcessId()) + ".scene");
+        {
+            std::ofstream f(outside, std::ios::trunc);
+            f << "{}";
+        }
+        bare.entryScene = "../" + outside.filename().string();
+        Expect(ResolveEntryScene(root.string(), bare).empty(),
+               "entryScene ../escape = empty (root escape rejected)");
+        bare.entryScene = (root / "Scenes" / "A.scene").string();
+        Expect(ResolveEntryScene(root.string(), bare).empty(),
+               "entryScene absolute = empty (posix operator/ replaces root)");
+        bare.entryScene = "Scenes/./B.scene";
+        Expect(ResolveEntryScene(root.string(), bare) == "Scenes/B.scene",
+               "relative entryScene accepted + lexically normal returned");
+        Expect(ResolveScene(root.string(), bare, "../x.scene").empty(),
+               "ResolveScene ../ rejected (shared normalize)");
+        fs::remove(outside, ec);
+    }
     fs::remove_all(root, ec);
 }
 
@@ -1876,6 +1900,21 @@ void TestClipCacheBadArchive() {
     const std::string danglingCell = writeFile(
         "dangling.clip",
         "{\"fps\":12,\"frames\":[{\"sheet\":\"" + sheetSliced + "\",\"cell\":9}]}");
+    // M8.5 #47/#48：解析期域校验——事件 id 超 u16 域硬拒（PlayCaches 窄化
+    // 70000→4464 静默截断面）；fps/val 非有限拒（双防线：本仓 nlohmann 在
+    // parser 层拒溢出浮点（out_of_range.406，禁异常档 = discarded），
+    // ParseClipJson 的字段级 isfinite 为依赖升级漂移的第二层）
+    const std::string badEvIdBody =
+        "{\"fps\":8,\"frames\":[{\"sheet\":\"" + sheet + "\",\"cell\":0}],"
+        "\"events\":[{\"frame\":0,\"id\":70000}]}";
+    const std::string badEvId = writeFile("bad_evid.clip", badEvIdBody);
+    const std::string badFpsInfBody =
+        "{\"fps\":1e999,\"frames\":[{\"sheet\":\"" + sheet + "\",\"cell\":0}]}";
+    const std::string badFpsInf = writeFile("bad_fpsinf.clip", badFpsInfBody);
+    const std::string badValInfBody =
+        "{\"fps\":8,\"frames\":[{\"sheet\":\"" + sheet + "\",\"cell\":0}],"
+        "\"events\":[{\"frame\":0,\"id\":5,\"val\":1e999}]}";
+    const std::string badValInf = writeFile("bad_valinf.clip", badValInfBody);
 
     FakeClipSource src;
     src.clips = {{0xAAAA0001ull, "good.clip", good},
@@ -1883,7 +1922,10 @@ void TestClipCacheBadArchive() {
                  {0xAAAA0003ull, "bad_fps.clip", badFps},
                  {0xAAAA0004ull, "bad_sheet.clip", badSheet},
                  {0xAAAA0005ull, "good_sliced.clip", goodSliced},
-                 {0xAAAA0006ull, "dangling.clip", danglingCell}};
+                 {0xAAAA0006ull, "dangling.clip", danglingCell},
+                 {0xAAAA0007ull, "bad_evid.clip", badEvId},
+                 {0xAAAA0008ull, "bad_fpsinf.clip", badFpsInf},
+                 {0xAAAA0009ull, "bad_valinf.clip", badValInf}};
     lemon::assets::IndexedEntry whole;
     whole.guid = 0x0011223344556677ull;
     whole.type = lemon::assets::AssetType::Sprite;
@@ -1916,6 +1958,19 @@ void TestClipCacheBadArchive() {
     Expect(w.Clips().Find((uint32_t)0xAAAA0002ull) == nullptr, "bad 'loop':1 skipped not terminate");
     Expect(w.Clips().Find((uint32_t)0xAAAA0003ull) == nullptr, "bad 'fps':string skipped");
     Expect(w.Clips().Find((uint32_t)0xAAAA0004ull) == nullptr, "bad sheet:number skipped");
+    // #47/#48：解析期硬拒的直达断言（error 面）+ 缓存面不登记
+    using lemon::assets::ParseClipJson;
+    const lemon::assets::ClipData evId = ParseClipJson(badEvIdBody);
+    Expect(!evId.ok && evId.error.find("16 位域") != std::string::npos,
+           "event id >65535 hard-rejected at parse (u16 line format)");
+    const lemon::assets::ClipData fpsInf = ParseClipJson(badFpsInfBody);
+    Expect(!fpsInf.ok, "non-finite fps rejected at parse (F20 caliber)");
+    const lemon::assets::ClipData valInf = ParseClipJson(badValInfBody);
+    Expect(!valInf.ok, "non-finite event val rejected at parse");
+    Expect(w.Clips().Find((uint32_t)0xAAAA0007ull) == nullptr &&
+               w.Clips().Find((uint32_t)0xAAAA0008ull) == nullptr &&
+               w.Clips().Find((uint32_t)0xAAAA0009ull) == nullptr,
+           "id-overflow / non-finite clips not registered");
 
     fs::remove_all(root, ec);
 }
@@ -1980,13 +2035,27 @@ void TestAnimEventRegistry() {
                AnimEventIdByName("d") == 0 && AnimEventIdByName("e") == 0,
            "conflict/bad rows not registered");
 
-    // id 漂移：同名异 id 重注入 → 以表为准（旧 clip 语义漂移面仅告警）
+    // id 漂移：同名异 id 重注入 → 以表为准（旧 clip 语义漂移面仅告警）。
+    // #15 钉板：告警活性（原比较对象读 move 源 st.prevIds 恒空 = 死代码，
+    // 同名异 id 重注入永不 WARN）——SetLogSink 捕获：{a:1}→{a:2} 恰一次；
+    // 同 id 再注入基线已换 = 零增量
     SetAnimEventTable(R"({"schemaVersion":1,"name":"anim-events","rows":[
         ["name","id","payload","desc"],
         ["a","1","-",""] ]})", &err);
+    int driftWarns = 0;
+    auto driftSink = [](lemon::LogLevel lv, const char* msg, void* ud) {
+        if (lv == lemon::LogLevel::Warn && std::strstr(msg, "漂移") != nullptr)
+            ++*static_cast<int*>(ud);
+    };
+    lemon::SetLogSink(driftSink, &driftWarns);
     SetAnimEventTable(R"({"schemaVersion":1,"name":"anim-events","rows":[
         ["name","id","payload","desc"],
         ["a","2","-",""] ]})", &err);
+    SetAnimEventTable(R"({"schemaVersion":1,"name":"anim-events","rows":[
+        ["name","id","payload","desc"],
+        ["a","2","-",""] ]})", &err);
+    lemon::SetLogSink(nullptr, nullptr);
+    Expect(driftWarns == 1, "id drift warns exactly once (was dead code)");
     Expect(AnimEventIdByName("a") == 2, "id drift: table wins");
 
     // 坏表（列头契约 / 坏 JSON）= 整表拒绝（空表 + error）——裸 id 保底
