@@ -31,9 +31,7 @@ public static class Audio
         // 常量手误不该崩游戏；SDK 其他入口同款 TryParse 口径，坏串 = 0 静默降级
         if (Native.Api.AudioPlay == null || clipGuidHex == null)
             return 0;
-        if (!ulong.TryParse(clipGuidHex,
-                            System.Globalization.NumberStyles.HexNumber,
-                            System.Globalization.CultureInfo.InvariantCulture, out ulong guid))
+        if (!GuidLow32.TryOfHex64(clipGuidHex, out ulong guid)) // 批⑪ #83：严格口径收口
             return 0;
         return Native.Api.AudioPlay(guid, (int)group, volume, pan, loop ? 1 : 0);
     }
@@ -65,9 +63,7 @@ public static class Audio
     {
         if (Native.Api.AudioPlayAt == null || clipGuidHex == null)
             return 0;
-        if (!ulong.TryParse(clipGuidHex,
-                            System.Globalization.NumberStyles.HexNumber,
-                            System.Globalization.CultureInfo.InvariantCulture, out ulong guid))
+        if (!GuidLow32.TryOfHex64(clipGuidHex, out ulong guid)) // 批⑪ #83
             return 0;
         return Native.Api.AudioPlayAt(guid, worldPos.X, worldPos.Y, volume, (int)group,
                                       refDist, maxDist, loop ? 1 : 0);
@@ -88,9 +84,7 @@ public static class Audio
     {
         if (Native.Api.AudioBgm == null || clipGuidHex == null)
             return;
-        if (!ulong.TryParse(clipGuidHex,
-                            System.Globalization.NumberStyles.HexNumber,
-                            System.Globalization.CultureInfo.InvariantCulture, out ulong guid))
+        if (!GuidLow32.TryOfHex64(clipGuidHex, out ulong guid)) // 批⑪ #83
             return;
         Native.Api.AudioBgm(guid, volume, fadeSec);
     }

@@ -83,21 +83,24 @@ internal static unsafe class DomainManager
     }
 
     /// <summary>换域/卸载/热重载共用的托管静态清场单点（review F37：原三份逐字
-    /// 重复清单——历史两次 ALC 泄漏复发都是漏改其一）。热重载先 CaptureForHotReload
-    /// 保字段值袋（M8.5 批⑤）再清实例；装载路径此位 = false（无旧实例可保）。
-    /// 须在域线程执行（Post 内）。</summary>
+    /// 重复清单——历史两次 ALC 泄漏复发都是漏改其一；批⑪ 增补 SceneManager 静态
+    /// 事件面 + Batch 禁用态 + Events.PlayResetHook（评审 #23/#24/#84——同一单点
+    /// 防线的增项面）。热重载先 CaptureForHotReload 保字段值袋（M8.5 批⑤）再清
+    /// 实例；装载路径此位 = false（无旧实例可保）。须在域线程执行（Post 内）。</summary>
     private static void ResetManagedStatics(bool hotReload)
     {
         if (hotReload) Lemon.Behaviours.CaptureForHotReload();
         Lemon.Behaviours.Reset(); // 旧实例即弃（类型来自旧域，保着只会 pin）
         Lemon.Scripting.Reset();
-        Lemon.Events.Reset();
+        Lemon.Events.Reset();      // 含 PlayResetHook = null（#84：旧域静态构造器订阅随域褪订）
+        Lemon.SceneManager.Reset(); // 批⑪ #24：三静态事件 + async 注册表（不清 = 换场双发且累加）
         Lemon.AnimEvents.Reset(); // M8 批⑬：名字解析缓存/Define 声明面随域清（Configure 重跑）
         Lemon.UI.Reset();
         Lemon.SceneOps.Reset();
         Lemon.Anim.ResetWarnTables(); // L17：告警去重表随域清
         Lemon.Table.ResetWarnTables();
         Lemon.Time.Reset(); // M5 清障①：新局归零（编辑器重进 Play 走 lemon_time_reset 同语义）
+        Batch.Reset();      // 批⑪ #23：批量系统异常禁用态随域清（C++ 侧重拉注册表已复位）
         s_tickFn = null; s_asm = null; s_alc = null; s_loadedPath = null;
     }
 

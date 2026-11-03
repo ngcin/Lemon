@@ -100,12 +100,27 @@ public static class GameMain
         // 同上约定——script-tests TestAssetRefSdk 消费：FromHex/Hex/GuidLow32 往返 +
         // 空/错类目 = 不实例化不播的守卫面）
         Lemon.Behaviours.Register<AssetRefProbeBehaviour>();
+        // M8.5 评审批⑪：SDK 入口护栏探针（typeId 31/32，表尾注册同上约定——
+        // script-tests TestSdkGuards/TestAsyncRetireAndSingleFire 消费）
+        Lemon.Behaviours.Register<SdkGuardProbeBehaviour>();
+        Lemon.Behaviours.Register<AsyncRetireProbeBehaviour>();
+        // 批⑪（M8.5 评审 #23）：异常自动禁用→热重载复活系统（表尾注册——既有
+        // 系统序/RNG 子流零扰动，BurstSpawnSystem 同款约定）。Custom 2250 =
+        // C++ 注入的 Throw 开关（事件驱动，native 无法直写托管静态）。
+        Lemon.Scripting.Register(new FlakyBatchSystem());
+        Lemon.Events.Subscribe(Lemon.Interop.GameEvent.Custom, m => {
+            if (m.User == 2250) FlakyBatchSystem.Throw = true;
+        });
         // 批⑦：换场三事件订阅（Configure 期静态订阅，跨局存活）——事件序记录
         // "U:<name>:<valid>:<loaded>" / "L:<name>:<path>:<mode>" / "A:<old>><new>"
         Lemon.SceneManager.sceneUnloaded += st => SceneLog.Add(
             "U:" + st.name + ":" + (st.isValid ? 1 : 0) + ":" + (st.isLoaded ? 1 : 0));
-        Lemon.SceneManager.sceneLoaded += (st, m) => SceneLog.Add(
-            "L:" + st.name + ":" + st.path + ":" + m);
+        Lemon.SceneManager.sceneLoaded += (st, m) => {
+            SceneLog.Add("L:" + st.name + ":" + st.path + ":" + m);
+            // 批⑪ #24 钉板：换域残留订阅会使本推送 ×N（每次重载 +1）——
+            // C++ 侧按"每次换场恰 1 条 2200"断言单发
+            Lemon.Events.Push(Lemon.Interop.GameEvent.Custom, 2200, default, default);
+        };
         Lemon.SceneManager.activeSceneChanged += (o, n) => SceneLog.Add(
             "A:" + o.name + ">" + n.name);
         // 批③c 静态订阅（Configure 期一次，跨局存活）：UI 事件计数经 RtUi 回读
@@ -1362,5 +1377,165 @@ public sealed class AssetRefProbeBehaviour : Lemon.LemonBehaviour
     protected override void Update()
     {
         if (Lemon.Time.FrameCount == 2) gameObject.Destroy();
+    }
+}
+
+// ---------------------------------------------------------------------------
+// M8.5 评审批⑪：SDK 入口护栏探针（typeId 31）
+// 覆盖：#22 StateBag enum 三态（Set<TEnum> 路由/泛型间接白名单拒/基元正常）、
+// #75 Events 越界闸（Subscribe 拒/Unsubscribe no-op/ReceivedCount 0/派发不达）、
+// #77·83 hex 严格口径（0x 前缀一致/短 hex 拒/GuidOf 收口）、#80 Anim uint 0 闸
+//（多帧 ClipId 保持）、#78 await 无效 op 直跑。UI null 归一 + 去重键防碰撞
+//（#31/#81）在帧 4 段做（Apply 后由 C++ UiCap 钩子对拍 ops）。
+// 终报 = Custom 2210 载荷失败计数（0 = 全过）。
+// ---------------------------------------------------------------------------
+public sealed class SdkGuardProbeBehaviour : Lemon.LemonBehaviour
+{
+    enum Mood { Sad = 1, Glad = 2 }
+
+    static bool s_awaitRan;
+
+    // #22 泛型间接面：T 仅 struct 约束 → 编译期绑定 Set<T>（运行期白名单拒 enum）
+    static void IndirectSet<T>(Lemon.StateBag bag, string key, in T v) where T : struct
+        => bag.Set(key, in v);
+
+    static async void AwaitInvalidProbe()
+    {
+        await default(Lemon.AsyncSceneLoad); // #78：无效 op（opId=0）应立即直跑
+        s_awaitRan = true;
+    }
+
+    int _fails;
+    bool _badHandlerFired;
+
+    protected override void Awake()
+    {
+        // ---- #22 StateBag enum 三态 ----
+        var bag = new Lemon.StateBag();
+        bag.Set("e", Mood.Glad); // 枚举实参 → Set<TEnum> → 转 long 入包
+        if (!bag.TryGet("e", out long lv) || lv != 2L) _fails++;
+        // 读侧 = 精确类型匹配（装箱 long）：TryGet<int> 不命中是既定语义，不算失败
+        IndirectSet(bag, "e2", Mood.Sad); // 泛型间接 → Set<T> → 白名单拒（静默）
+        if (bag.Contains("e2")) _fails++;
+        bag.Set("i", 5);
+        if (!bag.TryGet("i", out int i5) || i5 != 5) _fails++;
+
+        // ---- #75 Events 越界闸 ----
+        Lemon.Events.Subscribe((Lemon.Interop.GameEvent)777, _ => _badHandlerFired = true);
+        Lemon.Events.Unsubscribe((Lemon.Interop.GameEvent)777, _ => { }); // 越界 no-op 不抛
+        if (Lemon.Events.ReceivedCount((Lemon.Interop.GameEvent)999) != 0) _fails++;
+        Lemon.Events.Push((Lemon.Interop.GameEvent)777, 0, default, default);
+        // 派发后（Update 帧 3）_badHandlerFired 须仍为 false
+
+        // ---- #77/#83 hex 严格口径 ----
+        if (Lemon.AssetRef.FromHex("0x0011223344556677").Guid != 0x0011223344556677ul) _fails++;
+        if (!Lemon.AssetRef.FromHex("0x").IsNone) _fails++; // "0x" 裸前缀 = 非法
+        if (!Lemon.AssetRef.FromHex("0xZZ").IsNone) _fails++;
+        if (Lemon.Anim.GuidOf("1A2B") != 0ul) _fails++; // 短 hex 拒（收口前按值收）
+        if (Lemon.Anim.GuidOf("0011223344556677") != 0x0011223344556677ul) _fails++;
+        if (Lemon.Anim.GuidOf("0xABCD000000001234") != 0xABCD000000001234ul) _fails++;
+        if (Lemon.Audio.Play("1A2B") != 0) _fails++; // 短 hex 拒（Audio 同口径收口）
+
+        // ---- #78 await 无效 op ----
+        AwaitInvalidProbe();
+        if (!s_awaitRan) _fails++; // IsCompleted 口径：同步直跑，调用返回前已置位
+
+        // ---- #80 Anim uint 闸：帧 2 起多帧舞（AddComponent 缓冲 → 落地 → 写 → 验） ----
+        gameObject.AddComponent<Lemon.Interop.Transform2D>();
+        gameObject.AddComponent<Lemon.Interop.Animator2D>();
+    }
+
+    protected override void Update()
+    {
+        long f = Lemon.Time.FrameCount;
+        if (f == 2) {
+            Lemon.Anim.Play(gameObject, 0x64u); // 非零 clipId 落地
+        } else if (f == 3) {
+            if (!gameObject.TryGetComponent<Lemon.Interop.Animator2D>(out var an1) ||
+                an1.ClipId != 0x64u) _fails++;
+            Lemon.Anim.Play(gameObject, 0u); // 0 = 红字 no-op（闸）
+            Lemon.Anim.Queue(gameObject, 0u);
+            Lemon.Anim.CrossFade(gameObject, 0u, 0.5f);
+            if (_badHandlerFired) _fails++; // 777 派发不达（越界订阅被拒）
+        } else if (f == 4) {
+            if (!gameObject.TryGetComponent<Lemon.Interop.Animator2D>(out var an2) ||
+                an2.ClipId != 0x64u || an2.NextClipId != 0) _fails++; // 三闸全 no-op
+            // ---- #31 UI null 归一 + #81 去重键防碰撞 ----
+            Lemon.UI.Show(null);                      // A=""
+            Lemon.UI.Hide(null);
+            Lemon.UI.SetText(null, null, null);       // 不抛，产出空串 op
+            Lemon.UI.SetAttr(null, null, null, null);
+            Lemon.UI.SetStyle(null, null, null, null);
+            Lemon.UI.SetInnerRml(null, null, null);
+            Lemon.UI.SetItems(null, null, null, null); // items null → 红字一次 + 无 op
+            // 碰撞对：("a","b|c") vs ("a|b","c") 同载荷 "dup"——修前撞键吞第二条
+            Lemon.UI.SetText("a", "b|c", "dup");
+            Lemon.UI.SetText("a|b", "c", "dup");
+            Lemon.UI.Apply();
+            Lemon.Events.Push(Lemon.Interop.GameEvent.Custom, 2210,
+                              gameObject.Entity, default, _fails);
+        } else if (f >= 5) {
+            gameObject.Destroy();
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// M8.5 评审批⑪：#82 同步 LoadScene 代收清退 + #24 换场事件换域单发（typeId 32）
+// Awake：LoadSceneAsync(Grass) 受理 + completed 订阅 + allow 镜像 → 同步
+// LoadScene(Main) 受理（引擎取消在途 async）→ 终报 Custom 2211 载荷 =
+// SceneManager.PendingAsyncCount（期望 0——修前 completed+镜像残留 = 2）。
+// 换场本身触发 Configure 订阅的 sceneLoaded → Custom 2200（#24 钉板）。
+// ---------------------------------------------------------------------------
+public sealed class AsyncRetireProbeBehaviour : Lemon.LemonBehaviour
+{
+    protected override void Awake()
+    {
+        int fails = 0;
+        var op = Lemon.SceneManager.LoadSceneAsync("Grass");
+        if (!op.isValid) {
+            fails = 1; // 未受理（场景源未注册）——测试世界 setup 错，直接报
+        } else {
+            op.completed += _ => { };        // 注册 completed 订阅（闭包）
+            op.allowSceneActivation = false; // 注册 allow 镜像
+            Lemon.SceneManager.LoadScene("Main"); // 同步赢 → 引擎取消在途 async
+        }
+        int residue = Lemon.SceneManager.PendingAsyncCount; // #82 断言面
+        if (residue != 0) fails += residue << 4; // 残留数进高位（0 = 清退干净）
+        Lemon.Events.Push(Lemon.Interop.GameEvent.Custom, 2211,
+                          gameObject.Entity, default, fails);
+    }
+
+    protected override void Update()
+    {
+        if (Lemon.Time.FrameCount >= 2) gameObject.Destroy();
+    }
+}
+
+// ---------------------------------------------------------------------------
+// M8.5 评审批⑪ #23：批量系统异常自动禁用的换域复活。Throw 由 Custom 2250 事件
+// 置位（C++ 注入）；Beats 每 10 拍推带外类型 40（Custom 计数面零扰动）心跳
+//（user 2300，载荷 = Beats）——禁用后冻结、热重载后新域从 0 重涨 = 复活证据。
+// 查询 = Transform2D（script-tests 各世界普遍存在——非 Throw 态零副作用：纯
+// 计数不写组件不推其他事件）。
+// ---------------------------------------------------------------------------
+public sealed class FlakyBatchSystem : Lemon.IForEachSystem
+{
+    public static bool Throw;
+    public static int Beats;
+
+    public string Name => "flaky";
+    public Lemon.Query Query => Lemon.Query.With<Lemon.Interop.Transform2D>();
+
+    public unsafe void ForEach(ref readonly Lemon.Chunk chunk)
+    {
+        ++Beats;
+        if (Beats % 10 == 0)
+            // 带外类型 40（具名域 0..12 之外；DispatchPackets 越界钳安全）——不占
+            // Custom 计数面：既有钉板（TestEventBridge 的 receivedFn/badUser 全量
+            // 对拍）不被本心跳扰动
+            Lemon.Events.Push((Lemon.Interop.GameEvent)40, 2300,
+                              default, default, Beats);
+        if (Throw) throw new System.InvalidOperationException("flaky#" + Beats);
     }
 }

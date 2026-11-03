@@ -126,12 +126,18 @@ gameObject.SetComponent(sh);
 protected override void OnHotReloadOut(StateBag bag)
 {
     bag.Set("path", _pathIndex);   // 仅值类型可入包（白名单：基元/Vec2/Color/AssetRef）
+    bag.Set("mode", _mode);        // 枚举走专用重载（内部转 long，不 pin 旧域）
 }
 protected override void OnHotReloadIn(StateBag bag)
 {
     if (bag.TryGet("path", out int v)) _pathIndex = v;   // 缺失/类型不符 = 跳过，不抛
+    if (bag.TryGet("mode", out long m)) _mode = (Mode)m; // 枚举读侧 = long（精确类型）
 }
 ```
+
+> 枚举**不在**值白名单里（装箱 enum 会钉住旧域）——`bag.Set("k", 枚举值)` 会
+> 自动路由到 `Set<TEnum>` 重载转 long 入包；读侧用 `TryGet<long>` 取回再强转
+> （`TryGet<枚举>`/`TryGet<int>` 因精确类型匹配不命中）。
 
 > 键前缀 `__f:` 是自动保值的保留命名空间（键 = `__f:<字段名>`），自定义键避开即可。
 > 诊断：`Behaviours.HotReloadRestoredFields` / `HotReloadDroppedFields` /

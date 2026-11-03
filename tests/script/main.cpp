@@ -341,7 +341,7 @@ void TestDomainManager() {
         auto listFn = (int (*)(char*, int))GetExport("lemon_behaviours_list");
         char buf[4096];
         int n = listFn ? listFn(buf, (int)sizeof buf) : -1;
-        Expect(n == 31, "behaviours list after hot reload (+M11/M15/F-08.2/T3/b1/b2/T3c/T3d/A档tween/T5存档档/b3c UI/M6c b2 audio/M7c b1 fx/M7c b7 scene/M7c b8 async/b11 H1 stale/b11 R-a1 multi-slot/M8 b1 light/M8 b13 aname/M8 b15c animfin/M8.5 b1 fieldmeta/M8.5 b4 assetref probes)");
+        Expect(n == 33, "behaviours list after hot reload (+M11/M15/F-08.2/T3/b1/b2/T3c/T3d/A档tween/T5存档档/b3c UI/M6c b2 audio/M7c b1 fx/M7c b7 scene/M7c b8 async/b11 H1 stale/b11 R-a1 multi-slot/M8 b1 light/M8 b13 aname/M8 b15c animfin/M8.5 b1 fieldmeta/M8.5 b4 assetref/M8.5 批⑪ sdkguard/async-retire probes)");
         // M4.6 回归（用户实测闪退根因）：相对路径进 dm_reload 曾抛 ArgumentException
         // 逃逸 UnmanagedCallersOnly → coreclr abort。拦截层必须转 0 返回且进程存活
         // （本断言能跑到 = 进程没死）。换装失败后旧域已弃——再换一次真路径恢复。
@@ -365,8 +365,8 @@ void TestBatchSystem() {
         std::printf("script-tests: [diag] scripting: %s", info);
     }
     std::printf("script-tests: [diag] batch systems = %u\n", g_sh.BatchSystemCount());
-    Expect(g_sh.BatchSystemCount() == 3,
-           "three batch systems registered (+D5 BurstSpawn, M7a b3)");
+    Expect(g_sh.BatchSystemCount() == 4,
+           "four batch systems registered (+D5 BurstSpawn, M7a b3; +批⑪ FlakyBatch 禁用复活)");
 
     auto runSim = [&](uint64_t seed) {
         WorldDesc d;
@@ -2494,9 +2494,11 @@ void TestScriptFields() {
            "M8.5 b4: AssetRef field with [Asset(Prefab)] in manifest");
     Expect(!Has("NotExposedField"), "opt-in (D1): unattributed field absent from manifest");
     const auto& names = g_sh.BehaviourTypeNames();
-    Expect(names.size() == 31 && names[29] == kCls &&
-               names[30] == "AssetRefProbeBehaviour",
-           "probe typeId 29 + assetRef probe typeId 30 (tail registration)");
+    Expect(names.size() == 33 && names[29] == kCls &&
+               names[30] == "AssetRefProbeBehaviour" &&
+               names[31] == "SdkGuardProbeBehaviour" &&
+               names[32] == "AsyncRetireProbeBehaviour",
+           "probe typeId 29 + assetRef 30 + 批⑪ guards 31/32 (tail registration)");
 
     // ---- 2) 世界 + 报值 sink（2100-2108 段；精确值断言）----
     WorldDesc d;
@@ -3022,6 +3024,239 @@ void TestHotReloadFieldPreservation() {
     Expect(behAttached() == 0, "b5: probe destroyed after assertions");
 }
 
+// ---------------------------------------------------------------------------
+// M8.5 评审批⑪：SDK 入口护栏（探针 typeId 31 = SdkGuardProbeBehaviour）。
+// C# 侧终报 Custom 2210 载荷 = 失败计数（StateBag enum 三态/事件越界闸/hex 严格
+// 口径/Anim uint 0 闸/await 无效 op 直跑）；UI null 归一 + 去重键防碰撞由
+// UiCap 钩子对拍 ops（#31/#81）；#76 重复挂载 O(1) 判重 = behAttached 计数不增。
+// ---------------------------------------------------------------------------
+void TestSdkGuards() {
+    using namespace lemon::ecs;
+    auto timeResetFn = (void (*)())GetExport("lemon_time_reset");
+    auto behAttached = (int (*)())GetExport("lemon_behaviours_attached");
+    Expect(timeResetFn && behAttached, "sdk-guards: exports resolved");
+    timeResetFn(); // 探针按 FrameCount 分段
+
+    lemon::scripting::UiHooks hooks{UiCapApplyOps, UiCapDrainEvents};
+    lemon::scripting::SetUiHooks(hooks);
+    s_uiInjectPending = false; // 不注入 UI 事件（TestUiSdk 的直灌面与本测无关）
+
+    WorldDesc d;
+    d.threadCount = 1;
+    World w(d);
+    Scene& s = w.CreateScene("SdkGuardT");
+    w.SetActiveScene(&s);
+    w.SetScriptBackend(&g_sh);
+    w.Pipeline().AddSystem(std::make_unique<CSharpBatchSystem>());
+    w.Pipeline().AddSystem(std::make_unique<ScriptEventDispatchSystem>());
+    w.Pipeline().AddSystem(std::make_unique<DestroyCommitSystem>());
+    w.Pipeline().ResolveOrder();
+
+    int fails = -1;
+    w.SetEventSink([&](World&, const EventPacket& p) {
+        if (p.type == GameEvent::Custom && p.user == 2210) fails = (int)p.payload[0];
+    });
+
+    // ---- #76：同实体同类型二次挂载 = 拒绝（ByEntity O(1) 判重与线性扫描等价）----
+    Entity e = s.Create();
+    g_sh.AttachBehaviour(w, s, e, 31); // SdkGuardProbeBehaviour（表尾 typeId 31）
+    w.Step(0.25f);                     // 帧1：Awake 静态断言集
+    const int before = behAttached();
+    g_sh.AttachBehaviour(w, s, e, 31); // 重复挂载 → 红字拒
+    w.Step(0.25f);
+    Expect(behAttached() == before, "sdk: duplicate attach rejected (#76 O(1) gate)");
+
+    s_uiCapOps.clear();
+    w.Step(0.25f); // 帧3：Anim 0x64 落地 + 三闸 no-op 验证 + 777 派发不达
+    w.Step(0.25f); // 帧4：UI null/碰撞写 + Apply + 终报 2210
+    w.Step(0.25f); // 帧5：自毁入队
+    w.Step(0.25f); // 帧6：销毁提交
+    Expect(fails == 0, "sdk guards: StateBag enum x3 / event bounds / hex / anim-0 / await (#22 75 77 78 80 83)");
+
+    // ---- #31/#81：UI ops 对拍（UiCap 钩子）----
+    // 期望 8 op：Show("")/Hide("")/SetText("","","")/SetAttr/SetStyle/SetInnerRml
+    //（null 归一落空串）+ 碰撞对两条 SetText；SetItems(null) 被拒不产 op。
+    int nShow = 0, nHide = 0, nTextNull = 0, nAttr = 0, nStyle = 0, nRml = 0;
+    int nItems = 0, nColA = 0, nColB = 0;
+    for (const auto& op : s_uiCapOps) {
+        if (op.type == (uint8_t)lemon::ui::UiOpType::Show) ++nShow;
+        else if (op.type == (uint8_t)lemon::ui::UiOpType::Hide) ++nHide;
+        else if (op.type == (uint8_t)lemon::ui::UiOpType::SetText) {
+            const char* a = CapStr(op.s0);
+            const char* b = CapStr(op.s1);
+            if (a[0] == 0 && b[0] == 0) ++nTextNull;
+            else if (std::strcmp(a, "a") == 0 && std::strcmp(b, "b|c") == 0) ++nColA;
+            else if (std::strcmp(a, "a|b") == 0 && std::strcmp(b, "c") == 0) ++nColB;
+        }
+        else if (op.type == (uint8_t)lemon::ui::UiOpType::SetAttr) ++nAttr;
+        else if (op.type == (uint8_t)lemon::ui::UiOpType::SetStyle) ++nStyle;
+        else if (op.type == (uint8_t)lemon::ui::UiOpType::SetInnerRml) ++nRml;
+        else if (op.type == (uint8_t)lemon::ui::UiOpType::SetItems) ++nItems;
+    }
+    Expect(nShow == 1 && nHide == 1 && nTextNull == 1 && nAttr == 1 && nStyle == 1 && nRml == 1,
+           "ui: null writes normalized to empty-string ops, no throw (#31)");
+    Expect(nItems == 0, "ui: SetItems(null) rejected, no op (#31)");
+    Expect(nColA == 1 && nColB == 1,
+           "ui: dedup key length-prefix — (a,b|c) vs (a|b,c) both enqueued (#81)");
+}
+
+// ---------------------------------------------------------------------------
+// M8.5 评审批⑪ #23：批量系统异常自动禁用 → 热重载复活。FlakyBatchSystem（表尾
+// 注册）由 Custom 2250 事件置 Throw；Beats 每 10 拍推 Custom 2300（载荷 = Beats）。
+// 禁用后 Beats 冻结（无新 2300）；lemon_dm_reload 后新域从 0 重涨 = 复活证据。
+// ---------------------------------------------------------------------------
+void TestBatchDisableReset() {
+    using namespace lemon::ecs;
+
+    WorldDesc d;
+    d.threadCount = 1;
+    World w(d);
+    Scene& s = w.CreateScene("BatchDisT");
+    w.SetActiveScene(&s);
+    w.SetScriptBackend(&g_sh);
+    w.Pipeline().AddSystem(std::make_unique<DestroyCommitSystem>());
+    w.Pipeline().AddSystem(std::make_unique<CSharpBatchSystem>());
+    w.Pipeline().AddSystem(std::make_unique<ScriptEventDispatchSystem>());
+    w.Pipeline().ResolveOrder();
+
+    int maxBeats = 0, pushes = 0;
+    w.SetEventSink([&](World&, const EventPacket& p) {
+        if (p.type == (GameEvent)40 && p.user == 2300) { // 带外心跳（FlakyBatchSystem）
+            ++pushes;
+            maxBeats = std::max(maxBeats, (int)p.payload[0]);
+        }
+    });
+
+    Entity e = s.Create();
+    s.Emplace<Transform2D>(e); // flaky 查询 = Transform2D → 每帧 1 块
+
+    EventPacket arm{};
+    arm.type = GameEvent::Custom;
+    arm.user = 2250; // C++ 注入 Throw 开关（事件驱动——native 无法直写托管静态）
+    w.Events().Push(arm);
+    w.Step(0.25f); // 派发 → Throw=true
+
+    for (int i = 0; i < 65; ++i) // 60 连坏帧 → 禁用（每帧一条 stderr 红字 = 预期噪声）
+        w.Step(0.25f);
+    w.Step(0.25f);
+    w.Step(0.25f); // 送达余量：禁用帧在途的 2300 排空
+    const int pushesAtFreeze = pushes;
+    Expect(pushesAtFreeze > 0, "batch-disable: beats reported before disable");
+
+    // 禁用后静默哑火：Beats 冻结 → 无新 2300（C++ 跳帧构造 + C# Disabled 双闸同源）
+    for (int i = 0; i < 10; ++i) w.Step(0.25f);
+    Expect(pushes == pushesAtFreeze, "batch-disable: no new beats after disable (frozen)");
+
+    // 热重载 → 新域：注册表重拉 + Batch.Reset 清禁用态 → 系统复活、Beats 从 0 重涨
+    // 走 g_sh.HotReloadAssembly（真实换装路径：batchPulled_ 重拉 + .hr 暂存副本）——
+    // 裸 lemon_dm_reload 直达 C# 侧，C++ batch_ 的 disabled 位不随换装重置（首跑
+    // 实测：frames=0 空帧——该位属宿主态而非域态，编辑器路径经 HotReloadAssembly
+    // 重拉；排期 #23 的 C# 侧缺口由本测试的「复活」断言覆盖）
+    const auto ri = g_sh.HotReloadAssembly(LEMON_SCRIPT_DIR "/TestScript.dll");
+    Expect(ri.ok, "batch-disable: hot reload ok");
+    maxBeats = 0;
+    int revived = 0;
+    w.SetEventSink([&](World&, const EventPacket& p) {
+        if (p.type == (GameEvent)40 && p.user == 2300) { // 带外心跳（FlakyBatchSystem）
+            ++revived;
+            maxBeats = std::max(maxBeats, (int)p.payload[0]);
+        }
+    });
+    for (int i = 0; i < 12; ++i) w.Step(0.25f);
+    Expect(revived >= 1 && maxBeats <= 12,
+           "batch-disable: system revived in new domain, beats from zero (#23)");
+}
+
+// ---------------------------------------------------------------------------
+// M8.5 评审批⑪ #82 + #24：同步 LoadScene 代收清退 + 换场事件换域单发。
+// 探针 typeId 32 = AsyncRetireProbeBehaviour：LoadSceneAsync(Grass) + completed
+// 订阅 + allow 镜像 → 同步 LoadScene(Main) → 终报 Custom 2211 载荷 = 残留数
+//（期望 0——修前 completed+镜像 = 2）。换场本身触发 Configure 订阅的 sceneLoaded
+// → Custom 2200 恰 1 条；lemon_dm_reload 后再换场仍恰 1 条（修前 = 域数条累加）。
+// ---------------------------------------------------------------------------
+void TestAsyncRetireAndSingleFire() {
+    using namespace lemon::ecs;
+    auto timeResetFn = (void (*)())GetExport("lemon_time_reset");
+    Expect(timeResetFn != nullptr, "async-retire: exports resolved");
+
+    // 内存场景源（进程级：TestSceneSdk 的 kSceneDocs 若已注册则等价覆盖）
+    static const std::map<std::string, std::string> kDocs = {
+        {"Main", R"({"schemaVersion":2,"name":"Main","entities":[{"components":{"Transform2D":{"pos":[1.0,2.0],"rot":0.0,"scale":[1.0,1.0]}}}]})"},
+        {"Grass", R"({"schemaVersion":2,"name":"Grass","entities":[{"components":{"Transform2D":{"pos":[10.0,20.0],"rot":0.0,"scale":[1.0,1.0]}}}]})"},
+    };
+    lemon::scripting::SetSceneSourceHooks(
+        {[](const char* nameOrPath, lemon::ecs::SceneSwitchRequest& out) -> bool {
+            const std::string key = nameOrPath ? nameOrPath : "";
+            const auto it = kDocs.find(key);
+            if (it == kDocs.end()) return false;
+            out.name = it->first;
+            out.path = "Scenes/" + it->first + ".scene";
+            out.jsonText = it->second;
+            out.mode = 0;
+            return true;
+        }});
+
+    int fires2200 = 0;
+    auto runPhase = [&](World& w, Scene& s) {
+        timeResetFn();
+        const uint32_t hMain = w.CreateSceneRecord("Main", "Scenes/Main.scene");
+        if (lemon::ecs::World::SceneRecord* r = w.FindSceneRecord(hMain)) r->isLoaded = true;
+        StampSceneMembership(s, hMain);
+        w.SetActiveSceneHandle(hMain);
+
+        int retireFails = -1;
+        w.SetEventSink([&](World&, const EventPacket& p) {
+            if (p.type == GameEvent::Custom && p.user == 2211) retireFails = (int)p.payload[0];
+            else if (p.type == GameEvent::Custom && p.user == 2200) ++fires2200;
+        });
+        Entity e = s.Create();
+        g_sh.AttachBehaviour(w, s, e, 32); // AsyncRetireProbeBehaviour
+        w.Step(0.25f); // 帧1：Awake 全序列（async 受理→取消→清退→2211）+ 换场请求
+        w.Step(0.25f); // 帧2：Essential 换场（Main）→ sceneLoaded → 2200
+        w.Step(0.25f); // 帧3：事件送达余量
+        w.Step(0.25f); // 帧4：探针自毁落地
+        return retireFails;
+    };
+
+    { // 阶段一：当前域（本测前的 suite 域）——清退断言 + 基线单发
+        WorldDesc d;
+        d.threadCount = 1;
+        World w(d);
+        Scene& s = w.CreateScene("RetireT1");
+        w.SetActiveScene(&s);
+        w.SetScriptBackend(&g_sh);
+        w.Pipeline().AddSystem(std::make_unique<DestroyCommitSystem>());
+        w.Pipeline().AddSystem(std::make_unique<SceneSwitchSystem>());
+        w.Pipeline().AddSystem(std::make_unique<CSharpBatchSystem>());
+        w.Pipeline().AddSystem(std::make_unique<ScriptEventDispatchSystem>());
+        w.Pipeline().ResolveOrder();
+        const int fails = runPhase(w, s);
+        Expect(fails == 0, "async-retire: sync LoadScene retired in-flight registry (#82)");
+        // 阶段一不改断言 2200 条数（域历史不定——TestHotReloadPath 已 reload 过）；
+        // 单发断言在阶段二（reload 后的确定域态）
+    }
+
+    { // 阶段二：热重载 → 新域 Configure 重订 → 再换场仍恰 1 发（修前 = 累加双发）
+        Expect(g_sh.HotReloadAssembly(LEMON_SCRIPT_DIR "/TestScript.dll").ok,
+               "async-retire: hot reload ok");
+        fires2200 = 0;
+        WorldDesc d;
+        d.threadCount = 1;
+        World w(d);
+        Scene& s = w.CreateScene("RetireT2");
+        w.SetActiveScene(&s);
+        w.SetScriptBackend(&g_sh);
+        w.Pipeline().AddSystem(std::make_unique<DestroyCommitSystem>());
+        w.Pipeline().AddSystem(std::make_unique<SceneSwitchSystem>());
+        w.Pipeline().AddSystem(std::make_unique<CSharpBatchSystem>());
+        w.Pipeline().AddSystem(std::make_unique<ScriptEventDispatchSystem>());
+        w.Pipeline().ResolveOrder();
+        const int fails = runPhase(w, s);
+        Expect(fails == 0, "async-retire: registry clean again in new domain (#82)");
+        Expect(fires2200 == 1, "scene event single fire after hot reload (#24)");
+    }
+}
+
 int main() {
     Expect(g_sh.Initialize(nullptr, LEMON_SCRIPT_DIR "/Lemon.Entry.runtimeconfig.json",
                             LEMON_SCRIPT_DIR "/Lemon.Entry.dll"),
@@ -3092,6 +3327,9 @@ int main() {
     TestFieldBagAttach(); // M8.5 批②：影子值袋 → scripts[].fields 档 → attach_ex 端到端
     TestAssetRefSdk();    // M8.5 批④：AssetRef 类型 + SDK 重载守卫
     TestHotReloadFieldPreservation(); // M8.5 批⑤：热重载自动保值（__f: 前缀）
+    TestSdkGuards();      // M8.5 批⑪：SDK 入口护栏（StateBag enum/事件界/hex/Anim0/UI null+去重键）
+    TestBatchDisableReset(); // M8.5 批⑪ #23：异常禁用随域清（冻结→reload 复活）
+    TestAsyncRetireAndSingleFire(); // M8.5 批⑪ #82+#24：同步换场代收清退 + 换场事件单发
 
     // M4.6 探针（编辑器切项目场景）：同进程二次 ScriptHost 生命周期。CoreCLR 运行时
     // 进程单例——第二次 Initialize 的真实行为必须钉板（成功/失败都合法，崩 = 缺陷）。

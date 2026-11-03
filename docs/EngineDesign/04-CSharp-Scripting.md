@@ -415,9 +415,12 @@ GC 纪律（引擎侧强制 + 面板验证）：
 > 编译+换装+重装配 **1.22–1.24s**（Play/Edit 双态各一例，含外置 dotnet build 增量
 > 编译）；旧 ALC 每次未回收计一次泄漏（红字告警 + Profiler 常驻计数，B 线探针转绿
 > 后自然归零）。**StateBag 字段粒度白名单**（实现 = `Lemon.SDK/StateBag.cs`）：
-> 可迁移 = 基元值类型 / 枚举 / `Lemon.Vec2`（SDK 常驻 ALC 身份，装箱值不携带旧域
-> 类型）；不可迁移 = 用户自定义 struct（类型定义在旧域，装箱即 pin）与一切托管对象
-> 引用。`TryGet` 类型不匹配/缺失 = 丢弃（false），不抛异常不阻断换装。时机：
+> 可迁移 = 基元值类型 / `Lemon.Vec2`/`Color`/`AssetRef`（SDK 常驻 ALC 身份，装箱值
+> 不携带旧域类型）；**枚举不在白名单**（M8.5 评审批⑪ 剔除——装箱 enum 类型来自
+> 旧域 ⇒ pin 旧 ALC 且新域类型不匹配）：用户面走 `Set<TEnum>` 重载（内部转 long，
+> 读侧 `TryGet<long>`），自动保值批⑤ 走 `SetRaw`（值已转 long）。不可迁移 =
+> 用户自定义 struct（类型定义在旧域，装箱即 pin）与一切托管对象引用。`TryGet`
+> 类型不匹配/缺失 = 丢弃（false），不抛异常不阻断换装。时机：
 > `OnHotReloadOut` = 卸载前最后一次调用（旧域）；`OnHotReloadIn` = 新实例
 > Awake/OnEnable 之后、首次 Start/Update 之前。触发链：Game/ 源码 FileWatcher
 > （500ms 轮询 + 0.4s 防抖 + obj/bin 排除，防 build 自写自触发）→ dotnet build →

@@ -30,7 +30,8 @@ public static class Anim
 
     /// <summary>clip 资产 GUID（16 位 hex）→ clipId（GUID 低 32 位直取，零跨界）。
     /// 换算委托 `GuidLow32.OfHex`（M8.5 批⑤：低 32 位只有一处实现）；非法 hex = 0 +
-    /// 红字一次（去重表，与 GuidOf/ResolveClip/Audio 一致——原 ulong.Parse 裸抛，#59）。</summary>
+    /// 红字一次（去重表）。批⑪ #83 起 GuidOf/ResolveClip/Audio 同走 GuidLow32 严格
+    /// 口径（剥 0x/短于 8 位拒）——四者一致由单源保证。</summary>
     public static uint ClipId(string clipGuidHex)
     {
         if (GuidLow32.TryOfHex(clipGuidHex, out uint v)) return v;
@@ -45,9 +46,12 @@ public static class Anim
     public static void Play(GameObject g, uint clipId, bool loop = true)
         => Play(g, clipId, loop ? LoopMode.Loop : LoopMode.Once);
 
-    /// <summary>T3b-2：LoopMode 版（PingPong = 往返）。</summary>
+    /// <summary>T3b-2：LoopMode 版（PingPong = 往返）。clipId 0 = 红字 no-op
+    ///（批⑪ #80：0 = Animator 关闭语义，误写 = 动画静默定格；与字符串重载 0 闸
+    /// 对齐——`Anim.Play(g, Anim.ClipId(坏 GUID))` 组合不再落无 clip 老路径）。</summary>
     public static void Play(GameObject g, uint clipId, LoopMode mode)
     {
+        if (clipId == 0) { WarnClipId0(g, "Play"); return; }
         if (!g.TryGetComponent<Animator2D>(out var an)) return;
         an.ClipId = clipId;
         an.Time = 0f;
@@ -73,8 +77,7 @@ public static class Anim
         long id = Native.ClipByName(g.Entity.Id, nameOrGuidHex);
         if (id > 0) return (uint)id;
         if (nameOrGuidHex != null &&
-            ulong.TryParse(nameOrGuidHex, System.Globalization.NumberStyles.HexNumber,
-                           null, out var guid))
+            GuidLow32.TryOfHex64(nameOrGuidHex, out var guid)) // 批⑪ #83：严格口径收口
             return (uint)guid;
         if (s_missed.Add(g.Entity.Id + ":" + nameOrGuidHex))
             Console.Error.WriteLine(
@@ -100,9 +103,10 @@ public static class Anim
     }
 
     /// <summary>排队：当前段收尾（非 loop）或回绕点（loop）切到目标段。
-    /// 后到的 Queue/CrossFade 覆写前队；Play 清队列。</summary>
+    /// 后到的 Queue/CrossFade 覆写前队；Play 清队列。clipId 0 = 红字 no-op（#80）。</summary>
     public static void Queue(GameObject g, uint clipId, bool loop = true)
     {
+        if (clipId == 0) { WarnClipId0(g, "Queue"); return; }
         if (!g.TryGetComponent<Animator2D>(out var an)) return;
         an.NextClipId = clipId;
         an.NextLoop = loop ? (ushort)1 : (ushort)0;
@@ -118,9 +122,10 @@ public static class Anim
     }
 
     /// <summary>倒计时切段：fade 秒后切到目标段（非 loop 当前段提前收尾立即切）。
-    /// fade ≤ 0 = 立即切（同 Play）。</summary>
+    /// fade ≤ 0 = 立即切（同 Play）。clipId 0 = 红字 no-op（#80——不清在途队列）。</summary>
     public static void CrossFade(GameObject g, uint clipId, float fade, bool loop = true)
     {
+        if (clipId == 0) { WarnClipId0(g, "CrossFade"); return; }
         if (fade <= 0f) {
             Play(g, clipId, loop);
             return;
@@ -193,11 +198,19 @@ public static class Anim
         s_paramMissed.Clear();
     }
 
-    /// <summary>GUID hex（16 位）→ ulong。非法 hex = 0（= 未绑）。</summary>
+    /// <summary>GUID hex（16 位）→ ulong。非法 hex = 0（= 未绑）。批⑪ #83：走
+    /// GuidLow32.TryOfHex64 严格口径（剥 0x/短于 8 位拒）——与 ClipId 单源一致。</summary>
     public static ulong GuidOf(string guidHex)
-        => guidHex != null &&
-           ulong.TryParse(guidHex, System.Globalization.NumberStyles.HexNumber, null, out var v)
-            ? v : 0ul;
+        => GuidLow32.TryOfHex64(guidHex, out var v) ? v : 0ul;
+
+    /// <summary>uint 重载 clipId==0 红字（#80，去重表：每实体×API 一次）。</summary>
+    static void WarnClipId0(GameObject g, string what)
+    {
+        if (s_missed.Add(g.Entity.Id + ":clip0:" + what))
+            Console.Error.WriteLine(
+                $"[lemon][warn] Anim.{what}: 实体 {g.Entity.Id} clipId=0（Animator 关闭" +
+                "语义）→ no-op——检查 Anim.ClipId 的 GUID 是否解析失败");
+    }
 
     /// <summary>绑定动画集（按名解析作用域 = 该集；GUID hex 16 位）。改绑下一
     /// tick 生效（AnimGraphSystem/桥按 tick 读绑定）。</summary>

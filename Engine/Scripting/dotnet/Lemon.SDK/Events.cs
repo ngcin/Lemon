@@ -37,15 +37,23 @@ public static unsafe class Events
     public static void Subscribe(GameEvent type, Action<GameEventMsg> handler)
     {
         int t = (int)type;
+        if ((uint)t >= (uint)s_handlers.Length) { // 越界钳（批⑪ #75，与 DispatchPackets 同口径）
+            Console.Error.WriteLine(
+                $"[lemon][error] Events.Subscribe: type {t} 越界（数组 {s_handlers.Length}）→ 订阅被拒");
+            return;
+        }
         (s_handlers[t] ??= new List<Action<GameEventMsg>>(4)).Add(handler);
     }
 
     /// <summary>退订（M15：原只增不删——按实例订阅的行为体反复生成/销毁 =
     /// 订阅表无界增长 + 根住已毁实例。behaviour 内订阅优先用 LemonBehaviour.Subscribe
-    /// 助手（OnDestroy 自动退订）；本方法供静态订阅/手动管理用）。</summary>
+    /// 助手（OnDestroy 自动退订）；本方法供静态订阅/手动管理用）。越界 = 静默 no-op
+    ///（批⑪ #75：Subscribe 拒过的类型本就不在表内）。</summary>
     public static void Unsubscribe(GameEvent type, Action<GameEventMsg> handler)
     {
-        s_handlers[(int)type]?.Remove(handler);
+        int t = (int)type;
+        if ((uint)t >= (uint)s_handlers.Length) return;
+        s_handlers[t]?.Remove(handler);
     }
 
     /// <summary>脚本推事件（Custom 用户区：user = 资产注册 id）。当帧 #15 派发。</summary>
@@ -60,8 +68,13 @@ public static unsafe class Events
         lock (s_pendingLock) s_pending.Add(p);
     }
 
-    /// <summary>诊断：某类型累计派发数（测试用）。</summary>
-    public static int ReceivedCount(GameEvent type) => s_received[(int)type];
+    /// <summary>诊断：某类型累计派发数（测试用）。越界 = 0（批⑪ #75——与 Subscribe
+    /// 钳制同口径，公开 API 不抛 IndexOutOfRange）。</summary>
+    public static int ReceivedCount(GameEvent type)
+    {
+        int t = (int)type;
+        return (uint)t < (uint)s_received.Length ? s_received[t] : 0;
+    }
 
     // ---- Lemon.Entry 域线程侧 ----
     internal static unsafe void DispatchPackets(EventPacket* pkts, int n)
@@ -101,12 +114,15 @@ public static unsafe class Events
     }
 
     /// <summary>换域清空（DomainManager.LoadScript 调用）：订阅表/待发/计数全清
-    /// ——新域 Configure 重跑，旧域静态订阅必须随域退役。</summary>
+    /// ——新域 Configure 重跑，旧域静态订阅必须随域退役。PlayResetHook 一并清
+    ///（批⑪ #84：用户域静态构造器订的复位钩子跨域残留 = 每次进/出 Play 连打已
+    /// 冻结的旧域静态 + 钉旧 ALC；同域跨局存活面在 PlayReset，不受影响）。</summary>
     internal static void Reset()
     {
         lock (s_pendingLock) s_pending.Clear();
         for (int i = 0; i < s_handlers.Length; i++) s_handlers[i]?.Clear();
         for (int i = 0; i < s_received.Length; i++) s_received[i] = 0;
+        PlayResetHook = null;
     }
 
     /// <summary>进 Play 域复位（lemon_play_reset 调）：只清待发队列与诊断计数，

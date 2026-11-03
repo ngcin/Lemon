@@ -167,15 +167,22 @@ internal static unsafe class Exports
     [UnmanagedCallersOnly]
     public static int lemon_batch_count() => Batch.SystemCount();
 
-    /// <summary>系统 i 的查询组件 id 表（拷入调用方缓冲）；返回拷贝数。</summary>
+    /// <summary>系统 i 的查询组件 id 表（拷入调用方缓冲）；返回拷贝数，界外 = -1。
+    /// try/catch（批⑪ #85，M4.6 纪律）：宿主计数与注册表不同步时 List 索引器异常
+    /// 逃逸 UCO = coreclr abort 整进程。</summary>
     [UnmanagedCallersOnly]
     public static int lemon_batch_query(int systemIndex, byte* dst, int cap)
-        => Batch.CopyQuery(systemIndex, dst, cap);
+    {
+        try { return Batch.CopyQuery(systemIndex, dst, cap); }
+        catch (Exception e) {
+            Console.Error.WriteLine("[lemon] batch_query 异常（已拦，保进程）：" + e.Message);
+            return -1;
+        }
+    }
 
-    /// <summary>批量帧执行（域线程）：frames/count 由 C++ 管线线程构造。</summary>
-    [UnmanagedCallersOnly]
-    public static void lemon_batch_tick(BatchSystemFrame* frames, int count)
-        => DomainManager.PostBatch(() => Batch.Tick(frames, count));
+    // lemon_batch_tick 已删（批⑪ #86）：零调用点死导出且函数体走非池化 PostBatch
+    //（每次分配闭包 + Command）——帧执行统一入口 = lemon_scripts_tick（池化
+    // PostBatchTick，ScriptHost.cpp 只解析它）。
 
     // ---- M3-4 事件队列桥 --------------------------------------------------------
 
@@ -479,13 +486,23 @@ internal static unsafe class Exports
         return comps.Length;
     }
 
-    /// <summary>整块 blit 拷贝（count 个 compId 组件；尺寸取自 C# 自报表——表已被 C++ 核对）。</summary>
+    /// <summary>整块 blit 拷贝（count 个 compId 组件；尺寸取自 C# 自报表——表已被 C++ 核对）。
+    /// compId 界检 + try/catch（批⑪ #85，M4.6 纪律）：下标来自宿主/测试，越界异常
+    /// 逃逸 UCO = coreclr abort。</summary>
     [UnmanagedCallersOnly]
     public static void lemon_blit_copy(IntPtr dst, IntPtr src, int compId, int count)
     {
-        uint size = LayoutTables.Comps[compId].SizeOf;
-        Buffer.MemoryCopy((void*)src, (void*)dst, (ulong)size * (ulong)count,
-                          (ulong)size * (ulong)count);
+        try {
+            if ((uint)compId >= (uint)LayoutTables.Comps.Length) {
+                Console.Error.WriteLine("[lemon] blit_copy compId 越界（已拦）：" + compId);
+                return;
+            }
+            uint size = LayoutTables.Comps[compId].SizeOf;
+            Buffer.MemoryCopy((void*)src, (void*)dst, (ulong)size * (ulong)count,
+                              (ulong)size * (ulong)count);
+        } catch (Exception e) {
+            Console.Error.WriteLine("[lemon] blit_copy 异常（已拦，保进程）：" + e.Message);
+        }
     }
 
     /// <summary>typed roundtrip：经镜像 struct 写入约定值，C++ 侧核对落到确切字段。</summary>

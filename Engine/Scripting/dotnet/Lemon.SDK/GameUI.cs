@@ -107,70 +107,103 @@ public static unsafe class UI
         return false;
     }
 
+    /// <summary>去重键（批⑪ #81）：类型标签 + 逐段长度前缀编码——裸 "|" 拼接下
+    /// ("a","b|c") 与 ("a|b","c") 撞同键 = 合法写被静默吞；长度前缀使编码单射。</summary>
+    private static string DedupKey(string tag, string a, string b, string? c = null)
+    {
+        var sb = new System.Text.StringBuilder(tag);
+        AppendPart(sb, a);
+        AppendPart(sb, b);
+        if (c != null) AppendPart(sb, c);
+        return sb.ToString();
+    }
+    private static void AppendPart(System.Text.StringBuilder sb, string? s)
+    {
+        s ??= "";
+        sb.Append(s.Length).Append(':').Append(s).Append('|');
+    }
+
     // ---- 事件订阅（GC 纪律：静态表；实例订阅用 LemonBehaviour.Subscribe 退订）----
     private static readonly List<Action<UiEvent>> s_handlers = new();
     private static readonly object s_evLock = new();
     internal static int ReceivedCount;
 
     // ------------------------------------------------------------ M1/M2 写口 ----
+    // null 归一（批⑪ #31）：string 参数一律 ?? "" 落值——写口存原样 null 会让
+    // Apply() 的 EstimateBytes NRE 整批 staging 丢失、60 帧后行为体被自动禁用；
+    // 同库其余跨界入口（NativeApi/Audio）均判空，本面收敛同口径。
     /// <summary>显示屏幕文档（doc = 文档名/资产 relPath）。modal = true：模态标记
     /// （事件携带 + 引擎键盘让出面扩大——"菜单打开时脚本让出输入"）。</summary>
-    public static void Show(string doc, bool modal = false)
-    { lock (s_lock) s_staging.Add(new RawOp { Type = UiOpType.Show, A = doc,
+    public static void Show(string? doc, bool modal = false)
+    { lock (s_lock) s_staging.Add(new RawOp { Type = UiOpType.Show, A = doc ?? "",
                                               Flags = (byte)(modal ? 1 : 0) }); }
 
-    public static void Hide(string doc)
-    { lock (s_lock) s_staging.Add(new RawOp { Type = UiOpType.Hide, A = doc }); }
+    public static void Hide(string? doc)
+    { lock (s_lock) s_staging.Add(new RawOp { Type = UiOpType.Hide, A = doc ?? "" }); }
 
     /// <summary>纯文本填充（key = 元素 id 或 "容器id/条目key" 路径；文本自动转义）。
     /// 同值跳过（批③c-2）：与上次同串不再入列——HUD 每帧直写即标准姿势。</summary>
-    public static void SetText(string doc, string key, string text)
+    public static void SetText(string? doc, string? key, string? text)
     { lock (s_lock) {
-          if (DedupSkip("t|" + doc + "|" + key, text)) return;
-          s_staging.Add(new RawOp { Type = UiOpType.SetText, A = doc, B = key, C = text });
+          if (DedupSkip(DedupKey("t", doc ?? "", key ?? ""), text)) return;
+          s_staging.Add(new RawOp { Type = UiOpType.SetText, A = doc ?? "", B = key ?? "",
+                                    C = text ?? "" });
       } }
 
     /// <summary>属性直写（attr = "src" 时 16 位 GUID hex 自动转 "guid:" 资产协议）。
     /// 同值跳过（progress value/max 每帧驱动的稳态吸收）。</summary>
-    public static void SetAttr(string doc, string key, string attr, string value)
+    public static void SetAttr(string? doc, string? key, string? attr, string? value)
     { lock (s_lock) {
-          if (DedupSkip("a|" + doc + "|" + key + "|" + attr, value)) return;
-          s_staging.Add(new RawOp { Type = UiOpType.SetAttr, A = doc, B = key, C = attr, D = value });
+          if (DedupSkip(DedupKey("a", doc ?? "", key ?? "", attr), value)) return;
+          s_staging.Add(new RawOp { Type = UiOpType.SetAttr, A = doc ?? "", B = key ?? "",
+                                    C = attr ?? "", D = value ?? "" });
       } }
 
     /// <summary>样式类增删（on = true 加 / false 删；品级色/置灰等状态类）。同态跳过。</summary>
-    public static void SetClass(string doc, string key, string cls, bool on)
+    public static void SetClass(string? doc, string? key, string? cls, bool on)
     { lock (s_lock) {
-          if (DedupSkip("c|" + doc + "|" + key + "|" + cls, on ? "1" : "0")) return;
-          s_staging.Add(new RawOp { Type = UiOpType.SetClass, A = doc, B = key, C = cls,
-                                    Flags = (byte)(on ? 1 : 0) });
+          if (DedupSkip(DedupKey("c", doc ?? "", key ?? "", cls), on ? "1" : "0")) return;
+          s_staging.Add(new RawOp { Type = UiOpType.SetClass, A = doc ?? "", B = key ?? "",
+                                    C = cls ?? "", Flags = (byte)(on ? 1 : 0) });
       } }
 
     /// <summary>单条内联样式（prop/value = RCSS 属性名/值）。同值跳过。</summary>
-    public static void SetStyle(string doc, string key, string prop, string value)
+    public static void SetStyle(string? doc, string? key, string? prop, string? value)
     { lock (s_lock) {
-          if (DedupSkip("s|" + doc + "|" + key + "|" + prop, value)) return;
-          s_staging.Add(new RawOp { Type = UiOpType.SetStyle, A = doc, B = key, C = prop, D = value });
+          if (DedupSkip(DedupKey("s", doc ?? "", key ?? "", prop), value)) return;
+          s_staging.Add(new RawOp { Type = UiOpType.SetStyle, A = doc ?? "", B = key ?? "",
+                                    C = prop ?? "", D = value ?? "" });
       } }
 
     /// <summary>富文本内嵌（RML 片段——彩色段/内嵌图标；不转义，文档作者负责）。
     /// 同值跳过。</summary>
-    public static void SetInnerRml(string doc, string key, string rml)
+    public static void SetInnerRml(string? doc, string? key, string? rml)
     { lock (s_lock) {
-          if (DedupSkip("r|" + doc + "|" + key, rml)) return;
-          s_staging.Add(new RawOp { Type = UiOpType.SetInnerRml, A = doc, B = key, C = rml });
+          if (DedupSkip(DedupKey("r", doc ?? "", key ?? ""), rml)) return;
+          s_staging.Add(new RawOp { Type = UiOpType.SetInnerRml, A = doc ?? "", B = key ?? "",
+                                    C = rml ?? "" });
       } }
 
     /// <summary>模板克隆填充（M2 SetItems）：container = data-template 容器 id；
     /// template = template data-name。全量语义（先清旧行再建）。img 字段值 = 16 位
     /// GUID hex（→ "guid:" 资产协议）或相对路径。</summary>
-    public static void SetItems(string doc, string container, string template,
-                                IEnumerable<UiItem> items)
+    public static void SetItems(string? doc, string? container, string? template,
+                                IEnumerable<UiItem>? items)
     {
+        if (items == null) { // #31：null 行集 = 整批构造器异常面（List 拷贝即抛）
+            if (!s_warnedNullItems) {
+                s_warnedNullItems = true;
+                Console.Error.WriteLine(
+                    "[lemon][error] UI.SetItems: items 为 null → 丢弃（红字仅一次）");
+            }
+            return;
+        }
         var list = items as List<UiItem> ?? new List<UiItem>(items);
-        lock (s_lock) s_staging.Add(new RawOp { Type = UiOpType.SetItems, A = doc, B = container,
-                                                C = template, Items = list, I0 = (uint)list.Count });
+        lock (s_lock) s_staging.Add(new RawOp { Type = UiOpType.SetItems, A = doc ?? "",
+                                                B = container ?? "", C = template ?? "",
+                                                Items = list, I0 = (uint)list.Count });
     }
+    private static bool s_warnedNullItems;
 
     /// <summary>提交（M2 单一批量口）：staging → ready（UTF-8 arena + 行块编码）。
     /// 不 Apply = 不生效（引擎拉取的是 ready）。</summary>
@@ -234,11 +267,15 @@ public static unsafe class UI
     {
         int n = 0;
         foreach (var op in s_staging) {
-            n += (op.A.Length + op.B.Length + op.C.Length + op.D.Length) * 3 + 16;
+            // ?. 二道防线（#31）：写口已归一 null，此处防未来新增路径漏归一时
+            // NRE 整批丢失——估 0 只会让 arena 预算偏小，PutStr 侧 Ensure 兜底
+            n += ((op.A?.Length ?? 0) + (op.B?.Length ?? 0) +
+                  (op.C?.Length ?? 0) + (op.D?.Length ?? 0)) * 3 + 16;
             if (op.Items != null)
                 foreach (var it in op.Items) {
-                    n += it.Key.Length * 3 + 8;
-                    foreach (var kv in it.Fields) n += (kv.Key.Length + kv.Value.Length) * 3 + 8;
+                    n += (it.Key?.Length ?? 0) * 3 + 8;
+                    foreach (var kv in it.Fields)
+                        n += ((kv.Key?.Length ?? 0) + (kv.Value?.Length ?? 0)) * 3 + 8;
                 }
         }
         return n;
@@ -267,13 +304,13 @@ public static unsafe class UI
     private static void PutRowBlock(List<UiItem> items)
     {
         foreach (var it in items) {
-            PutStr8(it.Key); // review 2026-10-02 #22：长度=字节数（原写 char 数）
+            PutStr8(it.Key ?? ""); // review 2026-10-02 #22：长度=字节数（原写 char 数）
             PutU16((ushort)Math.Min(it.Fields.Count, ushort.MaxValue));
             foreach (var kv in it.Fields) {
-                PutStr8(kv.Key);
+                PutStr8(kv.Key ?? ""); // UiItem 公开字段可空——归一防 NRE/非契约串
                 PutU16(0); // 值长占位 → 写值后回填（值长理论 ≤64K，UI 语义远低）
                 int lenAt = s_arenaLen - 2;
-                PutBytes(kv.Value, ushort.MaxValue);
+                PutBytes(kv.Value ?? "", ushort.MaxValue);
                 ushort len = (ushort)(s_arenaLen - lenAt - 2);
                 s_arena[lenAt] = (byte)(len & 0xFF);
                 s_arena[lenAt + 1] = (byte)(len >> 8);

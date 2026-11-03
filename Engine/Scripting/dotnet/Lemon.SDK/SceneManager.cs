@@ -55,7 +55,7 @@ public readonly struct Scene
 /// 可用的唯一形态——订阅即达，拷贝共享）；完成时恰推一次；订阅已终态 op = 立即
 /// 同步触发。await：域线程同步续跑（激活 Essential 窗口内，无线程池跳 Hop）。
 /// default（opId=0）= 无效 op（Additive 红字返回值）：progress 恒 0 / isDone 恒
-/// false / completed 不触发。</summary>
+/// false / completed 不触发；**await 恒立即直跑**（批⑪ #78——续跑不再被静默丢弃）。</summary>
 public readonly struct AsyncSceneLoad
 {
     public readonly uint OpId;
@@ -102,7 +102,14 @@ public readonly struct AsyncSceneLoadAwaiter :
     internal AsyncSceneLoadAwaiter(uint opId) { this.opId = opId; }
 
     public bool IsCompleted {
-        get { Native.SceneAsyncQuery(opId, out _, out bool d); return d; }
+        // opId==0（无效 op）恒 true：await 立即直跑（批⑪ #78，排期拍板 = IsCompleted
+        // 口径，Unity「无效 AsyncOperation 立即可等」；勿双改——SubscribeCompletedOnce
+        // 保持 opId==0 丢弃）。isDone/progress 公开语义不变（恒 false/恒 0）。
+        get {
+            if (opId == 0) return true;
+            Native.SceneAsyncQuery(opId, out _, out bool d);
+            return d;
+        }
     }
 
     public void OnCompleted(Action continuation) => UnsafeOnCompleted(continuation);
@@ -149,7 +156,11 @@ public static class SceneManager
                 "（ADR-017 D2 预留）");
             return;
         }
-        if (Native.SceneLoadRequest(nameOrPath, (byte)mode) != 1 && !string.IsNullOrEmpty(nameOrPath))
+        if (Native.SceneLoadRequest(nameOrPath, (byte)mode) == 1)
+            RetireInFlight(); // 同步显式请求赢（单槽）——在途 async op 已被引擎取消
+                             // （completed 永不推），注册表代收清退（批⑪ #82，
+                             // 与 LoadSceneAsync 同位；否则闭包/镜像残留到 PlayReset）
+        else if (!string.IsNullOrEmpty(nameOrPath))
             Console.Error.WriteLine(
                 "[lemon][error] SceneManager.LoadScene：换场请求未被受理（场景不可解析或宿主未注册场景源）'"
                 + nameOrPath + "'");
@@ -358,4 +369,22 @@ public static class SceneManager
         s_allowMirror.Clear();
         s_inFlight = 0;
     }
+
+    /// <summary>换域清空（DomainManager.ResetManagedStatics 调，批⑪ #24）：三静态
+    /// 事件褪订（旧域订阅闭包随域退役——不清则与新域 Configure 重订并存，换场
+    /// 事件双发且每次重载累加一份，并钉住旧 ALC）+ async 注册表/句柄记忆化全清。
+    /// 与 PlayReset 的分界：跨**域**全清（订阅也清）、跨**局**保订阅（Events.Reset
+    /// vs PlayReset 同款分界）。</summary>
+    internal static void Reset()
+    {
+        sceneLoaded = null;
+        sceneUnloaded = null;
+        activeSceneChanged = null;
+        PlayReset();
+    }
+
+    /// <summary>诊断（批⑪ #82 钉板面）：async 注册表残留项数（completed 订阅 +
+    /// await 续跑 + allow 镜像）。正常态恒 0（FireCompleted 随推随清、取代/取消
+    /// 路径 RetireInFlight 代收）——非 0 = 泄漏在积（闭包根住 behaviour 实例）。</summary>
+    public static int PendingAsyncCount => s_completed.Count + s_awaitOnce.Count + s_allowMirror.Count;
 }

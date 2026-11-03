@@ -211,13 +211,14 @@ public static class Behaviours
     {
         if ((uint)typeId >= (uint)Slots.Count) return 0;
         var slot = Slots[typeId];
-        for (int i = 0; i < slot.Instances.Count; i++)
-            if (slot.Instances[i].gameObject.Entity.Id == e.Id) {
-                Console.Error.WriteLine(
-                    $"[lemon][error] behaviour '{slot.Name}' already attached to entity " +
-                    $"{e.Id} — duplicate attach skipped (lifecycle leak?)");
-                return 0;
-            }
+        // 判重走 ByEntity O(1)（批⑪ #76——原线性扫描在批量挂载路径 O(N²)；字典唯一性
+        // 正是下方登记维护的，与扫描等价，#M12 Detach 侧同源已修）
+        if (slot.ByEntity.ContainsKey(e.Id)) {
+            Console.Error.WriteLine(
+                $"[lemon][error] behaviour '{slot.Name}' already attached to entity " +
+                $"{e.Id} — duplicate attach skipped (lifecycle leak?)");
+            return 0;
+        }
         LemonBehaviour b;
         try { b = slot.Factory(); } // 用户构造器（#15）：唯一无护栏生命周期——红字跳过，
         catch (Exception ex) {      // C++ 侧槽已写、实例未挂 = 脚本哑火，必须可见

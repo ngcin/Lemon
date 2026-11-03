@@ -122,3 +122,34 @@ L3 值（双态两份）     Edit 态 = C++ 影子值袋（Scene 侧，序列化
 - **追记 3（M4"原文保留"的精确语义）**：袋内 `fields` 原文 = 读档时 `Json::dump()` 的**规范化**文本（键序 = nlohmann 默认 `std::map` 升序），不是文件字节原文。保留的是**键集合**（未知键/改名期键/未来 kind 全存），不保留空白与键序。收益 = `Save→Load→Save` 是不动点——`ExitPlay` 的"Stop 后逐字节等值"验收（`EditorContext.cpp:877`）直接依赖该性质；代价 = 手写档首次保存会被规范化（一次性 diff，非往返漂移）。
 - **追记 4（非注册表组件的拷贝责任）**：异步换场 `SceneSwitcher::IntegrateStaged` 走注册表元数据 memcpy + ScriptBox 特例，**袋必须并列补一条特例**（否则异步换场丢字段而同步换场正常 = 双路径不一致，最难查的一类缺陷）。凡"非注册表组件"新增一件，此处即新增一条拷贝。
 - **批② 敞口**：`World::SpawnPrefab`（Spawner/Shooter/WaveDirector 刷怪工厂）只实例化不解析脚本（`PrefabCache.h` 头注既有口径）——prefab 上的脚本槽 `typeId` 恒 -1，袋有值也无消费者。"塔属性 = prefab + 脚本字段"要跑通刷怪路径需"工厂出生即解析脚本"（= spawn 语义决策：引擎工厂是否持 ScriptHost），登记 M8.5 批⑥ TD 预演时拍板，批② 不改（改 = 既有行为与金回放面变动）。
+
+## 追记（评审批⑪ 增订，2026-11-03）
+
+M8.5 全面评审（[报告](../Reports/2026-11-03-m85-code-review.md) 批⑪，公共 API 变更批）对本协议面的增订：
+
+- **StateBag enum 剔除（#22）**：本 ADR 背景第 3 条原记录"值白名单 = 基元/enum/Vec2"
+  与批⑤ 自动保值口径（enum 转 long）矛盾——enum 装箱值类型来自旧域 ⇒ pin 旧 ALC
+  且新域 `raw is not T` 必失败，`Set<T>` 直存 enum 原为静默丢失暗坑。修正 =
+  IsMigratable 剔 `t.IsEnum` + 新增公开重载 `Set<TEnum>(string, TEnum) where
+  TEnum : struct, Enum`（内部 `Convert.ToInt64` 转 long 入包，读侧
+  `TryGet<long>`——装箱精确类型，`TryGet<int>` 不命中）。实测（独立工程验证）：
+  枚举实参精确路由 `Set<TEnum>`、基元走 `Set<T>`、泛型转发（`M<T>: struct` 内
+  `bag.Set(k, in v)`）走 `Set<T>` 并被白名单拒——三态零二义。04 §6 M4.5 注记与
+  Manual 05 同批同步。
+- **换域清场 F37 单点增项（#23/#24/#84）**：`DomainManager.ResetManagedStatics`
+  清单补三处——`Lemon.SceneManager.Reset()`（三静态事件褪订 + async 注册表；
+  不清 = 换场事件双发且每次重载累加一份）、`Batch.Reset()`（批量系统异常禁用态；
+  不清 = 热重载后系统在新域静默哑火，"改错→禁用→修复→热重载"闭环断）、
+  `Events.Reset()` 内补 `PlayResetHook = null`（用户域静态构造器订阅跨域残留）。
+  Play 复位（lemon_play_reset）维持"保留现场"口径不清（跨域清 vs 跨局保的分界
+  与 Events.Reset/PlayReset 原始分界同款）。
+- **SDK 入口护栏（#75–#83）**：Events 越界钳（Subscribe 红字拒/ReceivedCount 0/
+  Unsubscribe no-op）、AttachEx 判重 O(1)（ByEntity）、hex 解析单源收口
+  （`GuidLow32.StripHexPrefix` + `TryOfHex64`：FromHex/GuidOf/ResolveClip/Audio
+  统一"剥 0x/短于 8 位拒"口径——本 ADR 批⑤"低 32 位唯一实现"目标完整兑现）、
+  Anim uint 重载 clipId 0 红字闸、`HasPendingAttach` 255 界检、无效 async op
+  await 立即直跑（IsCompleted 口径）、同步 LoadScene 代收清退（RetireInFlight +
+  诊断属性 `SceneManager.PendingAsyncCount`）、GameUI null 归一 + 去重键长度前缀。
+- **Entry 导出纪律（#85/#86）**：lemon_batch_query/lemon_blit_copy 补界检 +
+  try/catch（M4.6）；lemon_batch_tick 死导出删除（帧执行唯一入口 =
+  lemon_scripts_tick 池化路径）。

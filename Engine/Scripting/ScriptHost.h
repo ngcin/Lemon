@@ -1,6 +1,6 @@
 // Lemon 引擎 — 脚本宿主桥后端（04 §2.2 / ADR-010 D1 域线程模型）
-// 职责：CoreCLR 引导 + 用户程序集装载 + 批量帧缓冲构造（管线线程）→ lemon_batch_tick
-// （域线程执行）。头文件零 hostfxr 类型（CoreCLRHost 自有句柄）。
+// 职责：CoreCLR 引导 + 用户程序集装载 + 批量帧缓冲构造（管线线程）→ lemon_scripts_tick
+// （域线程执行，池化投递）。头文件零 hostfxr 类型（CoreCLRHost 自有句柄）。
 #pragma once
 
 #include <cstdint>
@@ -391,8 +391,9 @@ private:
     std::vector<BatchSys> batch_;
 
     int (*dmLoad_)(const char*) = nullptr;
-    // lemon_dm_unload / lemon_batch_tick 两导出无任何调用点（卸载走 dmReload_ 整域
-    // 重建、帧执行走 scriptsTickFn_ 档①+档②合一）——不再解析也不再作必需闸（#54）
+    // lemon_dm_unload 无任何调用点（卸载走 dmReload_ 整域重建）；lemon_batch_tick
+    // 死导出已删（批⑪ #86，帧执行走 scriptsTickFn_ 档①+档②合一）——不解析也不
+    // 作必需闸（#54）
     int (*dmReload_)(const char*, int*, int*) = nullptr; // M4.5（路径, *泄漏数, *本次回收）
     int (*hrReloadsFn_)() = nullptr;
     int (*hrLeaksFn_)() = nullptr;

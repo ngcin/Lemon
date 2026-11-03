@@ -93,9 +93,12 @@ public static unsafe class SceneOps
     }
 
     /// <summary>同帧待决查询（GameObject.AddComponent 脚本分路幂等 get-or-add：
-    /// 命令帧首才应用，实例未挂但命令在队 = 已在加，勿重复入队）。</summary>
+    /// 命令帧首才应用，实例未挂但命令在队 = 已在加，勿重复入队）。typeId 超 255 =
+    /// false（批⑪ #79：AttachScript/DetachScript 同口径——(byte) 截断会把未挂
+    /// 误判成已在加 → 静默漏挂）。</summary>
     internal static bool HasPendingAttach(EntityHandle e, int typeId)
     {
+        if ((uint)typeId > 255u) return false;
         lock (s_lock)
             for (int i = 0; i < s_pending.Count; i++)
                 if (s_pending[i].Type == SceneOpType.AttachScript &&

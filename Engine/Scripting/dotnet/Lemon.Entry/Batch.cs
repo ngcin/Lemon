@@ -1,8 +1,11 @@
 // Lemon.Entry — 档② 批量系统帧分发（04 §2.2 / ADR-010 D1）
-// C++ 侧（管线线程）构造 BatchSystemFrame[] → lemon_batch_tick（UCO）→ Post 到域线程
-// → 逐系统逐块回调 IForEachSystem.ForEach（原地写回零拷贝）。
+// C++ 侧（管线线程）构造 BatchSystemFrame[] → lemon_scripts_tick（UCO，池化
+// PostBatchTick）→ Post 到域线程 → 逐系统逐块回调 IForEachSystem.ForEach
+//（原地写回零拷贝）。帧执行入口 = lemon_scripts_tick（原 lemon_batch_tick 死导出
+// 已删——批⑪ #86）。
 // 异常隔离（04 §7）：单系统单帧异常 → stderr 红字 + 本帧跳过该系统剩余块；
-// 连续 60 帧异常 → 自动禁用（引擎进程永不因脚本异常崩溃）。
+// 连续 60 帧异常 → 自动禁用（引擎进程永不因脚本异常崩溃）。禁用态随域清
+//（Reset，批⑪ #23）——「改错→禁用→修复→热重载」闭环不再断。
 using System;
 using System.Runtime.InteropServices;
 
@@ -45,9 +48,19 @@ internal static unsafe class Batch
 
     public static int SystemCount() => Lemon.Scripting.SystemCount;
 
-    /// <summary>注册表快照：组件 id 拷入调用方缓冲，返回实际拷贝数（≤cap）。</summary>
+    /// <summary>换域清场（DomainManager.ResetManagedStatics 调，批⑪ #23）：禁用态/
+    /// 连坏帧计数全清（s_states 置空，Tick 首帧按新域 SystemCount 重建）。热重载后
+    /// C++ 侧重拉注册表（disabled 已复位、重新构造该系统帧），C# 侧若不清则系统
+    /// 静默哑火且无红字——直到编辑器重启。lemon_play_reset **不**清（「保留现场」
+    /// 既有口径，与 PlayResetHook 同族分界）。</summary>
+    internal static void Reset() => s_states = Array.Empty<SysState>();
+
+    /// <summary>注册表快照：组件 id 拷入调用方缓冲，返回实际拷贝数（≤cap）；
+    /// 界外 systemIndex = -1（批⑪ #85：UCO 导出直通 native，List 索引器异常逃逸
+    /// = coreclr abort——界检先于索引）。</summary>
     public static int CopyQuery(int systemIndex, byte* dst, int cap)
     {
+        if ((uint)systemIndex >= (uint)Lemon.Scripting.SystemCount) return -1;
         byte[] q = Lemon.Scripting.GetQuery(systemIndex);
         int n = System.Math.Min(q.Length, cap);
         for (int i = 0; i < n; i++) dst[i] = q[i];
