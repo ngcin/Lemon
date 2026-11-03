@@ -994,13 +994,11 @@ void InspectorPanel::DrawScriptFieldRow(EditorApp& app, ecs::Entity e,
         break;
     }
     case sc::ScriptFieldKind::String: {
-        // 字段名上限 63B 是 manifest 契约；值宽度不封顶（InputText 用 std::string 直绑）
-        char buf[256];
-        std::snprintf(buf, sizeof buf, "%s", v.str.c_str());
-        if (ImGui::InputText("##v", buf, sizeof buf)) {
-            v.str = buf;
-            changed = true;
-        }
+        // 字段名上限 63B 是 manifest 契约；值宽度不封顶——imgui_stdlib 的
+        // std::string 直绑（M8.5 review 高④：原 256B 栈缓冲把 ≥256B 值静默截断，
+        // 且一改动即把截断值整条写回值袋 = 长字符串内容丢失），同下文
+        // "##new_script_name" 的用法
+        if (ImGui::InputText("##v", &v.str)) changed = true;
         break;
     }
     case sc::ScriptFieldKind::Enum: {
@@ -1307,10 +1305,18 @@ void InspectorPanel::OnGui(EditorApp& app) {
                                                        tr("insp.script_unresolved"))})
                                           .c_str());
                 ImGui::SameLine();
+                bool slotRemoved = false;
                 if (ImGui::SmallButton("×")) {
                     const std::string before = ctx.SnapshotSceneJson();
                     ctx.RemoveScriptSlot(e, i);
                     if (!ctx.Playing()) ctx.PushStructuralUndo("移除脚本", before);
+                    slotRemoved = true;
+                }
+                if (slotRemoved) { // M8.5 review 高③：count 归零时 RemoveScriptSlot 整组件
+                    ImGui::PopID(); // 移除（EnTT swap-and-pop 池可能重排）——sb/s 均已失
+                    break;          // 效，本帧不再画后续槽与字段表（同 DrawComponent 的
+                                   // 「池可能重排，本帧不画，下帧重取」口径）；非末槽删除
+                                   // 时 slots[i] 已被 RemoveSlot 前移，同样留待下帧
                 }
                 // ---- 字段表（M8.5 批③，ADR-020 M6）：manifest 有描述才展开。
                 // 值双态 = Edit 影子值袋 / Play field_get-set；控件族与 C++ 组件

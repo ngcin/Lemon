@@ -850,6 +850,7 @@ public sealed class GameFlow : LemonBehaviour
     // 仍走 StateBag（OnHotReloadOut/In）
     private static bool Booted;
     private bool dup;
+    private bool hotResumed; // 热重载原位重挂标记（M8.5 review 高⑤）：让重挂后的 Start 早退
 
     static GameFlow() => Lemon.Events.PlayResetHook += () => Booted = false;
 
@@ -868,6 +869,11 @@ public sealed class GameFlow : LemonBehaviour
     protected override void Start()
     {
         if (dup) return;
+        // 热重载原位重挂只续跑（M8.5 review 高⑤）：重挂必重跑 Start（AttachEx 置
+        // StartPending），无条件重置会把 OnHotReloadIn 刚恢复的流程态打回主菜单
+        //（Time.Scale=0 冻结世界、菜单文档压 HUD）。引擎侧音量已在 OnHotReloadIn
+        // 末尾回设，此处无需补做。
+        if (hotResumed) return;
         // 进 Play 即菜单。文档 = 通道 B 现载（origin=CSharp；批⑨ 起流程四屏不再
         // 走场景 UIDocument 声明——origin=Scene 换场即卸，见类头注）。隐藏屏
         // Show+Hide 一次性预装载：通道 B 只在 Show 现载，此后隐藏态可写
@@ -1188,6 +1194,7 @@ public sealed class GameFlow : LemonBehaviour
 
     protected override void OnHotReloadIn(Lemon.StateBag bag)
     {
+        hotResumed = true; // 随后的 Start 只续跑不重置（见 Start 内注释）
         if (bag.TryGet("st", out int st)) St = (State)st;
         if (bag.TryGet("from", out int from)) settingsFrom = (State)from;
         if (bag.TryGet("fxtext", out bool ft)) GameMain.Settings.FxText = ft;

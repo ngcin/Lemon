@@ -175,6 +175,7 @@ void TargetBoard::TeamList::Grid::Build(const std::vector<TargetEntry>& list) {
     items.clear();
     minX = minY = 0;
     maxX = maxY = -1;
+    diag = 0.0f;
     occ.clear();
     if (list.size() < kMinList) return; // 线性快径（存量场景行为逐位不变）
     // 坏坐标防御（review 2026-10-02 #19）：非有限坐标（脚本写 Transform、手改
@@ -194,6 +195,12 @@ void TargetBoard::TeamList::Grid::Build(const std::vector<TargetEntry>& list) {
     const int64_t spanW = (int64_t)maxX - minX + 1, spanH = (int64_t)maxY - minY + 1;
     if (spanW * spanH > kMaxCells) return; // 跨度极端（坏数据特征）：弃格降级线性
     const int w = (int)spanW, h = (int)spanH;
+    // bbox 对角线（M8.5 review 高②）：此处一次算好，Nearest 只做比较（kMaxCells
+    // 已保证 span 有界，对角线不会溢出 float）
+    {
+        const double spanX = (double)spanW * kCell, spanY = (double)spanH * kCell;
+        diag = (float)std::sqrt(spanX * spanX + spanY * spanY);
+    }
     occ.assign((size_t(w) * h + 63) / 64, 0);
     const auto bitOf = [&](int cx, int cy) {
         const size_t i = size_t(cy - minY) * w + (cx - minX);
@@ -223,9 +230,19 @@ Entity TargetBoard::TeamList::Grid::Nearest(const std::vector<TargetEntry>& list
                                             Vec2 from, float range,
                                             Entity exclude, Vec2* outPos) const {
     Entity best = Entity::Null();
-    float bestD2 = range * range;
     // 坏查询防御（review 2026-10-02 #19）：NaN 查询点的 float→int 网格换算是 UB
     if (!std::isfinite(from.x) || !std::isfinite(from.y)) return best;
+    // 坏 range 防御（M8.5 review 高②）：非有限/非正 range 使环搜两个终止条件
+    // 双双失效——range=inf 时 (r-1)*kCell>range 恒假、range 大到平方溢出 inf 时
+    // ringMin²≥bestD2 恒假，r 无限递增挂死整帧。手改场景档 1e999 经裸 get<float>
+    // 直达组件（SceneArchive Float 分支无有限性校验），与 #19 同按「坏数据只丢
+    // 功能」口径直接无目标返回。
+    if (!(range > 0.0f) || !std::isfinite(range)) return best;
+    // 大有限 range 钳位：超网格 bbox 对角线的部分无候选可命中，钳后语义等价
+    // 且环路有界（diag 为 Build 期预算值，热路径只此一次比较；occ 空的线性
+    // 兜底路径 diag=0，不参与钳位——range 原样生效）
+    if (!occ.empty() && range > diag) range = diag;
+    float bestD2 = range * range;
     // 未建格（Build 坏坐标剪除 / 跨度弃格）：线性兜底——语义与快径同（严格
     // 小于 + 池序），坏数据只降性能不丢功能
     if (occ.empty()) {

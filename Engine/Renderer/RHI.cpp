@@ -1160,6 +1160,12 @@ bool Device::UploadTextures(const TextureUpload* uploads, uint32_t count) {
 
 void Device::DestroyTexture(Texture t) {
     if (!t.IsValid()) return;
+    // lossPending 早退（M8.5 review 高①）：帧外提交探明的丢失（恢复未启动）期间
+    // 旧 device/allocator 已不可用，槽位兜底会走 DummyView()→CreateTexture 在已
+    // 丢失设备上建图即 VK_CHECK abort——M3 修掉的「丢失瞬间后台路径整进程 abort」
+    // 同族窗口。整个纹理集随设备重建销毁，无需也不应做槽位改写/逐句柄释放，
+    // 调用方放弃后续即可（与 ImmediateSubmit/UploadTextures 的早退口径对齐）。
+    if (m->lossPending) return;
     // #7：先做 bindless 槽兜底——仍在指向本纹理的槽（调用方未重绑的窗口期）改写
     // 为 dummy 黑 view，防后续帧采样已销毁 view。注意先于 `auto& r` 取引用：
     // DummyView() 走 CreateTexture 可能扩容 textures 向量使旧引用失效。设备丢失

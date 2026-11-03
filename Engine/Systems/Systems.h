@@ -85,6 +85,11 @@ private:
             // 不做键二分——空场远距查询（后排索敌无果）从 O(rings×log) 降为
             // O(rings)。bbox 外恒空，直接跳过。
             int minX = 0, minY = 0, maxX = -1, maxY = -1;
+            // bbox 对角线（M8.5 review 高②）：Build 期一次算好——Nearest 用它把
+            // 大有限 range 钳到网格实际覆盖范围（超 bbox 无候选可命中，语义等
+            // 价），热路径只做一次比较；不放 sqrt 进每查询路径（万级追击者场景
+            // 每查一次 sqrt 实测拉低 bench-survivor ~5%）
+            float diag = 0.0f;
             std::vector<uint64_t> occ;
             std::vector<std::pair<uint64_t, uint32_t>> scratch_; // Build 暂存（复用免逐帧分配）
             void Build(const std::vector<TargetEntry>& list);

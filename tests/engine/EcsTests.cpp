@@ -802,10 +802,18 @@ void TestSimulationEndToEnd() {
     });
     Expect(projectiles > 0, "projectiles alive");
 
-    // 命中链路：给玩家血量，怪队投射物 hostile→0 命中 → Hit/Death 事件。
+    // 命中链路：改玩家血量，怪队投射物 hostile→0 命中 → Hit/Death 事件。
     // T1（M5 批⓪）后多段伤害真实致死：30 hp / 弹伤 15 → 2 击（隔 ~6 tick 无敌窗）
     // → 玩家死亡并销毁（修复前：首击置 iFrames 后无递减 → 恒免疫、永不死）。
-    s.Emplace<Health>(player, Health{.max = 30.0f, .cur = 30.0f});
+    // M8.5 review 高⑥：上方已 Emplace<Health>（入板资格）——二次 emplace 违反
+    // entt「同实体同组件只能 emplace 一次」契约（Debug 即 assert abort；Release
+    // packed 双份污染组件池、静默改变 View 语义），改赋值
+    s.Get<Health>(player) = Health{.max = 30.0f, .cur = 30.0f};
+    { // 防回归钉板：改值不产生池重复项（view 规模 = 带组件实体数 = 3）
+        uint32_t healthOwners = 0;
+        s.View<Health>().each([&](auto, Health&) { ++healthOwners; });
+        Expect(healthOwners == 3, "Health view has exactly 3 owners (no pool duplicates)");
+    }
     for (int i = 0; i < 120 && s.Alive(player); ++i) world.Step(dt);
     Expect(hitEvents > 0, "projectiles hit player");
     Expect(!s.Alive(player), "multi-hit damage killed player (T1)");
@@ -1301,6 +1309,40 @@ void TestTargetBoardBadCoordDefense() {
         board.Nearest(1u, {std::numeric_limits<float>::quiet_NaN(), 0.0f}, 500.0f, Entity::Null())
             .IsNull(),
         "NaN query point returns null safely");
+}
+
+// 坏 range 防御（M8.5 review 高②）：inf/NaN/平方溢出级大 range 使 Grid::Nearest
+// 环搜两终止条件恒假 → r 无限递增挂死整帧（手改场景档 1e999 经裸 get<float> 直达
+// Chase.aggroRange/Shooter.range）。修复 = 入口拒收非有限/非正 + 大有限值钳到网格
+// bbox 对角线。挂死形态由 ctest 超时兜底，此处钉行为面。
+void TestTargetBoardBadRangeDefense() {
+    World world;
+    Scene& s = world.CreateScene("board-badrange");
+    auto spawn = [&s](uint32_t team, Vec2 pos) {
+        Entity e = s.Create();
+        s.Emplace<Transform2D>(e, Transform2D{pos});
+        s.Emplace<Meta>(e).team = team;
+        s.Emplace<Health>(e); // M8 批⑤：入板资格 = 有 Health
+        return e;
+    };
+    // 100 正常点（≥ kMinList=64 触发网格环搜路径）
+    Entity near0 = spawn(1, {10.0f, 0.0f});
+    for (int i = 0; i < 99; ++i) spawn(1, {(float)(100 + i * 8), 0.0f});
+    TargetBoard board;
+    board.DeclareTeams({1u});
+    board.Rebuild(s, false);
+    const auto inf = std::numeric_limits<float>::infinity();
+    const auto nan = std::numeric_limits<float>::quiet_NaN();
+    Expect(board.Nearest(1u, {0.0f, 0.0f}, inf, Entity::Null()).IsNull(),
+           "inf range rejected: no hang, no target");
+    Expect(board.Nearest(1u, {0.0f, 0.0f}, nan, Entity::Null()).IsNull(),
+           "NaN range rejected: no hang, no target");
+    Expect(board.Nearest(1u, {0.0f, 0.0f}, 0.0f, Entity::Null()).IsNull(),
+           "zero range = no target (与旧行为一致，短路不建环)");
+    Expect(board.Nearest(1u, {0.0f, 0.0f}, 1e30f, Entity::Null()) == near0,
+           "huge finite range clamped to grid diag, nearest still found (no hang)");
+    Expect(board.Nearest(1u, {0.0f, 0.0f}, 500.0f, Entity::Null()) == near0,
+           "normal range unaffected");
 }
 
 // TargetBoard 并行 Rebuild 同构钉板（2026-09-26 并行化批）：大场（≥kParallelMin）
@@ -2266,6 +2308,7 @@ void RunEcsTests() {
     TestSpatialHashQueryFastPath();
     TestTargetBoardGridEquivalence();
     TestTargetBoardBadCoordDefense();
+    TestTargetBoardBadRangeDefense();
     TestTargetBoardParallelRebuildIsomorphic();
     TestConcurrentDestroy();
     TestDestroyQueueTagLifecycle();
