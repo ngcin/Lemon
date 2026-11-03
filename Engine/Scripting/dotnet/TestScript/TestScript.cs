@@ -104,6 +104,10 @@ public static class GameMain
         // script-tests TestSdkGuards/TestAsyncRetireAndSingleFire 消费）
         Lemon.Behaviours.Register<SdkGuardProbeBehaviour>();
         Lemon.Behaviours.Register<AsyncRetireProbeBehaviour>();
+        // M8.5 评审批⑬ #27 钉板（typeId 33，表尾注册同上约定）：LoadingScreen
+        // 驱动面语义——staging 写 ≠ 生效（帧1 阴性对照），Apply 冲刷积压（帧2）。
+        // script-tests TestUiSdk 段⑦ 消费。
+        Lemon.Behaviours.Register<LoadingApplyProbeBehaviour>();
         // 批⑪（M8.5 评审 #23）：异常自动禁用→热重载复活系统（表尾注册——既有
         // 系统序/RNG 子流零扰动，BurstSpawnSystem 同款约定）。Custom 2250 =
         // C++ 注入的 Throw 开关（事件驱动，native 无法直写托管静态）。
@@ -1509,6 +1513,33 @@ public sealed class AsyncRetireProbeBehaviour : Lemon.LemonBehaviour
     protected override void Update()
     {
         if (Lemon.Time.FrameCount >= 2) gameObject.Destroy();
+    }
+}
+
+// ---------------------------------------------------------------------------
+// M8.5 评审批⑬ #27：LoadingScreen 驱动面「写 staging ≠ 生效，Apply 才入列」。
+// 帧1 = Show+SetAttr 后故意不 Apply（修复前 LoadingScreenDriver 的旧病形态）；
+// 帧2 = SetAttr + Apply（修复形态——积压随批冲刷）。C++ 侧 TestUiSdk 段⑦ 对拍：
+// 帧1 拉取零 SetAttr（staging 隔离）、帧2 恰含 SetAttr(load-bar, 73)。
+// ---------------------------------------------------------------------------
+public sealed class LoadingApplyProbeBehaviour : Lemon.LemonBehaviour
+{
+    private const string Doc = "Assets/UI/loading.rml";
+    private int _frames; // 中途挂载探针——自计帧（全局 FrameCount 不匹配挂载点）
+
+    protected override void Update()
+    {
+        ++_frames;
+        if (_frames == 1) {
+            Lemon.UI.Show(Doc);
+            Lemon.UI.SetAttr(Doc, "load-bar", "value", "50");
+            // 故意不 Apply——阴性对照（staging 不进 ready，宿主拉不到）
+        } else if (_frames == 2) {
+            Lemon.UI.SetAttr(Doc, "load-bar", "value", "73");
+            Lemon.UI.Apply(); // 冲刷帧1 积压 + 本帧写（同键异值不去重，两条皆达）
+        } else if (_frames >= 3) {
+            gameObject.Destroy(); // 探针自清
+        }
     }
 }
 

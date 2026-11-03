@@ -110,13 +110,14 @@ public sealed class PlayerBehaviour : LemonBehaviour
     private int _kills;
     private int _best;
     private bool _dead;
-    private bool _reviveUsed; // 批③d-2：每局一次复活（死亡策略游戏侧；prefab 重挂自然复位）
+    private bool _reviveUsed; // 批③d-2：每局一次复活（死亡策略游戏侧；prefab 重挂自然复位；热重载经 StateBag 迁移——M8.5 #88）
     private int _pendingLevels; // LevelUp 事件累计的待选次数
     private bool _cardsShown;
     private int _pickRotation;  // 三选一轮换序（确定性）
     private int _bladeCount = 2;
     private readonly List<ulong> _blades = new();
     private float _bladeAngle;
+    private bool _bladeWarned; // blade prefab 不可用 warn-once（M8.5 #87）
     private int _swordExtra; // 飞剑齐射追加数（升级"飞剑 +1"；AllyBehaviour.ExtraSwords 同步）
     private ulong _ally; // 队友英雄实体（EnsureAlly 自愈；热重载经 StateBag 迁移）
 
@@ -471,9 +472,17 @@ public sealed class PlayerBehaviour : LemonBehaviour
     private void UpdateBlades(Transform2D playerTf)
     {
         _bladeAngle += _bladeSpeed * Time.DeltaTime;
-        while (_blades.Count < _bladeCount) { // 自愈：热重装/丢失即补（挂玩家当前位置）
+        while (_blades.Count < _bladeCount) { // 自愈：句柄丢失即补（挂玩家当前位置）
             var g = Instantiate.Prefab(_bladePrefab,
                                        new Vec2(playerTf.Pos.X, playerTf.Pos.Y));
+            if (!g.Alive) { // M8.5 #87：prefab 不可用（guid 坏/资产缺）——warn-once 停补，
+                if (!_bladeWarned) { // 否则逐帧重试 N 次 + N 条 warn 刷屏白烧
+                    _bladeWarned = true;
+                    Console.Error.WriteLine("[lemon][warn] PlayerBehaviour：blade prefab 不可用（guid="
+                                            + _bladePrefab + "）——本局停补环绕刃");
+                }
+                break;
+            }
             _blades.Add(g.Entity.Id);
         }
         _blades.RemoveAll(id => !GameObject.From(new EntityHandle { Id = id }).Alive);
@@ -669,8 +678,8 @@ public sealed class PlayerBehaviour : LemonBehaviour
         string title = newBest ? $"★ 新纪录 {score} 分！"
                                : $"本局 {score} 分（最高 {_best}）";
         // 批③d-2：死亡策略归游戏侧——首死 RtUi 复活对话（既有 UX 保留）/二死
-        // 结算屏（GameFlow 原语；重开 = 清场 + prefab 重挂，实例字段含 _reviveUsed
-        // 随新实例自然归零）
+        // 结算屏（GameFlow 原语；重开 = 清场 + prefab 重挂，实例字段随新实例自然
+        // 归零；热重载不重开——_reviveUsed 经 StateBag 迁移，M8.5 #88）
         if (!_reviveUsed) {
             _reviveUsed = true;
             Ui.Set("over", title, -1f, 0xFF5080FFu);
@@ -695,7 +704,8 @@ public sealed class PlayerBehaviour : LemonBehaviour
         Ui.Clear("over");
     }
 
-    // 热重载状态迁移（数值面；刃实体经 UpdateBlades 自愈重建轨道）。冲刺状态
+    // 热重载状态迁移（数值面；刃句柄随包走（M8.5 #25，_ally 同款「实体跨域存活只
+    // 迁句柄」）——UpdateBlades 只补差不重刷，旧刃不随热重载次数叠加）。冲刺状态
     // （_dashLeft/_dashCd/_dashDir/_facing）不迁移：换域即作废，靠输入重新起手。
     // 残影清单入不了包（StateBag 只有基元 + Vec2），只能连同实体一并清扫。
     protected override void OnHotReloadOut(StateBag bag)
@@ -705,9 +715,12 @@ public sealed class PlayerBehaviour : LemonBehaviour
         bag.Set("kills", _kills);
         bag.Set("best", _best);
         bag.Set("dead", _dead);
+        bag.Set("revive", _reviveUsed); // M8.5 #88：复活位不入包 = 热重载白送一条命
         bag.Set("pending", _pendingLevels);
         bag.Set("rotation", _pickRotation);
         bag.Set("blades", _bladeCount);
+        bag.Set("bn", _blades.Count); // M8.5 #25：刃句柄逐槽入包（ulong 白名单内）
+        for (int i = 0; i < _blades.Count; ++i) bag.Set("b" + i.ToString(), _blades[i]);
         bag.Set("swordx", _swordExtra);
         bag.Set("ally", _ally); // 实体本体跨域存活，只迁句柄（防自愈重刷 = 双队友）
         }
@@ -721,9 +734,15 @@ public sealed class PlayerBehaviour : LemonBehaviour
         if (bag.TryGet("kills", out int k)) _kills = k;
         if (bag.TryGet("best", out int b)) _best = b;
         if (bag.TryGet("dead", out bool d)) _dead = d;
+        if (bag.TryGet("revive", out bool rv)) _reviveUsed = rv; // M8.5 #88
         if (bag.TryGet("pending", out int p)) _pendingLevels = p;
         if (bag.TryGet("rotation", out int r)) _pickRotation = r;
         if (bag.TryGet("blades", out int n)) _bladeCount = n;
+        if (bag.TryGet("bn", out int bn)) // M8.5 #25：认领既有刃（Alive 校验）——补差由 UpdateBlades 完成
+            for (int i = 0; i < bn; ++i)
+                if (bag.TryGet("b" + i.ToString(), out ulong id) &&
+                    GameObject.From(new EntityHandle { Id = id }).Alive)
+                    _blades.Add(id);
         if (bag.TryGet("swordx", out int sx)) _swordExtra = sx;
         if (bag.TryGet("ally", out ulong a)) _ally = a;
     }

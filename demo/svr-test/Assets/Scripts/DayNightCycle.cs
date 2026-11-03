@@ -28,9 +28,15 @@ public sealed class DayNightCycle : LemonBehaviour
     private int _phase;   // 当前关键帧索引（Start 落帧；Update 补向下一帧）
     private int _count;   // 累计发起段数（svr.daynight 机器出口）
     private long _handle; // 在途段 intensity 补间句柄（0 = 无在途；等它即等双补间组）
+    private bool _seeded; // 初始落帧只做一次（M8.5 #89；随包走）
 
     protected override void Start()
     {
+        // 初始落帧只做一次（M8.5 #89）：热重载重挂必重跑 Start，无条件整写会把
+        // Global 灯硬重置回「晨」——天色先跳白昼再渐变。跳过则 Update 从当前现值
+        // 起步（类尾「无视觉跳变」承诺成立）。
+        if (_seeded) return;
+        _seeded = true;
         // 场景自带 Global 灯组件 = SetGlobalAmbient 即时整写（两拍坑仅在
         // Instantiate+Add 路径；显式置 Type/Color/Flags 绕镜像默认值三连）
         Lighting.SetGlobalAmbient(gameObject, kColors[0], kIntensity[0]);
@@ -47,18 +53,20 @@ public sealed class DayNightCycle : LemonBehaviour
         Save.SetString("svr.daynight", _count.ToString());
     }
 
-    // 热重载：段索引/计数随包走；_handle 跨域不可靠——置 0 由下次 Update 自
+    // 热重载：段索引/计数/落帧位随包走；_handle 跨域不可靠——置 0 由下次 Update 自
     // 当前色值重发起（Tween 从现值起步，无视觉跳变）
     protected override void OnHotReloadOut(Lemon.StateBag bag)
     {
         bag.Set("phase", _phase);
         bag.Set("count", _count);
+        bag.Set("seeded", _seeded); // M8.5 #89
     }
 
     protected override void OnHotReloadIn(Lemon.StateBag bag)
     {
         if (bag.TryGet("phase", out int p)) _phase = p;
         if (bag.TryGet("count", out int c)) _count = c;
+        if (bag.TryGet("seeded", out bool sd)) _seeded = sd; // M8.5 #89
         _handle = 0;
     }
 }

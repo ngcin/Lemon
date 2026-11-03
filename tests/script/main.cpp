@@ -337,11 +337,11 @@ void TestDomainManager() {
         Expect(d2 == (double)0.1f, "hot-reload new domain fresh state");
         Expect(leaks >= 0 && leaksFn && leaksFn() == leaks, "leak count visible + consistent");
         Expect(reloadsFn && reloadsFn() >= 1, "reload count visible");
-        // 换装后新域 GameMain.Configure 已跑：behaviours 列表可拉（30 个类型）
+        // 换装后新域 GameMain.Configure 已跑：behaviours 列表可拉（34 个类型）
         auto listFn = (int (*)(char*, int))GetExport("lemon_behaviours_list");
         char buf[4096];
         int n = listFn ? listFn(buf, (int)sizeof buf) : -1;
-        Expect(n == 33, "behaviours list after hot reload (+M11/M15/F-08.2/T3/b1/b2/T3c/T3d/A档tween/T5存档档/b3c UI/M6c b2 audio/M7c b1 fx/M7c b7 scene/M7c b8 async/b11 H1 stale/b11 R-a1 multi-slot/M8 b1 light/M8 b13 aname/M8 b15c animfin/M8.5 b1 fieldmeta/M8.5 b4 assetref/M8.5 批⑪ sdkguard/async-retire probes)");
+        Expect(n == 34, "behaviours list after hot reload (+M11/M15/F-08.2/T3/b1/b2/T3c/T3d/A档tween/T5存档档/b3c UI/M6c b2 audio/M7c b1 fx/M7c b7 scene/M7c b8 async/b11 H1 stale/b11 R-a1 multi-slot/M8 b1 light/M8 b13 aname/M8 b15c animfin/M8.5 b1 fieldmeta/M8.5 b4 assetref/M8.5 批⑪ sdkguard/async-retire/M8.5 批⑬ loading-apply probes)");
         // M4.6 回归（用户实测闪退根因）：相对路径进 dm_reload 曾抛 ArgumentException
         // 逃逸 UnmanagedCallersOnly → coreclr abort。拦截层必须转 0 返回且进程存活
         // （本断言能跑到 = 进程没死）。换装失败后旧域已弃——再换一次真路径恢复。
@@ -2292,8 +2292,36 @@ void TestUiSdk() {
                "ui-dedup: 同值 SetText 在重装载后重新入列（复位契约核心位）");
     }
 
+    // ---- ⑦ M8.5 评审批⑬ #27：LoadingScreen 驱动面「写 staging ≠ 生效，Apply 才
+    //      入列」。LoadingApplyProbe（typeId 33 表尾）帧1 只写不 Apply（修复前
+    //      LoadingScreenDriver 旧病对照）→ 拉取零 SetAttr；帧2 写 + Apply →
+    //      积压冲刷 SetAttr(load-bar) 恰 2 条（同键异值不去重），末条 value=73 ----
+    Entity le = s.Create();
+    g_sh.AttachBehaviour(w, s, le, 33); // LoadingApplyProbe（表尾 typeId 33）
+    s_uiCapOps.clear();
+    w.Step(0.25f);
+    {
+        int n = 0;
+        for (const auto& op : s_uiCapOps)
+            if (op.type == (uint8_t)lemon::ui::UiOpType::SetAttr) ++n;
+        Expect(n == 0, "load: 只写不 Apply → SetAttr 不入列（staging 隔离，#27 阴性）");
+    }
+    s_uiCapOps.clear();
+    w.Step(0.25f);
+    {
+        int n = 0;
+        const lemon::ui::UiOpC* last = nullptr;
+        for (const auto& op : s_uiCapOps)
+            if (op.type == (uint8_t)lemon::ui::UiOpType::SetAttr) { ++n; last = &op; }
+        Expect(n == 2, "load: Apply 冲刷积压 SetAttr×2（帧1+帧2，同键异值不去重）");
+        if (last != nullptr)
+            Expect(std::strcmp(CapStr(last->s1), "load-bar") == 0 &&
+                       std::strcmp(CapStr(last->s3), "73") == 0,
+                   "load: SetAttr(load-bar, value=73) 抵达引擎（Apply 后可见，#27 阳性）");
+    }
+
     lemon::scripting::SetUiHooks({nullptr, nullptr}); // 后续测试零扰动
-    std::printf("script-tests: TestUiSdk OK（ops 6 条字节对拍（含通道 B dyn 2 条） + 事件反向 c1r0 + 去重 3写2过 + 重装载复位 6 op）\n");
+    std::printf("script-tests: TestUiSdk OK（ops 6 条字节对拍（含通道 B dyn 2 条） + 事件反向 c1r0 + 去重 3写2过 + 重装载复位 6 op + 加载屏 Apply 语义阴/阳）\n");
 }
 
 // M8 批⑬：帧事件注册表桥端到端（进程级 AnimEventRegistry ← tab 夹具 → vtable
@@ -2494,11 +2522,12 @@ void TestScriptFields() {
            "M8.5 b4: AssetRef field with [Asset(Prefab)] in manifest");
     Expect(!Has("NotExposedField"), "opt-in (D1): unattributed field absent from manifest");
     const auto& names = g_sh.BehaviourTypeNames();
-    Expect(names.size() == 33 && names[29] == kCls &&
+    Expect(names.size() == 34 && names[29] == kCls &&
                names[30] == "AssetRefProbeBehaviour" &&
                names[31] == "SdkGuardProbeBehaviour" &&
-               names[32] == "AsyncRetireProbeBehaviour",
-           "probe typeId 29 + assetRef 30 + 批⑪ guards 31/32 (tail registration)");
+               names[32] == "AsyncRetireProbeBehaviour" &&
+               names[33] == "LoadingApplyProbeBehaviour",
+           "probe typeId 29 + assetRef 30 + 批⑪ guards 31/32 + 批⑬ loading-apply 33 (tail registration)");
 
     // ---- 2) 世界 + 报值 sink（2100-2108 段；精确值断言）----
     WorldDesc d;

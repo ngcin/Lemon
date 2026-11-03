@@ -53,6 +53,10 @@ public sealed class PlayerCombat : LemonBehaviour
     private int _bladeCount = 2;
     private readonly List<ulong> _blades = new();
     private float _bladeAngle;
+    private int _bladeDefaultCount = 2;  // 表值快照（M8.5 #26：LoadTables 只存不写，落运行态归 Start）
+    private float _shootDefaultInterval; // 同上（初始射速表值）
+    private bool _defaultsApplied;       // 表默认值已落运行态（首局一次；随包走——#26）
+    private bool _bladeWarned;           // blade prefab 不可用 warn-once（M8.5 #87）
 
     public PlayerCombat()
     {
@@ -110,6 +114,10 @@ public sealed class PlayerCombat : LemonBehaviour
     protected override void Start()
     {
         LoadTables();
+        if (!_defaultsApplied) { // M8.5 #26：表默认值只首局落运行态——热重载后 _bladeCount
+            ApplyTableDefaults(); // 由包恢复、Shooter.Interval 是引擎组件跨域自存活，
+            _defaultsApplied = true; // 重写即吞掉射速/环绕升级
+        }
         GameMain.Run.Best =
             int.TryParse(Save.GetString("vs.best", Save.Chan.Meta), out var b) ? b : 0; // 上一局纪录（跨局归 meta 档）
         // 批③d-1：跨局归位对齐——EnterPlay 大扫除已 Hide 上局 stale 卡片文档，
@@ -140,13 +148,10 @@ public sealed class PlayerCombat : LemonBehaviour
                 if (blade.Prefab.Length == 16) _bladePrefab = blade.Prefab;
                 if (blade.Speed > 0f) _bladeSpeed = blade.Speed;
                 if (blade.Radius > 0f) _bladeRadius = blade.Radius;
-                if (blade.Count > 0f) _bladeCount = (int)blade.Count;
+                if (blade.Count > 0f) _bladeDefaultCount = (int)blade.Count; // M8.5 #26：存快照
             }
-            if (ById(_weapons, "shoot") is { Interval: > 0f } shoot) { // 初始射速写 Shooter
-                var sh = gameObject.GetComponent<Shooter>();
-                sh.Interval = shoot.Interval;
-                gameObject.SetComponent(sh);
-            }
+            if (ById(_weapons, "shoot") is { Interval: > 0f } shoot) // M8.5 #26：同上——存快照
+                _shootDefaultInterval = shoot.Interval;
         } else {
             Console.Error.WriteLine("[lemon][warn] PlayerCombat：weapons.tab 缺失"
                                     + "——环绕刃用保底参数（90px / 2.2rad/s），换弹种无效");
@@ -179,6 +184,18 @@ public sealed class PlayerCombat : LemonBehaviour
                         if (v > 0f) Balance.XpCurveK = v;
                         break;
                     }
+        }
+    }
+
+    /// <summary>表默认值 → 运行态（M8.5 #26：仅首局；热重载后 _bladeCount 由
+    /// StateBag 恢复、Shooter.Interval 跨域自存活——重写即吞升级）。</summary>
+    private void ApplyTableDefaults()
+    {
+        _bladeCount = _bladeDefaultCount;
+        if (_shootDefaultInterval > 0f) {
+            var sh = gameObject.GetComponent<Shooter>();
+            sh.Interval = _shootDefaultInterval;
+            gameObject.SetComponent(sh);
         }
     }
 
@@ -232,9 +249,17 @@ public sealed class PlayerCombat : LemonBehaviour
     private void UpdateBlades(Transform2D playerTf)
     {
         _bladeAngle += _bladeSpeed * Time.DeltaTime;
-        while (_blades.Count < _bladeCount) { // 自愈：热重装/丢失即补（挂玩家当前位置）
+        while (_blades.Count < _bladeCount) { // 自愈：句柄丢失即补（挂玩家当前位置）
             var g = Instantiate.Prefab(_bladePrefab,
                                        new Vec2(playerTf.Pos.X, playerTf.Pos.Y));
+            if (!g.Alive) { // M8.5 #87：prefab 不可用（guid 坏/资产缺）——warn-once 停补，
+                if (!_bladeWarned) { // 否则逐帧重试 N 次 + N 条 warn 刷屏白烧
+                    _bladeWarned = true;
+                    Console.Error.WriteLine("[lemon][warn] PlayerCombat：blade prefab 不可用（guid="
+                                            + _bladePrefab + "）——本局停补环绕刃");
+                }
+                break;
+            }
             _blades.Add(g.Entity.Id);
         }
         _blades.RemoveAll(id => !GameObject.From(new EntityHandle { Id = id }).Alive);
@@ -373,7 +398,8 @@ public sealed class PlayerCombat : LemonBehaviour
     }
 
     // 热重载状态迁移（数值面，含 GameMain.Run 共享态——静态随域重建必须经包走；
-    // 刃实体经 UpdateBlades 自愈重建轨道）
+    // 刃句柄随包走（M8.5 #25，_ally 同款「实体跨域存活只迁句柄」）——UpdateBlades
+    // 只补差不重刷，旧刃（Hazard 常驻伤害）不随热重载次数叠加）
     protected override void OnHotReloadOut(StateBag bag)
     {
         bag.Set("time", GameMain.Run.Time);
@@ -384,6 +410,9 @@ public sealed class PlayerCombat : LemonBehaviour
         bag.Set("pending", _pendingLevels);
         bag.Set("rotation", _pickRotation);
         bag.Set("blades", _bladeCount);
+        bag.Set("tabdef", _defaultsApplied); // M8.5 #26：重挂 Start 不再落表默认值
+        bag.Set("bn", _blades.Count);        // M8.5 #25：刃句柄逐槽入包（ulong 白名单内）
+        for (int i = 0; i < _blades.Count; ++i) bag.Set("b" + i.ToString(), _blades[i]);
     }
 
     protected override void OnHotReloadIn(StateBag bag)
@@ -396,5 +425,11 @@ public sealed class PlayerCombat : LemonBehaviour
         if (bag.TryGet("pending", out int p)) _pendingLevels = p;
         if (bag.TryGet("rotation", out int r)) _pickRotation = r;
         if (bag.TryGet("blades", out int n)) _bladeCount = n;
+        if (bag.TryGet("tabdef", out bool td)) _defaultsApplied = td;
+        if (bag.TryGet("bn", out int bn)) // M8.5 #25：认领既有刃（Alive 校验）——补差由 UpdateBlades 完成
+            for (int i = 0; i < bn; ++i)
+                if (bag.TryGet("b" + i.ToString(), out ulong id) &&
+                    GameObject.From(new EntityHandle { Id = id }).Alive)
+                    _blades.Add(id);
     }
 }

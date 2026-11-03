@@ -1056,7 +1056,9 @@ public sealed class GameFlow : LemonBehaviour
             if (St == State.Settings) { UI.Show(GameMain.SettingsDoc); UI.Apply(); }
             SaveSettings(); // DOM 重建——开关标签重灌
         } else if (doc == GameMain.ResultsDoc && St == State.Results) {
-            ShowResults(resTitle, resScore, resTime, resKills, resBest);
+            // M8.5 #91：结算文案串不入包（string 白名单外）——重载后为空串 = 无可
+            // 重灌，原样灌会把结算屏刷成空白（标题/分数/时间/击杀/纪录全空）
+            if (resTitle.Length > 0) ShowResults(resTitle, resScore, resTime, resKills, resBest);
         }
     }
 
@@ -1190,6 +1192,8 @@ public sealed class GameFlow : LemonBehaviour
         bag.Set("vui", GameMain.Settings.UiVol);
         bag.Set("booted", Booted); // 批⑨：种子守卫随包（域重建静态复位后恢复）
         bag.Set("battle", battleScene == kNightScene ? 1 : 0); // 批⑤：当前战斗场（StateBag 只收值类型）
+        bag.Set("pPause", prevPause);     // M8.5 #91：边沿位随包走——否则重载后首帧
+        bag.Set("pConfirm", prevConfirm); // 按住 Esc/R 会判出假上升沿凭空触发
     }
 
     protected override void OnHotReloadIn(Lemon.StateBag bag)
@@ -1205,6 +1209,8 @@ public sealed class GameFlow : LemonBehaviour
         if (bag.TryGet("vui", out float vu)) GameMain.Settings.UiVol = vu;
         if (bag.TryGet("booted", out bool bo)) Booted = bo;
         if (bag.TryGet("battle", out int bs)) battleScene = bs == 1 ? kNightScene : kBattleScene;
+        if (bag.TryGet("pPause", out bool pp)) prevPause = pp;     // M8.5 #91
+        if (bag.TryGet("pConfirm", out bool pc)) prevConfirm = pc; // M8.5 #91
         ApplyVolumes(); // 引擎侧随域重建归默认——热进即回设
     }
 }
@@ -1293,6 +1299,10 @@ public sealed class PlayerCombat : LemonBehaviour
     private int _bladeCount = 2;
     private readonly List<ulong> _blades = new();
     private float _bladeAngle;
+    private int _bladeDefaultCount = 2;  // 表值快照（M8.5 #26：LoadTables 只存不写，落运行态归 Start）
+    private float _shootDefaultInterval; // 同上（初始射速表值）
+    private bool _defaultsApplied;       // 表默认值已落运行态（首局一次；随包走——#26）
+    private bool _bladeWarned;           // blade prefab 不可用 warn-once（M8.5 #87）
 
     public PlayerCombat()
     {
@@ -1350,6 +1360,10 @@ public sealed class PlayerCombat : LemonBehaviour
     protected override void Start()
     {
         LoadTables();
+        if (!_defaultsApplied) { // M8.5 #26：表默认值只首局落运行态——热重载后 _bladeCount
+            ApplyTableDefaults(); // 由包恢复、Shooter.Interval 是引擎组件跨域自存活，
+            _defaultsApplied = true; // 重写即吞掉射速/环绕升级
+        }
         GameMain.Run.Best =
             int.TryParse(Save.GetString("vs.best", Save.Chan.Meta), out var b) ? b : 0; // 上一局纪录（跨局归 meta 档）
         // 批③d-1：跨局归位对齐——EnterPlay 大扫除已 Hide 上局 stale 卡片文档，
@@ -1380,13 +1394,10 @@ public sealed class PlayerCombat : LemonBehaviour
                 if (blade.Prefab.Length == 16) _bladePrefab = blade.Prefab;
                 if (blade.Speed > 0f) _bladeSpeed = blade.Speed;
                 if (blade.Radius > 0f) _bladeRadius = blade.Radius;
-                if (blade.Count > 0f) _bladeCount = (int)blade.Count;
+                if (blade.Count > 0f) _bladeDefaultCount = (int)blade.Count; // M8.5 #26：存快照
             }
-            if (ById(_weapons, "shoot") is { Interval: > 0f } shoot) { // 初始射速写 Shooter
-                var sh = gameObject.GetComponent<Shooter>();
-                sh.Interval = shoot.Interval;
-                gameObject.SetComponent(sh);
-            }
+            if (ById(_weapons, "shoot") is { Interval: > 0f } shoot) // M8.5 #26：同上——存快照
+                _shootDefaultInterval = shoot.Interval;
         } else {
             Console.Error.WriteLine("[lemon][warn] PlayerCombat：weapons.tab 缺失"
                                     + "——环绕刃用保底参数（90px / 2.2rad/s），换弹种无效");
@@ -1419,6 +1430,18 @@ public sealed class PlayerCombat : LemonBehaviour
                         if (v > 0f) Balance.XpCurveK = v;
                         break;
                     }
+        }
+    }
+
+    /// <summary>表默认值 → 运行态（M8.5 #26：仅首局；热重载后 _bladeCount 由
+    /// StateBag 恢复、Shooter.Interval 跨域自存活——重写即吞升级）。</summary>
+    private void ApplyTableDefaults()
+    {
+        _bladeCount = _bladeDefaultCount;
+        if (_shootDefaultInterval > 0f) {
+            var sh = gameObject.GetComponent<Shooter>();
+            sh.Interval = _shootDefaultInterval;
+            gameObject.SetComponent(sh);
         }
     }
 
@@ -1472,9 +1495,17 @@ public sealed class PlayerCombat : LemonBehaviour
     private void UpdateBlades(Transform2D playerTf)
     {
         _bladeAngle += _bladeSpeed * Time.DeltaTime;
-        while (_blades.Count < _bladeCount) { // 自愈：热重装/丢失即补（挂玩家当前位置）
+        while (_blades.Count < _bladeCount) { // 自愈：句柄丢失即补（挂玩家当前位置）
             var g = Instantiate.Prefab(_bladePrefab,
                                        new Vec2(playerTf.Pos.X, playerTf.Pos.Y));
+            if (!g.Alive) { // M8.5 #87：prefab 不可用（guid 坏/资产缺）——warn-once 停补，
+                if (!_bladeWarned) { // 否则逐帧重试 N 次 + N 条 warn 刷屏白烧
+                    _bladeWarned = true;
+                    Console.Error.WriteLine("[lemon][warn] PlayerCombat：blade prefab 不可用（guid="
+                                            + _bladePrefab + "）——本局停补环绕刃");
+                }
+                break;
+            }
             _blades.Add(g.Entity.Id);
         }
         _blades.RemoveAll(id => !GameObject.From(new EntityHandle { Id = id }).Alive);
@@ -1613,7 +1644,8 @@ public sealed class PlayerCombat : LemonBehaviour
     }
 
     // 热重载状态迁移（数值面，含 GameMain.Run 共享态——静态随域重建必须经包走；
-    // 刃实体经 UpdateBlades 自愈重建轨道）
+    // 刃句柄随包走（M8.5 #25，_ally 同款「实体跨域存活只迁句柄」）——UpdateBlades
+    // 只补差不重刷，旧刃（Hazard 常驻伤害）不随热重载次数叠加）
     protected override void OnHotReloadOut(StateBag bag)
     {
         bag.Set("time", GameMain.Run.Time);
@@ -1624,6 +1656,9 @@ public sealed class PlayerCombat : LemonBehaviour
         bag.Set("pending", _pendingLevels);
         bag.Set("rotation", _pickRotation);
         bag.Set("blades", _bladeCount);
+        bag.Set("tabdef", _defaultsApplied); // M8.5 #26：重挂 Start 不再落表默认值
+        bag.Set("bn", _blades.Count);        // M8.5 #25：刃句柄逐槽入包（ulong 白名单内）
+        for (int i = 0; i < _blades.Count; ++i) bag.Set("b" + i.ToString(), _blades[i]);
     }
 
     protected override void OnHotReloadIn(StateBag bag)
@@ -1636,6 +1671,12 @@ public sealed class PlayerCombat : LemonBehaviour
         if (bag.TryGet("pending", out int p)) _pendingLevels = p;
         if (bag.TryGet("rotation", out int r)) _pickRotation = r;
         if (bag.TryGet("blades", out int n)) _bladeCount = n;
+        if (bag.TryGet("tabdef", out bool td)) _defaultsApplied = td;
+        if (bag.TryGet("bn", out int bn)) // M8.5 #25：认领既有刃（Alive 校验）——补差由 UpdateBlades 完成
+            for (int i = 0; i < bn; ++i)
+                if (bag.TryGet("b" + i.ToString(), out ulong id) &&
+                    GameObject.From(new EntityHandle { Id = id }).Alive)
+                    _blades.Add(id);
     }
 }
 )CS");
@@ -1759,6 +1800,8 @@ public static class LoadingScreen
         HoldingGate = holdGate;
         GameProgress = 0f;
         UI.Show(Doc, modal: true);
+        UI.Apply(); // M8.5 #27：装载期只有本驱动在 tick——写口后必须自提交，否则
+                    // 加载屏要等激活帧 PlayerHud 顺手 Apply 才闪现（holdGate 形态永不出现）
         s_driver = Instantiate.Spawn<LoadingScreenDriver>(0, new Vec2(0, 0));
         return op;
     }
@@ -1792,6 +1835,7 @@ public sealed class LoadingScreenDriver : LemonBehaviour
         UI.SetAttr(LoadingScreen.Doc, "load-bar", "value", ((int)(total * 100f)).ToString());
         UI.SetText(LoadingScreen.Doc, "load-hint",
                    LoadingScreen.HoldingGate ? "准备中…" : "装载中…");
+        UI.Apply(); // M8.5 #27：staging 不 Apply 不到引擎（04 分册「忘了调 = 屏上不动」）
         // 门控形态：引擎段 0.9 + 游戏段满 → 开门（激活帧 = 下一 Essential）
         if (LoadingScreen.HoldingGate && _op.progress >= 0.9f &&
             LoadingScreen.GameProgress >= 1f) {
@@ -1800,6 +1844,7 @@ public sealed class LoadingScreenDriver : LemonBehaviour
         }
         if (_op.isDone) {
             UI.Hide(LoadingScreen.Doc);
+            UI.Apply(); // M8.5 #27：Hide 同批提交——加载屏当帧即收，不留下一帧残影
             LoadingScreen.Pending = default;
             gameObject.Destroy(); // 驱动自清（DDOL 实体不随场清——必须显式）
         }

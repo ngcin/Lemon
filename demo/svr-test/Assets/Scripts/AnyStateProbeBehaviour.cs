@@ -67,6 +67,14 @@ public sealed class AnyStateProbeBehaviour : LemonBehaviour
     private uint Cur()
         => gameObject.TryGetComponent<Animator2D>(out var an) ? an.ClipId : 0u;
 
+    protected override void Start()
+    {
+        // 探针自愈（M8.5 #90）：热重载重挂 = 全新相位机（WaitIdle），而 Animator2D
+        // 是引擎组件跨域驻留（如终态 Death）→ 1 秒后误判 FAIL 把 anytest.verdict
+        // 写成假失败。重置回 entry 从头验收；首次 Play 时 Cur() 已是 Idle，不重放。
+        if (Cur() != kIdle) Anim.Play(gameObject, kIdle);
+    }
+
     protected override void Update()
     {
         _t += Time.DeltaTime;

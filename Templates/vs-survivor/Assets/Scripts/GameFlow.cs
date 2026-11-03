@@ -243,7 +243,9 @@ public sealed class GameFlow : LemonBehaviour
             if (St == State.Settings) { UI.Show(GameMain.SettingsDoc); UI.Apply(); }
             SaveSettings(); // DOM 重建——开关标签重灌
         } else if (doc == GameMain.ResultsDoc && St == State.Results) {
-            ShowResults(resTitle, resScore, resTime, resKills, resBest);
+            // M8.5 #91：结算文案串不入包（string 白名单外）——重载后为空串 = 无可
+            // 重灌，原样灌会把结算屏刷成空白（标题/分数/时间/击杀/纪录全空）
+            if (resTitle.Length > 0) ShowResults(resTitle, resScore, resTime, resKills, resBest);
         }
     }
 
@@ -377,6 +379,8 @@ public sealed class GameFlow : LemonBehaviour
         bag.Set("vui", GameMain.Settings.UiVol);
         bag.Set("booted", Booted); // 批⑨：种子守卫随包（域重建静态复位后恢复）
         bag.Set("battle", battleScene == kNightScene ? 1 : 0); // 批⑤：当前战斗场（StateBag 只收值类型）
+        bag.Set("pPause", prevPause);     // M8.5 #91：边沿位随包走——否则重载后首帧
+        bag.Set("pConfirm", prevConfirm); // 按住 Esc/R 会判出假上升沿凭空触发
     }
 
     protected override void OnHotReloadIn(Lemon.StateBag bag)
@@ -392,6 +396,8 @@ public sealed class GameFlow : LemonBehaviour
         if (bag.TryGet("vui", out float vu)) GameMain.Settings.UiVol = vu;
         if (bag.TryGet("booted", out bool bo)) Booted = bo;
         if (bag.TryGet("battle", out int bs)) battleScene = bs == 1 ? kNightScene : kBattleScene;
+        if (bag.TryGet("pPause", out bool pp)) prevPause = pp;     // M8.5 #91
+        if (bag.TryGet("pConfirm", out bool pc)) prevConfirm = pc; // M8.5 #91
         ApplyVolumes(); // 引擎侧随域重建归默认——热进即回设
     }
 }

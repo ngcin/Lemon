@@ -43,6 +43,8 @@ public static class LoadingScreen
         HoldingGate = false;
         GameProgress = 0f;
         UI.Show(Doc, modal: true);
+        UI.Apply(); // M8.5 #27：装载期只有本驱动在 tick——写口后必须自提交，否则
+                    // 加载屏要等激活帧 HUD 顺手 Apply 才闪现
         s_driver = Instantiate.Spawn<LoadingScreenDriver>(0, new Vec2(0, 0));
         return op;
     }
@@ -75,8 +77,10 @@ public sealed class LoadingScreenDriver : LemonBehaviour
         float total = kEngineWeight * _op.progress + kGameWeight * LoadingScreen.GameProgress;
         UI.SetAttr(LoadingScreen.Doc, "load-bar", "value", ((int)(total * 100f)).ToString());
         UI.SetText(LoadingScreen.Doc, "load-hint", "装载中…");
+        UI.Apply(); // M8.5 #27：staging 不 Apply 不到引擎（04 分册「忘了调 = 屏上不动」）
         if (_op.isDone) {
             UI.Hide(LoadingScreen.Doc);
+            UI.Apply(); // M8.5 #27：Hide 同批提交——加载屏当帧即收，不留下一帧残影
             LoadingScreen.Pending = default;
             gameObject.Destroy(); // 驱动自清（DDOL 实体不随场清——必须显式）
         }
