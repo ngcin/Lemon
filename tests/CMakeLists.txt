@@ -1,7 +1,7 @@
 # 引擎纯逻辑单测（无窗口/无 Vulkan，可进 CI 冒烟）
 # M4.4 起：lemon-editor-core（EditorContext/AssetDatabase 等无 ImGui 编辑器逻辑）入测
 # M7c 批⓪ T2：单 TU engine_tests.cpp（7,939 行/139 函数）按域拆 tests/engine/ 七 TU +
-# TestMain.cpp；函数体原样搬运，checks 总数不变（34,346 硬门）
+# TestMain.cpp；函数体原样搬运（checks 随批净增，下限绊线见 TestMain.cpp——批⑮ #92）
 add_executable(lemon-tests
   engine/TestMain.cpp
   engine/CoreTests.cpp

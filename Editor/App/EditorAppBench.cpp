@@ -300,6 +300,7 @@ bool EditorApp::BenchVerdict(uint64_t frame, uint32_t playAliveAtStop) {
     const double fps = avg > 0.0 ? 1000.0 / avg : 0.0;
     const bool aliveOk = playAliveAtStop >= 10000;
     // 导演化批（M5 批②）：波次 ≥3 生效 + team1 突破 Spawner 8000 闸门
+    //（批⑮ #40：waves≥3 = 第 3 波 t=11s = 660 帧@60Hz——CLI 帧下限已随之 700）
     const bool directorOk = g_bench.benchWavesStarted >= 3 && g_bench.benchTeam1Alive > 8000;
     // 动画化批（M5 批③）：万怪帧映射生效（全数命中切片区间）
     const bool animOk = g_bench.benchAnimTotal >= 10000 && g_bench.benchAnimHit == g_bench.benchAnimTotal;
@@ -349,6 +350,7 @@ bool EditorApp::BenchVerdict(uint64_t frame, uint32_t playAliveAtStop) {
         const uint32_t fxPass = Viewport().PostFx().LastFrameInfo().chainPasses;
         const char* qTier = renderer::TierName(Viewport().Quality().Current());
         const bool aliveOk = playAliveAtStop >= 10000;
+        // 批⑮ #40：waves≥3 = 第 3 波 t=11s=660 帧@60Hz——CLI 帧下限已随之 700
         const bool directorOk = g_bench.benchWavesStarted >= 3 && g_bench.benchTeam1Alive > 8000;
         const bool litOk = lights >= kBenchLightsCount && fxPass == 5;
         const bool pass = aliveOk && directorOk && litOk && avg > 0.0 && fps >= 60.0;

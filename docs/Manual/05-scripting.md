@@ -184,7 +184,7 @@ public sealed class DriftSystem : IForEachSystem
 | 表现 | `Fx` / `Lighting` | 飘字血条（[FX](09-fx.md)）/ 光照（[光照](08-lighting.md)） |
 | 界面 | `Ui` / `UI` | 快速 HUD / RmlUi 门面（[界面](10-ui.md)） |
 | 音频 | `Audio` | 播放/分组音量（[音频](11-audio.md)） |
-| 资产 | `Assets` / `Anim` / `AssetRef` / `GuidLow32` | GUID 解析、prefab 实例化、动画控制（[脚本作者：资产引用](#脚本作者资产引用assetref)） |
+| 资产 | `Assets` / `Anim` / `AssetRef` / `GuidLow32` | GUID 解析、prefab 实例化、动画控制（[脚本作者：资产引用](#脚本作者资产引用AssetRef)） |
 | 数据 | `Save` / `Table` / `Balance` / `StateBag` | 存档 KV / 配置表 / 数值平衡 |
 | 宿主 | `Scripting` / `Events` / `GameObject` | 批量系统注册 / 事件 / 实体门面 |
 

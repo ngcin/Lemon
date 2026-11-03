@@ -135,12 +135,15 @@ retry_step "smoke-ui (real-person session: shortcuts/undo/scrub/save/play/rename
     "${EDITOR}" --project "${TMP}/ui" --smoke-ui --frames 160 --no-reopen
 # review 2026-11-02 F12：HiDPI 密度路径防回归——全步钉 1× 旁路了批⑧（2026-10-14）
 # 双修复的整条路径（恢复修复前代码回归仍全绿，只有 4K/Retina 真人可察）；本步
-# 子 shell unset 后单跑：交换链像素 = 逻辑×密度 + 字号 16pt 设计值两断言
-#（1× 显示器上退化恒真——防线密度随显示器走，4K/Retina 本机回归即拦住两类回退）
-( unset LEMON_NO_HIGHDPI
-  grep_step "hidpi smoke (pixel=logic×density + 16pt design font; b8 regression guard)" \
-      "smoke-hidpi.*=> PASS" \
-      "${EDITOR}" --smoke-hidpi --frames 60 )
+# 单独放开 HIGH_PIXEL_DENSITY：交换链像素 = 逻辑×密度 + 字号 16pt 设计值两断言
+#（1× 显示器上退化恒真——防线密度随显示器走，4K/Retina 本机回归即拦住两类回退）。
+# 批⑮ #41：原 ( unset … ) 子 shell 把 pass/fail 计数与退出码全丢在子 shell 里
+#（bash 子 shell 自增不传播）——该步 FAIL 时脚本仍 exit 0、汇总不含它 =「FAIL
+# 但门禁绿」；去掉子 shell、env -u 套在编辑器命令上（grep_step 须留在母 shell
+# 计数），同层执行计数照常累计（汇总含本步 = 全绿 29/29）
+grep_step "hidpi smoke (pixel=logic×density + 16pt design font; b8 regression guard)" \
+    "smoke-hidpi.*=> PASS" \
+    env -u LEMON_NO_HIGHDPI "${EDITOR}" --smoke-hidpi --frames 60
 
 if [ "${MODE}" = "full" ]; then
     grep_step "asset-chain smoke (import/hot-replace/thumbnail)" "editor-smoke PASS" \
@@ -265,7 +268,10 @@ if [ "${MODE}" = "full" ]; then
         "smoke-uirml: .* => OK" \
         "${EDITOR}" --smoke-uirml --frames 470 --validate --no-reopen
     if [ -f "${SDK}" ]; then
-        grep_step "script-chain smoke (CoreCLR/spawn/play byte-exact/--validate)" "editor-smoke PASS" \
+        # 批⑮ 顺手收（批⑭ 候选登记）：overlay-visible 采样帧与 smoke-drag/ui 同
+        # 抖动谱系（M8.5 批⑭ 门禁实报：GPU 争用下 grid/sel/handle 三计数归 0），
+        # 两次取优机器化（09 §9 flake 口径）
+        retry_step "script-chain smoke (CoreCLR/spawn/play byte-exact/--validate)" "editor-smoke PASS" \
             "${EDITOR}" --project "${TMP}/script" --script "${SDK}" --smoke --play --frames 240 --validate
     else
         echo "  SKIP script-chain (missing ${SDK})"

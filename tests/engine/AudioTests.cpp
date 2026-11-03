@@ -865,7 +865,8 @@ void TestAudioMasterLimiter() {
         std::vector<float> out(kFrames * 2);
         eng.MixOffline(out.data(), kFrames);
         eng.Tick(); // 回收，保案例间状态干净
-        const float center = 0.70710678f;
+        // 批⑮ #97：内层重声明已删（遮蔽函数作用域同名常量——两处现值相同故
+        // 无害，但将来只改一处会静默改变半条断言曲线），直接复用外层 center
         const float lIn = 2.0f * (32767.0f / 32768.0f) * center; // 叠加后 L 峰（过膝）
         const float rIn = 2.0f * (8000.0f / 32768.0f) * center; // 叠加后 R 峰（膝下）
         float lPeak = 0, rPeak = 0;

@@ -30,39 +30,75 @@ void Put32(std::vector<uint8_t>& b, size_t off, uint32_t v) {
     for (int i = 0; i < 4; ++i) b[off + (size_t)i] = (uint8_t)(v >> (8 * i));
 }
 
-// 最小合法 PE32+：单节（VA 0x1000，raw @0x200 尺寸 0x400）+ import 目录
-// （RVA 0x1000）+ 两个 descriptor（名 RVA 0x1100/0x1150）→ 两个依赖名。
-std::vector<uint8_t> MakeSamplePe() {
-    std::vector<uint8_t> b(0x600, 0);
+// 最小合法 PE32+：单节（VA 0x1000，raw @0x200）+ import 目录（RVA 0x1000）+
+// realDescriptors 个真 descriptor + 全零终项。
+//   * 默认 2（批⑦ 原样字节布局：名串 @0x300/0x350 = RVA 0x1100/0x1150）→ 两依赖名；
+//   * 512（批⑮ #99 阴例）：链占满 sane 上限、名串放链后（防解析器误走"名畸形"
+//     旧错误路径 = 阴例不钉修复，⑥ 注释同款纪律）。
+std::vector<uint8_t> MakeSamplePe(uint32_t realDescriptors = 2) {
+    if (realDescriptors == 2) {
+        std::vector<uint8_t> b(0x600, 0);
+        b[0] = 'M';
+        b[1] = 'Z';
+        Put32(b, 0x3C, 0x40); // e_lfanew
+        const size_t pe = 0x40;
+        b[pe] = 'P';
+        b[pe + 1] = 'E';
+        b[pe + 2] = 0;
+        b[pe + 3] = 0;
+        Put16(b, pe + 4, 0x8664);   // Machine = AMD64
+        Put16(b, pe + 6, 1);        // NumberOfSections
+        Put16(b, pe + 20, 240);     // SizeOfOptionalHeader（PE32+ 标准）
+        Put16(b, pe + 22, 0x0022);  // Characteristics：EXECUTABLE_IMAGE | 32BITMACHINE
+        const size_t opt = pe + 24;
+        Put16(b, opt, 0x20b); // PE32+
+        Put32(b, opt + 108, 16);   // NumberOfRvaAndSizes
+        Put32(b, opt + 112 + 8, 0x1000); // DataDirectory[1].RVA = import 目录
+        Put32(b, opt + 112 + 12, 40);    // DataDirectory[1].Size
+        const size_t sec = opt + 240;
+        Put32(b, sec + 12, 0x1000); // VirtualAddress
+        Put32(b, sec + 16, 0x400);  // SizeOfRawData
+        Put32(b, sec + 20, 0x200);  // PointerToRawData
+        // import descriptors @0x200（=RVA 0x1000）：两真项 + 终项
+        Put32(b, 0x200 + 12, 0x1100); // 名 RVA → "VULKAN-1.dll"
+        Put32(b, 0x214 + 12, 0x1150); // 名 RVA → "USER32.dll"
+        const char* n1 = "VULKAN-1.dll";
+        const char* n2 = "USER32.dll";
+        for (size_t i = 0; n1[i]; ++i) b[0x300 + i] = (uint8_t)n1[i];
+        for (size_t i = 0; n2[i]; ++i) b[0x350 + i] = (uint8_t)n2[i];
+        return b;
+    }
+    // 批⑮ #99 阴例形态：realDescriptors 个真项占满链（终项在 512 cap 之外）
+    const size_t chainBytes = (size_t)realDescriptors * 20;
+    const size_t nameOff = 0x200 + chainBytes + 0x20;
+    const size_t bufSize = nameOff + 0x40;
+    std::vector<uint8_t> b(bufSize, 0);
     b[0] = 'M';
     b[1] = 'Z';
-    Put32(b, 0x3C, 0x40); // e_lfanew
+    Put32(b, 0x3C, 0x40);
     const size_t pe = 0x40;
     b[pe] = 'P';
     b[pe + 1] = 'E';
     b[pe + 2] = 0;
     b[pe + 3] = 0;
-    Put16(b, pe + 4, 0x8664);   // Machine = AMD64
-    Put16(b, pe + 6, 1);        // NumberOfSections
-    Put16(b, pe + 20, 240);     // SizeOfOptionalHeader（PE32+ 标准）
-    Put16(b, pe + 22, 0x0022);  // Characteristics：EXECUTABLE_IMAGE | 32BITMACHINE
+    Put16(b, pe + 4, 0x8664);
+    Put16(b, pe + 6, 1);
+    Put16(b, pe + 20, 240);
+    Put16(b, pe + 22, 0x0022);
     const size_t opt = pe + 24;
-    Put16(b, opt, 0x20b); // PE32+
-    Put32(b, opt + 108, 16);   // NumberOfRvaAndSizes
-    Put32(b, opt + 112 + 8, 0x1000); // DataDirectory[1].RVA = import 目录
-    Put32(b, opt + 112 + 12, 40);    // DataDirectory[1].Size
+    Put16(b, opt, 0x20b);
+    Put32(b, opt + 108, 16);
+    Put32(b, opt + 112 + 8, 0x1000);
+    Put32(b, opt + 112 + 12, (uint32_t)chainBytes);
     const size_t sec = opt + 240;
-    Put32(b, sec + 12, 0x1000); // VirtualAddress
-    Put32(b, sec + 16, 0x400);  // SizeOfRawData
-    Put32(b, sec + 20, 0x200);  // PointerToRawData
-    // import descriptors @0x200（=RVA 0x1000）：两真项 + 终项
-    Put32(b, 0x200 + 12, 0x1100); // 名 RVA → "VULKAN-1.dll"
-    Put32(b, 0x214 + 12, 0x1150); // 名 RVA → "USER32.dll"
-    // 名串 @0x300 / @0x350（=RVA 0x1100/0x1150，均在节内）
+    Put32(b, sec + 12, 0x1000);
+    Put32(b, sec + 16, (uint32_t)(bufSize - 0x200));
+    Put32(b, sec + 20, 0x200);
+    const uint32_t nameRva = 0x1000 + (uint32_t)(nameOff - 0x200);
+    for (uint32_t i = 0; i < realDescriptors; ++i)
+        Put32(b, 0x200 + (size_t)i * 20 + 12, nameRva); // 同名串复用（判据只看 err/数量）
     const char* n1 = "VULKAN-1.dll";
-    const char* n2 = "USER32.dll";
-    for (size_t i = 0; n1[i]; ++i) b[0x300 + i] = (uint8_t)n1[i];
-    for (size_t i = 0; n2[i]; ++i) b[0x350 + i] = (uint8_t)n2[i];
+    for (size_t i = 0; n1[i]; ++i) b[nameOff + i] = (uint8_t)n1[i];
     return b;
 }
 
@@ -141,6 +177,16 @@ int main() {
         std::string err;
         PeImportDlls(Keep(std::move(wild), "lemon-pe-selftest-wildrva.exe"), err);
         Check(!err.empty(), "wild import RVA: err set");
+    }
+    { // ⑧ descriptor 链 512 项仍无终项（批⑮ #99：超限 = 坏档置 err——原实现
+        // 静默返回部分表，依赖收不全的坏 PE 被当合法；阴性钉法同 ⑥——名串放
+        // 链外，撤掉 terminated 检查时本例走"512 收满返回"路径 = err 仍空 = 红）
+        std::vector<uint8_t> many = MakeSamplePe(512); // 512 真项、终项被顶出链外
+        std::string err;
+        const auto dlls =
+            PeImportDlls(Keep(std::move(many), "lemon-pe-selftest-descover.exe"), err);
+        Check(!err.empty(), "descriptor chain >512 no terminator: err set");
+        Check(dlls.empty(), "descriptor chain over limit: no partial list");
     }
     std::error_code ec;
     for (const auto& p : temps) std::filesystem::remove(p, ec);

@@ -486,13 +486,16 @@ int EditorApp::Run(const EditorLaunch& launch) {
         LEMON_ERROR("--bench-lights 需要 --frames N（N>=480：预热 120 + 测量窗 >=360）");
         return 2;
     }
-    if (launch.benchSurvivor && launch.frames < 600) {
-        LEMON_ERROR("--bench-survivor 需要 --frames N（N>=600：怪海涨满 ~240 帧预热 + "
-                    "测量窗 ≥360）");
+    if (launch.benchSurvivor && launch.frames < 700) {
+        // 批⑮ #40：下限 600→700——directorOk 需 waves≥3，第 3 波 t=11s = 660 帧
+        //（60Hz 固定步长），按原 600 下限跑必然 FAIL（判据与预算自相矛盾）
+        LEMON_ERROR("--bench-survivor 需要 --frames N（N>=700：怪海涨满 ~240 帧预热 + "
+                    "导演第 3 波 t=11s=660 帧 + 余量）");
         return 2;
     }
-    if (launch.benchSurvivorLit && launch.frames < 600) {
-        LEMON_ERROR("--bench-survivor-lit 需要 --frames N（N>=600：同 survivor 预热口径）");
+    if (launch.benchSurvivorLit && launch.frames < 700) {
+        LEMON_ERROR("--bench-survivor-lit 需要 --frames N（N>=700：同 survivor 口径，"
+                    "导演第 3 波 660 帧在内）");
         return 2;
     }
     if (launch.benchScene && launch.frames < 600) {

@@ -1485,18 +1485,17 @@ void TestCppDestroyNotify() {
     auto listFn = (int (*)(char*, int))GetExport("lemon_behaviours_list");
     Expect(behAttached && listFn, "behaviour exports resolved");
 
-    // typeId 按名解析（表尾注册 = 9；按名找免硬编码漂移）
-    char names[2048];
-    int nNames = listFn(names, sizeof(names));
+    // typeId 按名解析（表尾注册 = 9；按名找免硬编码漂移）。
+    // 批⑮ #39：改走 ScriptHost::BehaviourTypeNames()（零初始化 vector，容量不足
+    // 自动重拉）——原手写 strtok 直调导出：栈缓冲未零初始化 + 先遍历后判返回值，
+    // 导出失败（容量不足返回 -1 且不写缓冲）时遍历未初始化内存
     int probeId = -1;
     {
-        char* ctx = nullptr;
-        int idx = 0;
-        for (char* tok = strtok_r(names, "\n", &ctx); tok;
-             tok = strtok_r(nullptr, "\n", &ctx), ++idx)
-            if (std::strcmp(tok, "CppDestroyProbeBehaviour") == 0) probeId = idx;
+        const auto& names = g_sh.BehaviourTypeNames();
+        for (size_t i = 0; i < names.size(); ++i)
+            if (names[i] == "CppDestroyProbeBehaviour") probeId = (int)i;
+        Expect(!names.empty() && probeId >= 0, "CppDestroyProbeBehaviour registered");
     }
-    Expect(nNames > 0 && probeId >= 0, "CppDestroyProbeBehaviour registered");
 
     WorldDesc d;
     d.threadCount = 1;
@@ -2132,7 +2131,14 @@ static uint32_t UiCapDrainEvents(lemon::ui::UiEventC* dst, uint32_t cap) {
 }
 
 static const char* CapStr(uint32_t off) {
-    return off < s_uiCapArena.size() ? s_uiCapArena.data() + off : "";
+    if (off >= s_uiCapArena.size()) {
+        // 批⑮ #38：越界 = 引擎 op 编码回退，硬失败早退——原返回 "" 指向 1 字节
+        // 字面量，后续 *rp++/2 字节 memcpy 读的是字面量外内存，OOB 检测不到还
+        // 污染后续断言方向
+        Expect(false, "ui: CapStr 偏移越界（引擎 op 编码回退）");
+        return "";
+    }
+    return s_uiCapArena.data() + off;
 }
 
 void TestUiSdk() {
@@ -2192,26 +2198,36 @@ void TestUiSdk() {
         // 行块解码（引擎 UiSubsystem::SetItems 同款口径）：每行 = key + 字段。
         // 2026-10-03 收紧为字节精确对拍：key/值均以多字节字符结尾（"选项乙"9B、
         // "移速加成"/"磁力提升"12B）——批① #22/#60 的编码回退若误剪完整码点或留
-        // 悬空导引字节，长度即不等，此处必红（原仅查 valLen 范围，坏串漏网）
+        // 悬空导引字节，长度即不等，此处必红（原仅查 valLen 范围，坏串漏网）。
+        // 批⑮ #38：边界校验前置——长度字段全来自 arena 内容，原样直接
+        // memcmp/memcpy（唯一越界断言在循环后）= 编码回退时是 OOB 读而非可读 FAIL
         const uint8_t* rp = (const uint8_t*)CapStr(opItems.s3);
+        const uint8_t* const end = (const uint8_t*)s_uiCapArena.data() + s_uiCapArena.size();
         const struct { const char* key; const char* val; } rows[2] = {
             {"opt0", "移速加成"}, {"选项乙", "磁力提升"}};
         for (int r = 0; r < 2; ++r) {
+            Expect(rp + 1 <= end, "ui: 行块自描述长度越界（keyLen 头）");
             const uint8_t keyLen = *rp++;
             const size_t keyBytes = std::strlen(rows[r].key);
+            Expect(rp + keyLen <= end, "ui: 行块自描述长度越界（key 体）");
             Expect(keyLen == keyBytes && std::memcmp(rp, rows[r].key, keyBytes) == 0,
                    "ui: 行 key 字节精确命中（含 CJK key）");
             rp += keyLen;
+            Expect(rp + 2 <= end, "ui: 行块自描述长度越界（fieldCount）");
             uint16_t fieldCount;
             std::memcpy(&fieldCount, rp, 2);
             rp += 2;
             Expect(fieldCount == 1, "ui: 行字段数 = 1");
+            Expect(rp + 1 <= end, "ui: 行块自描述长度越界（nameLen 头）");
             const uint8_t nameLen = *rp++;
+            Expect(rp + nameLen <= end, "ui: 行块自描述长度越界（name 体）");
             Expect(nameLen == 5 && std::memcmp(rp, "label", 5) == 0, "ui: 字段名命中");
             rp += nameLen;
+            Expect(rp + 2 <= end, "ui: 行块自描述长度越界（valLen）");
             uint16_t valLen;
             std::memcpy(&valLen, rp, 2);
             rp += 2;
+            Expect(rp + valLen <= end, "ui: 行块自描述长度越界（val 体）");
             const size_t valBytes = std::strlen(rows[r].val);
             Expect(valLen == valBytes && std::memcmp(rp, rows[r].val, valBytes) == 0,
                    "ui: 字段值 CJK 字节精确（不得截尾/产悬空导引字节）");
@@ -2716,7 +2732,7 @@ void TestScriptFields() {
                r.tint == 4278255615ull,
            "phase A: JSON values visible in Awake (pre-Awake application, D5)");
     Expect(r.labelBytes == 5.0f && r.labelHash == Fnv64("TD塔"),
-           "phase A: Label utf8 applied (4 bytes + fnv)");
+           "phase A: Label utf8 applied (5 bytes + fnv)"); // 批⑮ #98：T+D+塔(3B)=5，原消息写 4 误导读红字方向
 
     // ---- 4) 阶段 B/C：空 JSON 与旧 Attach 路径的可观察等价（ADR-020 M5 机械证）----
     FieldReport defB{}, defC{};

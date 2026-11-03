@@ -41,18 +41,26 @@ const escapeHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
     .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const pageSet = new Set();  // 站内页文件名（含 .md）
+const anchorTargets = new Map(); // 批⑮ #102：页 → 已生成 heading id 集（页内锚点校验）
+const pendingAnchors = [];       // { where, anchor }（解析期收集，全部页解析后统一判）
 
 function linkHtml(text, href, where) {
-    if (/^(https?:|mailto:|#)/.test(href)) return `<a href="${href}">${text}</a>`;
+    if (/^(https?:|mailto:)/.test(href)) return `<a href="${escapeHtml(href)}">${text}</a>`;
+    if (href.startsWith('#')) {
+        // 批⑮ #102：页内锚点不再整条放过——解析期记账，主流程统一对 heading id
+        // 集校验（死锚 = 站内死链同口径；原 # 分支无校验，树上即有一例死锚）
+        pendingAnchors.push({ where, anchor: href.slice(1) });
+        return `<a href="${escapeHtml(href)}">${text}</a>`;
+    }
     if (href.startsWith('../'))            // 手册外（仓库其他目录）——原样保留
-        return `<a href="${href}" class="repo-link">${text}</a>`;
+        return `<a href="${escapeHtml(href)}" class="repo-link">${text}</a>`;
     const clean = href.replace(/^\.\//, '');
     if (clean.endsWith('.md')) {
         if (!pageSet.has(clean)) err(where, `站内死链：${href}`);
         return `<a href="${basename(clean, '.md')}.html">${text}</a>`;
     }
     if (!existsSync(join(SRC, clean))) err(where, `图片缺失：${href}`);
-    return `<img src="${clean}" alt="${text}">`;
+    return `<img src="${escapeHtml(clean)}" alt="${text}">`; // 批⑮ #103：src 同病收口
 }
 
 function inline(s, where) {
@@ -138,7 +146,10 @@ function parseBlocks(lines, where, depth = 0) {
         if (h) {
             if (h[1].length > 4) err(where, `标题最深 ####：「${line.slice(0, 40)}」`);
             const lv = Math.min(h[1].length, 4);
-            out.push(`<h${lv} id="${slug(h[2])}">${inline(h[2], where)}</h${lv}>`);
+            const hid = slug(h[2]);
+            if (!anchorTargets.has(where)) anchorTargets.set(where, new Set());
+            anchorTargets.get(where).add(hid); // 批⑮ #102：锚点校验目标集
+            out.push(`<h${lv} id="${hid}">${inline(h[2], where)}</h${lv}>`);
             i++;
             continue;
         }
@@ -149,7 +160,7 @@ function parseBlocks(lines, where, depth = 0) {
             while (i < lines.length && !lines[i].startsWith('```')) body.push(lines[i++]);
             if (i >= lines.length) { err(where, `代码块未闭合（lang=${lang || '无'}）`); return out; }
             i++; // 收口 ```
-            const cls = lang ? ` class="lang-${lang}"` : '';
+            const cls = lang ? ` class="lang-${escapeHtml(lang)}"` : ''; // 批⑮ #103：lang 原样插值 = 属性注入面（全文件唯一未转义插值点）
             out.push(`<pre><code${cls}>${body.map(escapeHtml).join('\n')}</code></pre>`);
             continue;
         }
@@ -206,9 +217,10 @@ function parseBlocks(lines, where, depth = 0) {
 const GROUPS = [
     ['入门', /^0[1-3]-/],
     // 14-animation = 动画状态机工作流（M8 批⑪ 后补页；文件序居尾、分组归工作流）
-    ['工作流', /^0[4-7]-|^14-/,],
+    ['工作流', /^0[4-7]-|^14-/],
     ['表现', /^0[89]-/],
-    ['系统与发布', /^1[0-9]-/],
+    // 批⑮ #101：原 ^1[0-9]- 与工作流 ^14- 重叠，14-animation 侧栏列两遍
+    ['系统与发布', /^1[0-35-9]-/],
 ];
 
 const CSS = `
@@ -268,6 +280,11 @@ function sidebarHtml(current) {
     const ungrouped = pages.filter((p) => !GROUPS.some(([, re]) => re.test(p.file)));
     if (ungrouped.length)
         err('build', `页未入组（GROUPS 登记）：${ungrouped.map((p) => p.file).join('、')}`);
+    // 批⑮ #101：重组检查（原只查漏组不管重组）——一页命中多组 = 正则重叠，
+    // 侧栏同页列两遍
+    const regrouped = pages.filter((p) => GROUPS.filter(([, re]) => re.test(p.file)).length > 1);
+    if (regrouped.length)
+        err('build', `页重组（GROUPS 正则重叠）：${regrouped.map((p) => p.file).join('、')}`);
     return html;
 }
 
@@ -307,6 +324,18 @@ const pages = files.map((f) => {
     return { file: f, id: basename(f, '.md'), title: h1 ? plain(h1.replace(/^<h1 [^>]*>|<\/h1>$/g, '')) : f, blocks };
 });
 
+if (errors.length) {
+    console.error(`✗ ${errors.length} 处内容错误：`);
+    for (const e of errors) console.error(`  - ${e}`);
+    process.exit(1);
+}
+
+// 批⑮ #102：页内锚点统一校验（解析期 pendingAnchors 记账 → 全部页 heading id
+// 集就绪后判；前置校验会漏「链接指向同页后文」的前向引用）
+for (const { where, anchor } of pendingAnchors) {
+    const set = anchorTargets.get(where);
+    if (!set || !set.has(anchor)) err(where, `站内死锚：#${anchor}`);
+}
 if (errors.length) {
     console.error(`✗ ${errors.length} 处内容错误：`);
     for (const e of errors) console.error(`  - ${e}`);

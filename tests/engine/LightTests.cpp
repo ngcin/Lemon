@@ -394,10 +394,12 @@ void TestBlobViewportCullOffsetY() {
     b.aspect = 1.0f;
     b.opacity = 1.0f;
     rm.SetBlobAll(id, b);
-    rm.SetViewport(Vec2{100, 100}, 100, 20, 0.0f); // y∈[90,110]：锚点界内、渲染位界外
+    rm.SetViewport(Vec2{100, 100}, 100, 20, 0.0f); // y∈[80,120]（halfH=20）：锚点 100 界内、
+                                                   // 渲染位 y=40(+r=4) 界外
     Expect(rm.ExtractBlobs(1.0f).empty(),
            "blob culled by render position (posY+offsetY), not anchor");
-    rm.SetViewport(Vec2{100, 40}, 100, 20, 0.0f); // y∈[30,50]：锚点界外、渲染位界内
+    rm.SetViewport(Vec2{100, 40}, 100, 20, 0.0f); // y∈[20,60]（halfH=20）：锚点 100 界外、
+                                                  // 渲染位 40 界内（批⑮ #95：原注释半高写错一倍）
     Expect(rm.ExtractBlobs(1.0f).size() == 1,
            "offset blob kept when render position inside viewport");
 }

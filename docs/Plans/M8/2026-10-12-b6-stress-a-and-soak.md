@@ -6,7 +6,7 @@ Status: in-progress（2026-10-12 开工；**A/B/C/E 全收口,#R1 环境豁免�
 
 - **基线**（批⑤ 走查支持期修复收口后，HEAD 3a57452）：回归 full 26 步全绿（fps=79）/单测 34,919/script-tests 1,911/ctest 4/4/金回放三档 mismatches=0（m8b5 档现录现放）。
 - **bench 三口径待重锚**（批⑤ DevLog 尾 + AGENTS.md 基线段登记）：bench-survivor 门禁 76.5（批④ 实测 82、批⑤ 复跑 79，热态软波动）；bench-lights 软门禁 55（批④ 起编辑态 FX 默认在场，口径已变）；bench-survivor-lit 终测归本批（批④ 干跑 97fps 仅作参照）。
-- **压测 A 工具就绪**（批④ D2）：`lemon-editor --bench-survivor-lit --frames N`（帧守卫 ≥600；门禁 alive≥10000 + lights≥64 + fxPass==5 + fps≥60）。
+- **压测 A 工具就绪**（批④ D2）：`lemon-editor --bench-survivor-lit --frames N`（帧守卫 ≥700——M8.5 批⑮ #40 修正：directorOk 需 waves≥3 = 导演第 3 波 t=11s=660 帧（60Hz 固定步长），原 ≥600 与裁决判据自相矛盾，按文档最小值跑必 FAIL；门禁 alive≥10000 + lights≥64 + fxPass==5 + fps≥60 + **director 项 waves≥3**——门禁清单补记 director，原文漏列）。
 - **soak 无先例（首跑）**：lemon-game 自动化 = 每帧恰一步、不限墙钟（`GameEntry.cpp:487` paced 判据——`--frames N` 非交互即自动化）；`--scene` 直开即跑，导演/昼夜（DayNightCycle.cs 挂 Grass Global 灯）/灯池/blob/FX 随场景装配自动在场；内存曲线靠外部采样（进程内无驻留采样口，不加口——soak 是一次性验收非产品能力）。
 - **金回放口径**：现录现放（09 §6.8），`Samples/bench-sim/lemon-bench-sim --record/--replay` 三档（sim-st/sim-mt + bench-script）。基准场零 Light2D 实例（M8 批① 加字段零重录先例同款前提），昼夜动画灯**不进**金档哈希流。
 - **#M4**（08 M8 段债表）：批量纹理上传 Windows 真机验证，压测 A 前置（mac 已实测负收益回退，M7c b11c——**mac 侧数字与该决策解耦**：切换只影响 Windows 运行路径）。

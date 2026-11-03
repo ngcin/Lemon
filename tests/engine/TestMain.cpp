@@ -19,6 +19,20 @@ int main() {
     RunAudioTests();
     RunLightTests();
     RunPostFxTests();
-    LEMON_LOG("engine-tests: %d checks OK", g_checks);
+    // 批⑮ #92：checks 下限绊线——此前 g_checks 只打印不校验，「删断言/删用例」
+    // 类静默回归（套件照样 exit 0）无任何拦截。阈值随批上调（当前 35,364，绊线 =
+    // 防大幅缩水非逐位钉死）；LEMON_EDITOR_CORE 关（无编辑器域）时总数低一档，
+    // 按同差值放宽
+#ifdef LEMON_EDITOR_CORE
+    constexpr int kChecksFloor = 35000;
+#else
+    constexpr int kChecksFloor = 25000;
+#endif
+    if (g_checks < kChecksFloor) {
+        LEMON_LOG("FAIL: engine-tests check count %d < floor %d（静默断言丢失绊线，"
+                  "M8.5 批⑮ #92）", g_checks, kChecksFloor);
+        return 1;
+    }
+    LEMON_LOG("engine-tests: %d checks OK (floor %d)", g_checks, kChecksFloor);
     return 0;
 }

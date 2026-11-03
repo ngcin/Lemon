@@ -152,30 +152,71 @@ void TestBatchKey() {
     Expect(!a.SameBatch(otherBlend), "different blend splits batch");
     Expect(!a.SameBatch(otherLayer), "different layer splits batch");
 
-    // 排序键布局：layer 优先于批键、order 在层内、seq 稳定
-    // 构造:layer1 的 keyHash 大 vs layer0 的 keyHash 小 → layer0 仍在前
-    uint64_t kLowLayer = ((uint64_t)0 << 56) | (0xFFFFull << 40);
-    uint64_t kHighLayer = ((uint64_t)1 << 56) | (0x0000ull << 40);
-    Expect(kLowLayer < kHighLayer, "sorting layer dominates batch key");
-
-    // 同 layer 同键内 order 排序
-    uint64_t o1 = (1ull << 24) | 5;
-    uint64_t o2 = (2ull << 24) | 1;
-    Expect(o1 < o2, "order within batch");
+    // 排序键布局：layer 优先于批键、order 在层内、seq 稳定。
+    // 批⑮ #93：断言落到真实 Extract 产物（原三组全对手写常量比较 = 算术恒真，
+    // 未触碰任何引擎代码）；布局语义 = Renderable.cpp sortKey 装配：
+    // layer<<56 | keyHash 摘要<<40 | (order+32768)<<24 | seq
+    {
+        AtlasRegistry atlas;
+        atlas.RegisterAtlas(0, rhi::Texture{1}, 64, 64);
+        const uint32_t spr = atlas.AddSprite(0, 0, 0, 16, 16);
+        // 低层高 order vs 高层零 order：跨槽比较器（layer→orderTier→hash）与
+        // sortKey 顶层字节都须 layer 优先
+        RenderableManager rm;
+        RenderableDesc d;
+        d.spriteId = spr;
+        d.sortingLayer = 0;
+        d.order = 50;
+        rm.Create(d);
+        d.sortingLayer = 1;
+        d.order = 0;
+        rm.Create(d);
+        const auto pk = rm.Extract(atlas, 1.0f); // 无视口 → 无剔除
+        Expect(pk.size() == 2, "batchkey layout fixture extracted");
+        Expect(pk[0].sortKey < pk[1].sortKey,
+               "layer dominates sortKey on real packets (low layer first)");
+        Expect((pk[0].sortKey >> 56) == 0 && (pk[1].sortKey >> 56) == 1,
+               "sortKey top byte carries layer (Renderable.h layout)");
+        // 同层同批键内 order 排序（5/9 同 tier=16 → 同槽，槽内序 = sortKey）
+        RenderableManager rm2;
+        RenderableDesc d2;
+        d2.spriteId = spr;
+        d2.sortingLayer = 2;
+        d2.order = 5;
+        rm2.Create(d2);
+        d2.order = 9;
+        rm2.Create(d2);
+        const auto pk2 = rm2.Extract(atlas, 1.0f);
+        Expect(pk2.size() == 2 && pk2[0].key.SameBatch(pk2[1].key) && pk2[0].sortKey < pk2[1].sortKey,
+               "order dominates within same batch (real packets)");
+    }
 }
 
 void TestSortStability() {
-    // 模拟 Extract 排序段：同批键包 order/seq 有序 → 稳定可复现
+    // 模拟 Extract 桶内补排（Renderable.cpp #45）：std::stable_sort by sortKey，
+    // 同键并列（seq 16.7M 回绕后真实可达）必须保池序。
+    // 批⑮ #94：原夹具 100 键全异（低 24 位 99-i 两两不同），「稳定」这一被宣称
+    // 验证的性质根本不可能被触发、id 只写不读（非稳定 sort 换入也全绿）——现夹具
+    // = 70 个全等键 + 30 个异键，断言等键段内 id 单调不降（= 创建序保留）
     struct P {
         uint64_t sortKey;
         int id;
     };
     std::vector<P> v;
-    for (int i = 0; i < 100; ++i)
-        v.push_back({(1ull << 56) | ((uint64_t)(i % 7) << 24) | (uint64_t)(99 - i), i});
+    for (int i = 0; i < 100; ++i) {
+        if (i % 10 >= 7)
+            v.push_back({(1ull << 56) | ((uint64_t)(1 + i % 3) << 24), i}); // 异键（order 1..3）
+        else
+            v.push_back({(1ull << 56), i}); // 全等键组（同 layer/摘要/order/seq）
+    }
     std::stable_sort(v.begin(), v.end(), [](auto& a, auto& b) { return a.sortKey < b.sortKey; });
     for (size_t i = 1; i < v.size(); ++i)
         Expect(v[i - 1].sortKey <= v[i].sortKey, "sorted monotonic");
+    for (size_t i = 1; i < v.size(); ++i)
+        if (v[i - 1].sortKey == v[i].sortKey)
+            Expect(v[i - 1].id < v[i].id, "equal keys keep insertion order (stability pinned)");
+    Expect(v[0].sortKey == (1ull << 56) && v[0].id == 0,
+           "equal-key run opens at first inserted element");
 }
 
 void TestParticles() {

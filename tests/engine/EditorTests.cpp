@@ -2003,9 +2003,13 @@ void TestAutosaveRecovery() {
 
     // 节拍门：未到 interval 不写；Play 中不写（§3.8）
     {
-        Expect(!ctx.DetectAutosaveRecovery().empty() || true, "baseline");
+        // 批⑮ #96：原 `Expect(... || true, "baseline")` 恒真死断言（虚增 checks）
+        // → 换阴性对照：到点前 autosave 文件不存在（2011 行只覆盖「到点后写」阳性侧）
+        ctx.dirty = true; // dirty 态喂进去，未到 interval 仍不得写
         ctx.TickAutosave(1.0); // 未到 300s：即便 dirty 也不写
         ctx.TickAutosave(299.0);
+        const fs::path asEarly = fs::path(ctx.Assets().ProjectRoot()) / ".lemon/autosave" / "A.scene";
+        Expect(!fs::exists(asEarly, ec), "autosave NOT written before interval (negative side)");
         ctx.TickAutosave(301.0); // 到点：dirty 且非 Play → 写
         const fs::path as = fs::path(ctx.Assets().ProjectRoot()) / ".lemon/autosave" / "A.scene";
         Expect(fs::exists(as, ec), "autosave written at interval tick");

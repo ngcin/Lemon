@@ -666,7 +666,10 @@ int main(int argc, char** argv) {
     // 自含式 runtimeconfig 落 GameEntry 消费名（hostfxr 以 config 所在目录为 app
     // base 找 hostpolicy——平铺产物即自含布局；CoreCLRHost 批⑤ 平铺形态命中）
     CopyFileTo(rt / "Host.runtimeconfig.json", rt / "Lemon.Entry.runtimeconfig.json");
-    for (const char* prune : {"Host", "Host.exe", "Host.dll", "Host.pdb", "Host.deps.json"})
+    // 批⑮ #100：剪除清单补 Host.runtimeconfig.json（副本已留 Lemon.Entry.*，
+    // 原件无消费者；/runtime 全豁免清单对账抓不到 → 死文件留包）
+    for (const char* prune : {"Host", "Host.exe", "Host.dll", "Host.pdb", "Host.deps.json",
+                              "Host.runtimeconfig.json"})
         fs::remove(rt / prune, ec); // 宿主可执行/产物剪除（native 入口仍是 Lemon.Entry；
                                     // Host.exe = win publish 形态，review 实锤④）
     std::printf("[lemon-packager] runtime/：dotnet publish self-contained（%s）落位\n",

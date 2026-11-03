@@ -1797,9 +1797,12 @@ void TestVerifySaveExcludesDestroyed() {
     Scene& dst4 = w4.CreateScene("win2");
     Expect(SceneArchive::Load(dst4, text3), "load queued-window save ok");
     Expect(dst4.AliveCount() == 1, "queued-window reload has no zombie");
-    // 旧档防御：手工构造含 DestroyQueueTag 的档（历史版本写出的形态）拒读标记
+    // 旧档防御：手工构造含 DestroyQueueTag 的档（历史版本写出的形态）拒读标记。
+    // 批⑮ #36：tag 必须挂 components 内部——读侧只遍历 ent.at("components")，
+    // 原夹具把 tag 放实体级兄弟键 = 守卫根本走不到、断言恒真；对照组断言
+    // Transform2D 照常读入 = 证「实体确实被读到、只拒 tag 不拒邻居」
     const std::string legacy = "{\"schemaVersion\":2,\"name\":\"lz\",\"entities\":[{\"components\":"
-                               "{\"Transform2D\":{\"pos\":[5,5]}},\"DestroyQueueTag\":{}}]}";
+                               "{\"Transform2D\":{\"pos\":[5,5]},\"DestroyQueueTag\":{}}}]}";
     World w5;
     Scene& dst5 = w5.CreateScene("lz");
     Expect(SceneArchive::Load(dst5, legacy), "legacy tag archive loads");
@@ -1807,8 +1810,9 @@ void TestVerifySaveExcludesDestroyed() {
     dst5.Each([&](Entity e) {
         if (first5.IsNull()) first5 = e;
     });
-    Expect(dst5.AliveCount() == 1 && !first5.IsNull() && !dst5.Has<DestroyQueueTag>(first5),
-           "legacy tag refused on read (no zombie marker)");
+    Expect(dst5.AliveCount() == 1 && !first5.IsNull() && dst5.Has<Transform2D>(first5) &&
+               !dst5.Has<DestroyQueueTag>(first5),
+           "legacy tag refused on read (no zombie marker; neighbor kept)");
 }
 
 // ---- schema 版本防线 ----

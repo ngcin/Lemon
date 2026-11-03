@@ -139,10 +139,15 @@ std::vector<std::string> PeImportDlls(const std::filesystem::path& peFile, std::
         return {};
     }
     std::vector<std::string> dlls;
+    bool terminated = false; // 批⑮ #99：512 项耗尽仍未终项 = 坏档而非裁剪（文件头
+                             // 自述口径——节数/名长/文件大小三处越限都置 err，本链补齐）
     for (uint32_t i = 0; i < 512; ++i) { // descriptor 链 sane 上限（终项全零）
         const size_t d = impOff + (size_t)i * 20;
         if (!RangeOk(b, d, 20, err, "import descriptor")) return {};
-        if (Rd32(b, d) == 0 && Rd32(b, d + 12) == 0) break; // 终项（Name RVA=0 判据充分）
+        if (Rd32(b, d) == 0 && Rd32(b, d + 12) == 0) { // 终项（Name RVA=0 判据充分）
+            terminated = true;
+            break;
+        }
         const uint32_t nameRva = Rd32(b, d + 12);
         size_t nameOff;
         if (!RvaToOff(nameRva, nameOff)) {
@@ -158,6 +163,10 @@ std::vector<std::string> PeImportDlls(const std::filesystem::path& peFile, std::
             return {};
         }
         dlls.push_back(name);
+    }
+    if (!terminated) {
+        err = "import descriptor 链超 sane 上限（>512 项未见终项）";
+        return {};
     }
     return dlls;
 }

@@ -97,6 +97,15 @@ void TestShockwaveLifecycle() {
     fx.SpawnShockwave(Vec2{0.8f, 0.2f}, 0.4f, 0.01f, 1.0f);
     fx.SpawnShockwave(Vec2{0.5f, 0.8f}, 0.4f, 0.01f, 1.0f); // 第 5 波顶替最老
     Expect(fx.ActiveWaves() == PostFx::kMaxWaves, "pool caps at kMaxWaves");
+    // 批⑮ #37：顶替方向钉板（FIFO——第 1 波 0.2 出队、其余保序、第 5 波落末槽）。
+    // 原断言只数数量：顶掉最新也全绿；WavesSnapshot 断言面此前全仓零调用
+    {
+        PostFx::WaveView wv[PostFx::kMaxWaves];
+        const uint32_t nw = fx.WavesSnapshot(wv);
+        Expect(nw == PostFx::kMaxWaves && wv[0].center.x == 0.4f && wv[3].center.x == 0.5f &&
+                   wv[3].center.y == 0.8f,
+               "pool evicts oldest (FIFO), newest kept last");
+    }
 
     // 幅度随剩余程线性衰减：半程幅度 = 一半
     fx.Simulate(0.5f); // 每波半程（speed = 0.4，0.5s → radius 0.2 = maxR/2）
