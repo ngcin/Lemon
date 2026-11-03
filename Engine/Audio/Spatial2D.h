@@ -24,6 +24,15 @@ inline void ComputeSpatial(Vec2 src, const AudioListener& listener, float refDis
     const float dx = src.x - listener.center.x;
     const float dy = src.y - listener.center.y;
     const float d = std::sqrt(dx * dx + dy * dy);
+    // M8.5 #17：NaN 闸（SanitizeFx 惯用法 !(x>=0)——NaN 比较恒 false）。
+    // src/listener.center 任一坐标 NaN → d=NaN，下方衰减与 clamp 全透传，
+    // 下游 PanGains/母站限幅把 NaN 放大成整块输出；maxDist NaN 同理经
+    // 1-(d-ref)/(maxDist-ref) 透传。坏数据 = 静默（不可闻不炸）
+    if (!(d >= 0.0f) || !(maxDist >= 0.0f)) {
+        outGain = 0.0f;
+        outPan = 0.0f;
+        return;
+    }
     const float ref = refDist > 0.0f ? refDist : 0.0f;
     // max<=ref 退化（作者手误）= 全程可闻而非全哑（钳 0 除的友好侧）
     if (maxDist <= ref || d <= ref)

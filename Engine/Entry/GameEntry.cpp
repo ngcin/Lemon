@@ -4,16 +4,18 @@
 // RenderExtractSystem/GameFx），本文件只做"宿主"：CLI 解析、装配序列、主循环、
 // 退出收尾。不链 editor-core/ImGui（CMake 层不可违）。
 //
-// 装配序列（ADR-016 M2，对标 anim-smoke 最小循环 + 编辑器 EnterPlay 装配清单）：
+// 装配序列（ADR-016 M2，对标 anim-smoke 最小循环 + 编辑器 EnterPlay 装配清单；
+// #61 与代码实况对齐——ScriptHost 在设备之后、资产链之前）：
 //   Window → Device/Swapchain（pipeline cache 显式传 <root>/.lemon/game/，cwd 相对
-//   默认不再触发；**设备须先于 ScriptHost**——CoreCLR 重写 DYLD 回退表后验证层
-//   dlopen 会失败，--validate 实抓的顺序纪律）→ 程序化页（白精灵 + 位图字体）→
-//   AssetIndex → TextureStore → AudioEngine → UiSubsystem（字体链：<root>/Fonts/
-//   → 引擎源树回退）→ ScriptHost（entry dll = exe 旁 runtime/ → LEMON_SCRIPT_DIR
+//   默认不再触发）→ ScriptHost（**设备须先于 ScriptHost**——CoreCLR 装载扰
+//   dyld 回退搜索，后建设备会使验证层 dlopen 失败（--validate 实抓的本机坑，
+//   AGENTS.md「本机坑」段同款纪律；entry dll = exe 旁 runtime/ → LEMON_SCRIPT_DIR
 //   构建树回退；用户程序集 = <root>/.lemon/bin/Game.dll——构建归编辑器/packager，
-//   lemon-game 只消费）→ hooks 三族 + UI 贴图/文档解析器 → World（默认 20 系统 +
-//   RenderExtractSystem）→ SceneArchive::Load(entryScene) + GUID 归一 → 四缓存 →
-//   存档三通道 → 脚本解析 → UiMount/AudioMount → 主循环。
+//   lemon-game 只消费）→ 程序化页（白精灵 + 位图字体）→ AssetIndex →
+//   TextureStore/LAT1 → Fx 字体页 → AudioEngine → UiSubsystem（字体链：<root>/
+//   Fonts/ → 引擎源树回退）→ hooks 三族 + UI 贴图/文档解析器 → World（默认 20
+//   系统 + RenderExtractSystem）→ SceneArchive::Load(entryScene) + GUID 归一 →
+//   四缓存 → 存档三通道 → 脚本解析 → UiMount/AudioMount → 主循环。
 //
 // 主循环（编辑器 Play 路径同款纪律）：InputState（WASD/箭头/空格/R/Esc|P；UI
 // WantsKeyboard/AnyModalShown 让出）→ audio tick + 监听器 → 固定步累加器（1/60，
@@ -23,10 +25,12 @@
 //
 // CLI：lemon-game [--project <dir>] [--scene <rel>] [--frames N] [--smoke]
 //                 [--smoke-scene] [--smoke-light] [--smoke-fx] [--vsync]
-//                 [--validate]
+//                 [--validate] [--screenshot <png>]
 //   --project     项目根（含 project.lemon）；缺省 = exe 旁 data/（包形态零参启动）
 //   --scene       相对路径覆盖入口场景（缺省 = entryScene → 回退链）
 //   --frames      跑 N 帧退出（自动化；smoke 族要求 N≥240——帧机在 f200 后收尾）
+//   --screenshot  末帧交换链存 PNG（调试判据；须配 --frames N——#62 补记，
+//                 实现 2026-10-12 已有，文档面缺）
 //   --smoke       机器判据：终帧 RESULT 行（回归口径，与编辑器各 smoke 链同款）
 //   --smoke-scene 换场编排冒烟（M7c 批⑥b）；--smoke-light 光贴图冒烟（M8 批③）；
 //   --smoke-fx 后处理链冒烟（M8 批④：bloom/色调/冲击波 + 关链逐位同）
@@ -462,7 +466,7 @@ int main(int argc, char** argv) {
         std::fprintf(stderr,
                      "用法：lemon-game [--project <dir>] [--scene <name>] [--frames N] "
                      "[--smoke] [--smoke-scene] [--smoke-light] [--smoke-fx] "
-                     "[--vsync] [--validate]\n");
+                     "[--vsync] [--validate] [--screenshot <png>（须配 --frames N）]\n");
     };
     for (int i = 1; i < argc; ++i) {
         if (!std::strcmp(argv[i], "--project") && i + 1 < argc) projectArg = argv[++i];

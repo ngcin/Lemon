@@ -84,7 +84,8 @@ struct AudioEngine::Impl {
         bool loop = false;                   // 生效语义（退化区间已视同不循环）
         std::atomic<bool> dead{false};   // 声部弃养（回收/复用/停）→ 生产者撤 job
         std::atomic<bool> failed{false}; // 载荷 IO 错 → 消费者环空即终结
-        std::atomic<uint32_t> underruns{0};
+        // #58：原 per-feed underruns 原子只写不读（观测面唯 Impl::streamUnderruns_
+        // 聚合量）——实时音频线程每混音块一次 RMW 纯开销，删净
         uint64_t nextFrame = 0; // 生产者私有（回卷换位后的文件帧位）
         ~StreamFeed() {
             if (file) std::fclose(file);
@@ -323,8 +324,11 @@ struct AudioEngine::Impl {
         v.clipRef = clipId;
         v.cursor = 0;
         v.startSeq = nextStartSeq++;
-        v.volume = std::clamp(p.volume, 0.0f, 4.0f);
-        PanGains(p.pan, v.panL, v.panR);
+        // #17 二道闸：NaN 归一（std::clamp 对 NaN 透传——PanGains 的 cos/sin
+        // 与混音限幅链会把 NaN 放大成整块输出；ComputeSpatial 入口闸之外，
+        // 直调 C++ 面/非空间化路径的坏参数在此收口）
+        v.volume = p.volume >= 0.0f ? std::clamp(p.volume, 0.0f, 4.0f) : 0.0f;
+        PanGains(!(p.pan >= -1.0f) && !(p.pan <= 1.0f) ? 0.0f : p.pan, v.panL, v.panR);
         v.group = group;
         // 循环语义归一（批①b）：退化区间（loopEnd<=loopStart）视同不循环——与
         // MixVoices 回卷守卫口径一致（整载路径原先播到 loopEnd 截断，现对齐全曲）
@@ -481,10 +485,8 @@ struct AudioEngine::Impl {
             }
             if (!v.loop && v.cursor >= end)
                 v.done = true; // 恰好混到末帧的一次性声部当场终止（不待下一块）
-            if (v.stream && streamUnderrun > 0) { // 块末发布（观测/验收"欠载静音 ≤ 单次"）
-                v.stream->underruns.fetch_add(streamUnderrun, std::memory_order_relaxed);
+            if (v.stream && streamUnderrun > 0) // 块末发布（观测/验收"欠载静音 ≤ 单次"）
                 streamUnderruns_.fetch_add(streamUnderrun, std::memory_order_relaxed);
-            }
         }
         // 母带软限幅（听感验收 2026-10-01：多 kill.wav 同帧叠加 → 求和顶满被硬钳
         // 斩成方波 = 破音）：膝下位零增益位精确透传（常态路径无超越函数）；过载段
@@ -682,7 +684,8 @@ uint32_t AudioEngine::RegisterStreamClip(const char* path, const ClipFx& fx) {
     return static_cast<uint32_t>(impl_->clips.size());
 }
 
-void AudioEngine::UnregisterClip(uint32_t clipId) {    std::lock_guard<std::mutex> lk(impl_->mtx);
+void AudioEngine::UnregisterClip(uint32_t clipId) {
+    std::lock_guard<std::mutex> lk(impl_->mtx);
     if (clipId == 0 || clipId > impl_->clips.size())
         return;
     impl_->clips[clipId - 1].frameCount = 0; // 保留槽位（id 不复用），Play 拒绝
@@ -808,6 +811,15 @@ bool AudioEngine::FadeVoice(uint32_t voiceId, float targetVolume, float seconds,
             v.fadeDur = 0.0f;
             if (stopWhenDone && to <= 0.0f)
                 v.done = true;
+            return true;
+        }
+        // M8.5 #18：paused 声部包络永不推进（MixVoices/AdvanceLocked 双双跳过
+        // paused）——「淡出到 0 并终结」下发后 done 永不可达：槽位/流式 FILE*
+        // 与 256KiB 环不回收，解除暂停反而把淡出尾巴真实放出（「进暂停菜单停
+        // 音乐」= StageBgmStop 默认 0.5s 淡出的主路径）。声部本不可闻，直接
+        // 终结 = 语义等价于淡出完成
+        if (v.paused && to <= 0.0f && stopWhenDone) {
+            v.done = true;
             return true;
         }
         // 起点 = 当前有效音量（接续在途包络不跳变）

@@ -1129,7 +1129,15 @@ void StatSystem::Tick(World& world, Scene& scene, float dt) {
     {
         auto view = scene.View<XpProgress>();
         for (auto [ent, xp] : view.each()) {
+            // M8.5 #7：单 tick 结算级数封顶。「ceil 收敛」假设只在 k>1 成立
+            //（xpToNext 几何增长）——k=1（线性升级 = 正当设计）时 xpToNext 恒定，
+            // 循环次数 = xp/xpToNext（编辑器区间允许 xp=1e9/xpToNext=1 = 1e9 轮
+            // + 1e9 条 LevelUp 事件数十 GB）。封顶后剩余 xp 留下 tick 续结；
+            // 常规玩法量级（一 tick 至多数级）永不触顶 = 金回放零漂移
+            constexpr int kMaxLevelsPerTick = 64;
+            int settled = 0;
             while (xp.xp >= xp.xpToNext) {
+                if (settled >= kMaxLevelsPerTick) break;
                 xp.xp -= xp.xpToNext;
                 ++xp.level;
                 // 下限 1：xpToNext 若被资产配成 0/极小，ceil 收敛会卡死升级环
@@ -1140,6 +1148,7 @@ void StatSystem::Tick(World& world, Scene& scene, float dt) {
                 ev.src = Scene::FromEntt(ent);
                 ev.payload[0] = (float)xp.level;
                 world.Events().Push(ev);
+                ++settled;
             }
         }
     }
@@ -1248,12 +1257,13 @@ void AnimatorSystem::Tick(World& world, Scene& scene, float dt) {
             }
         }
         uint32_t f;
+        uint32_t ppPeriod = 0, ppPos = 0; // PingPong 帧映射量（#60 事件段复用）
         if (an.loop == 2 && n > 1) {
             // T3b-2 PingPong 帧映射（纯函数）：pos ∈ [0,2(n-1))，前半正放
             // 后半反放——0..n-1..1..0，无逐帧累加状态（回放确定）
-            const uint32_t period = 2 * (n - 1);
-            const uint32_t pos = (uint32_t)(an.time * clip->fps) % period;
-            f = pos < n ? pos : period - pos;
+            ppPeriod = 2 * (n - 1);
+            ppPos = (uint32_t)(an.time * clip->fps) % ppPeriod;
+            f = ppPos < n ? ppPos : ppPeriod - ppPos;
         } else {
             f = (uint32_t)(an.time * clip->fps);
             if (f >= n) f = n - 1; // total 边界
@@ -1274,15 +1284,43 @@ void AnimatorSystem::Tick(World& world, Scene& scene, float dt) {
         // （playOnStart=0）不推进不发。
         if (!clip->events.empty()) {
             const uint16_t prev = an.curFrame, cur = (uint16_t)f;
-            if (prev != cur) {
+            const bool pingpong = an.loop == 2 && n > 1;
+            uint32_t ppPrevPos = 0;
+            if (pingpong) { // #60：上 tick 位置（帧折叠同值时唯一可辨的推进判据）
+                // 回绕还原：an.time 已被上方 fmod 回 [0,totalPP)——本 tick 跨过
+                // 回绕点时 prevTime 为负，+totalPP 回到 wrap 前域（单次回绕常态；
+                // 多重回绕/巨步 = 下方全帧覆盖条件接管，prevPos 无关紧要）。
+                // (uint32_t) 负 float 是 UB，余负钳 0（float 舍入 -ε 面）
+                float prevTime = an.time - an.speed * dt;
+                if (prevTime < 0.0f) prevTime += totalPP;
+                if (prevTime > 0.0f)
+                    ppPrevPos = (uint32_t)(prevTime * clip->fps) % ppPeriod;
+            }
+            // 判定门：帧变化，或 PingPong 位置推进但帧号折叠同值（pos 与
+            // period-pos 同帧——折返帧打点原被 prev!=cur 门整段吞掉，#60）
+            if (prev != cur || (pingpong && ppPrevPos != ppPos)) {
                 for (const ClipEventDef& ev : clip->events) {
                     bool hit;
                     if (prev == kFrameNone)
                         hit = ev.frame <= cur;
-                    else if (an.loop == 2 && n > 1) { // 折返（帧映射纯函数区间）
-                        const uint16_t lo = prev < cur ? prev : cur;
-                        const uint16_t hi = prev < cur ? cur : prev;
-                        hit = (ev.frame > lo && ev.frame < hi) || ev.frame == cur;
+                    else if (pingpong) {
+                        // 折返（#60）：按本 tick **位置区间**判定——帧域 min..max
+                        // 表达不了「同帧两次经过」与跨折返中间帧（n=5 时 pos3→pos5
+                        // 两端同为 f3、折返帧 4 的打点被整段吞掉）。walked =
+                        // (prevPos, curPos] 的位置序（mod period，≤ period 步）；
+                        // 帧 g 命中 ⇔ g 或其反射像 period-g 落在 walked 内——
+                        // 折返帧与跨折返中间帧由此纳入（loop 回绕分支同款并集
+                        // 思路；与旧判据在旧覆盖的折返场景逐位同——⑤ 号用例）
+                        const uint32_t adv =
+                            an.speed * dt * clip->fps >= (float)ppPeriod
+                                ? ppPeriod // 一 tick 跨整周期 = 全帧重发
+                                : (ppPos + ppPeriod - ppPrevPos) % ppPeriod;
+                        const auto walked = [&](uint32_t p) {
+                            if (adv >= ppPeriod) return true;
+                            const uint32_t d = (p + ppPeriod - ppPrevPos) % ppPeriod;
+                            return d >= 1 && d <= adv;
+                        };
+                        hit = walked(ev.frame) || walked(ppPeriod - ev.frame);
                     } else if (prev < cur)
                         hit = ev.frame > prev && ev.frame <= cur;
                     else

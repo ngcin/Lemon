@@ -246,6 +246,26 @@ bool LoadBakedClip(const char* path, std::vector<int16_t>& outPcm, BakedClipInfo
         std::fclose(f);
         return false;
     }
+    // M8.5 #57：分配前先验文件实际长度——32B 假头（frameCount 撑满、payloadBytes
+    //=1GiB）可迫使 1GiB resize+memset 后才在 fread 失败（kMaxBakedPayloadBytes
+    // 只钳声称值，不查档实长）。64 位 seek 口径对齐 SeekBakedFrame（Windows
+    // _fseeki64/_ftelli64）
+    {
+        long long sz = 0;
+#if defined(_WIN32)
+        if (_fseeki64(f, 0, SEEK_END) == 0) sz = _ftelli64(f);
+#else
+        if (std::fseek(f, 0, SEEK_END) == 0) sz = std::ftell(f);
+#endif
+        const long long need = (long long)sizeof(LbaHeader) + (long long)GetLE32(head + 28);
+        if (sz < need) {
+            LogMsg(LogLevel::Error, "audio: .baked 载荷不足（文件 %lld B < 头声称 %lld B）：%s",
+                   sz, need, path);
+            std::fclose(f);
+            return false;
+        }
+        std::fseek(f, (long)sizeof(LbaHeader), SEEK_SET); // 回载荷起点（Windows long 足够 32B）
+    }
     outPcm.resize(GetLE32(head + 28) / 2);
     const size_t got = std::fread(outPcm.data(), 2, outPcm.size(), f);
     std::fclose(f);

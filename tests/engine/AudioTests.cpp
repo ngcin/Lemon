@@ -250,6 +250,43 @@ void TestAudioLifecycle() {
     eng3.SetPaused(false);
     eng3.MixOffline(out, 1);
     ExpectNear(out[0], 2 * 0.5f * 0.70710678f, 1e-4f, "resume: both sound again");
+
+    // M8.5 #18：暂停期 StopBgm/换曲淡出（FadeVoice→0+stop）——修前包络因
+    // MixVoices/AdvanceLocked 双双跳过 paused 永不推进：done 不可达、槽位/
+    // 流式句柄不回收、解暂停把淡出尾巴真实放出（「进暂停菜单停音乐」路径）。
+    // 短路终结 = 淡出完成的语义等价（声部本不可闻）
+    {
+        audio::AudioEngine eng4;
+        eng4.Init({.forceSilent = true});
+        const uint32_t c4 = eng4.RegisterClip({pcm100.data(), 100, 1, 0, 0});
+        const uint32_t bgm = eng4.Play(c4, {.loop = true});
+        eng4.SetPaused(true);
+        Expect(eng4.FadeVoice(bgm, 0.0f, 0.5f, true),
+               "paused fade-out-stop accepted");
+        Expect(!eng4.VoiceAlive(bgm), "paused stop-at-fade-end terminates at once");
+        eng4.SetPaused(false); // 解暂停不复活、无残留淡出尾巴
+        eng4.MixOffline(out, 8);
+        eng4.AdvanceSilentFrames(4800);
+        eng4.MixOffline(out, 8);
+        Expect(!eng4.VoiceAlive(bgm) && eng4.ActiveVoiceCount() == 0,
+               "no zombie revival / no leftover fade tail after resume");
+    }
+
+    // M8.5 #17 二道闸：NaN volume/pan 起播 → 归一 0（std::clamp 对 NaN 透传，
+    // PanGains cos/sin 与母站限幅会把 NaN 放大成整块输出）
+    {
+        audio::AudioEngine eng5;
+        eng5.Init({.forceSilent = true});
+        const uint32_t c5 = eng5.RegisterClip({pcm100.data(), 100, 1, 0, 0});
+        const float nan = std::numeric_limits<float>::quiet_NaN();
+        const uint32_t bad = eng5.Play(c5, {.volume = nan, .pan = nan});
+        Expect(bad != 0 && eng5.VoiceAlive(bad), "NaN params: voice starts sanitized");
+        float o2[8];
+        eng5.MixOffline(o2, 4);
+        bool finite = true;
+        for (int i = 0; i < 8; ++i) finite = finite && std::isfinite(o2[i]);
+        Expect(finite, "NaN volume/pan contribute zero, output stays finite");
+    }
 }
 
 void TestAudioDeviceInitNoCrash() {
@@ -1012,6 +1049,18 @@ void TestAudioSpatialMath() {
     // maxDist<=refDist 退化 = 全程可闻（防 0 除钳）
     audio::ComputeSpatial({500, 0}, l, 256, 256, g, p);
     Expect(g == 1.0f, "degenerate ref==max audible");
+    // M8.5 #17：NaN 闸——src 坐标或 maxDist 非有限 = 坏数据静默（gain=0/pan=0；
+    // 修前 NaN 经比较落空与 clamp 透传直达限幅段 = 整块 NaN 输出）
+    const float nan = std::numeric_limits<float>::quiet_NaN();
+    audio::ComputeSpatial({nan, 0}, l, 256, 1024, g, p);
+    Expect(g == 0.0f && p == 0.0f, "NaN src.x: silent (gain 0, pan 0)");
+    audio::ComputeSpatial({100, nan}, l, 256, 1024, g, p);
+    Expect(g == 0.0f && p == 0.0f, "NaN src.y: silent");
+    audio::ComputeSpatial({100, 0}, l, 256, nan, g, p);
+    Expect(g == 0.0f && p == 0.0f, "NaN maxDist: silent");
+    audio::ComputeSpatial({100, 0}, l, nan, 1024, g, p);
+    Expect(std::isfinite(g) && std::isfinite(p) && g >= 0.0f && g <= 1.0f,
+           "NaN refDist clamps to ref=0 (finite mid-falloff gain, not NaN)");
 }
 
 void TestAudioChannelCommands() {

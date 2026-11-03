@@ -1307,6 +1307,10 @@ void TestAnimEventFrameZeroAndSkip() {
             w.Clips().Add(0x61u, {200u}, 8.0f, true, {{0, 20, 0.f}});
             // clip 0x63：fps8×3 帧（回绕/折返夹具）；打点 = 帧0:id30 / 帧2:id32
             w.Clips().Add(0x63u, {300u, 301u, 302u}, 8.0f, true, {{0, 30, 0.f}, {2, 32, 0.f}});
+            // clip 0x64：fps1×5 帧（#60 折返夹具，period 8）；打点 = 帧2:id42 /
+            // 帧3:id43 / 帧4:id44（4 = 折返帧，旧判据下 pos3→pos5 被整段吞掉）
+            w.Clips().Add(0x64u, {400u, 401u, 402u, 403u, 404u}, 1.0f, true,
+                          {{2, 42, 0.f}, {3, 43, 0.f}, {4, 44, 0.f}});
             w.SetEventSink([this](World&, const EventPacket& p) {
                 if (p.type == GameEvent::AnimFrame)
                     hits.emplace_back((int)p.user, p.payload[0]);
@@ -1398,6 +1402,38 @@ void TestAnimEventFrameZeroAndSkip() {
         fx.w.Step(0.21f); // 0.51 % 0.5 = 0.01 → f0：倒放 (0,2)∪{0} → 帧 0 重发；帧 2 不重发
         Expect(fx.count(30) == 2 && fx.count(32) == 1,
                "anim-ev-fz: pingpong fold fires endpoint only, no stale re-fire");
+    }
+    // ⑥ M8.5 #60 同帧跨折返：fps1×5（period 8）speed1，time 3(pos3,f3) → +2s →
+    //    pos5(f3)——prev==cur 修前整段跳过（折返帧 4 打点永不发）。位置区间
+    //    walked={4,5}：帧 4 首发 + 帧 3 二次经过重发（折返重进同帧 = 重发语义）
+    {
+        EvFzFixture fx;
+        fx.entity([](Animator2D& a) {
+            a.clipId = 0x64u;
+            a.loop = 2;
+        });
+        fx.w.Step(3.0f); // pos3 f3：哨兵 [0,3] → 帧 2+3 发
+        Expect(fx.count(42) == 1 && fx.count(43) == 1 && fx.count(44) == 0,
+               "pingpong fold-crossing setup at pos3");
+        fx.w.Step(2.0f); // pos5 f3：prev==cur——walked={4,5} → 帧 4 + 帧 3（重经过）
+        Expect(fx.count(44) == 1 && fx.count(43) == 2 && fx.count(42) == 1,
+               "same-frame fold crossing fires fold frame 4 (was silently dropped)");
+    }
+    // ⑦ M8.5 #60 一 tick 双折返：speed2，time 3(pos3,f3) → +3 → pos6(f2)——
+    //    walked={4,5,6} = 帧 4/3/2 齐发（修前帧域 {2} 只发落点帧）
+    {
+        EvFzFixture fx;
+        fx.entity([](Animator2D& a) {
+            a.clipId = 0x64u;
+            a.loop = 2;
+            a.speed = 2.0f;
+        });
+        fx.w.Step(1.5f); // time3 pos3 f3：哨兵 [0,3] → 帧 2+3
+        Expect(fx.count(42) == 1 && fx.count(43) == 1 && fx.count(44) == 0,
+               "pingpong double-fold setup at pos3");
+        fx.w.Step(1.5f); // time6 pos6 f2：帧 4 首发 + 帧 3/2 重经过齐发
+        Expect(fx.count(44) == 1 && fx.count(43) == 2 && fx.count(42) == 2,
+               "double-fold crossing fires all traversed frames 4/3/2");
     }
 }
 
@@ -1822,6 +1858,35 @@ void TestVerifyStatEffectsAndXp() {
     const XpProgress& after = s.Get<XpProgress>(x);
     Expect(after.level >= 2, "stat: level advanced");
     Expect(after.xp < after.xpToNext, "stat: xp below threshold");
+
+    // M8.5 #7：k=1 线性升级（正当设计）+ 大 xp——「ceil 收敛」假设不成立
+    //（xpToNext 恒 1，循环次数 = xp/xpToNext；xp=1e9 档更因 float ULP 减不动
+    // 而完全不进展）。单 tick 结算级数封顶 64：tick 内返回 + 事件量有界 +
+    // 剩余 xp 下 tick 续结（无封顶时本用例 level 会一路结到 1,000,001）
+    {
+        World w2;
+        w2.InstallDefaultSystems();
+        Scene& s2 = w2.CreateScene("xpcap");
+        w2.SetActiveScene(&s2);
+        Entity e2 = s2.Create();
+        XpProgress& big = s2.Emplace<XpProgress>(e2);
+        big.xp = 1000000.0f;
+        big.xpToNext = 1.0f;
+        w2.SetXpCurveK(1.0f);
+        int levelUps = 0;
+        w2.SetEventSink([&](World&, const EventPacket& p) {
+            if (p.type == GameEvent::LevelUp) ++levelUps;
+        });
+        w2.Step(1.0f / 60.0f);
+        const XpProgress& capped = s2.Get<XpProgress>(e2);
+        Expect(capped.level == 65 && levelUps == 64,
+               "xp cap: exactly 64 levels settled per tick");
+        Expect(ExpectNear0(capped.xp, 1000000.0f - 64.0f),
+               "xp cap: remainder carried to next tick");
+        w2.Step(1.0f / 60.0f);
+        Expect(s2.Get<XpProgress>(e2).level == 129,
+               "xp cap: next tick settles 64 more");
+    }
 }
 
 // ---- Movement：击退衰减积分 + 边界钳制 ----

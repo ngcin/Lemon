@@ -69,6 +69,9 @@ public:
     void Shutdown();
 
     // 声源注册（数据拷入引擎自有存储；线程安全）。返回 clipId，0 = 参数非法。
+    // ClipData 重载契约（#56）：**调用方保证 pcm 至少含 frameCount*channels 个
+    // 样本**——结构体不带长度域，短缓冲即越界读（vector 重载有 size 对账，
+    // 此处按约定；现网调用方 = AudioTests，尺寸均正确）。
     uint32_t RegisterClip(const ClipData& data);
     /// 移动重载（批①：装载 vector 直迁——21MB BGM 免双拷贝瞬时翻峰）
     uint32_t RegisterClip(std::vector<int16_t>&& pcm, uint16_t channels, uint32_t frameCount,
