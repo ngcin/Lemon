@@ -82,11 +82,12 @@ public:
     /// 邻域遍历（分离力专用：回调全部位于 pos 半径内的实体，含 team 过滤）
     void ForEachNeighbor(ecs::Scene& scene, Vec2 pos, float radius, const QueryFilter& f,
                          FunctionRef<void(ecs::Entity, const ecs::Transform2D&)> cb) const {
-        OverlapCircle(scene, pos, radius, f, 0.0f,
-                      [&cb](ecs::Entity e, const ecs::Transform2D& t) {
-                          cb(e, t);
-                          return true;
-                      });
+        // 具名局部：FunctionRef 限左值（M8.5 #13）——字面 lambda 直传临时编译期被拒
+        auto alwaysTrue = [&cb](ecs::Entity e, const ecs::Transform2D& t) {
+            cb(e, t);
+            return true;
+        };
+        OverlapCircle(scene, pos, radius, f, 0.0f, alwaysTrue);
     }
 
     // ---- F3 统计 ----

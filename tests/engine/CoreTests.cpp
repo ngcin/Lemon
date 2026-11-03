@@ -237,16 +237,17 @@ void TestJobSystem() {
         const uint32_t kN = 10000, kGrain = 256;
         std::vector<std::atomic<uint32_t>> hits(kN);
         for (auto& h : hits) h.store(0);
-        jobs.ParallelFor(kN, kGrain, [&](uint32_t begin, uint32_t end) {
+        auto pforCb0 = [&](uint32_t begin, uint32_t end) {
             for (uint32_t i = begin; i < end; ++i) hits[i].fetch_add(1);
-        });
+        };
+        jobs.ParallelFor(kN, kGrain, pforCb0);
         uint32_t total = 0;
         for (auto& h : hits) total += h.load();
         Expect(total == kN, "parallel-for covers exactly once");
 
         // 非整除 grain 的边界（10000/256 = 39.06 → 40 块，末块 80）
         std::atomic<uint32_t> blocks{0}, minBlock{kN}, maxBlock{0};
-        jobs.ParallelFor(kN, 256, [&](uint32_t b, uint32_t e) {
+        auto pforCb1 = [&](uint32_t b, uint32_t e) {
             blocks.fetch_add(1);
             uint32_t len = e - b;
             uint32_t cur = minBlock.load();
@@ -255,7 +256,8 @@ void TestJobSystem() {
             cur = maxBlock.load();
             while (len > cur && !maxBlock.compare_exchange_weak(cur, len)) {
             }
-        });
+        };
+        jobs.ParallelFor(kN, 256, pforCb1);
         Expect(blocks.load() == 40, "block count with remainder");
         Expect(minBlock.load() == 16, "last short block size (10000-39*256)");
         Expect(maxBlock.load() == 256, "full block size");

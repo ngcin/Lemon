@@ -48,15 +48,20 @@ public:
         bakedGlyphs_.clear();
         return LoadBaked(device, atlas, slot, bakedPath_.c_str());
     }
-    /// 外部页装载槽约定（两渲染壳同值）：尾部保留槽，资产段 2..254 永不冲突
+    /// 外部页装载槽约定（两渲染壳同值）：尾部保留槽——资产段 2..244（分配上限
+    /// kAtlasSlotCeiling=245），顶部保留段 245..251（bloom/fxScene/glow/sceneRT/
+    /// lightRT），本槽 255 远离两段（#46 M8.5 评审：原「2..254」注释已过期）
     static constexpr uint32_t kDefaultBakedSlot = 255;
-    /// 外部页态清空（换项目：页纹理释放 + 留档同清，防旧项目字体复活）
+    /// 外部页态清空（换项目）：页纹理**由装配方释放**（ProceduralAtlas::ReleaseGpu
+    /// 同款取回句柄 WaitIdle+DestroyTexture——原注释「页纹理释放」名不副实，#11
+    /// M8.5 评审修正），此处 CPU 态/留档/句柄同清，防旧项目字体复活
     void ClearBaked() {
         bakedSlot_ = 0;
         bakedPageW_ = bakedPageH_ = 0;
         bakedAscender_ = bakedDescender_ = 0;
         bakedPath_.clear();
         bakedGlyphs_.clear();
+        bakedTex_ = {};
     }
     /// 外部页行高（px；无外部页 = 内置 kCellH）——飘字锚点/行距用
     float LineHeight(float scale = 1.0f) const;
@@ -119,6 +124,8 @@ private:
     uint32_t atlasSlot_ = 0;
     uint32_t glyphSprites_[kCharCount] = {}; // spriteId 查表
     uint32_t bakedSlot_ = 0;                 // 外部烘焙页槽（0 = 无）
+    rhi::Texture bakedTex_{};                // 页纹理句柄（#11：同槽换页真释放用；
+                                             // 测试口 LoadBakedMetricsForTest 不建纹理恒无效）
     uint32_t bakedPageW_ = 0, bakedPageH_ = 0;
     int32_t bakedAscender_ = 0, bakedDescender_ = 0;
     std::string bakedPath_;                  // 留档（设备丢失重建 / 换页判定）

@@ -65,19 +65,9 @@ public:
         size_ = 0;
     }
 
-    /// 首连续段（桥侧两段零拷贝派发用）：[ptr, ptr+n)，n ≤ Size()；回绕余量走 TailSpan
-    void HeadSpan(const T*& ptr, uint32_t& n) const {
-        uint32_t first = (uint32_t)buf_.size() - head_;
-        if (first > size_) first = size_;
-        ptr = buf_.data() + head_;
-        n = first;
-    }
-    /// 次连续段（HeadSpan 之后的回绕部分）；无回绕时 n = 0
-    void TailSpan(const T*& ptr, uint32_t& n) const {
-        uint32_t first = (uint32_t)buf_.size() - head_;
-        n = size_ > first ? size_ - first : 0;
-        ptr = buf_.data();
-    }
+    // #44（M8.5 评审）：原 HeadSpan/TailSpan（首/次连续段裸指针零拷贝派发）已删
+    // ——桥侧消费方早已移除，零调用方；且 span 有效期内回调 Push 触发 Grow 即
+    // 悬空（TakeAll 注释同款坑）。零拷贝派发需求回归时按 TakeAll 口径设计
 
     uint32_t Size() const { return size_; }
     bool Empty() const { return size_ == 0; }

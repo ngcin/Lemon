@@ -225,11 +225,12 @@ RayHit SpatialHash::Raycast(Scene& scene, Vec2 origin, Vec2 dir, float maxDist,
 ecs::Entity SpatialHash::PointQuery(Scene& scene, Vec2 point, const QueryFilter& f,
                                     float probeRadius) const {
     Entity found = Entity::Null();
-    OverlapCircle(scene, point, probeRadius, f, 0.0f,
-                  [&found](Entity e, const Transform2D&) {
-                      found = e;
-                      return false; // 第一个（id 最小）即返回
-                  });
+    // 具名局部：FunctionRef 限左值（M8.5 #13）
+    auto takeFirst = [&found](Entity e, const Transform2D&) {
+        found = e;
+        return false; // 第一个（id 最小）即返回
+    };
+    OverlapCircle(scene, point, probeRadius, f, 0.0f, takeFirst);
     return found;
 }
 

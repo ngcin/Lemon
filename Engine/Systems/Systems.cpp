@@ -114,7 +114,7 @@ void TargetBoard::Rebuild(Scene& scene, bool collectAll, JobSystem* jobs) {
         chunkAlls_.resize(chunks);
         for (auto& c : chunkAlls_) c.clear();
     }
-    jobs->ParallelFor(n, kParallelGrain, [&](uint32_t b, uint32_t e) {
+    auto pforFn = [&](uint32_t b, uint32_t e) { // 具名局部：FunctionRef 限左值（M8.5 #13）
         const size_t base = size_t(b / kParallelGrain) * teamCount;
         for (uint32_t i = b; i < e; ++i) {
             const entt::entity ent = Scene::ToEntt(collectEnts_[i]);
@@ -125,7 +125,8 @@ void TargetBoard::Rebuild(Scene& scene, bool collectAll, JobSystem* jobs) {
                 if (teams_[t].id == meta.team) chunkTeams_[base + t].push_back(entry);
             if (collectAll) chunkAlls_[b / kParallelGrain].push_back(entry);
         }
-    });
+    };
+    jobs->ParallelFor(n, kParallelGrain, pforFn);
     for (uint32_t ci = 0; ci < chunks; ++ci)
         for (uint32_t t = 0; t < teamCount; ++t) {
             auto& src = chunkTeams_[size_t(ci) * teamCount + t];
@@ -572,7 +573,7 @@ void AISystem::Tick(World& world, Scene& scene, float dt) {
     {
         auto& pool = scene.Pool<Chase>();
         const uint32_t n = (uint32_t)pool.size();
-        world.Jobs().ParallelFor(n, 256, [&](uint32_t b, uint32_t e) {
+        auto pforFn = [&](uint32_t b, uint32_t e) { // 具名局部：FunctionRef 限左值（M8.5 #13）
             for (uint32_t i = b; i < e; ++i) {
                 entt::entity ent = pool[i];
                 // 池切分不含伴生组件约束（与 Separation 同守卫，防缺件实体空引用）
@@ -599,7 +600,8 @@ void AISystem::Tick(World& world, Scene& scene, float dt) {
                 }
                 vel.v = Normalize(toT) * ch.speed;
             }
-        });
+        };
+        world.Jobs().ParallelFor(n, 256, pforFn);
     }
 
     // Flee：威胁进入范围则反向（目标板全表最近）
@@ -623,7 +625,7 @@ void AISystem::Tick(World& world, Scene& scene, float dt) {
         {
             auto& pool = scene.Pool<Shooter>();
             const uint32_t n = (uint32_t)pool.size();
-            world.Jobs().ParallelFor(n, 256, [&](uint32_t b, uint32_t e) {
+            auto pforFn = [&](uint32_t b, uint32_t e) { // 具名局部：FunctionRef 限左值（M8.5 #13）
                 for (uint32_t i = b; i < e; ++i) {
                     entt::entity ent = pool[i];
                     if (!scene.Registry().all_of<Transform2D>(ent)) continue;
@@ -633,7 +635,8 @@ void AISystem::Tick(World& world, Scene& scene, float dt) {
                     sh.target = board_.Nearest(sh.targetTeam, tf.pos, sh.range,
                                                Scene::FromEntt(ent));
                 }
-            });
+            };
+            world.Jobs().ParallelFor(n, 256, pforFn);
         }
         auto view = scene.View<Shooter, Transform2D>();
         for (auto [ent, sh, tf] : view.each()) {
@@ -671,7 +674,7 @@ void AISystem::Tick(World& world, Scene& scene, float dt) {
     {
         auto& pool = scene.Pool<Patrol>();
         const uint32_t n = (uint32_t)pool.size();
-        world.Jobs().ParallelFor(n, 256, [&](uint32_t b, uint32_t e) {
+        auto pforFn = [&](uint32_t b, uint32_t e) { // 具名局部：FunctionRef 限左值（M8.5 #13）
             for (uint32_t i = b; i < e; ++i) {
                 entt::entity ent = pool[i];
                 if (!scene.Registry().all_of<Transform2D, Velocity>(ent)) continue;
@@ -689,7 +692,8 @@ void AISystem::Tick(World& world, Scene& scene, float dt) {
                 }
                 vel.v = Normalize(toD) * 60.0f;
             }
-        });
+        };
+        world.Jobs().ParallelFor(n, 256, pforFn);
     }
 }
 
@@ -719,7 +723,7 @@ void SeparationSystem::Tick(World& world, Scene& scene, float dt) {
     const uint32_t n = (uint32_t)pool.size();
     const float r = radius, r2 = r * r;
 
-    world.Jobs().ParallelFor(n, 256, [&](uint32_t b, uint32_t e) {
+    auto pforFn = [&](uint32_t b, uint32_t e) { // 具名局部：FunctionRef 限左值（M8.5 #13）
         for (uint32_t i = b; i < e; ++i) {
             entt::entity ent = pool[i];
             entt::registry& reg = scene.Registry();
@@ -740,9 +744,7 @@ void SeparationSystem::Tick(World& world, Scene& scene, float dt) {
             physics2d::QueryFilter f;
             f.teamMask = softMask;
             f.exclude = Scene::FromEntt(ent);
-            scene.Spatial().OverlapCircle(
-                scene, tf.pos, r, f, 0.0f,
-                [&](Entity other, const Transform2D& otf) -> bool {
+                auto overlapFn = [&](Entity other, const Transform2D& otf) -> bool {
                     if (other == Scene::FromEntt(ent)) return true;
                     const Meta* om = scene.TryGet<Meta>(other);
                     if (!om) return true;
@@ -755,14 +757,17 @@ void SeparationSystem::Tick(World& world, Scene& scene, float dt) {
                     // 距离越近权重越大（1 - d/R），方向为分离向
                     push += (d / dist) * (1.0f - dist / r);
                     return ++count < maxNeighbors; // 达上限即终止扫描
-                });
+                };
+            scene.Spatial().OverlapCircle(
+                scene, tf.pos, r, f, 0.0f, overlapFn);
 
             if (count == 0) continue;
             float scale = strength * dt;
             if (count > densityCap) scale *= (float)densityCap / count; // 密度衰减
             vel.v += push * scale;
         }
-    });
+    };
+    world.Jobs().ParallelFor(n, 256, pforFn);
 }
 
 // --------------------------------------------------------------- #7 移动 --
@@ -772,7 +777,7 @@ void MovementSystem::Tick(World& world, Scene& scene, float dt) {
 
     auto& pool = scene.Pool<Velocity>();
     const uint32_t n = (uint32_t)pool.size();
-    world.Jobs().ParallelFor(n, 256, [&](uint32_t b, uint32_t e) {
+    auto pforFn = [&](uint32_t b, uint32_t e) { // 具名局部：FunctionRef 限左值（M8.5 #13）
         for (uint32_t i = b; i < e; ++i) {
             entt::entity ent = pool[i];
             entt::registry& reg = scene.Registry();
@@ -794,7 +799,8 @@ void MovementSystem::Tick(World& world, Scene& scene, float dt) {
                            lemon::math::Clamp(tf->pos.y, bounds.min.y, bounds.max.y)};
             }
         }
-    });
+    };
+    world.Jobs().ParallelFor(n, 256, pforFn);
 }
 
 // ----------------------------------------------------------- #8 哈希重建 --
@@ -821,15 +827,15 @@ void PickupSystem::Tick(World& world, Scene& scene, float dt) {
             if (r <= 0.0f) continue; // 无 Stats/未开磁力：只剩宝石自程侧（段 B）
             physics2d::QueryFilter f;
             f.exclude = Scene::FromEntt(ent);
-            scene.Spatial().OverlapCircle(
-                scene, tf.pos, r, f, 0.0f,
-                [&](Entity other, const Transform2D&) {
+                auto overlapFn = [&](Entity other, const Transform2D&) {
                     Collectible* c = scene.TryGet<Collectible>(other);
                     if (!c || c->state != 0) return true;
                     c->state = 1;
                     c->target = Scene::FromEntt(ent);
                     return true; // 全量标记，不短路
-                });
+                };
+            scene.Spatial().OverlapCircle(
+                scene, tf.pos, r, f, 0.0f, overlapFn);
         }
     }
 
@@ -841,14 +847,14 @@ void PickupSystem::Tick(World& world, Scene& scene, float dt) {
             if (c.state != 0 || c.magnetRadius <= 0.0f) continue;
             physics2d::QueryFilter f;
             f.exclude = Scene::FromEntt(ent);
-            scene.Spatial().OverlapCircle(
-                scene, tf.pos, c.magnetRadius, f, 0.0f,
-                [&](Entity other, const Transform2D&) {
+                auto overlapFn = [&](Entity other, const Transform2D&) {
                     if (!scene.Has<XpProgress>(other)) return true;
                     c.state = 1;
                     c.target = other;
                     return false; // 首个即止
-                });
+                };
+            scene.Spatial().OverlapCircle(
+                scene, tf.pos, c.magnetRadius, f, 0.0f, overlapFn);
         }
     }
 
@@ -937,9 +943,7 @@ void HitboxSystem::Tick(World& world, Scene& scene, float dt) {
         }
         auto probeAt = [&](Vec2 center) {
             // hitRadius = 有效判定半径全量（SpatialHash reach = radius + probe，probe=0）
-            scene.Spatial().OverlapCircle(
-                scene, center, pr.hitRadius, f, 0.0f,
-                [&](Entity hit, const Transform2D& htf) {
+                auto overlapFn = [&](Entity hit, const Transform2D& htf) {
                 (void)htf;
                 const Meta* hm = scene.TryGet<Meta>(hit);
                 if (!hm || !teams.Hostile(projTeam, hm->team)) return true;
@@ -989,7 +993,9 @@ void HitboxSystem::Tick(World& world, Scene& scene, float dt) {
                     return false; // 终止查询
                 }
                 return true;
-            });
+                };
+            scene.Spatial().OverlapCircle(
+                scene, center, pr.hitRadius, f, 0.0f, overlapFn);
         };
         for (uint32_t s = 0; s < samples && !consumed; ++s) {
             // 段首（上帧位置）→ 段尾（当前 tf.pos）含两端；samples==1 即 t=1 单点
@@ -1018,9 +1024,7 @@ void HitboxSystem::Tick(World& world, Scene& scene, float dt) {
         physics2d::QueryFilter f;
         f.exclude = Scene::FromEntt(ent);
         f.teamMask = teams.HostileMask(zoneTeam); // 同弹幕侧：密团同队候选整格早退
-        scene.Spatial().OverlapCircle(
-            scene, tf.pos, hz.radius, f, 8.0f,
-            [&](Entity hit, const Transform2D& htf) {
+            auto overlapFn = [&](Entity hit, const Transform2D& htf) {
                 (void)htf;
                 const Meta* tm = scene.TryGet<Meta>(hit);
                 if (!tm || !teams.Hostile(zoneTeam, tm->team)) return true;
@@ -1045,7 +1049,9 @@ void HitboxSystem::Tick(World& world, Scene& scene, float dt) {
                     }
                 }
                 return true;
-            });
+            };
+        scene.Spatial().OverlapCircle(
+            scene, tf.pos, hz.radius, f, 8.0f, overlapFn);
     }
 }
 
@@ -1059,9 +1065,7 @@ void TriggerSystem::Tick(World& world, Scene& scene, float dt) {
         physics2d::QueryFilter f;
         f.exclude = Scene::FromEntt(ent);
         // 触发目标：非 ghost 关系的实体（拾取/传送语义由资产侧配 triggerId 过滤）
-        scene.Spatial().OverlapCircle(
-            scene, tf.pos, tg.radius, f, 4.0f,
-            [&](Entity other, const Transform2D&) {
+            auto overlapFn = [&](Entity other, const Transform2D&) {
                 // [ISSUE-7] 触发器互不触发：否则共置触发器开局互发假 Enter、
                 // anyInside 恒真（M5 资产侧 triggerId 过滤落地前的短期守卫）
                 if (scene.Has<Trigger2D>(other)) return true;
@@ -1071,7 +1075,9 @@ void TriggerSystem::Tick(World& world, Scene& scene, float dt) {
                     return true;
                 anyInside = true;
                 return false; // 只需存在性
-            });
+            };
+        scene.Spatial().OverlapCircle(
+            scene, tf.pos, tg.radius, f, 4.0f, overlapFn);
 
         // once=1 时首触发后置 fired，不再重触发（字段登记为 runtime 不入档）
         if (anyInside && !tg.inside) {
@@ -1311,7 +1317,7 @@ void ProjectileLifetimeSystem::Tick(World& world, Scene& scene, float dt) {
     constexpr uint32_t kGrain = 256;
     chunkIntents_.resize((n + kGrain - 1) / kGrain);
     for (auto& c : chunkIntents_) c.clear();
-    world.Jobs().ParallelFor(n, kGrain, [&](uint32_t b, uint32_t e) {
+    auto pforFn = [&](uint32_t b, uint32_t e) { // 具名局部：FunctionRef 限左值（M8.5 #13）
         std::vector<Entity>& out = chunkIntents_[b / kGrain];
         for (uint32_t i = b; i < e; ++i) {
             entt::entity ent = pool[i];
@@ -1320,7 +1326,8 @@ void ProjectileLifetimeSystem::Tick(World& world, Scene& scene, float dt) {
             if (pr.age < pr.lifetime) continue;
             out.push_back(Scene::FromEntt(ent));
         }
-    });
+    };
+    world.Jobs().ParallelFor(n, kGrain, pforFn);
     for (const auto& bucket : chunkIntents_)
         for (Entity ent : bucket) scene.Destroy(ent); // 两阶段：回收仍走统一提交
     // 越界回收（有界世界时）：单遍兜底（命中销毁同帧由 Commit 统一）

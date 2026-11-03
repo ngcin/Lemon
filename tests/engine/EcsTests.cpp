@@ -576,10 +576,11 @@ void TestSpatialHash() {
     {
         int hits = 0;
         QueryFilter f; // 全队
-        hash.OverlapCircle(s, {50, 50}, 75.0f, f, 0.0f, [&](Entity, const Transform2D&) {
+        auto overlapCb0 = [&](Entity, const Transform2D&) {
             ++hits;
             return true;
-        });
+        };
+        hash.OverlapCircle(s, {50, 50}, 75.0f, f, 0.0f, overlapCb0);
         Expect(hits == 4, "circle overlap count");
     }
     // teamMask 过滤：只 team1（奇数下标 → (100,0) 和 (0,100)）
@@ -587,10 +588,11 @@ void TestSpatialHash() {
         int hits = 0;
         QueryFilter f;
         f.teamMask = 1u << 1;
-        hash.OverlapCircle(s, {50, 50}, 75.0f, f, 0.0f, [&](Entity, const Transform2D&) {
+        auto overlapCb1 = [&](Entity, const Transform2D&) {
             ++hits;
             return true;
-        });
+        };
+        hash.OverlapCircle(s, {50, 50}, 75.0f, f, 0.0f, overlapCb1);
         Expect(hits == 2, "team mask filters");
     }
     // exclude
@@ -598,32 +600,33 @@ void TestSpatialHash() {
         QueryFilter f;
         f.exclude = ents[0];
         bool seen0 = false;
-        hash.OverlapCircle(s, {0, 0}, 10.0f, f, 0.0f, [&](Entity e, const Transform2D&) {
+        auto overlapCb2 = [&](Entity e, const Transform2D&) {
             seen0 |= (e == ents[0]);
             return true;
-        });
+        };
+        hash.OverlapCircle(s, {0, 0}, 10.0f, f, 0.0f, overlapCb2);
         Expect(!seen0, "exclude filters self");
     }
 
     // cell 边界跨格查询（实体在 (200,200) 恰在 cell 角）
     {
         int hits = 0;
-        hash.OverlapCircle(s, {200, 200}, 1.0f, QueryFilter{}, 0.0f,
-                           [&](Entity, const Transform2D&) {
-                               ++hits;
-                               return true;
-                           });
+        auto overlapCb3 = [&](Entity, const Transform2D&) {
+            ++hits;
+            return true;
+        };
+        hash.OverlapCircle(s, {200, 200}, 1.0f, QueryFilter{}, 0.0f, overlapCb3);
         Expect(hits == 1, "boundary point found");
     }
 
     // OverlapBox
     {
         int hits = 0;
-        hash.OverlapBox(s, Rect::FromCenterHalf({50, 50}, 55, 55), QueryFilter{}, 0.0f,
-                        [&](Entity, const Transform2D&) {
-                            ++hits;
-                            return true;
-                        });
+        auto overlapCb0 = [&](Entity, const Transform2D&) {
+            ++hits;
+            return true;
+        };
+        hash.OverlapBox(s, Rect::FromCenterHalf({50, 50}, 55, 55), QueryFilter{}, 0.0f, overlapCb0);
         Expect(hits == 4, "box overlap count");
     }
 
@@ -645,17 +648,17 @@ void TestSpatialHash() {
         for (int round = 0; round < 2; ++round) {
             hash.Rebuild(s);
             if (round == 0) {
-                hash.OverlapCircle(s, {50, 50}, 60.0f, QueryFilter{}, 0.0f,
-                                   [&](Entity e, const Transform2D&) {
-                                       order1.push_back(e.id);
-                                       return true;
-                                   });
+                auto overlapCb4 = [&](Entity e, const Transform2D&) {
+                    order1.push_back(e.id);
+                    return true;
+                };
+                hash.OverlapCircle(s, {50, 50}, 60.0f, QueryFilter{}, 0.0f, overlapCb4);
             } else {
-                hash.OverlapCircle(s, {50, 50}, 60.0f, QueryFilter{}, 0.0f,
-                                   [&](Entity e, const Transform2D&) {
-                                       order2.push_back(e.id);
-                                       return true;
-                                   });
+                auto overlapCb5 = [&](Entity e, const Transform2D&) {
+                    order2.push_back(e.id);
+                    return true;
+                };
+                hash.OverlapCircle(s, {50, 50}, 60.0f, QueryFilter{}, 0.0f, overlapCb5);
             }
         }
         Expect(order1 == order2, "hit order stable across rebuilds");
@@ -1044,10 +1047,11 @@ void TestSpatialHashRangeClamp() {
     hash.Configure(64.0f);
     hash.Rebuild(s);
     int hits = 0;
-    hash.OverlapCircle(s, {0, 0}, 100.0f, QueryFilter{}, 0.0f, [&](Entity, const Transform2D&) {
+    auto overlapCb6 = [&](Entity, const Transform2D&) {
         ++hits;
         return true;
-    });
+    };
+    hash.OverlapCircle(s, {0, 0}, 100.0f, QueryFilter{}, 0.0f, overlapCb6);
     Expect(hits == 0, "out-of-range team/layer never hit");
 }
 
@@ -1083,10 +1087,11 @@ void TestSpatialHashQueryFastPath() {
     // ① 无 Meta 实体恒放行（默认过滤命中近格全部 4 个有效实体）
     {
         int hits = 0;
-        hash.OverlapCircle(s, {0, 0}, 64.0f, QueryFilter{}, 0.0f, [&](Entity, const Transform2D&) {
+        auto overlapCb7 = [&](Entity, const Transform2D&) {
             ++hits;
             return true;
-        });
+        };
+        hash.OverlapCircle(s, {0, 0}, 64.0f, QueryFilter{}, 0.0f, overlapCb7);
         Expect(hits == 4, "noMeta passes default filter");
     }
     // ② teamMask 查询：同格无 Meta 实体不被掩码误杀、不被整格早退漏掉
@@ -1095,11 +1100,12 @@ void TestSpatialHashQueryFastPath() {
         bool sawNoMeta = false;
         QueryFilter f;
         f.teamMask = 1u << 2; // 只要 team2
-        hash.OverlapCircle(s, {0, 0}, 64.0f, f, 0.0f, [&](Entity e, const Transform2D&) {
+        auto overlapCb8 = [&](Entity e, const Transform2D&) {
             ++hits;
             sawNoMeta |= (e == noMeta);
             return true;
-        });
+        };
+        hash.OverlapCircle(s, {0, 0}, 64.0f, f, 0.0f, overlapCb8);
         Expect(hits == 2 && sawNoMeta, "team2 + noMeta (hasNoMeta 钉住整格)");
     }
     // ③ 纯 team1 远格 + teamMask=team2 → 整格早退零命中
@@ -1107,10 +1113,11 @@ void TestSpatialHashQueryFastPath() {
         int hits = 0;
         QueryFilter f;
         f.teamMask = 1u << 2;
-        hash.OverlapCircle(s, {500.0f, 0.0f}, 64.0f, f, 0.0f, [&](Entity, const Transform2D&) {
+        auto overlapCb9 = [&](Entity, const Transform2D&) {
             ++hits;
             return true;
-        });
+        };
+        hash.OverlapCircle(s, {500.0f, 0.0f}, 64.0f, f, 0.0f, overlapCb9);
         Expect(hits == 0, "pure-team1 cell skipped for team2 mask");
     }
     // ④ layerMask 过滤走内联位（t2 的 Meta 在布置段已建——此处 Get 即可；
@@ -1121,10 +1128,11 @@ void TestSpatialHashQueryFastPath() {
         int hits = 0;
         QueryFilter f;
         f.layerMask = 1u << 3;
-        hash.OverlapCircle(s, {0, 0}, 64.0f, f, 0.0f, [&](Entity e, const Transform2D&) {
+        auto overlapCb10 = [&](Entity e, const Transform2D&) {
             ++hits;
             return e == t2 || e == noMeta; // 命中只允许 t2 与无 Meta 实体
-        });
+        };
+        hash.OverlapCircle(s, {0, 0}, 64.0f, f, 0.0f, overlapCb10);
         Expect(hits == 2, "layer mask via inline bits");
         s.Get<Meta>(t2).layer = 0;
         hash.Rebuild(s);
@@ -1135,19 +1143,20 @@ void TestSpatialHashQueryFastPath() {
             std::vector<uint64_t> masked, manual;
             QueryFilter f;
             f.teamMask = mask;
-            hash.OverlapCircle(s, {0, 0}, 600.0f, f, 0.0f, [&](Entity e, const Transform2D&) {
+            auto overlapCb11 = [&](Entity e, const Transform2D&) {
                 masked.push_back(e.id);
                 return true;
-            });
-            hash.OverlapCircle(s, {0, 0}, 600.0f, QueryFilter{}, 0.0f,
-                               [&](Entity e, const Transform2D&) {
-                                   if (const Meta* m = s.TryGet<Meta>(e)) {
-                                       if (m->team >= 32 || !(mask & (1u << m->team)))
-                                           return true; // 旧 PassFilter 语义（越界恒不命中）
-                                   }
-                                   manual.push_back(e.id);
-                                   return true;
-                               });
+            };
+            hash.OverlapCircle(s, {0, 0}, 600.0f, f, 0.0f, overlapCb11);
+            auto overlapCb12 = [&](Entity e, const Transform2D&) {
+                if (const Meta* m = s.TryGet<Meta>(e)) {
+                    if (m->team >= 32 || !(mask & (1u << m->team)))
+                        return true; // 旧 PassFilter 语义（越界恒不命中）
+                }
+                manual.push_back(e.id);
+                return true;
+            };
+            hash.OverlapCircle(s, {0, 0}, 600.0f, QueryFilter{}, 0.0f, overlapCb12);
             Expect(masked == manual, "mask query == manual filter (order included)");
         }
     }
@@ -1447,9 +1456,10 @@ void TestConcurrentDestroy() {
     std::vector<Entity> ents(4000);
     for (Entity& e : ents) e = s.Create();
 
-    world.Jobs().ParallelFor((uint32_t)ents.size(), 64, [&](uint32_t b, uint32_t e2) {
+    auto pforCb0 = [&](uint32_t b, uint32_t e2) {
         for (uint32_t i = b; i < e2; ++i) s.Destroy(ents[i]);
-    });
+    };
+world.Jobs().ParallelFor((uint32_t)ents.size(), 64, pforCb0);
     Expect(s.PendingDestroyCount() == 4000, "all destroys queued");
     s.CommitDestroys();
     Expect(s.AliveCount() == 0, "all destroys committed");
@@ -1750,18 +1760,18 @@ void TestVerifyBoxQueryAndStaleEntries() {
     h.Configure(64.0f);
     h.Rebuild(s);
     int hits = 0;
-    h.OverlapBox(s, Rect{Vec2{-10, -10}, Vec2{10, 10}}, QueryFilter{}, 0.0f,
-                 [&](Entity, const Transform2D&) {
-                     ++hits;
-                     return true;
-                 });
+    auto overlapCb1 = [&](Entity, const Transform2D&) {
+        ++hits;
+        return true;
+    };
+    h.OverlapBox(s, Rect{Vec2{-10, -10}, Vec2{10, 10}}, QueryFilter{}, 0.0f, overlapCb1);
     Expect(hits == 1, "box: exact hit");
     hits = 0;
-    h.OverlapBox(s, Rect{Vec2{-10, -10}, Vec2{10, 10}}, QueryFilter{}, 100.0f,
-                 [&](Entity, const Transform2D&) {
-                     ++hits;
-                     return true;
-                 });
+    auto overlapCb2 = [&](Entity, const Transform2D&) {
+        ++hits;
+        return true;
+    };
+    h.OverlapBox(s, Rect{Vec2{-10, -10}, Vec2{10, 10}}, QueryFilter{}, 100.0f, overlapCb2);
     Expect(hits == 2, "box: probeRadius expands reach");
 
     // 销毁后、重建前：valid() 过滤保命中正确；条目留在 items 里（惰性）
@@ -1774,10 +1784,11 @@ void TestVerifyBoxQueryAndStaleEntries() {
     s.Destroy(victim);
     s.CommitDestroys();
     hits = 0;
-    h.OverlapCircle(s, {100, 0}, 10.0f, QueryFilter{}, 0.0f, [&](Entity, const Transform2D&) {
+    auto overlapCb13 = [&](Entity, const Transform2D&) {
         ++hits;
         return true;
-    });
+    };
+    h.OverlapCircle(s, {100, 0}, 10.0f, QueryFilter{}, 0.0f, overlapCb13);
     Expect(hits == 0, "stale: destroyed entity never reported");
     Expect(h.ItemCount() == 3, "stale: entry lingers until rebuild");
     h.Rebuild(s);
@@ -1819,12 +1830,13 @@ void TestVerifyParallelForCoverage() {
         constexpr uint32_t kN = 997; // 质数：块不整除
         std::vector<uint8_t> seen(kN, 0);
         std::atomic<uint32_t> total{0};
-        w.Jobs().ParallelFor(kN, 64, [&](uint32_t b, uint32_t e) {
+        auto pforCb1 = [&](uint32_t b, uint32_t e) {
             for (uint32_t i = b; i < e; ++i) {
                 seen[i] += 1;
                 total.fetch_add(1, std::memory_order_relaxed);
             }
-        });
+        };
+w.Jobs().ParallelFor(kN, 64, pforCb1);
         Expect(total.load() == kN, "pfor: every index visited");
         bool allOnce = true;
         for (uint32_t i = 0; i < kN; ++i) allOnce &= (seen[i] == 1);

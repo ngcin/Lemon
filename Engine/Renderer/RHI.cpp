@@ -32,6 +32,7 @@
 #endif
 
 #include "Core/FileOps.h"
+#include "Core/Process.h" // CurrentProcessId（#43：缓存 tmp 掺 pid，FileOps 同口径）
 #include "Core/Log.h"
 
 namespace lemon::rhi {
@@ -557,17 +558,25 @@ struct Device::Impl {
         if (desc.pipelineCachePath) {
             std::error_code ec;
             std::filesystem::path p(desc.pipelineCachePath);
-            if (!ec && std::filesystem::exists(p, ec)) {
+            // #42（M8.5 评审）：exists 只证路径在，不证可读（权限/独占锁/路径实为
+            // 目录）；流打开失败时 tellg() 返回 -1，(size_t) 转换得 SIZE_MAX →
+            // resize(SIZE_MAX) 抛 length_error → terminate（Engine 内禁异常纪律）。
+            // 打开检查 + tellg ≤ 0 一并跳过（原 `!ec` 恒真是死条件，顺删）
+            if (std::filesystem::exists(p, ec)) {
                 std::ifstream f(p, std::ios::binary);
-                f.seekg(0, std::ios::end);
-                size_t size = (size_t)f.tellg();
-                f.seekg(0, std::ios::beg);
-                if (size > 16) {
-                    initial.resize(size);
-                    f.read(initial.data(), (std::streamsize)size);
-                    ci.initialDataSize = size;
-                    ci.pInitialData = initial.data();
-                    LEMON_LOG("pipeline cache loaded: %s (%zu bytes)", desc.pipelineCachePath, size);
+                if (f) {
+                    f.seekg(0, std::ios::end);
+                    const std::streampos end = f.tellg();
+                    f.seekg(0, std::ios::beg);
+                    const size_t size = end > 0 ? (size_t)end : 0;
+                    if (size > 16) {
+                        initial.resize(size);
+                        f.read(initial.data(), (std::streamsize)size);
+                        ci.initialDataSize = size;
+                        ci.pInitialData = initial.data();
+                        LEMON_LOG("pipeline cache loaded: %s (%zu bytes)",
+                                  desc.pipelineCachePath, size);
+                    }
                 }
             }
         }
@@ -1520,9 +1529,11 @@ void Device::SavePipelineCache() {
     std::filesystem::path p(m->desc.pipelineCachePath);
     if (p.has_parent_path()) std::filesystem::create_directories(p.parent_path(), ec);
     // 临时文件 + rename 原子替换：写入中途被杀/断电不留半截档（BUG-1 诱因），
-    // rename 前完整落盘并关闭，目标路径任一时刻都是完整缓存或旧档
+    // rename 前完整落盘并关闭，目标路径任一时刻都是完整缓存或旧档。tmp 掺 pid
+    // （#43 M8.5 评审）：固定 .tmp 无并发防护——双开编辑器共用 projectRoot 交叉
+    // 写同一 tmp 再各自 rename = 半档可能被提升（FileOps L30 同口径）
     std::filesystem::path tmp = p;
-    tmp += ".tmp";
+    tmp += ".tmp." + std::to_string(CurrentProcessId());
     bool written = false;
     {
         std::ofstream f(tmp, std::ios::binary | std::ios::trunc);
@@ -1660,6 +1671,11 @@ bool Device::DebugFetchTextureCapture(std::vector<uint8_t>& rgbaOut, uint32_t& w
     if (w == 0 || h == 0) return false;
     const uint64_t size = (uint64_t)w * h * 4;
     rgbaOut.resize((size_t)size);
+    // #12（M8.5 评审）：host 读前显式 invalidate——HOST_COHERENT 非 required
+    // （上传路径 vmaFlushAllocation 同前提，L2），非一致堆（Windows dGPU BAR）
+    // 上不 invalidate 会读到陈旧像素；一致内存上 VMA 内部直通零成本
+    vmaInvalidateAllocation(m->allocator, m->buffers[m->texCaptureBuffer.id - 1].alloc, 0,
+                            VK_WHOLE_SIZE);
     const uint8_t* src = (const uint8_t*)m->buffers[m->texCaptureBuffer.id - 1].mapped;
     std::memcpy(rgbaOut.data(), src, (size_t)size); // RT 一律 RGBA8；alpha 无意义
     return true;
@@ -1672,6 +1688,9 @@ bool Device::DebugFetchCapture(std::vector<uint8_t>& rgbaOut, uint32_t& w, uint3
     h = m->swapExtent.height;
     const uint64_t size = (uint64_t)w * h * 4;
     rgbaOut.resize((size_t)size);
+    // #12：同 DebugFetchTextureCapture——非一致堆回读前 invalidate（写路径对称）
+    vmaInvalidateAllocation(m->allocator, m->buffers[m->captureBuffer.id - 1].alloc, 0,
+                            VK_WHOLE_SIZE);
     const uint8_t* src = (const uint8_t*)m->buffers[m->captureBuffer.id - 1].mapped;
     const bool bgra = m->swapFormat == VK_FORMAT_B8G8R8A8_SRGB ||
                       m->swapFormat == VK_FORMAT_B8G8R8A8_UNORM;

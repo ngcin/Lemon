@@ -103,7 +103,6 @@ std::span<const SpritePacket> ParticleSystem::Extract(const AtlasRegistry& atlas
     // 桶间按（layer, hash）排、桶内池序即稳定序（层内 order 恒 0）→ O(n) 免逐包排序
     struct KeySlot {
         SpriteBatchKey key;
-        uint32_t spriteId;
         uint32_t count, cursor;
     };
     KeySlot slots[kMaxParticleKeys];
@@ -127,10 +126,16 @@ std::span<const SpritePacket> ParticleSystem::Extract(const AtlasRegistry& atlas
         // spriteId 无效（未设默认 0/越界/空洞退役号）= 不渲染，与 RenderableManager
         // 同语义（Unity Sprite=None）；EmitterConfig 默认 0，无此过滤 GetSprite(0) 必断言
         if (!atlas.IsValidSprite(p.spriteId)) continue;
+        // 槽匹配键 = 批键字段全集（atlas/blend/filter/layer）——#10（M8.5 评审）：
+        // 原匹配含 spriteId 比批键更细，同图集不同子纹理落两个「比较相等」的槽，
+        // 非稳定 std::sort 下两槽次序帧间漂移，违反「桶内池序即稳定序」契约；
+        // 与 RenderableManager 同构（同键共槽，spriteId → atlasIndex 函数依赖保唯一）
+        const SpriteInfo& spr = atlas.GetSprite(p.spriteId);
         uint32_t si = 0;
         while (si < slotCount &&
-               !(slots[si].spriteId == p.spriteId && slots[si].key.blend == p.blend &&
-                 slots[si].key.filter == p.filter && slots[si].key.layer == p.sortingLayer))
+               !(slots[si].key.textureAtlas == spr.atlasIndex &&
+                 slots[si].key.blend == p.blend && slots[si].key.filter == p.filter &&
+                 slots[si].key.layer == p.sortingLayer))
             ++si;
         if (si == slotCount) {
             // 键表满：软丢弃（断言在 Release 不设防，超限写栈数组 = 越界）；
@@ -145,10 +150,8 @@ std::span<const SpritePacket> ParticleSystem::Extract(const AtlasRegistry& atlas
                 }
                 continue;
             }
-            const SpriteInfo& spr = atlas.GetSprite(p.spriteId);
             slots[si].key = MakeBatchKey(spr.atlasIndex, (BlendKind)p.blend,
                                          (FilterKind)p.filter, p.sortingLayer);
-            slots[si].spriteId = p.spriteId;
             slots[si].count = 0;
             ++slotCount;
         }
@@ -173,14 +176,17 @@ std::span<const SpritePacket> ParticleSystem::Extract(const AtlasRegistry& atlas
     }
 
     // 桶序即绘制序（Bake 按连续同键段录制，下游无重排）：偏移按（layer, hash）
-    // 分配——首遇序会把后遇的低层整桶画到高层下面
+    // 分配——首遇序会把后遇的低层整桶画到高层下面。末位槽下标 tiebreak：
+    // 合槽后同键只余一槽，(layer,hash) 相等仅剩 hash 碰撞一线可能——tiebreak
+    // 令比较器成为全序，std::sort 非稳定也无次序不确定性（#10）
     uint8_t order[kMaxParticleKeys];
     for (uint32_t si = 0; si < slotCount; ++si) order[si] = (uint8_t)si;
     std::sort(order, order + slotCount, [&](uint8_t a, uint8_t b) {
         const KeySlot& sa = slots[a];
         const KeySlot& sb = slots[b];
-        return sa.key.layer != sb.key.layer ? sa.key.layer < sb.key.layer
-                                            : sa.key.hash < sb.key.hash;
+        return sa.key.layer != sb.key.layer   ? sa.key.layer < sb.key.layer
+               : sa.key.hash != sb.key.hash   ? sa.key.hash < sb.key.hash
+                                             : a < b;
     });
 
     // 纯搬运分桶（slots 原地不动，slotOf_ 存的槽下标仍有效）

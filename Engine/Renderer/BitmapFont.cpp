@@ -139,21 +139,32 @@ float BitmapFont::TextWidth(const char* text, float charScale) const {
 
 bool BitmapFont::LoadBaked(rhi::Device& device, AtlasRegistry& atlas, uint32_t bindlessSlot,
                            const char* bakedPath) {
-    uint32_t pw = 0, ph = 0;
-    if (HasBaked() && bindlessSlot == bakedSlot_) {
-        // 同槽换页（字体资产热改重烘 → 重装载）：字形零 sprite 登记（UV 覆盖
-        // 通道），UnregisterAtlas 无悬空引用，干净换
-        atlas.UnregisterAtlas(bindlessSlot);
-        bakedSlot_ = 0;
-    } else if (atlas.AtlasTexture(bindlessSlot, pw, ph).IsValid()) {
-        LEMON_WARN("BitmapFont::LoadBaked 失败：槽位 %u 已被占用", bindlessSlot);
-        return false;
-    }
+    // 先读档后拆旧页（#11 顺带修正）：原实现同槽分支先注销旧页再读档，读档
+    // 失败 = 旧页已拆、字体凭空消失；重排后失败时旧页原样继续可用
     assets::BakedFontInfo info;
     std::vector<assets::FontGlyph> glyphs;
     std::vector<uint8_t> rgba;
     if (!assets::LoadBakedFont(bakedPath, info, glyphs, rgba)) {
         LEMON_WARN("font: 烘焙产物不可读（重导或等后台烤制完成）：%s", bakedPath);
+        return false;
+    }
+    uint32_t pw = 0, ph = 0;
+    if (HasBaked() && bindlessSlot == bakedSlot_) {
+        // 同槽换页（字体资产热改重烘 → 重装载）：字形零 sprite 登记（UV 覆盖
+        // 通道），UnregisterAtlas 无悬空引用，干净换。旧页纹理真释放（#11
+        // M8.5 评审）：原实现只注销登记，GPU 句柄无主永挂——每次换页净漏一张
+        // 纹理；WaitIdle 停稳语义与 ViewportRenderer::ReleaseGpu 同款（在途帧
+        // 可能采样旧页；换页是低频编辑器动作，hitch 可接受）。设备丢失窗口
+        // DestroyTexture 自带 lossPending 早退
+        if (bakedTex_.IsValid()) {
+            device.WaitIdle();
+            device.DestroyTexture(bakedTex_);
+            bakedTex_ = {};
+        }
+        atlas.UnregisterAtlas(bindlessSlot);
+        bakedSlot_ = 0;
+    } else if (atlas.AtlasTexture(bindlessSlot, pw, ph).IsValid()) {
+        LEMON_WARN("BitmapFont::LoadBaked 失败：槽位 %u 已被占用", bindlessSlot);
         return false;
     }
     rhi::Texture tex = device.CreateTexture(
@@ -175,6 +186,7 @@ bool BitmapFont::LoadBaked(rhi::Device& device, AtlasRegistry& atlas, uint32_t b
         bakedGlyphs_[g.codepoint] = m;
     }
     bakedSlot_ = bindlessSlot;
+    bakedTex_ = tex; // 记句柄（#11：同槽换页 WaitIdle+Destroy 真释放用）
     bakedPageW_ = info.pageW;
     bakedPageH_ = info.pageH;
     bakedAscender_ = info.ascender;

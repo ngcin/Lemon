@@ -45,26 +45,30 @@ void AppendGameFx(ecs::FxChannel& fx, ecs::Scene& scene, const Rect& view,
         const float halfH = q.size.y * 0.5f;
         q.center.y = std::max(q.center.y, view.min.y + halfH + 1.0f);
         SpritePacket p{};
-        p.spriteId = q.spriteId ? q.spriteId : whiteSprite;
+        // #9（M8.5 评审）：贴图血条合法性闸——空洞号（退役资产，脚本停刷新后
+        // kBarSticky=3s 窗口内删素材即产生）回落白精灵染色，与上方 resolve 取高
+        // 同口径；防 kHoleAtlasIdx(0xFFFFFFFF) 当 bindless 页索引直达 push constant
+        const bool textured = q.spriteId && atlas.IsValidSprite(q.spriteId);
+        p.spriteId = textured ? q.spriteId : whiteSprite;
         p.colorBits = q.color;
         p.posX = q.center.x;
         p.posY = q.center.y;
         p.rot = 0.0f;
         p.scaleX = q.size.x; // scale = 世界像素边长（overlay 同约定）
         p.scaleY = q.size.y;
-        p.key = MakeBatchKey(0, BlendKind::Alpha, FilterKind::Linear, kFxBarLayer);
-        if (q.spriteId) {
-            // 贴图形态：批键挂图集槽 + 右缘按 uFrac 裁剪（白精灵路径键保持 0 槽
-            // ——两形态同层并存，批键天然分批）
-            const SpriteInfo& si = atlas.GetSprite(q.spriteId);
-            p.key.textureAtlas = si.atlasIndex;
-            if (q.uFrac < 1.0f) {
-                p.uv0u = si.u0;
-                p.uv0v = si.v0;
-                p.uv1u = si.u0 + (si.u1 - si.u0) * q.uFrac;
-                p.uv1v = si.v1;
-                p.flags = kPktUvOverride;
-            }
+        // #45：先取几何再建键（键哈希与字段自洽——原实现 0 页建键后改写
+        // textureAtlas 不重算 hash）。白精灵恒 0 号页（GameEntry 白块登记处），
+        // 贴图形态挂 sprite 所在页——两形态同层并存，批键天然分批
+        const SpriteInfo* si = textured ? &atlas.GetSprite(q.spriteId) : nullptr;
+        p.key = MakeBatchKey(si ? si->atlasIndex : 0u, BlendKind::Alpha, FilterKind::Linear,
+                             kFxBarLayer);
+        if (si && q.uFrac < 1.0f) {
+            // 贴图形态右缘按 uFrac 裁剪
+            p.uv0u = si->u0;
+            p.uv0v = si->v0;
+            p.uv1u = si->u0 + (si->u1 - si->u0) * q.uFrac;
+            p.uv1v = si->v1;
+            p.flags = kPktUvOverride;
         }
         p.sortKey = ((uint64_t)kFxBarLayer << 56) | ((uint64_t)(i & 0xFFFF) << 40);
         bars.push_back(p);

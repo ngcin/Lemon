@@ -60,6 +60,8 @@
 #include "ECS/ComponentRegistry.h"
 #include "ECS/SaveChannel.h"
 #include "ECS/Scene.h"
+#include "ECS/FxChannel.h"   // M8.5 批⑧：血条空洞号守卫钉板（GameFx 通道）
+#include "Renderer/GameFx.h" // M8.5 批⑧：AppendGameFx 直测（纯 CPU 面，无设备）
 #include "ECS/StateHash.h"
 #include "ECS/World.h"
 #include "Scripting/ScriptBox.h"
@@ -383,6 +385,97 @@ void TestParticlesKeyOverflow() {
     Expect(packets.size() == ParticleSystem::kMaxParticleKeys,
            "key-table full: exactly cap particles visible");
     Expect(ps.LastStats().droppedParticles == 1, "overflow particle dropped and counted");
+}
+
+// #10（M8.5 批⑧）：同图集不同子纹理 = 同批键**共槽**——桶内池序即稳定序。
+// 原实现槽键含 spriteId 比批键更细，两「比较相等」的槽经非稳定 std::sort
+// 次序帧间漂移（违反文件头成文契约）；修复后同键单槽，池序原样保留
+void TestParticlesSharedSlotOrder() {
+    AtlasRegistry atlas;
+    atlas.RegisterAtlas(0, rhi::Texture{1}, 64, 64);
+    const uint32_t sprA = atlas.AddSprite(0, 0, 0, 16, 16);
+    const uint32_t sprB = atlas.AddSprite(0, 16, 0, 16, 16);
+    ParticleSystem ps;
+    ps.SetBudget(16);
+    EmitterConfig e;
+    e.rate = 1.0f; // dt=1 恰 1 粒/次 → 交替发射 A/B/A/B/A/B
+    e.lifetimeMin = e.lifetimeMax = 10.0f;
+    const uint32_t expect[6] = {sprA, sprB, sprA, sprB, sprA, sprB};
+    for (int i = 0; i < 6; ++i) {
+        float acc = 0;
+        e.spriteId = expect[i];
+        ps.Emit(e, 1.0f, (uint64_t)(i + 1), acc);
+    }
+    Expect(ps.AliveCount() == 6, "six particles alive");
+    auto packets = ps.Extract(atlas, {32, 32}, 1000, 1000);
+    Expect(packets.size() == 6, "all visible");
+    int switches = 0;
+    for (size_t i = 1; i < packets.size(); ++i)
+        if (!packets[i].key.SameBatch(packets[i - 1].key)) ++switches;
+    Expect(switches == 0, "same-atlas sprites share ONE slot (single contiguous batch)");
+    for (int i = 0; i < 6; ++i) {
+        Expect(packets[(size_t)i].spriteId == expect[i],
+               "in-bucket order = pool order (emission interleaving preserved)");
+        Expect((packets[(size_t)i].sortKey & 0xFFFFFFull) == (uint64_t)i,
+               "sortKey seq bits = pool index");
+    }
+}
+
+// #9/#45（M8.5 批⑧）：贴图血条空洞号守卫 + 批键自洽——退役资产空洞号
+// （kHoleAtlasIdx=0xFFFFFFFF）曾被当 bindless 页索引直达 push constant（越界
+// 描述符读）；修复后回落白精灵染色，且键先取几何再建（哈希与字段一致）
+void TestGameFxBarSpriteGuard() {
+    AtlasRegistry atlas;
+    rhi::Texture fakeTex{1};
+    atlas.RegisterAtlas(0, fakeTex, 64, 64); // 白精灵页（引擎口径：白块在 0 号页）
+    atlas.RegisterAtlas(5, fakeTex, 64, 64); // 贴图血条素材页
+    const uint32_t white = atlas.AddSprite(0, 0, 0, 8, 8); // id 1
+    Expect(atlas.AddSpriteAt(3, 5, 0, 0, 16, 16), "explicit id 3 on page 5"); // id 2 成空洞
+    const uint32_t hole = 2, barSpr = 3;
+    Expect(atlas.IsValidSprite(white) && atlas.IsValidSprite(barSpr), "fixtures valid");
+    Expect(!atlas.IsValidSprite(hole), "hole sprite invalid");
+
+    Scene s("fxbar-guard");
+    Entity e = s.Create();
+    s.Emplace<Transform2D>(e, Transform2D{{0, 0}});
+    BitmapFont font; // 零飘字：font 仅作形参在场
+    constexpr uint32_t kFxBarLayer = 251; // GameFx.cpp 同值（键自洽断言基准）
+    const Rect view{Vec2{-100, -100}, Vec2{100, 100}};
+
+    // 空洞号 bg/fg：整条回落白精灵染色路径
+    {
+        FxChannel fx;
+        fx.BarEx(e.id, 0.5f, 0xFF30B0F0u, 32.0f, hole, hole, 0, 4.0f);
+        std::vector<SpritePacket> bars, texts;
+        AppendGameFx(fx, s, view, white, font, atlas, 0.0f, bars, texts);
+        Expect(bars.size() == 2, "bg+fg quads produced (lagColor 0 → no lag quad)");
+        const SpriteBatchKey wantKey =
+            MakeBatchKey(0, BlendKind::Alpha, FilterKind::Linear, kFxBarLayer);
+        for (const SpritePacket& p : bars) {
+            Expect(p.spriteId == white, "hole bg/fg falls back to white sprite");
+            Expect(p.key.textureAtlas == 0 &&
+                       p.key.textureAtlas != (uint64_t)lemon::renderer::kHoleAtlasIdx,
+                   "no hole atlas index in batch key (bindless OOB read)");
+            Expect(p.key.hash == wantKey.hash && p.key.SameBatch(wantKey),
+                   "white-path key self-consistent (#45)");
+        }
+    }
+    // 合法贴图形态：键挂素材页（5 号）且哈希与字段自洽
+    {
+        FxChannel fx;
+        fx.BarEx(e.id, 1.0f, 0xFF30B0F0u, 32.0f, barSpr, barSpr, 0, 4.0f);
+        std::vector<SpritePacket> bars, texts;
+        AppendGameFx(fx, s, view, white, font, atlas, 0.0f, bars, texts);
+        Expect(bars.size() == 2, "textured bg+fg quads");
+        const SpriteBatchKey wantKey =
+            MakeBatchKey(5, BlendKind::Alpha, FilterKind::Linear, kFxBarLayer);
+        for (const SpritePacket& p : bars) {
+            Expect(p.spriteId == barSpr && p.key.textureAtlas == 5,
+                   "textured bar keyed to material page");
+            Expect(p.key.hash == wantKey.hash && p.key.SameBatch(wantKey),
+                   "textured key self-consistent (#45)");
+        }
+    }
 }
 
 void TestCamera2D() {
@@ -784,6 +877,8 @@ void RunRendererTests() {
     TestRenderableExtractOrder();
     TestRenderableSanitizeCacheAndHoles();
     TestParticlesKeyOverflow();
+    TestParticlesSharedSlotOrder(); // M8.5 批⑧ #10：同键共槽 + 桶内池序
+    TestGameFxBarSpriteGuard();     // M8.5 批⑧ #9/#45：空洞号回落 + 键自洽
     TestCamera2D();
     TestQuality();
     TestBitmapFontLayout();
