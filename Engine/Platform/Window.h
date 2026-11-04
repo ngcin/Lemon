@@ -44,6 +44,10 @@ public:
     std::vector<std::string> TakeDroppedFiles();
     void* NativeHandle() const;
     void GetPixelSize(int& w, int& h) const;
+    /// 逻辑点尺寸（SDL_GetWindowSize；HiDPI 缩放屏上 = 像素 ÷ backingScale）。
+    /// 鼠标事件坐标即此口径——UI 指针换算分母用这个，勿用 GetPixelSize
+    ///（M8.5 批⑯ G-20：缩放屏指针落空的根因）。
+    void GetPointSize(int& w, int& h) const;
     bool IsKeyDown(Key k) const;
 
 private:

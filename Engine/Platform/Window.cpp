@@ -126,6 +126,8 @@ void* Window::NativeHandle() const { return (void*)m->window; }
 
 void Window::GetPixelSize(int& w, int& h) const { SDL_GetWindowSizeInPixels(m->window, &w, &h); }
 
+void Window::GetPointSize(int& w, int& h) const { SDL_GetWindowSize(m->window, &w, &h); }
+
 bool Window::IsKeyDown(Key k) const {
     int sc = (int)k;
     return sc >= 0 && sc < 512 && m->keys[sc];

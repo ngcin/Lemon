@@ -1506,7 +1506,9 @@ int main(int argc, char** argv) {
                 }
             }
             int pw = 1, ph = 1;
-            window->GetPixelSize(pw, ph);
+            window->GetPointSize(pw, ph); // 鼠标事件坐标 = 窗口点（M8.5 批⑯ G-20：
+            // 原分母 GetPixelSize = 背衬像素，HiDPI 缩放屏差 backingScale 倍
+            // → 指针恒落空；swapchain/点尺寸 才是 点→UI 画布像素 的正确系数）
             const float sx = pw > 0 ? (float)device->SwapchainWidth() / (float)pw : 1.0f;
             const float sy = ph > 0 ? (float)device->SwapchainHeight() / (float)ph : 1.0f;
             if (smokeHold)
