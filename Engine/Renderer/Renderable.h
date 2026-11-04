@@ -101,10 +101,11 @@ public:
     void SetSprite(uint32_t id, uint32_t spriteId);   // 动画换帧（AnimatorSystem 用）
     void SetColor(uint32_t id, uint32_t colorBits);
     void SetSort(uint32_t id, uint8_t layer, int16_t order);
-    /// 模拟侧整包推送（desc 四字段 + 变换一次寻址写全）——大场提取热路径用
-    /// （逐 setter 独立寻址 ×N 实体是 ExtractScene 的纯耗成分）
+    /// 模拟侧整包推送（desc 五字段 + 变换一次寻址写全）——大场提取热路径用
+    /// （逐 setter 独立寻址 ×N 实体是 ExtractScene 的纯耗成分）。flags 每帧随推
+    ///（M8.5 批⑰ G-21：原只在 Create 采样一次，运行时改朝向（玩家翻面）冻结失效）
     void SetAll(uint32_t id, uint32_t spriteId, uint32_t colorBits, uint8_t layer,
-                int16_t order, Vec2 pos, float rotRad, Vec2 scale);
+                int16_t order, Vec2 pos, float rotRad, Vec2 scale, uint8_t flags);
     /// prev←cur 基线对齐（2026-09-29 复审 2b）：新建/换代实体首帧免从 Create 缺省
     /// (0,0) 原点插值拉丝——ExtractScene 建槽后紧随 SetAll 调用。编辑器专用语义，
     /// 引擎自驱路径（模拟侧逐 tick SetTransform）本就逐次落 prev，无需此口。

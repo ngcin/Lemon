@@ -72,13 +72,14 @@ void RenderableManager::SetSort(uint32_t id, uint8_t layer, int16_t order) {
 
 void RenderableManager::SetAll(uint32_t id, uint32_t spriteId, uint32_t colorBits,
                                uint8_t layer, int16_t order, Vec2 pos, float rotRad,
-                               Vec2 scale) {
+                               Vec2 scale, uint8_t flags) {
     Entry& e = entries_[id - 1];
     LEMON_ASSERT(e.alive, "dead renderable");
     e.desc.spriteId = spriteId;
     e.desc.colorBits = colorBits;
     e.desc.sortingLayer = layer;
     e.desc.order = order;
+    e.desc.flags = flags; // M8.5 批⑰ G-21：翻面位每帧随推（原冻结在 Create 帧值）
     e.curPos = pos;
     e.curRot = rotRad;
     e.curScale = scale;

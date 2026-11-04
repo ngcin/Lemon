@@ -74,7 +74,10 @@ void SceneExtractor::Extract(ecs::Scene& s, const AtlasRegistry& atlas,
         slot.lastSeen = epoch;
         // 整包一次寻址推送：逐 setter ×N 实体是大场提取的纯耗成分
         rm.SetAll(slot.rid, sr.spriteId, sr.colorRGBA, sr.sortingLayer, sr.sortOrder,
-                  wt.pos, wt.rot, wt.scale);
+                  wt.pos, wt.rot, wt.scale,
+                  (uint8_t)(sr.flags & ecs::kSrFlipMask)); // M8.5 批⑰ G-21：翻面位
+        // 每帧随推——原只在 freshSlot Create 采样一次，运行时改朝向被冻结
+        //（一帧竞速决定生死：脚本附加晚于提取首见 = 永久不翻，真人局全输）
         // 新建/换代槽首帧基线对齐（复审 2b）：插值开启（alpha<1）时免从 Create 缺省
         // 原点拉丝——spawn 密集场（Spawner/弹幕）每帧都有新槽
         if (freshSlot) rm.SnapPrev(slot.rid);
