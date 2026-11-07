@@ -1,6 +1,6 @@
 # 批① —— Tilemap 数据面：RLE codec + .tileset 资产 + tilemap 段 + StateHash 零漂移
 
-Status: in-progress（2026-11-08 开批：T0 ✅；T1 ✅（+74，`7563af5`）；T2 ✅（+16，`a0f5e49`）；T3 ✅（+66，`4b03204`）；**T4 ✅ StateHash tilemap 贡献（组件循环后 w/h/cell/guid/展开 tiles，空态零字节）+7 钉板（分歧/复原/异编码等值/三字段敏感性；孪生哈希面自动含 tilemap）——engine-tests 35,527 / 零编译警告，未提交**。过程事件：mutation-audit 并行覆盖冲突经用户拍板 SIGINT 优雅停 + T3 重放（详批文件 r 注）；审计待 T3–T5 提交后重跑。T5–T6 未动）
+Status: in-progress（2026-11-08 开批：T0 ✅；T1 ✅（+74，`7563af5`）；T2 ✅（+16，`a0f5e49`）；T3 ✅（+66，`4b03204`）；T4 ✅（+7，`7a685e1`）；**T5 ✅ TilesetAsset（ParseTilesetJson 校验族：版本/cell 钳/tiles≤4096/guid 16hex/solid/group/maskToTile 恰 256 值域）+ AssetType::Tileset 注册（Generic 前插位，name "tileset" + TypeOf）+40 钉板 → engine-tests 35,567；packager 入包直证 ✅（临时夹具真实出包：pkg-selfcheck OK / data/Assets/ground.tileset+.meta 在包 / 索引 7 条含 tileset 类型串端到端）；测试落点调整：解析族+类型注册入 TilemapTests（无条件跑，优于原计划 AssetsTests 编辑器门控）；未提交**。过程事件：mutation-audit 冲突经用户拍板 SIGINT 优雅停 + T3 重放；审计待本批提交后重跑。T6 门禁未跑）
 
 > 主题：M9 关键链第一环——网格数据住下来、存进档、哈希零漂移。设计权威 = [ADR-021 S1–S4/D3/D5](../../ADR/ADR-021-Tilemap-Data-Rendering-Navigation.md)；枢纽页 [M9.md](./M9.md) 批① 行。出口判据：无 tilemap 旧档逐位不变（金回放零重录实证）+ RLE 往返/坏数据拒载 + .tileset 解析校验 + StateHash 空态零字节钉板。
 > 本批 **SDK 零改动**（Lemon.Tilemap 门面随②/④）→ script-tests 2,063 逐位不变 / vtable 60 不变。

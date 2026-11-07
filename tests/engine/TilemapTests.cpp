@@ -11,6 +11,8 @@
 #include <vector>
 
 #include "Components/CoreComponents.h"
+#include "Assets/AssetTypes.h"
+#include "Assets/TilesetAsset.h"
 #include "ECS/Scene.h"
 #include "ECS/SceneMembership.h"
 #include "ECS/StateHash.h"
@@ -334,6 +336,108 @@ void TestTilemapStateHash() {
     Expect(ComputeStateHash(sa) != h0, "hash: cell sensitive");
 }
 
+void TestTilesetParse() {
+    using lemon::assets::ParseTilesetJson;
+    // 合法夹具（maskToTile 256 项程序化生成）
+    std::string mask = "[";
+    for (int i = 0; i < 256; ++i) {
+        if (i) mask += ",";
+        mask += std::to_string(i % 2);
+    }
+    mask += "]";
+    const std::string good =
+        "{\"schemaVersion\":1,\"name\":\"ground\",\"cell\":[32,32],"
+        "\"tiles\":[{\"sprite\":\"0123456789abcdef\",\"solid\":false,\"group\":1},"
+        "{\"sprite\":\"fedcba9876543210\",\"solid\":true,\"group\":0}],"
+        "\"autotile\":{\"group\":1,\"maskToTile\":" + mask + "}}";
+    const auto d = ParseTilesetJson(good);
+    Expect(d.ok && d.error.empty(), "tileset: good parses");
+    Expect(d.name == "ground" && d.cellW == 32 && d.cellH == 32, "tileset: name/cell land");
+    Expect(d.tiles.size() == 2, "tileset: tiles count");
+    Expect(d.tiles[0].spriteGuid == 0x0123456789abcdefull && !d.tiles[0].solid &&
+               d.tiles[0].group == 1,
+           "tileset: tile0 fields");
+    Expect(d.tiles[1].spriteGuid == 0xfedcba9876543210ull && d.tiles[1].solid,
+           "tileset: tile1 solid");
+    Expect(d.hasAutotile && d.autotileGroup == 1 && d.maskToTile.size() == 256 &&
+               d.maskToTile[255] == 1,
+           "tileset: autotile table");
+
+    // autotile 可缺 = 纯手动瓦片集；solid/group 缺省默认
+    const auto manual = ParseTilesetJson(
+        "{\"schemaVersion\":1,\"cell\":[16,16],\"tiles\":[{\"sprite\":\"0123456789abcdef\"}]}");
+    Expect(manual.ok && !manual.hasAutotile, "tileset: autotile optional");
+    Expect(manual.tiles[0].solid == false && manual.tiles[0].group == 0,
+           "tileset: solid/group defaults");
+
+    // 坏档族（ok=false + error 非空，不抛）
+    const char* bad[] = {
+        "{",                                            // 坏 JSON
+        "5",                                            // 非对象
+        "{\"cell\":[32,32],\"tiles\":[{\"sprite\":\"0123456789abcdef\"}]}", // 缺 schemaVersion
+        "{\"schemaVersion\":2,\"cell\":[32,32],\"tiles\":[{\"sprite\":\"0123456789abcdef\"}]}", // 版本 >1
+        "{\"schemaVersion\":\"1\",\"cell\":[32,32],\"tiles\":[{\"sprite\":\"0123456789abcdef\"}]}", // 版本串
+        "{\"schemaVersion\":1,\"name\":5,\"cell\":[32,32],\"tiles\":[{\"sprite\":\"0123456789abcdef\"}]}", // name 非串
+        "{\"schemaVersion\":1,\"tiles\":[{\"sprite\":\"0123456789abcdef\"}]}", // 缺 cell
+        "{\"schemaVersion\":1,\"cell\":[32],\"tiles\":[{\"sprite\":\"0123456789abcdef\"}]}", // cell 长度
+        "{\"schemaVersion\":1,\"cell\":[0,32],\"tiles\":[{\"sprite\":\"0123456789abcdef\"}]}", // cell 0
+        "{\"schemaVersion\":1,\"cell\":[257,32],\"tiles\":[{\"sprite\":\"0123456789abcdef\"}]}", // cell 越钳
+        "{\"schemaVersion\":1,\"cell\":[32.5,32],\"tiles\":[{\"sprite\":\"0123456789abcdef\"}]}", // cell 浮点
+        "{\"schemaVersion\":1,\"cell\":[32,32]}",      // 缺 tiles
+        "{\"schemaVersion\":1,\"cell\":[32,32],\"tiles\":[]}", // tiles 空
+        "{\"schemaVersion\":1,\"cell\":[32,32],\"tiles\":[5]}", // 条目非对象
+        "{\"schemaVersion\":1,\"cell\":[32,32],\"tiles\":[{}]}", // 缺 sprite
+        "{\"schemaVersion\":1,\"cell\":[32,32],\"tiles\":[{\"sprite\":\"0123\"}]}", // guid 短串
+        "{\"schemaVersion\":1,\"cell\":[32,32],\"tiles\":[{\"sprite\":\"zzzzzzzzzzzzzzzz\"}]}", // guid 非 hex
+        "{\"schemaVersion\":1,\"cell\":[32,32],\"tiles\":[{\"sprite\":\"0000000000000000\"}]}", // guid 0
+        "{\"schemaVersion\":1,\"cell\":[32,32],\"tiles\":[{\"sprite\":\"0123456789abcdef\",\"solid\":1}]}", // solid 非 bool
+        "{\"schemaVersion\":1,\"cell\":[32,32],\"tiles\":[{\"sprite\":\"0123456789abcdef\",\"group\":-1}]}", // group 负
+        "{\"schemaVersion\":1,\"cell\":[32,32],\"tiles\":[{\"sprite\":\"0123456789abcdef\"}],\"autotile\":5}", // autotile 非对象
+        "{\"schemaVersion\":1,\"cell\":[32,32],\"tiles\":[{\"sprite\":\"0123456789abcdef\"}],\"autotile\":{\"maskToTile\":[]}}", // 缺 group
+        "{\"schemaVersion\":1,\"cell\":[32,32],\"tiles\":[{\"sprite\":\"0123456789abcdef\"}],\"autotile\":{\"group\":1}}", // 缺 maskToTile
+    };
+    for (const char* t : bad) {
+        const auto r = ParseTilesetJson(t);
+        Expect(!r.ok && !r.error.empty(), "tileset: bad rejected with error");
+    }
+    // maskToTile 长度/值域族（255/257/越界三夹具）
+    std::string m255 = "[";
+    for (int i = 0; i < 255; ++i) { if (i) m255 += ","; m255 += "0"; }
+    m255 += "]";
+    std::string m257 = "[";
+    for (int i = 0; i < 257; ++i) { if (i) m257 += ","; m257 += "0"; }
+    m257 += "]";
+    std::string mOver = "[";
+    for (int i = 0; i < 256; ++i) { if (i) mOver += ","; mOver += (i == 0 ? "1" : "0"); }
+    mOver += "]"; // tiles 仅 1 项，值 1 越界
+    const std::string pre =
+        "{\"schemaVersion\":1,\"cell\":[32,32],\"tiles\":[{\"sprite\":\"0123456789abcdef\"}],"
+        "\"autotile\":{\"group\":1,\"maskToTile\":";
+    Expect(!ParseTilesetJson(pre + m255 + "}}").ok, "tileset: maskToTile 255 rejected");
+    Expect(!ParseTilesetJson(pre + m257 + "}}").ok, "tileset: maskToTile 257 rejected");
+    Expect(!ParseTilesetJson(pre + mOver + "}}").ok, "tileset: maskToTile value over range");
+    // tiles 超 4096
+    std::string many = "{\"schemaVersion\":1,\"cell\":[32,32],\"tiles\":[";
+    for (int i = 0; i < 4097; ++i) {
+        if (i) many += ",";
+        many += "{\"sprite\":\"0123456789abcdef\"}";
+    }
+    many += "]}";
+    Expect(!ParseTilesetJson(many).ok, "tileset: tiles > 4096 rejected");
+}
+
+void TestTilesetTypeRegistration() {
+    using lemon::assets::AssetType;
+    using lemon::assets::AssetTypeName;
+    using lemon::assets::TypeOf;
+    Expect(TypeOf("Assets/ground.tileset") == AssetType::Tileset, "type: .tileset recognized");
+    Expect(TypeOf("Assets/GROUND.TILESET") == AssetType::Tileset, "type: case insensitive");
+    Expect(TypeOf("Assets/x.png") == AssetType::Sprite, "type: sprite unchanged");
+    Expect(TypeOf("Assets/x.unknown") == AssetType::Generic, "type: generic fallback intact");
+    Expect(std::string(AssetTypeName(AssetType::Tileset)) == "tileset",
+           "type: name string (meta/manifest serialization)");
+}
+
 void TestTilemapAsyncSyncTwin() {
     // 异步/同步孪生（TestSceneAsyncReplayFrameContract 同构）：A 异步多帧预备，
     // B 在激活帧同步装载——逐帧哈希全等 + tilemap 等值（T3s 集成位机械证明）
@@ -402,5 +506,7 @@ void RunTilemapTests() {
     TestTilemapBadSeg();
     TestTilemapStaged();
     TestTilemapStateHash();
+    TestTilesetParse();
+    TestTilesetTypeRegistration();
     TestTilemapAsyncSyncTwin();
 }

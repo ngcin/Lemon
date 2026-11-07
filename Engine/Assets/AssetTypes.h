@@ -19,9 +19,11 @@ namespace lemon::assets {
 // Audio = 音频源（M6c，ADR-015：.wav/.ogg/.mp3/.flac → 烤制 LBA1）
 // Font = 字体源（M7c 批①：.ttf/.otf → 导入期烘焙位图图集页，ADR-015 烤制先例
 //        同款；运行时零 FreeType 零栅格化——02 §7 红线不破）
+// Tileset = .tileset 瓦片集（M9 批①，ADR-021：tiles+碰撞标志+自动瓦片变体表；
+//        命名破例 Unity 无对应，类型化识别+双击路由，.tab 先例）
 enum class AssetType
     : uint8_t { Sprite, Prefab, Script, Clip, Table, AnimSet, Controller, Rml, Rcss, Audio,
-                Font, Generic };
+                Font, Tileset, Generic };
 
 const char* AssetTypeName(AssetType t);
 
