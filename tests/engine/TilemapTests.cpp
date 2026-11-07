@@ -1,12 +1,15 @@
-// Lemon 引擎单测 — TilemapTests — M9 批① T1：RLE codec（ADR-021 S2）
-// 域（黄金向量冻结字母表 / 往返不动点 / 坏数据族拒载 / maxVal 值域 / 宽容形）。
-// T2 起本 TU续接 TilemapData/段/哈希钉板（批文件 §4）。
+// Lemon 引擎单测 — TilemapTests — M9 批①：Tilemap 数据面（ADR-021 S2/S3）
+// 域（T1 RLE：黄金向量冻结字母表 / 往返不动点 / 坏数据族拒载 / maxVal 值域 /
+// 宽容形；T2 数据：维度钳 / Scene 持有替换清空）。T3 起续接段/哈希钉板（批文件 §4）。
 #include "TestFramework.h"
 
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <vector>
 
+#include "ECS/Scene.h"
+#include "ECS/Tilemap.h"
 #include "Serialization/TilemapCodec.h"
 
 using namespace lemon::ecs;
@@ -110,6 +113,48 @@ void TestRleMaxVal() {
     Expect(out == std::vector<uint32_t>({0, 0, 0}), "maxVal: zero domain values");
 }
 
+void TestTilemapDims() {
+    // 维度钳单源（D-①f：w,h ∈ [1,1024]，cell ∈ [1,256]）
+    Expect(TilemapData::ValidDims(1, 1, 1), "dims: minimal ok");
+    Expect(TilemapData::ValidDims(1024, 1024, 256), "dims: upper bound ok");
+    Expect(TilemapData::ValidDims(40, 24, 32), "dims: TD map ok");
+    Expect(!TilemapData::ValidDims(0, 1, 32), "dims: zero w rejected");
+    Expect(!TilemapData::ValidDims(1, 0, 32), "dims: zero h rejected");
+    Expect(!TilemapData::ValidDims(1, 1, 0), "dims: zero cell rejected");
+    Expect(!TilemapData::ValidDims(1025, 1, 32), "dims: w over clamped");
+    Expect(!TilemapData::ValidDims(1, 1025, 32), "dims: h over clamped");
+    Expect(!TilemapData::ValidDims(1, 1, 257), "dims: cell over clamped");
+}
+
+void TestSceneTilemapHolder() {
+    Scene s("tilemap-holder");
+    Expect(!s.HasTilemap(), "scene: default no tilemap");
+    Expect(s.Tilemap() == nullptr, "scene: default getter null");
+
+    auto tm = std::make_unique<TilemapData>();
+    tm->w = 4;
+    tm->h = 3;
+    tm->cell = 32;
+    tm->tilesetGuid = 123;
+    tm->tiles.assign(12, 7);
+    s.SetTilemap(std::move(tm));
+    Expect(s.HasTilemap(), "scene: set -> has");
+    Expect(s.Tilemap()->w == 4 && s.Tilemap()->tiles.size() == 12, "scene: values land");
+    Expect(s.Tilemap()->tilesetGuid == 123, "scene: guid lands");
+
+    // Set = 全量替换（D-①a 替换语义的持有层前置钉板）
+    auto tm2 = std::make_unique<TilemapData>();
+    tm2->w = 2;
+    tm2->h = 2;
+    tm2->cell = 16;
+    tm2->tiles.assign(4, 0);
+    s.SetTilemap(std::move(tm2));
+    Expect(s.Tilemap()->w == 2 && s.Tilemap()->tiles.size() == 4, "scene: set replaces");
+
+    s.ClearTilemap();
+    Expect(!s.HasTilemap() && s.Tilemap() == nullptr, "scene: clear -> empty state");
+}
+
 } // namespace
 
 void RunTilemapTests() {
@@ -117,4 +162,6 @@ void RunTilemapTests() {
     TestRleRoundtrip();
     TestRleRejectFamily();
     TestRleMaxVal();
+    TestTilemapDims();
+    TestSceneTilemapHolder();
 }

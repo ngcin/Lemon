@@ -25,11 +25,13 @@ class SpatialHash; // 前置：Scene 持有每场景 broadphase（实现见 Phys
 
 namespace lemon::ecs {
 
+struct TilemapData; // M9 批① T2：网格数据（ECS/Tilemap.h；unique_ptr 同 SpatialHash 先例）
+
 class Scene {
 public:
 public:
     explicit Scene(const char* name);
-    ~Scene(); // unique_ptr<SpatialHash> 析构需完整类型，定义在 .cpp
+    ~Scene(); // unique_ptr<SpatialHash/TilemapData> 析构需完整类型，定义在 .cpp
 
     Entity Create();
     /// 两阶段：入队，帧末 CommitDestroys 提交。仅主线程调用（L7 review
@@ -113,6 +115,15 @@ public:
     physics2d::SpatialHash& Spatial();
     const physics2d::SpatialHash& Spatial() const;
 
+    /// M9 批① T2：tilemap 网格（ADR-021 D3 Scene 级；空态 = nullptr → StateHash
+    /// 零字节）。getter 内联（get() 不需完整类型）；Set/Clear 定义在 .cpp
+    /// （unique_ptr deleter 需完整类型，SpatialHash 同款）
+    const TilemapData* Tilemap() const { return tilemap_.get(); }
+    TilemapData* Tilemap() { return tilemap_.get(); }
+    bool HasTilemap() const { return tilemap_ != nullptr; }
+    void SetTilemap(std::unique_ptr<TilemapData> tm);
+    void ClearTilemap();
+
     const char* Name() const { return name_.c_str(); }
     void SetName(const char* name) { name_ = name; } // 装载器恢复场景名（Save 写 name，Load 读回）
     uint64_t CreatedTotal() const { return createdTotal_; }
@@ -143,6 +154,7 @@ private:
     mutable std::mutex destroyMutex_; // Destroy（可多线程）↔ CommitDestroys 互斥
     std::string name_;
     std::unique_ptr<class physics2d::SpatialHash> spatial_;
+    std::unique_ptr<TilemapData> tilemap_; // M9 批① T2：空态 = 无（析构定义在 .cpp）
     uint64_t createdTotal_ = 0;
     uint64_t destroyedTotal_ = 0;
 };

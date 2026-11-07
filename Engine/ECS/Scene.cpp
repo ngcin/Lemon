@@ -2,6 +2,7 @@
 #include "ECS/Scene.h"
 
 #include "Components/CoreComponents.h"
+#include "ECS/Tilemap.h"
 #include "Physics2D/SpatialHash.h"
 
 namespace lemon::ecs {
@@ -14,6 +15,9 @@ Scene::~Scene() = default;
 
 physics2d::SpatialHash& Scene::Spatial() { return *spatial_; }
 const physics2d::SpatialHash& Scene::Spatial() const { return *spatial_; }
+
+void Scene::SetTilemap(std::unique_ptr<TilemapData> tm) { tilemap_ = std::move(tm); }
+void Scene::ClearTilemap() { tilemap_.reset(); }
 
 Entity Scene::Create() {
     ++createdTotal_;

@@ -1,6 +1,6 @@
 # 批① —— Tilemap 数据面：RLE codec + .tileset 资产 + tilemap 段 + StateHash 零漂移
 
-Status: in-progress（2026-11-08 开批：T0 前置核对 ✅；**T1+T1t ✅ RLE codec + TilemapTests 新 TU——engine-tests 35,438（+74）/ 绊线上调 35,400 / ctest engine+imgui 2/2 / 构建零编译警告**；T2–T6 代码未动）
+Status: in-progress（2026-11-08 开批：T0 ✅；**T1+T1t ✅ RLE codec（+74）；T2+T2s ✅ Tilemap.h 网格核+维度钳 / Scene unique_ptr 落位+持有语义钉板（+16）——engine-tests 35,454 / 绊线 35,400（批末定终值）/ 构建零编译警告**；T1 已提交 `7563af5`（规划文档面 `37d0967`）；T3–T6 代码未动）
 
 > 主题：M9 关键链第一环——网格数据住下来、存进档、哈希零漂移。设计权威 = [ADR-021 S1–S4/D3/D5](../../ADR/ADR-021-Tilemap-Data-Rendering-Navigation.md)；枢纽页 [M9.md](./M9.md) 批① 行。出口判据：无 tilemap 旧档逐位不变（金回放零重录实证）+ RLE 往返/坏数据拒载 + .tileset 解析校验 + StateHash 空态零字节钉板。
 > 本批 **SDK 零改动**（Lemon.Tilemap 门面随②/④）→ script-tests 2,063 逐位不变 / vtable 60 不变。
