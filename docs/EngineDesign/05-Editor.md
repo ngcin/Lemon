@@ -77,6 +77,9 @@ v1 面板清单：
 > 音量 + voice 计数 + 重触发节流/音高微扰全局调参面）——沿用**冻结旁路形态**
 >（不进面板注册表/默认布局，同 .tab 浮动编辑器先例）。设置屏音量档持久化归
 > M6c 批④（Settings 档）。
+> M9 批⓪（2026-11-08，[ADR-021 D6](../ADR/ADR-021-Tilemap-Data-Rendering-Navigation.md) 追认）：**面板集再解冻一件 = TilePalette**
+>（五件笔刷集 + 碰撞标志编辑 + 流场箭头 overlay，规格见 §7 修订注；
+> AnimationEditor 同款解冻先例，冻结决议其余不动）。
 
 ## 3. 交互内核三件套（直接拷贝 Editor-RPG2D，注明出处）
 
@@ -177,7 +180,9 @@ struct Chase { LEMON_FIELD(speed, Range{0,500}); LEMON_FIELD(aggroRange); LEMON_
 
 | 编辑器 | 核心功能 | 来源 |
 |---|---|---|
-| **Tilemap** | TilePalette（含自动瓦片 47 变体预览）、笔刷/矩形/椭圆/洪水/取色/擦除、碰撞标志层编辑、depth 视角检查 | 自动瓦片 Group+friends 数据结构（Editor-RPG2D `Tileset.hpp`，拷贝改造）；dirty-rect 协议（duality，MIT 拷贝）；渲染走运行时 chunk 烘焙（02 §3.3）——编辑器不另做预览路径 |
+| **Tilemap** | TilePalette（含自动瓦片 47 变体预览）、笔刷/矩形/洪水/取色/擦除、碰撞标志层编辑、depth 视角检查 | 自动瓦片 Group+friends 数据结构（Editor-RPG2D `Tileset.hpp`，拷贝改造）；dirty-rect 协议（duality，MIT 拷贝）；渲染走运行时 chunk 烘焙（02 §3.3）——编辑器不另做预览路径 |
+
+> **2026-11-08 修订（[ADR-021 D6](../ADR/ADR-021-Tilemap-Data-Rendering-Navigation.md)，M9 追认）**：笔刷集收窄**五件**（笔刷/矩形/洪水/取色/擦除，**椭圆裁剪**——上表已按此对齐，§2 面板表本就是五件口径）；**TilePalette 面板解冻一件**（AnimationEditor M6a 批② 先例，面板集冻结其余不动）；AssetBrowser 双击 `.tileset` 打开（§5 双击通道先例）；编辑器最小形态 = SceneView 内笔刷态 + ImGui 占用判定（§3.3 一行约定），不引完整模式栈；Undo = 笔画区域快照 + 连续拖拽合并。渲染随 02 §3.3 ADR-021 D1 修订（路径 A chunk 烘焙，编辑器/运行时同路径）；碰撞标志编辑面 = tileset.solid 标志（单层派生，ADR-021 D5）。
 | **AnimationEditor** | 帧序列拖拽、每帧时长、Loop 模式（Once/Loop/PingPong/Random/Queue，duality SpriteAnimator 设计）、实时预览、帧事件打点 | duality 思想 + 自研 |
 | **ParticleEditor** | 发射器全参数 + 曲线（颜色/尺寸/速率）实时预览、预设保存为资产 | Luma 思想；模拟即运行时粒子系统 |
 

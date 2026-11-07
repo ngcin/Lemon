@@ -98,6 +98,8 @@ static_assert(sizeof(SpriteBatchKey) == 24 && std::is_trivially_copyable_v<Sprit
 
 地形（Tilemap）走路径 B 的**chunk 烘焙缓存**：16×16 tile/chunk → 一次生成静态顶点段，脏 chunk 才重建（Editor-RPG2D `Chunk.cpp` 思路 + duality dirty-rect 协议，详见 05/03 文档 Tilemap 节）。
 
+> **2026-11-08 修订（[ADR-021 D1](../ADR/ADR-021-Tilemap-Data-Rendering-Navigation.md)，M9 追认）**：Tilemap 渲染**改判路径 A**——chunk 烘焙为精灵实例段（每 tile 一 quad，走既有实例化合批），脏 chunk 才重建、上传 ≤4 chunk/帧；地形层 sortingLayer + orderTier 垫底；编辑器/运行时同一提取路径。理由 = TD 地图 ~1k quads ≪ 10 万实例基线，路径 B 带宽收益在 2D 模板规模不成立，省顶点管线基建。上段路径 B 条款转触发登记（tilemap 实例量实测成渲染热点再评估）；路径 B 本身仍未实现（RHI.h:5 注）。
+
 ### 3.4 Sprite 着色器（GLSL 草案）
 
 ```glsl

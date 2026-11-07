@@ -81,6 +81,8 @@ MyGame/                                   # 用户项目（升级永不触碰）
 | tileset | png + json | 图集 + 碰撞标志 + 自动瓦片变体表 | 05 §7 |
 | curve/data | json | 曲线、Team 表、波次表 | 数据资产 |
 
+> **M9 批⓪ 落地注（2026-11-08，[ADR-021 S1](../ADR/ADR-021-Tilemap-Data-Rendering-Navigation.md) 追认）**：tileset 行定形 = **`.tileset` JSON 资产**（`{schemaVersion, name, cell, tiles:[{sprite:<guid hex>, solid, group}], autotile:{group, maskToTile[256]}}`）——sprite 引用 GUID 真源（§2.1 口径），solid = 碰撞标志（场景碰撞层派生自此，不另存网格），maskToTile = 8 位邻居掩码 → 47 变体查表（表外置数据）；`AssetType` 尾加 Tileset；扩展名 `.tileset` = 命名破例（Unity 无对应，类型化识别 + 双击路由，.tab 先例，AGENTS 命名清单已登记）。素材缺口：CC0 优先 + 程序化 47 变体兜底（测试夹具 hermetic，ADR-021 D10）。
+
 - **热重载**：`FileWatcher`（线程轮询，Luma 同款）触发增量导入 → 按依赖图通知（纹理变更 → 重建图集页 → 受影响场景视口刷新标记）。运行中 Play 的资产热替换（贴图/参数即时生效，音效不中断）。
 
 > **M5 批③落地注记（2026-09-23）**：clip2d（`.clip`）与**单页网格切片**先行——
@@ -154,6 +156,8 @@ MyGame/                                   # 用户项目（升级永不触碰）
 
 - 大数组（地形/碰撞层）用**行程编码（RLE）字符串**嵌入——移植 yami `codec.ts` 的算法思想到 C++（编码器 ~100 行），文件既保持"文本可 diff"又避免数 MB 的数字数组。
 - 格式三处消费（编辑器、运行时、C# SDK）共用同一 C++ codec；C# 侧不需要读写场景文件（经 API）。
+
+> **2026-11-08 修订（[ADR-021 S2/D5](../ADR/ADR-021-Tilemap-Data-Rendering-Navigation.md)，M9 追认）**：tilemap 段定形 = `"tilemap":{w,h,cell,tileset:<guid hex>,tiles:<RLE>}`（**增量键，schemaVersion 维持 2**，无键 = 无 tilemap 旧档零漂移）；上草案的 **`collision` 键不落地**——碰撞派生自 `.tileset` 的 solid 标志（单层 terrain，D5）。**RLE 字母表改判**：yami base64 风格草案（`~MC#Ae`）不取，定形为十进制文本 `次数x值;次数x值;…`（单例省 `1x`，diff 友好）；解码校验展开长度 == w×h、值域越界拒载红字；引擎 C++ 单源三处共用纪律不变。
 
 ## 4. Prefab
 

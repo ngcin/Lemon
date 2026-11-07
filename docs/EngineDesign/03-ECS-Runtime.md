@@ -161,11 +161,15 @@ Neighbors(pos, radius, cb)                  // 分离力专用（迭代器形式
 | 触发器 | Trigger2D + 差分配对 | 拾取/传送/剧情区 |
 | 单向平台/重力跳跃 | **不做**（明确排除，原则 5） | — |
 
+> **2026-11-08 落地注（[ADR-021 D5](../ADR/ADR-021-Tilemap-Data-Rendering-Navigation.md)，M9 追认）**：地形碰撞 M9 落地口径 = **tilemap 网格直查**——walkable 派生自 `.tileset` 资产 solid 标志（单层 terrain，碰撞不另存网格），MovementSystem 积分时查格滑墙钳制（批②）。上表"合并静态矩形（duality 32×32 扇区）"留触发登记：网格直查钳制实测成热点再立 ADR。TilemapData 挂 Scene 级（D3，避 #L39 第 9 通道触发线）。
+
 ## 7. 寻路：FlowField 为主，A* 为辅
 
 - **FlowField 流场**（塔防/ARPG 怪群主路径）：目标点/目标集合 → 一次 BFS 积分场 → 万怪各自采样方向向量 O(1)；场更新摊销（目标移动超阈值才重算，≤ 4 次/秒分帧）。网格分辨率 = Tilemap cell。
 - **A***：单位级短路径（Boss 技能冲锋、寻物），预算每帧 ≤ 32 次调用、超出入队下帧。
 - 导航网格由 Tilemap 碰撞层自动烘焙；无 Tilemap 场景用手动导航区域笔刷（编辑器工具）。
+
+> **2026-11-08 落地注（[ADR-021 D2/D3/D4](../ADR/ADR-021-Tilemap-Data-Rendering-Navigation.md)，M9 追认）**：流场定形 = **4 邻域 BFS 积分场 + 双线性采样平滑**（u16 距离，不可达 = UINT16_MAX；方向平局按固定邻域序 N/E/S/W；墙边采样不穿墙夹具钉板）；新组件 FlowFollower/NavGoal/NavBlocker（id 34–36）；NavigationSystem #5 占位填真（无流场早退 = 既有场景逐位不变）；NavField 派生缓存挂 Scene 级 TilemapData（D3，不新增 World 通道）；千怪判据口径 = **bench-td-flow**（1000 FlowFollower @64×64，采样+转向+摊销重建 ≤2ms/帧，双线程档，尖峰单独报数）。A* 查询三态契约（成功/不可达/待算）+ IsReachable 独立 BFS（不吃 A* 预算，带假设阻挡参）= 批⑥ 既定输入（ADR-021 后果③）。手动导航区域笔刷 M9 不做（无消费者，ARPG 需求触发再议）；导航网格"自动烘焙"在 M9 = walkable 派生自 tileset.solid（D5）。
 
 ## 8. 刷怪导演（Director）
 
