@@ -2,6 +2,7 @@
 #include "ECS/SceneSwitcher.h"
 
 #include <cstring>
+#include <memory>
 #include <unordered_map>
 
 #include "Core/Log.h"
@@ -9,6 +10,7 @@
 #include "ECS/ComponentRegistry.h"
 #include "ECS/Scene.h"
 #include "ECS/SceneMembership.h"
+#include "ECS/Tilemap.h"
 #include "ECS/World.h"
 #include "Scripting/ScriptBox.h"
 #include "Scripting/ScriptFieldBag.h"
@@ -362,6 +364,12 @@ SceneSwitchReport SceneSwitcher::RunSwitch(World& world, Scene& scene,
         // ApplySceneName 同构（review F2：档含 "name" 才覆写——无名档保持现名，
         // 与同步路径 BuildInto 逐字节同语义）
         if (staged->HasName()) scene.SetName(staged->Name().c_str());
+        // tilemap 替换语义（M9 批① T3s，D-①a 刻意不对称于 name）：有 = 覆写，
+        // 无 = 清空（激活帧原子；预备帧 staging 持有，主世界逐位不动）
+        if (staged->HasTilemap())
+            scene.SetTilemap(std::make_unique<TilemapData>(staged->Tilemap()));
+        else
+            scene.ClearTilemap();
         built = true; // 集成无失败路径：预备段已过全部 JSON 校验，拷贝不可失败
     } else {
         built = SceneArchive::BuildInto(scene, req.jsonText);

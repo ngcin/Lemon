@@ -1,15 +1,22 @@
 // Lemon 引擎单测 — TilemapTests — M9 批①：Tilemap 数据面（ADR-021 S2/S3）
 // 域（T1 RLE：黄金向量冻结字母表 / 往返不动点 / 坏数据族拒载 / maxVal 值域 /
-// 宽容形；T2 数据：维度钳 / Scene 持有替换清空）。T3 起续接段/哈希钉板（批文件 §4）。
+// 宽容形；T2 数据：维度钳 / Scene 持有替换清空；T3 档案：段 roundtrip / 替换
+// 语义 / 坏段拒载 / Staged 承载 / 异步同步孪生）。T4 续接哈希钉板（批文件 §4）。
 #include "TestFramework.h"
 
 #include <cstdint>
+#include <cstring>
 #include <memory>
 #include <string>
 #include <vector>
 
+#include "Components/CoreComponents.h"
 #include "ECS/Scene.h"
+#include "ECS/SceneMembership.h"
+#include "ECS/StateHash.h"
 #include "ECS/Tilemap.h"
+#include "ECS/World.h"
+#include "Serialization/SceneArchive.h"
 #include "Serialization/TilemapCodec.h"
 
 using namespace lemon::ecs;
@@ -155,6 +162,186 @@ void TestSceneTilemapHolder() {
     Expect(!s.HasTilemap() && s.Tilemap() == nullptr, "scene: clear -> empty state");
 }
 
+/// 造含/不含 tilemap 的场景档（Save 产文本——规避手写档格式漂移，MakeSceneText 先例）
+std::string MakeTilemapSceneText(const char* name, bool withTilemap) {
+    World w;
+    Scene& s = w.CreateScene(name);
+    Entity e = s.Create();
+    s.Emplace<Transform2D>(e, Transform2D{{10.0f, 20.0f}});
+    if (withTilemap) {
+        auto tm = std::make_unique<TilemapData>();
+        tm->w = 4;
+        tm->h = 3;
+        tm->cell = 32;
+        tm->tilesetGuid = 0x0123456789abcdefull;
+        tm->tiles = {0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5};
+        s.SetTilemap(std::move(tm));
+    }
+    return SceneArchive::Save(s);
+}
+
+/// 手写坏段夹具（结构控制需要，不走 Save）
+std::string TilemapSegDoc(const char* segJson) {
+    return std::string("{\"schemaVersion\":2,\"name\":\"t\",\"entities\":[],\"tilemap\":") +
+           segJson + "}";
+}
+
+void TestTilemapArchiveRoundtrip() {
+    const std::string text = MakeTilemapSceneText("Arena", true);
+    World w;
+    Scene& s = w.CreateScene("load");
+    Expect(SceneArchive::Load(s, text), "roundtrip: load ok");
+    Expect(s.HasTilemap(), "roundtrip: tilemap present");
+    Expect(s.Tilemap()->w == 4 && s.Tilemap()->h == 3 && s.Tilemap()->cell == 32,
+           "roundtrip: dims land");
+    Expect(s.Tilemap()->tilesetGuid == 0x0123456789abcdefull, "roundtrip: guid land");
+    Expect(s.Tilemap()->tiles == std::vector<uint32_t>({0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5}),
+           "roundtrip: tiles land");
+    Expect(SceneArchive::Save(s) == text, "roundtrip: Save->Load->Save byte fixed point");
+
+    // 无网格档：Save 输出无 tilemap 键（旧档逐位不变的结构性保证）
+    const std::string bare = MakeTilemapSceneText("Bare", false);
+    Expect(bare.find("tilemap") == std::string::npos, "bare doc: no tilemap key");
+    Scene& s2 = w.CreateScene("bare");
+    Expect(SceneArchive::Load(s2, bare) && !s2.HasTilemap(), "bare doc: loads tilemap-free");
+}
+
+void TestTilemapReplaceSemantics() {
+    World w;
+    Scene& s = w.CreateScene("run");
+    Expect(SceneArchive::Load(s, MakeTilemapSceneText("A", true)), "replace: initial load");
+    Expect(s.HasTilemap(), "replace: initial has grid");
+
+    // Load 无段档 = 清旧图（D-①a：tilemap 是世界状态，档是其完整定义）
+    Expect(SceneArchive::Load(s, MakeTilemapSceneText("B", false)), "replace: load bare");
+    Expect(!s.HasTilemap(), "replace: load bare clears old grid");
+
+    // BuildInto 替换（同步换场路径）：有段覆写
+    Expect(SceneArchive::BuildInto(s, MakeTilemapSceneText("C", true)), "replace: build into grid");
+    Expect(s.HasTilemap() && s.Tilemap()->w == 4, "replace: build into lands grid");
+    // BuildInto 无段 = 清空（刻意不对称于 name 的档含才覆写）
+    Expect(SceneArchive::BuildInto(s, MakeTilemapSceneText("D", false)), "replace: build into bare");
+    Expect(!s.HasTilemap(), "replace: build into bare clears");
+}
+
+void TestTilemapBadSeg() {
+    World w;
+    Scene& s = w.CreateScene("bad");
+    const char* good = "{\"w\":2,\"h\":2,\"cell\":32,\"tileset\":\"0123456789abcdef\",\"tiles\":\"4x0\"}";
+    Expect(SceneArchive::Load(s, TilemapSegDoc(good)), "badseg: good segment loads");
+    Expect(s.HasTilemap() && s.Tilemap()->tiles == std::vector<uint32_t>(4, 0),
+           "badseg: good values");
+
+    const char* bad[] = {
+        "5",                                            // 非对象
+        "{\"h\":2,\"cell\":32,\"tileset\":\"0123456789abcdef\",\"tiles\":\"4x0\"}", // 缺 w
+        "{\"w\":\"2\",\"h\":2,\"cell\":32,\"tileset\":\"0123456789abcdef\",\"tiles\":\"4x0\"}", // w 字符串
+        "{\"w\":2.5,\"h\":2,\"cell\":32,\"tileset\":\"0123456789abcdef\",\"tiles\":\"4x0\"}", // w 浮点
+        "{\"w\":1025,\"h\":2,\"cell\":32,\"tileset\":\"0123456789abcdef\",\"tiles\":\"2050x0\"}", // 维度越钳
+        "{\"w\":2,\"h\":2,\"cell\":0,\"tileset\":\"0123456789abcdef\",\"tiles\":\"4x0\"}", // cell 0
+        "{\"w\":2,\"h\":2,\"cell\":32,\"tiles\":\"4x0\"}", // 缺 tileset
+        "{\"w\":2,\"h\":2,\"cell\":32,\"tileset\":\"zzzzzzzzzzzzzzzz\",\"tiles\":\"4x0\"}", // guid 非 hex
+        "{\"w\":2,\"h\":2,\"cell\":32,\"tileset\":\"0123\",\"tiles\":\"4x0\"}", // guid 短串
+        "{\"w\":2,\"h\":2,\"cell\":32,\"tileset\":\"0000000000000000\",\"tiles\":\"4x0\"}", // guid 0
+        "{\"w\":2,\"h\":2,\"cell\":32,\"tileset\":\"0123456789abcdef\"}", // 缺 tiles
+        "{\"w\":2,\"h\":2,\"cell\":32,\"tileset\":\"0123456789abcdef\",\"tiles\":5}", // tiles 非串
+        "{\"w\":2,\"h\":2,\"cell\":32,\"tileset\":\"0123456789abcdef\",\"tiles\":\"3x0\"}", // 长度 mismatch
+        "{\"w\":2,\"h\":2,\"cell\":32,\"tileset\":\"0123456789abcdef\",\"tiles\":\"abc\"}", // 坏游程
+    };
+    for (const char* seg : bad) {
+        Expect(!SceneArchive::Load(s, TilemapSegDoc(seg)), "badseg: rejected");
+        Expect(!s.HasTilemap() || s.Tilemap()->w == 2, "badseg: failed load leaves prior state");
+    }
+    // ValidateParse 预检同链（换场原子性：坏段清场前响亮取消）
+    Expect(SceneArchive::ValidateParse(TilemapSegDoc(good)), "badseg: validate good");
+    Expect(!SceneArchive::ValidateParse(TilemapSegDoc(bad[13])), "badseg: validate bad");
+    // 告警活性（SetLogSink 捕获先例）：坏段拒载恰一条 tilemap 告警
+    int warns = 0;
+    auto sink = [](lemon::LogLevel lv, const char* msg, void* ud) {
+        if (lv == lemon::LogLevel::Warn && std::strstr(msg, "tilemap") != nullptr)
+            ++*static_cast<int*>(ud);
+    };
+    lemon::SetLogSink(sink, &warns);
+    Expect(!SceneArchive::Load(s, TilemapSegDoc(bad[13])), "badseg: warn-case load rejected");
+    lemon::SetLogSink(nullptr, nullptr);
+    Expect(warns == 1, "badseg: exactly one tilemap warning");
+}
+
+void TestTilemapStaged() {
+    auto st = StagedSceneBuild::Parse(MakeTilemapSceneText("S", true));
+    Expect(st != nullptr && st->HasTilemap(), "staged: parse carries tilemap");
+    Expect(st->Tilemap().w == 4 && st->Tilemap().tiles.size() == 12, "staged: values decoded");
+
+    World w;
+    Scene& staging = w.CreateScene("staging");
+    while (!st->CreateSlots(staging, 4)) {}
+    while (!st->DecodeEntities(staging, 4)) {}
+    while (!st->ReleaseDocChunk(1)) {}
+    // L25 同款：doc 释放后 tilemap 访问器存活（独立持有）
+    Expect(st->HasTilemap() && st->Tilemap().tiles.size() == 12,
+           "staged: tilemap survives doc release");
+    Expect(st->EntityCount() == 1, "staged: ledger fallback after release");
+
+    auto st2 = StagedSceneBuild::Parse(MakeTilemapSceneText("S", false));
+    Expect(st2 != nullptr && !st2->HasTilemap(), "staged: bare doc has no tilemap");
+    Expect(StagedSceneBuild::Parse(TilemapSegDoc("{\"w\":2}")) == nullptr,
+           "staged: bad seg fails parse chain");
+}
+
+void TestTilemapAsyncSyncTwin() {
+    // 异步/同步孪生（TestSceneAsyncReplayFrameContract 同构）：A 异步多帧预备，
+    // B 在激活帧同步装载——逐帧哈希全等 + tilemap 等值（T3s 集成位机械证明）
+    auto runTwin = [](bool oldHas, bool newHas) {
+        const std::string docOld = MakeTilemapSceneText("Old", oldHas);
+        const std::string docNew = MakeTilemapSceneText("New", newHas);
+        struct Twin {
+            World w;
+            Scene* s = nullptr;
+            uint32_t origin = 0;
+        };
+        auto setup = [&](Twin& t) {
+            t.w.InstallDefaultSystems();
+            t.s = &t.w.CreateScene("run");
+            t.origin = t.w.CreateSceneRecord("Old", "Scenes/Old.scene");
+            SceneArchive::BuildInto(*t.s, docOld);
+            StampSceneMembership(*t.s, t.origin);
+            t.w.SetActiveScene(t.s);
+            t.w.SetActiveSceneHandle(t.origin);
+        };
+        Twin a, b;
+        setup(a);
+        setup(b);
+        a.w.Switcher().Async().SetBudgetMs(0.0001f);
+        const uint32_t op = a.w.Switcher().RequestAsync(
+            {.name = "New", .path = "Scenes/New.scene", .jsonText = docNew});
+        Expect(op != 0, "twin: async op issued");
+        int activatedAt = -1;
+        bool hashEq = true;
+        for (int f = 1; f <= 200; ++f) {
+            a.w.Step(1.0f / 60.0f);
+            if (a.w.ActiveSceneHandle() != a.origin && activatedAt < 0) {
+                activatedAt = f;
+                b.w.Switcher().Request(
+                    {.name = "New", .path = "Scenes/New.scene", .jsonText = docNew});
+            }
+            b.w.Step(1.0f / 60.0f);
+            if (ComputeStateHash(*a.s) != ComputeStateHash(*b.s)) hashEq = false;
+        }
+        Expect(activatedAt > 1, "twin: multi-frame activation observed");
+        Expect(hashEq, "twin: per-frame hash streams identical");
+        Expect(a.s->HasTilemap() == newHas && b.s->HasTilemap() == newHas,
+               "twin: tilemap presence matches doc (replace semantics)");
+        if (newHas) {
+            Expect(a.s->Tilemap()->tiles == b.s->Tilemap()->tiles,
+                   "twin: tilemap values identical (async integrate == sync build)");
+            Expect(a.s->Tilemap()->tilesetGuid == b.s->Tilemap()->tilesetGuid,
+                   "twin: tileset guid identical");
+        }
+    };
+    runTwin(false, true); // 激活写图
+    runTwin(true, false); // 激活清图（D-①a 无段 = 清空）
+}
+
 } // namespace
 
 void RunTilemapTests() {
@@ -164,4 +351,9 @@ void RunTilemapTests() {
     TestRleMaxVal();
     TestTilemapDims();
     TestSceneTilemapHolder();
+    TestTilemapArchiveRoundtrip();
+    TestTilemapReplaceSemantics();
+    TestTilemapBadSeg();
+    TestTilemapStaged();
+    TestTilemapAsyncSyncTwin();
 }

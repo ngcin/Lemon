@@ -1,7 +1,8 @@
 // Lemon 引擎 — 场景存取（.scene，06 文档 §3：JSON + schema 版本化 + 迁移链；
 // 2026-09-19 扩展名由 .lscene 更名，格式 schema 不变）
-// v1（M2）：实体 + 全组件目录（注册表元数据驱动）；viewport/tilemap/RLE 段
-// M6 扩展；Prefab 覆盖段 M4 编辑器侧。
+// v1（M2）：实体 + 全组件目录（注册表元数据驱动）；viewport 段仍预留；
+// tilemap/RLE 段 M9 批① 落地（ADR-021 S2：{"tilemap":{w,h,cell,tileset,tiles}}
+// 增量键，schemaVersion 维持 2，无键 = 无网格旧档零漂移）；Prefab 覆盖段 M4 编辑器侧。
 // v2（M6a 批⓪）：实体脚本单数 "script" → 复数 "scripts":[{guid,class},…]
 // （每实体多脚本）。迁移链 v1→v2 升级旧档；.prefab 的 LoadEntityTree 不走迁移，
 // ReadEntity 双读（复数优先/单数兼容）隐式升级。
@@ -101,6 +102,12 @@ public:
     /// 覆写主场景名，无名档保持现名；review F2）
     bool HasName() const;
     const std::string& Name() const;   // 档 "name" 段（缺省空串；ApplySceneName 同源）
+
+    /// 档是否含 tilemap 段（M9 批① T3；ADR-021 S2）。集成段替换语义（D-①a，
+    /// 刻意不对称于 name）：有 = 覆写主场景网格，无 = 清空。Tilemap() = Parse 段
+    /// 解码留存（独立于 doc——ReleaseDocChunk 后存活，L25 同款）
+    bool HasTilemap() const;
+    const TilemapData& Tilemap() const;
 
     /// Build 段相一：doc 序建槽（暂存 Scene::Create，maxN 上限/帧）。返回本相
     /// 是否全部建毕。分帧期间台账 = 已建槽前缀。

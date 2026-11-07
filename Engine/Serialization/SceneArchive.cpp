@@ -3,19 +3,23 @@
 
 #include <algorithm>
 #include <cstring>
+#include <memory>
 #include <unordered_map>
 #include <vector>
 
 #include <nlohmann/json.hpp>
 
+#include "Assets/AssetTypes.h"
 #include "Core/Guid.h"
 #include "Core/Log.h"
 #include "Core/Math.h"
 #include "Components/CoreComponents.h"
 #include "ECS/ComponentRegistry.h"
 #include "ECS/Hierarchy.h"
+#include "ECS/Tilemap.h"
 #include "Scripting/ScriptBox.h"
 #include "Scripting/ScriptFieldBag.h"
+#include "Serialization/TilemapCodec.h"
 
 namespace lemon::ecs {
 namespace {
@@ -375,6 +379,17 @@ std::string SceneArchive::Save(Scene& scene) {
     Json entities = Json::array();
     for (Entity e : ordered) entities.push_back(WriteEntity(scene, e, entityIds));
     doc["entities"] = std::move(entities);
+    // tilemap 段（M9 批① T3；ADR-021 S2）：仅有网格写键——无 tilemap 旧档输出
+    // 逐位不变（零重录结构性保证之一）；键序 = nlohmann 字母序，确定性
+    if (const TilemapData* tm = scene.Tilemap()) {
+        Json seg;
+        seg["w"] = tm->w;
+        seg["h"] = tm->h;
+        seg["cell"] = tm->cell;
+        seg["tileset"] = assets::GuidToHex(tm->tilesetGuid);
+        seg["tiles"] = TilemapCodec::Encode(tm->tiles);
+        doc["tilemap"] = std::move(seg);
+    }
     return doc.dump();
 }
 
@@ -465,6 +480,55 @@ ecs::Entity SceneArchive::LoadEntityTree(Scene& scene, const std::string& jsonTe
 
 namespace {
 
+/// tilemap 段解析+校验（ADR-021 S2；M9 批① T3）。结构校验级（D-①b）：字段齐全/
+/// 类型/维度钳/RLE 长度与 u32 值域；值域 < tileset.tiles 数的第二级随批② 解析期。
+/// 失败已告警。ParseSceneDoc 预检 / Apply / Staged::Parse 共用单源。
+bool ParseTilemapSeg(const Json& seg, TilemapData& out) {
+    if (!seg.is_object()) {
+        LEMON_WARN("scene tilemap: not an object");
+        return false;
+    }
+    auto readU32 = [&seg](const char* key, uint32_t& v) {
+        if (!seg.contains(key) || !seg.at(key).is_number_unsigned()) return false;
+        const uint64_t n = seg.at(key).get<uint64_t>();
+        if (n > UINT32_MAX) return false;
+        v = (uint32_t)n;
+        return true;
+    };
+    uint32_t w = 0, h = 0, cell = 0;
+    if (!readU32("w", w) || !readU32("h", h) || !readU32("cell", cell)) {
+        LEMON_WARN("scene tilemap: w/h/cell missing or not unsigned integer");
+        return false;
+    }
+    if (!TilemapData::ValidDims(w, h, cell)) {
+        LEMON_WARN("scene tilemap: dims out of clamp (w=%u h=%u cell=%u)", w, h, cell);
+        return false;
+    }
+    if (!seg.contains("tileset") || !seg.at("tileset").is_string()) {
+        LEMON_WARN("scene tilemap: tileset guid missing or not string");
+        return false;
+    }
+    const uint64_t guid = assets::HexToGuid(seg.at("tileset").get<std::string>().c_str());
+    if (guid == 0) {
+        LEMON_WARN("scene tilemap: tileset guid invalid (need 16-hex, nonzero)");
+        return false;
+    }
+    if (!seg.contains("tiles") || !seg.at("tiles").is_string()) {
+        LEMON_WARN("scene tilemap: tiles RLE missing or not string");
+        return false;
+    }
+    if (!TilemapCodec::Decode(seg.at("tiles").get<std::string>(), (size_t)w * h,
+                              UINT32_MAX, out.tiles)) {
+        LEMON_WARN("scene tilemap: tiles RLE invalid (len != %ux%u or bad run)", w, h);
+        return false;
+    }
+    out.w = w;
+    out.h = h;
+    out.cell = cell;
+    out.tilesetGuid = guid;
+    return true;
+}
+
 /// 解析+迁移+校验（Load/BuildInto 共用前半；M7c 批⑥ BuildInto 拆分）。失败已告警
 /// 并返回 false（doc 不动）。
 bool ParseSceneDoc(const std::string& jsonText, Json& doc) {
@@ -502,6 +566,11 @@ bool ParseSceneDoc(const std::string& jsonText, Json& doc) {
         LEMON_WARN("scene missing/invalid entities array");
         return false;
     }
+    // tilemap 段预检（M9 批① T3）：坏段响亮拒 = ValidateParse 换场原子性同链
+    if (doc.contains("tilemap")) {
+        TilemapData scratch;
+        if (!ParseTilemapSeg(doc.at("tilemap"), scratch)) return false;
+    }
     return true;
 }
 
@@ -510,6 +579,20 @@ bool ParseSceneDoc(const std::string& jsonText, Json& doc) {
 void ApplySceneName(Scene& scene, const Json& doc) {
     if (doc.contains("name") && doc.at("name").is_string())
         scene.SetName(doc.at("name").get<std::string>().c_str());
+}
+
+/// tilemap 替换语义（批① D-①a，刻意不对称于 name）：档含段 = 全量替换，无段 =
+/// 清空——tilemap 是世界状态，场景档是其完整定义（name 是显示元数据有默认名兜底，
+/// 故"档含才覆写"；勿统一）。ParseSceneDoc 已预检同段，此处解码必成。
+void ApplySceneTilemap(Scene& scene, const Json& doc) {
+    if (!doc.contains("tilemap")) {
+        scene.ClearTilemap();
+        return;
+    }
+    auto tm = std::make_unique<TilemapData>();
+    const bool ok = ParseTilemapSeg(doc.at("tilemap"), *tm);
+    LEMON_ASSERT(ok, "tilemap seg passed ParseSceneDoc but failed apply");
+    scene.SetTilemap(std::move(tm));
 }
 
 /// 两遍构建（Load/BuildInto 共用主体）：先建全部实体（EntityRef 目标可能在本实体
@@ -548,6 +631,7 @@ bool SceneArchive::Load(Scene& scene, const std::string& jsonText) {
     // 清空目标场景（两阶段销毁直接提交）
     scene.Each([&](Entity e) { scene.Destroy(e); });
     scene.CommitDestroys();
+    ApplySceneTilemap(scene, doc); // 替换语义（D-①a）：无段 = 清旧图
     return BuildEntities(scene, doc.at("entities"));
 }
 
@@ -557,6 +641,9 @@ bool SceneArchive::BuildInto(Scene& scene, const std::string& jsonText) {
     Json doc;
     if (!ParseSceneDoc(jsonText, doc)) return false;
     ApplySceneName(scene, doc);
+    // tilemap 写目标 Scene（异步路径目标 = staging，主世界逐位不动；激活帧集成
+    // 由 SceneSwitcher 从 StagedSceneBuild 访问器复刻，批① T3s）
+    ApplySceneTilemap(scene, doc);
     return BuildEntities(scene, doc.at("entities"));
 }
 
@@ -617,6 +704,9 @@ struct StagedSceneBuild::Impl {
     Json doc;                     // 迁移后的场景文档（entities 数组即 Build 源）
     std::string name;             // 档 "name" 段
     bool hasName = false;         // 档是否含 name 字符串段（ApplySceneName 同构判据）
+    TilemapData tilemap;          // 档 tilemap 段（M9 批① T3；Parse 段解码留存——
+                                  // 独立于 doc，ReleaseDocChunk 后存活，L25 同款）
+    bool hasTilemap = false;
     std::vector<Entity> ledger;   // 槽账（doc 序；Null = 坏条目/未建）
     size_t created = 0;           // 相一游标（已建槽数）
     size_t decoded = 0;           // 相二游标（已解码条数）
@@ -631,6 +721,13 @@ std::unique_ptr<StagedSceneBuild> StagedSceneBuild::Parse(const std::string& jso
     if (out->impl_->doc.contains("name") && out->impl_->doc.at("name").is_string()) {
         out->impl_->name = out->impl_->doc.at("name").get<std::string>();
         out->impl_->hasName = true;
+    }
+    // tilemap 段 Parse 期解码留存（ParseSceneDoc 已校验；独立于 doc——
+    // ReleaseDocChunk 后集成段仍可取，L25 档名/槽账同款）
+    if (out->impl_->doc.contains("tilemap")) {
+        const bool ok = ParseTilemapSeg(out->impl_->doc.at("tilemap"), out->impl_->tilemap);
+        LEMON_ASSERT(ok, "staged tilemap passed ParseSceneDoc but failed decode");
+        out->impl_->hasTilemap = true;
     }
     return out;
 }
@@ -652,6 +749,10 @@ uint32_t StagedSceneBuild::DecodedCount() const { return (uint32_t)impl_->decode
 bool StagedSceneBuild::HasName() const { return impl_->hasName; }
 
 const std::string& StagedSceneBuild::Name() const { return impl_->name; }
+
+bool StagedSceneBuild::HasTilemap() const { return impl_->hasTilemap; }
+
+const TilemapData& StagedSceneBuild::Tilemap() const { return impl_->tilemap; }
 
 bool StagedSceneBuild::CreateSlots(Scene& staging, uint32_t maxN) {
     const Json& entities = impl_->doc.at("entities");
