@@ -1,6 +1,6 @@
 # 批① —— Tilemap 数据面：RLE codec + .tileset 资产 + tilemap 段 + StateHash 零漂移
 
-Status: in-progress（2026-11-08 开批：T0 ✅；T1 ✅（+74，`7563af5`）；T2 ✅（+16，`a0f5e49`）；T3 ✅（+66，`4b03204`）；T4 ✅（+7，`7a685e1`）；**T5 ✅ TilesetAsset（ParseTilesetJson 校验族：版本/cell 钳/tiles≤4096/guid 16hex/solid/group/maskToTile 恰 256 值域）+ AssetType::Tileset 注册（Generic 前插位，name "tileset" + TypeOf）+40 钉板 → engine-tests 35,567；packager 入包直证 ✅（临时夹具真实出包：pkg-selfcheck OK / data/Assets/ground.tileset+.meta 在包 / 索引 7 条含 tileset 类型串端到端）；测试落点调整：解析族+类型注册入 TilemapTests（无条件跑，优于原计划 AssetsTests 编辑器门控）；未提交**。过程事件：mutation-audit 冲突经用户拍板 SIGINT 优雅停 + T3 重放；审计待本批提交后重跑。T6 门禁未跑）
+Status: done ✅（2026-11-08 机器面收批——T0–T6 全勾销；门禁见 §5/§8；提交链 `7563af5` T1 / `a0f5e49` T2 / `4b03204` T3 / `7a685e1` T4 / `b94dd18` T5 / T6 收批提交；[收官 DevLog](../../DevLog/2026-11-08-m9-b1-tilemap-data.md)）
 
 > 主题：M9 关键链第一环——网格数据住下来、存进档、哈希零漂移。设计权威 = [ADR-021 S1–S4/D3/D5](../../ADR/ADR-021-Tilemap-Data-Rendering-Navigation.md)；枢纽页 [M9.md](./M9.md) 批① 行。出口判据：无 tilemap 旧档逐位不变（金回放零重录实证）+ RLE 往返/坏数据拒载 + .tileset 解析校验 + StateHash 空态零字节钉板。
 > 本批 **SDK 零改动**（Lemon.Tilemap 门面随②/④）→ script-tests 2,063 逐位不变 / vtable 60 不变。
@@ -56,12 +56,21 @@ Status: in-progress（2026-11-08 开批：T0 ✅；T1 ✅（+74，`7563af5`）�
 
 ## 5. 出口判据（机器面，M9.md 批① 行映射）
 
-- [ ] 无 tilemap 旧档逐位不变：Save 基线夹具比对 + **金回放三档 mismatches=0 实跑**（m8b5 sim-st/mt + m8b1 script；零重录是结构性保证但仍须实证，每批纪律）
-- [ ] RLE 往返 + 黄金向量 + 坏数据族全拒；tilemap 段 roundtrip 不动点 + 替换语义 + 坏段拒载
-- [ ] StateHash 四钉板（空态零漂移/有则分歧/移除复原/异编码等值）
-- [ ] .tileset 解析校验阴/阳 + TypeOf/name/.meta；packager 入包直证
-- [ ] Staged 承载/释放存活/孪生契约
-- [ ] 门禁：构建零警告 / ctest 4/4 / engine-tests **35,364+Δ**（Δ 实测，绊线随批上调）/ script-tests **2,063 逐位不变** / vtable **60** / 回归 full **29/29** / bench-survivor ≥76.5
+- [x] 无 tilemap 旧档逐位不变：Save 基线夹具比对 + **金回放三档 mismatches=0 实跑**（m8b5 sim-st avg 6.46ms / sim-mt 2.54ms / m8b1 script，2026-11-08 T6）
+- [x] RLE 往返 + 黄金向量 + 坏数据族全拒；tilemap 段 roundtrip 不动点 + 替换语义 + 坏段拒载
+- [x] StateHash 四钉板（空态零漂移/有则分歧/移除复原/异编码等值）+ 三字段敏感性
+- [x] .tileset 解析校验阴/阳 + TypeOf/name；packager 入包直证（真实出包 selfcheck OK + 索引类型串端到端）
+- [x] Staged 承载/释放存活/孪生契约（双向：写图+清图）
+- [x] 门禁（T6 实测 2026-11-08）：构建零编译警告（全目标）/ ctest **4/4** / engine-tests **35,567**（+203，绊线终值 **35,500**）/ script-tests **2,063 逐位** / vtable **60**（零 Scripting 改动 + layout 守卫机械证）/ 回归 full **27/29 + 两红判定归因**（§8）
+
+## 8. T6 门禁实测与两红判定（2026-11-08）
+
+- **金回放三档**：sim-st `replay=PASS mismatches=0`（avg 6.458ms）/ sim-mt `PASS mismatches=0`（avg 2.544ms）/ script `PASS mismatches=0`——零重录实证兑现。
+- **回归 full 27/29**，两红：
+  1. **anim-chain zh**（retry 两次均红，flag = pick(click/shift)/create(folder)/reg(create)）= **已登记注入抖动族**（M7a §8 / M8 批⑥b）：隔离复跑 run1 全 YES → OK、run2 同族三 flag 红（1 绿 1 红，绿 run 证路径健康）；en 态回归内绿；批① 零编辑器交互代码改动 → 判抖动非回归（抖动率今日偏高，诚实登记）。
+  2. **bench-survivor fps=74 < 76.5**：隔离三连 **68/72/71**——与批⑦（2026-11-03）登记的既有缺口同 band（68–73）；批① 零每帧面（bench 场无 tilemap → StateHash 分支跳过 / Navigation 占位 avg=0.000ms / 余皆装载期代码）→ 归因既有 + 机器态；**重锚待用户拍板**（WIP 敞口②，不改本批判定）。
+- **packager 直证**：td-author-path 临时夹具 + ground.tileset 真实出包 → `pkg-selfcheck OK`（files=256 / closureMiss=0 / essentialMiss=0）+ `data/Assets/ground.tileset`+.meta 在包 + 索引 7 条含 tileset 类型串。
+- **过程事件**：mutation-audit 并行循环改写靶文件致 T3 首轮编辑被快照还原覆盖——用户拍板 SIGINT 优雅停（finally 无条件还原 7 靶文件 + 基线绿验证），T3 精确重放；**审计现可重跑**（批① 全提交，靶文件 git 干净态）。
 
 ## 6. 不在本批（防蔓延）
 

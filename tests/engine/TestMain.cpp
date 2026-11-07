@@ -21,11 +21,12 @@ int main() {
     RunLightTests();
     RunPostFxTests();
     // 批⑮ #92：checks 下限绊线——此前 g_checks 只打印不校验，「删断言/删用例」
-    // 类静默回归（套件照样 exit 0）无任何拦截。阈值随批上调（当前 35,454，M9 批①
-    // T1+T2 +90；绊线 = 防大幅缩水非逐位钉死，批末 T6 定终值）；LEMON_EDITOR_CORE
-    // 关（无编辑器域）时总数低一档，按同差值放宽
+    // 类静默回归（套件照样 exit 0）无任何拦截。阈值随批上调（当前 35,567，M9 批①
+    // +203：T1 RLE 74 / T2 数据 16 / T3 档案 66 / T4 哈希 7 / T5 瓦片集 40；
+    // 绊线 = 防大幅缩水非逐位钉死）；LEMON_EDITOR_CORE 关（无编辑器域）时总数低
+    // 一档，按同差值放宽
 #ifdef LEMON_EDITOR_CORE
-    constexpr int kChecksFloor = 35400;
+    constexpr int kChecksFloor = 35500;
 #else
     constexpr int kChecksFloor = 25000;
 #endif
