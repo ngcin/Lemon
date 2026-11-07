@@ -29,6 +29,7 @@ void RunCoreTests();
 void RunRendererTests();
 void RunEcsTests();
 void RunSceneTests();
+void RunTilemapTests();
 void RunGameplayTests();
 void RunAssetsTests();
 void RunEditorTests();

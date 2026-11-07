@@ -8,6 +8,7 @@ add_executable(lemon-tests
   engine/RendererTests.cpp
   engine/EcsTests.cpp
   engine/SceneTests.cpp
+  engine/TilemapTests.cpp
   engine/GameplayTests.cpp
   engine/AssetsTests.cpp
   engine/EditorTests.cpp

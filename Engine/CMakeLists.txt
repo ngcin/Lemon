@@ -41,6 +41,7 @@ add_library(lemon-engine STATIC
   ECS/World.cpp
   Components/ComponentCatalog.cpp
   Serialization/SceneArchive.cpp
+  Serialization/TilemapCodec.cpp
   Physics2D/SpatialHash.cpp
   Systems/Systems.cpp
   Scripting/CoreCLRHost.cpp

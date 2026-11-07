@@ -1,5 +1,5 @@
 // Lemon 引擎单测入口（M7c 批⓪ T2：域 TU 汇总调用；调用序 = Core→Renderer→ECS→
-// Scene→Gameplay→Assets→Editor→Audio→Light→PostFx，域内保持原文件定义序）
+// Scene→Tilemap→Gameplay→Assets→Editor→Audio→Light→PostFx，域内保持原文件定义序）
 #include "TestFramework.h"
 
 int g_checks = 0;
@@ -9,6 +9,7 @@ int main() {
     RunRendererTests();
     RunEcsTests();
     RunSceneTests();
+    RunTilemapTests();
     RunGameplayTests();
 #ifdef LEMON_EDITOR_CORE
     RunAssetsTests();
@@ -20,11 +21,11 @@ int main() {
     RunLightTests();
     RunPostFxTests();
     // 批⑮ #92：checks 下限绊线——此前 g_checks 只打印不校验，「删断言/删用例」
-    // 类静默回归（套件照样 exit 0）无任何拦截。阈值随批上调（当前 35,364，绊线 =
-    // 防大幅缩水非逐位钉死）；LEMON_EDITOR_CORE 关（无编辑器域）时总数低一档，
-    // 按同差值放宽
+    // 类静默回归（套件照样 exit 0）无任何拦截。阈值随批上调（当前 35,438，M9 批①
+    // T1 +74；绊线 = 防大幅缩水非逐位钉死）；LEMON_EDITOR_CORE 关（无编辑器域）
+    // 时总数低一档，按同差值放宽
 #ifdef LEMON_EDITOR_CORE
-    constexpr int kChecksFloor = 35000;
+    constexpr int kChecksFloor = 35400;
 #else
     constexpr int kChecksFloor = 25000;
 #endif
