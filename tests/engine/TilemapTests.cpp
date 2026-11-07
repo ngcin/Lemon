@@ -288,6 +288,52 @@ void TestTilemapStaged() {
            "staged: bad seg fails parse chain");
 }
 
+void TestTilemapStateHash() {
+    // 四钉板（批文件 §4）：空态零漂移 / 有则分歧 / 移除复原 / 异编码等值
+    World w;
+    Scene& s = w.CreateScene("hash");
+    Entity e = s.Create();
+    s.Emplace<Transform2D>(e, Transform2D{{1.0f, 2.0f}});
+    const uint64_t base = ComputeStateHash(s);
+
+    auto tm = std::make_unique<TilemapData>();
+    tm->w = 2;
+    tm->h = 2;
+    tm->cell = 32;
+    tm->tilesetGuid = 99;
+    tm->tiles = {0, 1, 2, 3};
+    s.SetTilemap(std::move(tm));
+    const uint64_t withGrid = ComputeStateHash(s);
+    Expect(withGrid != base, "hash: tilemap contributes (diverges)");
+
+    s.ClearTilemap();
+    Expect(ComputeStateHash(s) == base, "hash: removal restores baseline (empty = zero bytes)");
+
+    // 同网格异 RLE 编码 → 等哈希（D-①d 状态基：哈希面 = 展开 tiles 非串）
+    const std::string docA = TilemapSegDoc(
+        "{\"w\":2,\"h\":2,\"cell\":32,\"tileset\":\"0123456789abcdef\",\"tiles\":\"0;1;2;3\"}");
+    const std::string docB = TilemapSegDoc(
+        "{\"w\":2,\"h\":2,\"cell\":32,\"tileset\":\"0123456789abcdef\",\"tiles\":\"1x0;1x1;1x2;1x3\"}");
+    World w2;
+    Scene& sa = w2.CreateScene("a");
+    Scene& sb = w2.CreateScene("b");
+    Expect(SceneArchive::Load(sa, docA) && SceneArchive::Load(sb, docB),
+           "hash: both encodings load");
+    Expect(ComputeStateHash(sa) == ComputeStateHash(sb),
+           "hash: same grid different RLE equal");
+
+    // 字段敏感性：tiles 值 / guid / 维度各动一处即分歧
+    const uint64_t h0 = ComputeStateHash(sa);
+    sa.Tilemap()->tiles[0] = 9;
+    Expect(ComputeStateHash(sa) != h0, "hash: tile value sensitive");
+    sa.Tilemap()->tiles[0] = 0;
+    sa.Tilemap()->tilesetGuid += 1;
+    Expect(ComputeStateHash(sa) != h0, "hash: guid sensitive");
+    sa.Tilemap()->tilesetGuid -= 1;
+    sa.Tilemap()->cell += 1;
+    Expect(ComputeStateHash(sa) != h0, "hash: cell sensitive");
+}
+
 void TestTilemapAsyncSyncTwin() {
     // 异步/同步孪生（TestSceneAsyncReplayFrameContract 同构）：A 异步多帧预备，
     // B 在激活帧同步装载——逐帧哈希全等 + tilemap 等值（T3s 集成位机械证明）
@@ -355,5 +401,6 @@ void RunTilemapTests() {
     TestTilemapReplaceSemantics();
     TestTilemapBadSeg();
     TestTilemapStaged();
+    TestTilemapStateHash();
     TestTilemapAsyncSyncTwin();
 }
