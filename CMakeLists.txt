@@ -39,6 +39,15 @@ option(LEMON_BUILD_TOOLS "M7a 出包工具 lemon-packager（出包时需要 dotn
 option(LEMON_BUILD_SCRIPTING "M3 C# 脚本层（需要 dotnet SDK 10；OFF 时引擎其余部分照常）" ON)
 option(LEMON_BUILD_EDITOR "M4 编辑器（ImGui docking；lemon-editor + lemon-imgui）" ON)
 
+# 覆盖体检插桩（2026-11-08 test/cov-mutation-audit 批）：llvm 源级覆盖，仅 mac-cov
+# preset 开启（tools/coverage.sh 消费）。目录级旗标只落 Engine/Editor/tests 子树
+# （CPM 依赖在 _deps 目录，不继承）；不进常规构建与回归门禁——一次性质量体检口径。
+option(LEMON_COVERAGE "Instrument lemon-engine/lemon-editor-core for llvm source-based coverage" OFF)
+if(LEMON_COVERAGE)
+  add_compile_options(-fprofile-instr-generate -fcoverage-mapping)
+  add_link_options(-fprofile-instr-generate)
+endif()
+
 include(${LEMON_CMAKE_DIR}/CompilerCache.cmake) # 编译缓存单源（批⓪ T3）：须在 CPM/子目录前
 include(${LEMON_CMAKE_DIR}/CPM.cmake)
 include(${LEMON_CMAKE_DIR}/Dependencies.cmake)

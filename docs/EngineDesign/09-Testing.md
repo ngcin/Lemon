@@ -37,6 +37,27 @@ JobSystem（ParallelFor 区间覆盖/单线程诊断档/任务完成）、对象
 
 **结果（2026-09-19）：11545 checks OK（M2 交付 11511 + 复审轮 34；复审轮内容见 DevLog 同日条目）。**
 
+### 1.5 覆盖与 mutation 体检（2026-11-08 批，test/cov-mutation-audit）
+
+checks 数度量断言数量、下限绊线防"测试被删"，但都答不了"分支到没到 / 断言咬没咬住"。
+两个**体检工具**（非常设门禁，一次性质量审计口径；背景与首轮结果 =
+[Reports/2026-11-08-mutation-audit.md](../Reports/2026-11-08-mutation-audit.md)）：
+
+```bash
+# 分支覆盖（llvm-cov 源级插桩，独立 build/mac-cov 目录，不污染常规构建）
+tools/coverage.sh [--min-branch N] [--html] [--no-build]
+# 首轮基线（2026-11-08）：lines 65.8% / branches 55.2%（分母含 RHI 等 GPU 面 TU——
+# 单测不执行但如实计入）；绊线缺省 55.0，低于 exit 1
+
+# 定点 mutation 体检（AST 定位算子变异 + 单 TU 重编 + lemon-tests 全量跑；
+# 靶文件 git 干净才开跑，退出前强制还原并重建验证绿）
+python3 tools/mutation-audit.py [--list] [--sample N] [--sources FILE ...]
+```
+
+判读：mutation 幸存者 = 弱断言候选或等价变异，**人工分诊**后才补断言——工具只出
+清单不定罪。两工具都属"证据收集器"：只有在出现"所有 checks 没拦住"类事故时才升格
+为定向防线（事故结案铁律的适用对象）。
+
 ## 2. 测试程序一览
 
 | 程序 | 路径（build/mac 下） | 用途 |

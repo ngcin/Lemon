@@ -20,6 +20,18 @@
       "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
     },
     {
+      "name": "mac-cov",
+      "displayName": "macOS coverage (llvm-cov, Release)",
+      "inherits": "mac",
+      "binaryDir": "${sourceDir}/build/mac-cov",
+      "cacheVariables": {
+        "LEMON_BUILD_SPIKES": "OFF",
+        "LEMON_BUILD_SAMPLES": "OFF",
+        "LEMON_BUILD_TOOLS": "OFF",
+        "LEMON_COVERAGE": "ON"
+      }
+    },
+    {
       "name": "win",
       "displayName": "Windows (VS2022 + Vulkan, Release)",
       "generator": "Visual Studio 17 2022",
@@ -58,6 +70,7 @@
   "buildPresets": [
     { "name": "mac", "configurePreset": "mac" },
     { "name": "mac-debug", "configurePreset": "mac-debug" },
+    { "name": "mac-cov", "configurePreset": "mac-cov" },
     { "name": "win", "configurePreset": "win", "configuration": "Release" },
     { "name": "win-debug", "configurePreset": "win-debug", "configuration": "Debug" },
     { "name": "win-ci", "configurePreset": "win-ci", "configuration": "Release" },
