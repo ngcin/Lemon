@@ -2186,9 +2186,9 @@ void TestAnimEventLint() {
 }
 
 void TestHexToGuidBoundary() {
-    // mutation 体检钉板（2026-11-08）：HexToGuid 此前零直接单测（大写 A-F 边界、
-    // 大写进位算术、短串全靠上游间接触及）。超长串（>16）截断放行前 16 位是
-    // 实测现状、与 #88"恰 16 位"意图相悖——登记 Reports 快照待裁决，此处不钉。
+    // mutation 体检钉板（2026-11-08）：HexToGuid 此前零直接单测。批 Q1 订正：
+    // 体检 Reports §4"超长串截断放行"系误报——F19（2026-11-02）已装 hex[16] 闸，
+    // 该闸无可变异算子故对体检工具隐形，循环帽 <→<= 属等价变异。超长族 = 防回归位。
     using lemon::assets::HexToGuid;
     Expect(HexToGuid("5bd31a7c10000001") == 0x5bd31a7c10000001ull, "guid: lowercase 16");
     Expect(HexToGuid("5BD31A7C10000001") == 0x5bd31a7c10000001ull,
@@ -2203,6 +2203,14 @@ void TestHexToGuidBoundary() {
     // 大写逐位：'A' 与 'F' 恰等边界（判据 >= 'A' / <= 'F' 的两端）
     Expect(HexToGuid("A000000000000000") == 0xa000000000000000ull, "guid: leading A");
     Expect(HexToGuid("F000000000000000") == 0xf000000000000000ull, "guid: leading F");
+    // 超长族：截断放行会静默错绑资产（#88 恰 16 位契约 / F19 闸）
+    Expect(HexToGuid("5bd31a7c100000010") == 0, "guid: 17 digits rejected");
+    Expect(HexToGuid("000000000000000f0") == 0,
+           "guid: 17 digits rejected (truncation would yield valid 0xf)");
+    Expect(HexToGuid("5bd31a7c10000001ff") == 0, "guid: 18 digits rejected");
+    Expect(HexToGuid("5bd31a7c10000001z") == 0, "guid: 16 + non-hex tail rejected");
+    Expect(HexToGuid("5bd31a7c10000001 ") == 0, "guid: 16 + trailing space rejected");
+    Expect(HexToGuid("0x5bd31a7c10000001") == 0, "guid: 0x prefix rejected (strict 16)");
 }
 
 void RunAssetsTests() {

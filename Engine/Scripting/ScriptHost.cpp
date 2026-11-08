@@ -11,6 +11,7 @@
 #include "Components/RenderComponents.h"
 #include "Audio/AudioEngine.h" // NativeAudioMasterVolGet 直读引擎态（M6c 批②）
 #include "Assets/AnimEventRegistry.h" // M8 批⑬：NativeAnimEventIdByName（进程级注册表）
+#include "Assets/AssetTypes.h" // 批 Q1：HexToGuid 单源（TableIdOfHex 收口，桥内 mini 拷贝退役）
 #include "Core/Log.h"
 #include "Core/FileOps.h" // AcpToUtf8：win 侧 ACP 路径过 C++/C# UTF-8 边界前归一
 #include "ECS/ComponentRegistry.h"
@@ -367,21 +368,12 @@ void NativeSetSeparation(float radius, float strength, int32_t maxNeighbors,
 }
 
 // M6a 批② T2：配置表读取（Lemon.Table → World.Tables；ADR-012 D1）。guidHex
-// 取低 32 位查表（clipId/prefabId 同款映射约定——AssetDatabase::HexToGuid 在
-// 编辑器层，桥内自持 mini 解析）。空宿主/无表 = -1；负 row/col 经 uint32 化
-// 落到越界分支（Cell 双保险）。
+// 取低 32 位查表（clipId/prefabId 同款映射约定）；恰 16 位才合法——批 Q1 收口
+// assets::HexToGuid 单源（M7a 批② 已下沉引擎层，旧 mini 拷贝的"编辑器层"理由
+// 失效），其短串/超长放行截断值会静默错绑真表。空宿主/无表 = -1；负 row/col
+// 经 uint32 化落到越界分支（Cell 双保险）。
 uint32_t TableIdOfHex(const char* guidHex) {
-    uint64_t v = 0;
-    if (!guidHex) return 0;
-    for (const char* p = guidHex; *p && p - guidHex < 16; ++p) {
-        v <<= 4;
-        const char c = *p;
-        if (c >= '0' && c <= '9') v |= (uint64_t)(c - '0');
-        else if (c >= 'a' && c <= 'f') v |= (uint64_t)(c - 'a' + 10);
-        else if (c >= 'A' && c <= 'F') v |= (uint64_t)(c - 'A' + 10);
-        else return 0; // 非 hex = 无表
-    }
-    return (uint32_t)v; // 低 32 位
+    return (uint32_t)assets::HexToGuid(guidHex); // 坏串 = 0；TableStore 拒 id 0 ⇒ 必无表
 }
 int32_t NativeTableRows(const char* guidHex) {
     if (!g_world) return -1;

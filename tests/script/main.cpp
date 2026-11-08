@@ -2002,14 +2002,26 @@ void TestTableChannel() {
     w.Step(0.25f); // 应用销毁
     Expect(sawDone == 1, "table: probe done (Custom 1260)");
 
-    bool slotOk = w.RtUi().Count() == 1;
-    if (slotOk) {
+    if (w.RtUi().Count() == 1) {
         const RtUiSlot& slot = w.RtUi().At(0);
         std::printf("script-tests: [diag] table slot: key='%s' text='%s'\n", slot.key,
                     slot.text);
-        slotOk = std::strcmp(slot.key, "tbl") == 0 &&
-                 std::strcmp(slot.text, "3x4 直射 i12 f5 b0 m-1 FFalse TTrue") == 0;
     }
+
+    // 批 Q1：坏 guid 族降级数专项钉，先于整串比对（Expect fail-fast，顺序即归因）
+    // ——短/超长/尾垃圾三例截断后低 32 位恰命中已登记真表 0xbeef，桥内自持
+    // 解析器即静默错绑使此位红。
+    int degraded = -1;
+    if (w.RtUi().Count() == 1) {
+        const char* x = std::strstr(w.RtUi().At(0).text, " X");
+        if (x && x[2] >= '0' && x[2] <= '9' && x[3] == '\0') degraded = x[2] - '0';
+    }
+    Expect(degraded == 4, "table: bad-guid family all degrade (short/overlong/tail/0x)");
+
+    const bool slotOk = w.RtUi().Count() == 1 &&
+                        std::strcmp(w.RtUi().At(0).key, "tbl") == 0 &&
+                        std::strcmp(w.RtUi().At(0).text,
+                                    "3x4 直射 i12 f5 b0 m-1 FFalse TTrue X4") == 0;
     Expect(slotOk, "table: Rows/Cols/Str/Int/Float/Has + degrade + oob roundtrip");
 
     // 新 World 自清零（EnterPlay 同语义——编辑器每局新建 playWorld）

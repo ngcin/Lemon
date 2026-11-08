@@ -546,10 +546,11 @@ public sealed class AnimFxProbeBehaviour : Lemon.LemonBehaviour
 }
 
 /// <summary>M6a 批② T2：Lemon.Table 配置表读取验收（typeId 12，表尾注册同上约定）。
-/// C++ 侧（script-tests TestTableRead）预登记表（guid "123456780000beef" 低 32 位
+/// C++ 侧（script-tests TestTableChannel）预登记表（guid "123456780000beef" 低 32 位
 /// 0xbeef；列头行 + 中文章头格 + 数值格 + 非数值格）。帧1 读全 API 面
 /// （Rows/Cols/Str/Int/Float/Has + 无表降级 + 越界格）→ 结果串 Ui.Set("tbl") +
-/// Custom 1260 后自毁；"bad" 格 Float 容错 = 0 + warn 一次（stderr 可见）。</summary>
+/// Custom 1260 后自毁；"bad" 格 Float 容错 = 0 + warn 一次（stderr 可见）。
+/// 批 Q1：尾段 X{n} = 坏 guid 族正确降级数（短/超长/尾垃圾/0x 前缀 → 全 API 无表）。</summary>
 public sealed class TableProbeBehaviour : Lemon.LemonBehaviour
 {
     const string kTbl = "123456780000beef";
@@ -567,10 +568,17 @@ public sealed class TableProbeBehaviour : Lemon.LemonBehaviour
         int miss = Lemon.Table.Rows(kMiss);                      // 无表 → -1
         bool oob = Lemon.Table.Str(kTbl, 9, 9) != null;          // 越界 → null → false
         bool has = Lemon.Table.Has(kTbl) && !Lemon.Table.Has(kMiss);
+        // 批 Q1：坏 guid 族须全降级。前三例截断后低 32 位恰 = 0xbeef（已登记真表），
+        // 桥内若自持解析器就会静默错绑 → Has=true；收口单源后一律无表。
+        string[] badGuids = { "beef", "123456780000beef0", "123456780000beefz",
+                              "0x123456780000beef" };
+        int degraded = 0;
+        foreach (string g in badGuids)
+            if (!Lemon.Table.Has(g) && Lemon.Table.Rows(g) == -1) ++degraded;
         // RtUi 槽 text 定长 48B——压缩编码：i=Int f=Float×10 b=坏格容错 m=无表
-        // F=越界(False) T=Has(True)
+        // F=越界(False) T=Has(True) X=坏 guid 族降级数(满分 4)
         Lemon.Ui.Set("tbl",
-            $"{rows}x{cols} {label} i{count} f{rate10} b{bad} m{miss} F{oob} T{has}",
+            $"{rows}x{cols} {label} i{count} f{rate10} b{bad} m{miss} F{oob} T{has} X{degraded}",
             -1f);
         Lemon.Events.Push(Lemon.Interop.GameEvent.Custom, 1260, default, default);
         gameObject.Destroy();
