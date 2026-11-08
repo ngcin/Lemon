@@ -469,6 +469,49 @@ void TestClipEdit() {
         const assets::ClipData rt = assets::ParseClipJson(assets::ClipToJson(c));
         Expect(rt.ok && rt.name == c.name, "clip 200-char name roundtrip");
     }
+
+    // ---- mutation 体检钉板（2026-11-08，Reports/2026-11-08-mutation-audit.md）----
+    // 显式 loopMode:0 走字段路径（legacy "loop":false→0 是另一分支；字段路径此前
+    // 无 0 值测试——`m >= 0` 边界变异幸存）
+    c = assets::ParseClipJson(
+        "{\"fps\":8,\"loopMode\":0,\"frames\":[{\"sheet\":\"000000000000000f\",\"cell\":0}]}");
+    Expect(c.ok && c.loopMode == 0, "clip loopMode explicit 0 (field path, not legacy)");
+    // 事件帧号恰等帧表长：越界必拒（打点必须落在实帧——off-by-one 边界）
+    Expect(!assets::ParseClipJson(
+                "{\"fps\":8,\"frames\":[{\"sheet\":\"000000000000000f\",\"cell\":0}],"
+                "\"events\":[{\"frame\":1,\"id\":1}]}")
+                .ok,
+           "clip event frame == frames.size() rejected (off-by-one boundary)");
+    // 帧缺 sheet / 事件缺 frame / 事件非对象：解析期 Fail，不得 at() 异常穿透
+    //（"坏档不炸调用方"契约，#30 同族）
+    Expect(!assets::ParseClipJson("{\"fps\":8,\"frames\":[{\"cell\":0}]}").ok,
+           "clip frame missing sheet -> Fail not throw");
+    Expect(!assets::ParseClipJson(
+                "{\"fps\":8,\"frames\":[{\"sheet\":\"000000000000000f\",\"cell\":0}],"
+                "\"events\":[{\"id\":1}]}")
+                .ok,
+           "clip event missing frame -> Fail not throw");
+    Expect(!assets::ParseClipJson(
+                "{\"fps\":8,\"frames\":[{\"sheet\":\"000000000000000f\",\"cell\":0}],"
+                "\"events\":[5]}")
+                .ok,
+           "clip event non-object -> Fail not throw");
+    // id 上边界恰 65535 合法（1..65535；65536 拒已有钉板——防"过严化"回归）
+    c = assets::ParseClipJson(
+        "{\"fps\":8,\"frames\":[{\"sheet\":\"000000000000000f\",\"cell\":0}],"
+        "\"events\":[{\"frame\":0,\"id\":65535}]}");
+    Expect(c.ok && c.events.size() == 1 && c.events[0].id == 65535u,
+           "clip event id 65535 exactly legal (anti-over-tightening)");
+    // cell "-0"（signed zero 走 int 分支；"cell":0 恒走 unsigned 分支——边界缺席）
+    c = assets::ParseClipJson(
+        "{\"fps\":8,\"frames\":[{\"sheet\":\"000000000000000f\",\"cell\":-0}]}");
+    Expect(c.ok && c.frames.size() == 1 && c.frames[0].cell == 0u,
+           "clip cell -0 accepted as 0 (signed zero boundary)");
+    // sheet 大写 hex GUID（HexToGuid 'A'..'F' 边界 + 进位算术；小写已有钉板）
+    c = assets::ParseClipJson(
+        "{\"fps\":8,\"frames\":[{\"sheet\":\"5BD31A7C10000001\",\"cell\":0}]}");
+    Expect(c.ok && c.frames[0].sheetGuid == 0x5bd31a7c10000001ull,
+           "clip sheet GUID uppercase hex accepted");
 }
 #endif // LEMON_EDITOR_CORE
 
@@ -493,6 +536,9 @@ void TestValidateAssetName() {
     Expect(!assets::ValidateAssetName("we\"ird", &why) && why.find("引号") != std::string::npos,
            "name: quote rejected（D7 报告原场景）");
     Expect(!assets::ValidateAssetName("a\nb", &why), "name: control char rejected");
+    // mutation 体检钉板（2026-11-08）：0x20 恰等边界——空格是合法名字符
+    //（控制字符判据 `< 0x20` 的等号变异会把空格误拒）
+    Expect(assets::ValidateAssetName("a b", &why), "name: space accepted (0x20 boundary)");
     Expect(!assets::ValidateAssetName(std::string(65, 'a'), &why) &&
                why.find("64") != std::string::npos,
            "name: over-64B rejected（D7 报告第二场景：截断/超长）");

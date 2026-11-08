@@ -189,6 +189,14 @@ void TestSceneArchiveBuildIntoAppends() {
     Expect(s.AliveCount() == 2, "load clears everything incl ddol (edit-mode semantics)");
 }
 
+void TestStagedReleaseDocExactBoundary() {
+    // mutation 体检钉板（2026-11-08）：n == maxElems 时整档已清
+    //（"n > maxElems 才截断"判据的等号边界——变异 >= 会误删首元素并滞留 doc）
+    auto build = StagedSceneBuild::Parse(MakeSceneText("chunky", "m", 3));
+    Expect(build != nullptr, "staged parse ok");
+    Expect(build->ReleaseDocChunk(3), "n == maxElems releases whole doc (boundary)");
+}
+
 void TestSceneArchiveBlob24FullWrite() {
     // review 2026-11-02 F4 防线：C# fixed byte[24] 整写（公开推荐用法）可造出
     // 无 \0 的满 24 字节 tag——写出侧必须 strnlen 钳制（修前 = 裸
@@ -944,6 +952,7 @@ void RunSceneTests() {
     TestSceneGroupTeardownKeepsDDOL();
     TestSceneArchiveBuildIntoAppends();
     TestSceneArchiveBlob24FullWrite();      // review 2026-11-02 F4 防线
+    TestStagedReleaseDocExactBoundary();    // mutation 体检钉板（2026-11-08）：doc 释放等号边界
     TestStateHashIgnoresMembership();
     TestWorldSceneRecords();
     TestDdolRootBitLineageSemantics();       // 批⑦ D1

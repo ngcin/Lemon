@@ -390,7 +390,7 @@ void TestScriptFieldBagArchive() {
 
     // 容错：fields 非对象 = 红字跳过（槽保留、字段面全默认）；空对象 = 不建袋
     const std::string bad =
-        R"({"schemaVersion":2,"name":"bad","entities":[)"
+        R"({"schemaVersion":1,"name":"bad","entities":[)"
         R"({"components":{"Transform2D":{"pos":[0,0]}},)"
         R"("scripts":[{"guid":0,"class":"TowerBrain","fields":[1,2]}]},)"
         R"({"components":{"Transform2D":{"pos":[0,0]}},)"
@@ -739,6 +739,182 @@ void TestSpatialHash() {
         Entity e = hash.PointQuery(s, {100, 100}, QueryFilter{}, 10.0f);
         Expect(!e.IsNull() && s.Has<Transform2D>(e), "point query finds");
     }
+}
+
+void TestSpatialHashBoundary() {
+    // mutation 体检钉板（2026-11-08，Reports/2026-11-08-mutation-audit.md）：
+    // 恰在判据边界上的命中案例族——此前"恰好"案例整体缺席，
+    // 判据边界（<=/< 与 +reach 口径）变异全部幸存。
+    World world;
+    Scene& s = world.CreateScene("hash-boundary");
+    auto place = [&](Vec2 p) {
+        Entity e = s.Create();
+        s.Emplace<Transform2D>(e, Transform2D{p});
+        s.Emplace<Meta>(e);
+        return e;
+    };
+    Entity endpoint = place({28, 0});   // q1 射线终点恰达
+    Entity onOrigin = place({200, 50}); // q2 原点恰在目标上
+    Entity reachEdge = place({60, 80}); // q4 距离恰 = radius+probe（60²+80²=100²）
+    Entity tieA = place({300, 0});      // q3 并列距离（先建 = id 小 = 先扫）
+    Entity tieB = place({300, 0});
+    (void)endpoint;
+    (void)tieB;
+
+    SpatialHash hash;
+    hash.Configure(64.0f);
+    hash.Rebuild(s);
+
+    // q1 终点恰达：tHit == maxDist == 采样终点（cell 步长 32 下终点样本才进目标格）
+    {
+        RayHit h = hash.Raycast(s, {-100, 0}, {1, 0}, 128.0f, QueryFilter{}, 0.0f);
+        Expect(!h.entity.IsNull(), "raycast hit at exactly maxDist (endpoint sample)");
+    }
+    // q2 原点恰在目标上：tHit == 0 必须命中（tHit<0 拒绝判据的 0 边界）
+    {
+        RayHit h = hash.Raycast(s, {200, 50}, {1, 0}, 10.0f, QueryFilter{}, 0.0f);
+        Expect(!h.entity.IsNull(), "raycast origin exactly on target (tHit=0)");
+    }
+    // q3 并列距离：先扫者胜（cell 内 id 升序）；probe=0 时 perp=0 恰等边界也必须收
+    {
+        RayHit h = hash.Raycast(s, {236, 0}, {1, 0}, 100.0f, QueryFilter{}, 0.0f);
+        Expect(!h.entity.IsNull(), "raycast tie: perp=0 boundary included");
+        Expect(h.entity == tieA, "raycast tie-break keeps first scanned (id ascending)");
+    }
+    // q4 reach 恰达：reach = radius + probeRadius 口径（probe 只扩扫描窗）
+    {
+        int hits = 0;
+        bool sawEdge = false;
+        auto cb = [&](Entity e, const Transform2D&) {
+            ++hits;
+            sawEdge |= (e == reachEdge);
+            return true;
+        };
+        hash.OverlapCircle(s, {0, 0}, 60.0f, QueryFilter{}, 40.0f, cb);
+        Expect(hits == 2, "probe reach window exact");
+        Expect(sawEdge, "target at exactly radius+probe included (boundary <=)");
+    }
+}
+
+void TestSceneArchiveRefPins() {
+    // mutation 体检钉板（2026-11-08）：EntityRef 防御族 + 顶层坏档不炸契约。
+    // M21 只钉了尾垃圾 "e5x"（当时错前缀被数字位兜住）；c_str()+1 收口后
+    // 错前缀 "x0" 会静默指到实体 0——此处补齐防御族。
+    RegisterAllComponents();
+
+    // 错前缀 "x0"：必须拒（WARN + 引用保持 null），不得静默指到实体 0
+    {
+        World w;
+        Scene& s = w.CreateScene("bad-ref");
+        const std::string bad =
+            R"({"schemaVersion":2,"name":"bad-ref","entities":[)"
+            R"({"components":{"Transform2D":{"pos":[0,0]}}},)"
+            R"({"components":{"Hierarchy":{"parent":"x0"}}}]})";
+        Expect(SceneArchive::Load(s, bad), "bad-prefix ref: load ok (ref nulled)");
+        bool sawH = false;
+        s.Each([&](Entity e) {
+            if (auto* h = s.TryGet<Hierarchy>(e); h) {
+                sawH = true;
+                Expect(h->parent.IsNull(), "bad-prefix ref kept null");
+            }
+        });
+        Expect(sawH, "hierarchy entity located");
+    }
+
+    // 恰越界：3 实体档里 "e3"（idx == remapCount）必须拒，不得读 remap 越界槽
+    {
+        World w;
+        Scene& s = w.CreateScene("oob");
+        const std::string oob =
+            R"({"schemaVersion":2,"name":"oob","entities":[)"
+            R"({"components":{"Transform2D":{"pos":[1,0]}}},)"
+            R"({"components":{"Transform2D":{"pos":[2,0]}}},)"
+            R"({"components":{"Hierarchy":{"parent":"e3"}}}]})";
+        Expect(SceneArchive::Load(s, oob), "oob ref: load ok (ref nulled)");
+        s.Each([&](Entity e) {
+            if (auto* h = s.TryGet<Hierarchy>(e); h)
+                Expect(h->parent.IsNull(), "idx == remapCount rejected");
+        });
+    }
+
+    // 数字 9 边界：'9' 必须是合法数字位（11 实体档 parent "e9" → 第 10 实体）
+    {
+        World w;
+        Scene& s = w.CreateScene("nine");
+        std::string ten =
+            R"({"schemaVersion":2,"name":"nine","entities":[)";
+        for (int i = 0; i < 10; ++i) {
+            ten += (i ? "," : "");
+            ten += std::string(R"({"components":{"Transform2D":{"pos":[)") +
+                               std::to_string(i) + R"(,0]}}})";
+        }
+        ten += R"(,{"components":{"Hierarchy":{"parent":"e9"}}}]})";
+        Expect(SceneArchive::Load(s, ten), "digit-9 ref loads");
+        bool ok = false;
+        s.Each([&](Entity e) {
+            if (auto* h = s.TryGet<Hierarchy>(e); h && !h->parent.IsNull())
+                ok = s.Alive(h->parent) && s.Get<Transform2D>(h->parent).pos.x == 9.0f;
+        });
+        Expect(ok, "ref e9 resolves to entity index 9 (digit 9 legal)");
+    }
+
+    // 悬空引用 Save → null（句柄失效不得产出悬空 "eN"；重载回读断言）
+    {
+        World w;
+        Scene& s = w.CreateScene("dangling");
+        const std::string good =
+            R"({"schemaVersion":2,"name":"dangling","entities":[)"
+            R"({"components":{"Transform2D":{"pos":[0,0]}}},)"
+            R"({"components":{"Hierarchy":{"parent":"e0"}}}]})";
+        Expect(SceneArchive::Load(s, good), "dangling setup load ok");
+        Entity child = Entity::Null();
+        s.Each([&](Entity e) {
+            if (s.TryGet<Hierarchy>(e)) child = e;
+        });
+        Expect(!child.IsNull(), "dangling setup child found");
+        // 伪造失效句柄（真实销毁链会被 Hierarchy 清理先置 Null，到不了序列化面
+        //——存档契约"悬空引用写 null"要直接打在 FieldToJson 上）
+        s.Get<Hierarchy>(child).parent = Entity{0xDEADu};
+        const std::string saved = SceneArchive::Save(s);
+
+        Expect(saved.find("\"parent\":null") != std::string::npos,
+               "dangling ref serialized as null (text-level)");
+        Expect(saved.find("\"parent\":\"e") == std::string::npos,
+               "no dangling eN emitted (text-level)");
+        World w2;
+        Scene& s2 = w2.CreateScene("reload");
+        Expect(SceneArchive::Load(s2, saved), "dangling save reloads");
+        bool nulled = false;
+        s2.Each([&](Entity e) {
+            if (auto* h = s2.TryGet<Hierarchy>(e); h) nulled = h->parent.IsNull();
+        });
+        Expect(nulled, "dangling ref saved as null (no eN emitted)");
+    }
+
+    // 顶层坏档不炸：非对象档 / name 非 string（解析失败/缺省，不得抛穿）
+    {
+        World w;
+        Scene& s = w.CreateScene("toplevel");
+        Expect(!SceneArchive::Load(s, "[1,2]"), "non-object doc rejected");
+        Expect(SceneArchive::Load(s, R"({"schemaVersion":1,"name":5,"entities":[]})"),
+               "name non-string tolerated (kept default)");
+    }
+}
+
+void TestSceneDocGuardPins() {
+    // mutation 体检钉板（2026-11-08）：预解析/档名/分帧 Parse 公共面的坏档不炸契约
+    //（Load 面守卫已有钉板；这三条各走独立守卫，L463/L663/L721 变异幸存即因测试
+    // 只打到了 Load 面）
+    Expect(SceneArchive::ParseEntityTree("[1,2]") == nullptr,
+           "entity tree: non-object doc -> null (no throw)");
+    Expect(SceneArchive::ParseEntityTree(R"({"schemaVersion":2})") == nullptr,
+           "entity tree: missing entities -> null (no throw)");
+    std::string n = "keep";
+    Expect(SceneArchive::SceneDocName(R"({"schemaVersion":2,"name":5,"entities":[]})", n),
+           "scene name: non-string tolerated");
+    Expect(n.empty(), "scene name: non-string leaves out untouched");
+    auto staged = StagedSceneBuild::Parse(R"({"schemaVersion":2,"name":5,"entities":[]})");
+    Expect(staged != nullptr, "staged parse: non-string name tolerated");
 }
 
 /// 最小预制体工厂：monster(prefab 1) / projectile(prefab 2)
@@ -2446,6 +2622,9 @@ void RunEcsTests() {
     TestScriptFieldEncodeGuards(); // M8.5 批⑫ #16/#64：编码护栏 + assetKind 显式拒
     TestTeamTable();
     TestSpatialHash();
+    TestSpatialHashBoundary(); // mutation 体检钉板（2026-11-08）：判据边界命中族
+    TestSceneArchiveRefPins(); // mutation 体检钉板：EntityRef 防御族 + 坏档不炸
+    TestSceneDocGuardPins();   // mutation 体检钉板：预解析/档名/分帧 Parse 守卫面
     TestSystemPipelineOrder();
     TestSimulationEndToEnd();
     TestSeparationForce();
