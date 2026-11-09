@@ -5,7 +5,8 @@
 //        autotile:{group, maskToTile[256]}}（autotile 可缺 = 纯手动瓦片集）。
 // 校验族（坏档拒载，error 供 Console 红字/测试断言）：schemaVersion 恰 1 /
 // cell ∈ [1,256]² / tiles 非空 ≤4096 / sprite 恰 16 位 hex 非零 / solid bool /
-// group 无符号 / maskToTile 恰 256 项且值域 < tiles 数。
+// group 无符号 / maskToTile 恰 256 项且值域 < tiles 数 / 表值与 47 类等价类
+// 规则一致且指向 autotile 组瓦（批③，ADR-021 S1）。
 // 场景 tiles 值域 < tiles 数的第二级校验随批② 解析期（批① D-①b 分级）。
 #pragma once
 

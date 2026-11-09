@@ -28,6 +28,8 @@ add_library(lemon-engine STATIC
   Audio/BakedClip.cpp
   Audio/MiniAudioImpl.c
   ECS/Hierarchy.cpp
+  ECS/AutotileRule.cpp
+  ECS/TilemapAutotile.cpp
   ECS/ClipTable.cpp
   ECS/ControllerTable.cpp
   ECS/FxChannel.cpp

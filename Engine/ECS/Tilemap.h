@@ -28,7 +28,14 @@ struct TilemapData {
     std::vector<uint32_t> tileSpriteIds; // tileset 下标 → spriteId 快照（0=悬空不渲染）
     std::vector<uint8_t> walkable;       // w×h 行主序：!solid（D5 碰撞派生）
     uint32_t chunksX = 0, chunksY = 0;   // ceil(w/16)×ceil(h/16)
-    std::vector<uint32_t> chunkEpoch;    // 每 chunk 内容代数（解析全置；④ 落笔 bump 单 chunk）
+    std::vector<uint32_t> chunkEpoch;    // 每 chunk 内容代数（解析全置；落笔 bump 脏 chunk）
+
+    // ---- 批③ 自动瓦片快照（派生；ResolveTilemap 填充，不入档不入哈希）----
+    std::vector<uint8_t> tileSolid;      // tileset 下标 → solid（重算同步 walkable）
+    std::vector<uint32_t> tileGroups;    // tileset 下标 → group（同组邻居 = 连通）
+    bool hasAutotile = false;            // tileset 有 autotile 段且解析成功
+    uint32_t autotileGroup = 0;          // maskToTile 所属组
+    std::vector<uint32_t> maskToTile;    // 256 项：8 位邻居掩码 → tileset 下标
 
     /// 维度钳单源（装载校验 T3 / 资产校验消费；越界拒载红字归调用方）
     static bool ValidDims(uint32_t w, uint32_t h, uint32_t cell) {

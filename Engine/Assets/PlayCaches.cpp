@@ -268,6 +268,15 @@ TilemapResolveStats ResolveTilemap(ecs::Scene& scene, const PlayCacheSource& src
     LEMON_ASSERT(tm->tiles.size() == (size_t)tm->w * tm->h,
                  "tilemap grid must be sized by archive decode");
     tm->resolved = false; // 重解析先落闸（失败不留旧解析态）
+    // 批③：派生快照重解析先清（失败不残留旧 tileGroups/maskToTile 被误用）
+    tm->tileSpriteIds.clear();
+    tm->walkable.clear();
+    tm->tileSolid.clear();
+    tm->tileGroups.clear();
+    tm->hasAutotile = false;
+    tm->autotileGroup = 0;
+    tm->maskToTile.clear();
+    tm->chunkEpoch.clear();
 
     std::string absPath;
     src.Each(AssetType::Tileset, [&](uint64_t guid, const std::string&,
@@ -309,6 +318,16 @@ TilemapResolveStats ResolveTilemap(ecs::Scene& scene, const PlayCacheSource& src
     tm->walkable.resize(n);
     for (size_t i = 0; i < n; ++i)
         tm->walkable[i] = ts.tiles[tm->tiles[i]].solid ? 0 : 1;
+    // 批③ 自动瓦片快照（落笔重算消费；tileGroups = 缺失邻居的连通判据）
+    tm->tileSolid.resize(ts.tiles.size());
+    tm->tileGroups.resize(ts.tiles.size());
+    for (size_t i = 0; i < ts.tiles.size(); ++i) {
+        tm->tileSolid[i] = ts.tiles[i].solid ? 1 : 0;
+        tm->tileGroups[i] = ts.tiles[i].group;
+    }
+    tm->hasAutotile = ts.hasAutotile;
+    tm->autotileGroup = ts.autotileGroup;
+    tm->maskToTile = ts.maskToTile;
     tm->chunksX = (tm->w + ecs::kTilemapChunk - 1) / ecs::kTilemapChunk;
     tm->chunksY = (tm->h + ecs::kTilemapChunk - 1) / ecs::kTilemapChunk;
     tm->chunkEpoch.assign((size_t)tm->chunksX * tm->chunksY, ++tm->resolveEpoch);

@@ -4,11 +4,14 @@
 // 语义 / 坏段拒载 / Staged 承载 / 异步同步孪生）。T4 续接哈希钉板（批文件 §4）。
 #include "TestFramework.h"
 
+#include <array>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <memory>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -17,10 +20,11 @@
 #include "Assets/PlayCaches.h" // 批②：ResolveTilemap
 #include "Assets/TilesetAsset.h"
 #include "Core/Process.h"
+#include "ECS/AutotileRule.h"
 #include "ECS/Scene.h"
 #include "ECS/SceneMembership.h"
 #include "ECS/StateHash.h"
-#include "ECS/Tilemap.h"
+#include "ECS/TilemapAutotile.h"
 #include "ECS/World.h"
 #include "Serialization/SceneArchive.h"
 #include "Serialization/TilemapCodec.h"
@@ -342,17 +346,19 @@ void TestTilemapStateHash() {
 
 void TestTilesetParse() {
     using lemon::assets::ParseTilesetJson;
-    // 合法夹具（maskToTile 256 项程序化生成）
+    // 合法夹具（maskToTile = 47 类规则生成的 256 项；值全指向 autotile 组瓦 0）
+    std::vector<uint32_t> canonical(lemon::ecs::kAutotileVariantCount, 0);
+    const auto table = lemon::ecs::BuildAutotileTable(canonical);
     std::string mask = "[";
-    for (int i = 0; i < 256; ++i) {
+    for (size_t i = 0; i < table.size(); ++i) {
         if (i) mask += ",";
-        mask += std::to_string(i % 2);
+        mask += std::to_string(table[i]);
     }
     mask += "]";
     const std::string good =
         "{\"schemaVersion\":1,\"name\":\"ground\",\"cell\":[32,32],"
         "\"tiles\":[{\"sprite\":\"0123456789abcdef\",\"solid\":false,\"group\":1},"
-        "{\"sprite\":\"fedcba9876543210\",\"solid\":true,\"group\":0}],"
+        "{\"sprite\":\"fedcba9876543210\",\"solid\":true,\"group\":1}],"
         "\"autotile\":{\"group\":1,\"maskToTile\":" + mask + "}}";
     const auto d = ParseTilesetJson(good);
     Expect(d.ok && d.error.empty(), "tileset: good parses");
@@ -364,7 +370,7 @@ void TestTilesetParse() {
     Expect(d.tiles[1].spriteGuid == 0xfedcba9876543210ull && d.tiles[1].solid,
            "tileset: tile1 solid");
     Expect(d.hasAutotile && d.autotileGroup == 1 && d.maskToTile.size() == 256 &&
-               d.maskToTile[255] == 1,
+               d.maskToTile[255] == 0,
            "tileset: autotile table");
 
     // autotile 可缺 = 纯手动瓦片集；solid/group 缺省默认
@@ -420,6 +426,30 @@ void TestTilesetParse() {
     Expect(!ParseTilesetJson(pre + m255 + "}}").ok, "tileset: maskToTile 255 rejected");
     Expect(!ParseTilesetJson(pre + m257 + "}}").ok, "tileset: maskToTile 257 rejected");
     Expect(!ParseTilesetJson(pre + mOver + "}}").ok, "tileset: maskToTile value over range");
+    // 批③ 语义校验阴例：等价类冲突（mask 2 与 canonical 0 同类却不同值；两瓦均 group 1）
+    std::string badTable = "[";
+    for (int i = 0; i < 256; ++i) {
+        if (i) badTable += ",";
+        badTable += (i == 2 ? "1" : "0");
+    }
+    badTable += "]";
+    const std::string twoGroupedTiles =
+        "{\"schemaVersion\":1,\"cell\":[32,32],\"tiles\":["
+        "{\"sprite\":\"0123456789abcdef\",\"group\":1},"
+        "{\"sprite\":\"fedcba9876543210\",\"group\":1}],"
+        "\"autotile\":{\"group\":1,\"maskToTile\":" + badTable + "}}";
+    const auto badConsistency = ParseTilesetJson(twoGroupedTiles);
+    Expect(!badConsistency.ok && badConsistency.error.find("mask 2") != std::string::npos,
+           "tileset: inconsistent 47-class table rejected (names mask 2)");
+    // 表值指向非 autotile 组瓦（tile1 group 0）→ 拒载
+    const std::string wrongGroup =
+        "{\"schemaVersion\":1,\"cell\":[32,32],\"tiles\":["
+        "{\"sprite\":\"0123456789abcdef\",\"group\":1},"
+        "{\"sprite\":\"fedcba9876543210\",\"group\":0}],"
+        "\"autotile\":{\"group\":1,\"maskToTile\":" + badTable + "}}";
+    const auto badGroup = ParseTilesetJson(wrongGroup);
+    Expect(!badGroup.ok && badGroup.error.find("autotile group") != std::string::npos,
+           "tileset: maskToTile value outside autotile group rejected");
     // tiles 超 4096
     std::string many = "{\"schemaVersion\":1,\"cell\":[32,32],\"tiles\":[";
     for (int i = 0; i < 4097; ++i) {
@@ -673,6 +703,345 @@ void TestTilemapResolve() {
     fs::remove(tmp, ec);
 }
 
+// ---- 批③：47 类规则 / 落笔重算 / 快照 / 样例资产 ----
+
+namespace {
+
+/// canonical 掩码 → 在 47 升序列表中的下标（=-1 表示不在集合）
+int CanonicalIndex(uint8_t mask) {
+    const auto& list = AutotileCanonicalMasks();
+    const uint8_t canonical = CanonicalAutotileMask(mask);
+    for (size_t i = 0; i < list.size(); ++i)
+        if (list[i] == canonical) return (int)i;
+    return -1;
+}
+
+/// 47 项哨兵（canonical 升序 → 瓦号 0..46）
+std::vector<uint32_t> SentinelTable() {
+    std::vector<uint32_t> sentinels(kAutotileVariantCount);
+    for (size_t i = 0; i < sentinels.size(); ++i) sentinels[i] = (uint32_t)i;
+    return BuildAutotileTable(sentinels);
+}
+
+constexpr uint32_t kEmptyTile = 47;
+
+/// 5×5 级别自动瓦夹具：0..46 = group1 变体，47 = group0 空地
+TilemapData MakeAutotileMap(uint32_t w, uint32_t h) {
+    TilemapData tm;
+    tm.w = w;
+    tm.h = h;
+    tm.cell = 32;
+    tm.tiles.assign((size_t)w * h, kEmptyTile);
+    tm.walkable.assign((size_t)w * h, 1);
+    tm.resolved = true;
+    tm.chunksX = (w + kTilemapChunk - 1) / kTilemapChunk;
+    tm.chunksY = (h + kTilemapChunk - 1) / kTilemapChunk;
+    tm.chunkEpoch.assign((size_t)tm.chunksX * tm.chunksY, 1);
+    tm.resolveEpoch = 1;
+    tm.tileSolid.assign(kEmptyTile + 1, 0);
+    tm.tileGroups.assign(kEmptyTile + 1, 0);
+    for (uint32_t i = 0; i < kEmptyTile; ++i) tm.tileGroups[i] = 1;
+    tm.hasAutotile = true;
+    tm.autotileGroup = 1;
+    tm.maskToTile = SentinelTable();
+    return tm;
+}
+
+} // namespace
+
+void TestAutotileRule() {
+    const auto& list = AutotileCanonicalMasks();
+    Expect(list.size() == kAutotileVariantCount, "autotile: 47 canonical masks");
+    bool ascending = true;
+    uint32_t sum = 0;
+    for (size_t i = 0; i < list.size(); ++i) {
+        sum += list[i];
+        if (i > 0) ascending = ascending && list[i - 1] < list[i];
+    }
+    Expect(ascending, "autotile: canonical list strictly ascending");
+    Expect(sum == 5100, "autotile: canonical sum frozen (5100)");
+
+    // 全 256 掩码：幂等 + 值域 ∈ 47 集 + 原像分布 7×16 / 8×8 / 16×4 / 16×1
+    std::array<bool, 256> isCanonical{};
+    for (uint8_t m : list) isCanonical[m] = true;
+    std::array<uint32_t, 256> preimages{};
+    bool idempotent = true;
+    bool inSet = true;
+    for (uint32_t m = 0; m < 256; ++m) {
+        const uint8_t canonical = CanonicalAutotileMask((uint8_t)m);
+        idempotent = idempotent && CanonicalAutotileMask(canonical) == canonical;
+        inSet = inSet && isCanonical[canonical];
+        ++preimages[canonical];
+    }
+    Expect(idempotent, "autotile: canonicalization idempotent");
+    Expect(inSet, "autotile: every mask maps into the 47 set");
+    uint32_t buckets[4] = {0, 0, 0, 0}; // 16 / 8 / 4 / 1 原像
+    uint32_t total = 0;
+    for (uint8_t m : list) {
+        total += preimages[m];
+        if (preimages[m] == 16) ++buckets[0];
+        else if (preimages[m] == 8) ++buckets[1];
+        else if (preimages[m] == 4) ++buckets[2];
+        else if (preimages[m] == 1) ++buckets[3];
+    }
+    Expect(total == 256 && buckets[0] == 7 && buckets[1] == 8 && buckets[2] == 16 &&
+               buckets[3] == 16,
+           "autotile: preimage distribution 7/8/16/16");
+
+    // 已知映射钉板（角落位仅当两邻边均在时保留）
+    Expect(CanonicalAutotileMask(0) == 0, "autotile: mask 0 isolated");
+    Expect(CanonicalAutotileMask(255) == 255, "autotile: mask 255 fill");
+    Expect(CanonicalAutotileMask(kAutotileNE) == 0, "autotile: lone corner cleared");
+    Expect(CanonicalAutotileMask(kAutotileN | kAutotileE) == (kAutotileN | kAutotileE),
+           "autotile: N+E kept");
+    Expect(CanonicalAutotileMask(kAutotileN | kAutotileE | kAutotileNE) ==
+               (kAutotileN | kAutotileE | kAutotileNE),
+           "autotile: NE kept with N+E");
+    Expect(CanonicalAutotileMask(kAutotileN | kAutotileE | kAutotileSE) ==
+               (kAutotileN | kAutotileE),
+           "autotile: SE cleared without S");
+
+    // 256 表生成：每掩码 → 其等价类的哨兵
+    const auto table = SentinelTable();
+    Expect(table.size() == 256, "autotile: table 256 entries");
+    bool tableOk = true;
+    for (uint32_t m = 0; m < 256; ++m)
+        tableOk = tableOk && table[m] == (uint32_t)CanonicalIndex((uint8_t)m);
+    Expect(tableOk, "autotile: BuildAutotileTable = canonical index per mask");
+    Expect(table[0] == 0 && table[255] == kAutotileVariantCount - 1,
+           "autotile: table endpoints mask 0/255");
+    Expect(BuildAutotileTable(std::vector<uint32_t>(46, 0)).empty(),
+           "autotile: 46-entry sentinel list rejected");
+    Expect(BuildAutotileTable(std::vector<uint32_t>(48, 0)).empty(),
+           "autotile: 48-entry sentinel list rejected");
+
+    // 一致性校验：阳例 / 同类异值阴例 / 长度阴例
+    std::string err;
+    Expect(ValidateAutotileTable(table, err) && err.empty(),
+           "autotile: valid table accepted");
+    auto bad = table;
+    bad[2] = 46; // mask 2 canonical 0
+    Expect(!ValidateAutotileTable(bad, err) && !err.empty(),
+           "autotile: inconsistent table rejected");
+    Expect(err.find("mask 2") != std::string::npos, "autotile: error names mask 2");
+    Expect(!ValidateAutotileTable(std::vector<uint32_t>(255, 0), err),
+           "autotile: 255-entry table rejected");
+}
+
+void TestAutotilePaint() {
+    // 孤岛 + 相邻格（含中心变体的净变化计数）
+    TilemapData tm = MakeAutotileMap(5, 5);
+    auto u = AutotilePaintGroup(tm, 2, 2);
+    Expect(u.changedTiles == 1 && u.bumpedChunks == 1,
+           "paint: island = 1 changed cell / 1 chunk");
+    Expect(tm.tiles[2 * 5 + 2] == 0, "paint: island -> canonical mask 0 tile");
+    Expect(tm.chunkEpoch[0] == 2 && tm.resolveEpoch == 2, "paint: chunk epoch bumped");
+    u = AutotilePaintGroup(tm, 3, 2);
+    Expect(tm.tiles[2 * 5 + 2] == (uint32_t)CanonicalIndex(kAutotileE),
+           "paint: left cell E-connected");
+    Expect(tm.tiles[2 * 5 + 3] == (uint32_t)CanonicalIndex(kAutotileW),
+           "paint: new cell W-connected");
+    Expect(u.changedTiles == 2 && u.bumpedChunks == 1,
+           "paint: second cell = 2 net changes / same chunk");
+
+    // 2×2 块四角外角变体（对角位参与）
+    TilemapData q = MakeAutotileMap(4, 4);
+    AutotilePaintGroup(q, 1, 1);
+    AutotilePaintGroup(q, 2, 1);
+    AutotilePaintGroup(q, 1, 2);
+    AutotilePaintGroup(q, 2, 2);
+    Expect(q.tiles[1 * 4 + 1] == (uint32_t)CanonicalIndex(28),
+           "paint: 2x2 NW outer corner mask 28");
+    Expect(q.tiles[1 * 4 + 2] == (uint32_t)CanonicalIndex(112),
+           "paint: 2x2 NE outer corner mask 112");
+    Expect(q.tiles[2 * 4 + 1] == (uint32_t)CanonicalIndex(7),
+           "paint: 2x2 SW outer corner mask 7");
+    Expect(q.tiles[2 * 4 + 2] == (uint32_t)CanonicalIndex(193),
+           "paint: 2x2 SE outer corner mask 193");
+
+    // 图外 = 不连通（地图角单格 → mask 0，而非四边全连通）
+    TilemapData edge = MakeAutotileMap(4, 4);
+    AutotilePaintGroup(edge, 0, 0);
+    Expect(edge.tiles[0] == 0, "paint: map corner treats map edge as disconnected");
+
+    // 擦除：group0 覆盖中心 → 3×3 内 3 格回退（中心 + 两邻）
+    TilemapData e = MakeAutotileMap(5, 5);
+    AutotilePaintGroup(e, 1, 2);
+    AutotilePaintGroup(e, 2, 2);
+    AutotilePaintGroup(e, 3, 2);
+    Expect(e.tiles[2 * 5 + 2] == (uint32_t)CanonicalIndex(kAutotileE | kAutotileW),
+           "paint: line middle E+W");
+    u = AutotilePaintTile(e, 2, 2, kEmptyTile);
+    Expect(u.changedTiles == 3, "paint: erase center reverts 3 cells");
+    Expect(e.tiles[2 * 5 + 2] == kEmptyTile && e.tiles[2 * 5 + 1] == 0 &&
+               e.tiles[2 * 5 + 3] == 0,
+           "paint: erase isolates both ends");
+
+    // walkable 随变体 solid 同步（孤岛变体 solid / 相邻变体可走）
+    TilemapData s = MakeAutotileMap(5, 5);
+    s.tileSolid[0] = 1;
+    AutotilePaintGroup(s, 2, 2);
+    Expect(s.walkable[2 * 5 + 2] == 0, "paint: walkable follows variant solid");
+    AutotilePaintGroup(s, 3, 2);
+    Expect(s.walkable[2 * 5 + 2] == 1, "paint: walkable restored on variant change");
+
+    // 3×3 块擦中心：9 格净变化 / 跨 4 chunk / 每 chunk 恰 bump 一次
+    TilemapData c = MakeAutotileMap(40, 24);
+    for (uint32_t y = 14; y <= 16; ++y)
+        for (uint32_t x = 14; x <= 16; ++x) AutotilePaintGroup(c, x, y);
+    const uint32_t oldResolve = c.resolveEpoch;
+    u = AutotilePaintTile(c, 15, 15, kEmptyTile);
+    Expect(u.changedTiles == 9, "paint: erase center of 3x3 blob changes 9 cells");
+    Expect(u.bumpedChunks == 4, "paint: chunk-boundary blob touches 4 chunks");
+    Expect(c.resolveEpoch == oldResolve + 4, "paint: each touched chunk bumps once");
+    uint32_t advanced = 0;
+    for (uint32_t ep : c.chunkEpoch)
+        if (ep > oldResolve) ++advanced;
+    Expect(advanced == 4, "paint: exactly 4 chunks advanced past old epoch");
+
+    // 未解析 / 无 autotile 早退；手动瓦仍可落笔
+    TilemapData none = MakeAutotileMap(5, 5);
+    none.resolved = false;
+    Expect(AutotilePaintGroup(none, 2, 2).changedTiles == 0, "paint: unresolved no-op");
+    none.resolved = true;
+    none.hasAutotile = false;
+    Expect(AutotileRecompute3x3(none, 2, 2).changedTiles == 0,
+           "paint: no autotile recompute no-op");
+    none.tileSolid[0] = 1;
+    u = AutotilePaintTile(none, 2, 2, 0);
+    Expect(u.changedTiles == 1 && none.walkable[2 * 5 + 2] == 0,
+           "paint: manual tile write syncs walkable");
+    Expect(AutotilePaintTile(none, 5, 0, kEmptyTile).changedTiles == 0,
+           "paint: out-of-bounds no-op");
+    Expect(AutotilePaintTile(none, 0, 0, 999).changedTiles == 0,
+           "paint: tile index out of range no-op");
+
+    // Recompute3x3 正例：外部直接写瓦（批④ 直写路径）后重算纠正到正确变体
+    TilemapData r = MakeAutotileMap(5, 5);
+    r.tiles[2 * 5 + 2] = 46; // 满瓦种子，实为孤岛
+    const auto ru = AutotileRecompute3x3(r, 2, 2);
+    Expect(ru.changedTiles == 1 && r.tiles[2 * 5 + 2] == 0,
+           "paint: Recompute3x3 corrects external tile write");
+}
+
+void TestTilemapResolveAutotileSnapshot() {
+    namespace fs = std::filesystem;
+    using lemon::assets::IndexedEntry;
+    const fs::path tmp = fs::temp_directory_path() /
+                         ("lemon-tilemap-b3-" + std::to_string(lemon::CurrentProcessId()) +
+                          ".tileset");
+    std::string mask = "[";
+    for (int i = 0; i < 256; ++i) {
+        if (i) mask += ",";
+        mask += "0"; // 47 类全指向 tile0
+    }
+    mask += "]";
+    const std::string bodyWithAutotile =
+        "{\"schemaVersion\":1,\"cell\":[32,32],\"tiles\":["
+        "{\"sprite\":\"0123456789abcdef\",\"solid\":false,\"group\":1},"
+        "{\"sprite\":\"fedcba9876543210\",\"solid\":true,\"group\":1}],"
+        "\"autotile\":{\"group\":1,\"maskToTile\":" + mask + "}}";
+    {
+        std::ofstream f(tmp, std::ios::trunc);
+        f << bodyWithAutotile;
+    }
+    FakeTilemapSource src;
+    src.tilesetGuid = 0x7e59000000000001ull;
+    src.tilesetAbs = tmp.string();
+    IndexedEntry sa;
+    sa.guid = 0x0123456789abcdefull;
+    sa.spriteId = 21;
+    IndexedEntry sb;
+    sb.guid = 0xfedcba9876543210ull;
+    sb.spriteId = 22;
+    src.sprites = {sa, sb};
+
+    Scene s("b3");
+    auto tm = std::make_unique<TilemapData>();
+    tm->w = 2;
+    tm->h = 2;
+    tm->cell = 32;
+    tm->tilesetGuid = src.tilesetGuid;
+    tm->tiles = {1, 0, 0, 0}; // (0,0) 先落 tile1 → 落笔后变 tile0 可判净变化
+    TilemapData* raw = tm.get();
+    s.SetTilemap(std::move(tm));
+
+    const auto st = lemon::assets::ResolveTilemap(s, src);
+    Expect(st.danglingTileset == 0 && raw->resolved, "resolve3: autotile tileset resolves");
+    Expect(raw->tileGroups.size() == 2 && raw->tileGroups[0] == 1 && raw->tileGroups[1] == 1,
+           "resolve3: tileGroups snapshot");
+    Expect(raw->tileSolid.size() == 2 && raw->tileSolid[0] == 0 && raw->tileSolid[1] == 1,
+           "resolve3: tileSolid snapshot");
+    Expect(raw->hasAutotile && raw->autotileGroup == 1 && raw->maskToTile.size() == 256,
+           "resolve3: autotile snapshot");
+    // 解析后落笔可跑通（快照接线实证）
+    const auto u = AutotilePaintGroup(*raw, 0, 0);
+    Expect(u.changedTiles == 1 && raw->tiles[0] == 0,
+           "resolve3: paint consumes resolve snapshot");
+
+    // 重解析换无 autotile 表 → 快照清空（不留旧表）
+    {
+        std::ofstream f(tmp, std::ios::trunc);
+        f << "{\"schemaVersion\":1,\"cell\":[32,32],\"tiles\":["
+             "{\"sprite\":\"0123456789abcdef\",\"group\":0}]}";
+    }
+    raw->tiles.assign(4, 0);
+    const auto st2 = lemon::assets::ResolveTilemap(s, src);
+    Expect(st2.danglingTileset == 0 && raw->resolved && !raw->hasAutotile &&
+               raw->maskToTile.empty(),
+           "resolve3: re-resolve without autotile clears snapshot");
+
+    // 失败路径清空新快照（坏 JSON）
+    {
+        std::ofstream f(tmp, std::ios::trunc);
+        f << "{bad";
+    }
+    const auto st3 = lemon::assets::ResolveTilemap(s, src);
+    Expect(st3.danglingTileset == 1 && !raw->resolved && raw->tileGroups.empty() &&
+               raw->tileSolid.empty() && raw->maskToTile.empty(),
+           "resolve3: failure clears derived snapshots");
+
+    std::error_code ec;
+    fs::remove(tmp, ec);
+}
+
+void TestAutotileSampleAsset() {
+    namespace fs = std::filesystem;
+    const fs::path dir = fs::path(LEMON_SOURCE_DIR) / "Samples/Assets/autotile-ground";
+    std::ifstream f(dir / "autotile-ground.tileset");
+    Expect((bool)f, "sample: autotile-ground.tileset present");
+    if (!f) return;
+    const std::string text((std::istreambuf_iterator<char>(f)),
+                           std::istreambuf_iterator<char>());
+    const auto d = lemon::assets::ParseTilesetJson(text);
+    Expect(d.ok, "sample: parses under 47-class validation");
+    Expect(d.tiles.size() == 47, "sample: 47 tiles");
+    Expect(d.hasAutotile && d.autotileGroup == 1 && d.maskToTile.size() == 256,
+           "sample: autotile table present");
+    bool allGroup = true;
+    for (const auto& t : d.tiles) allGroup = allGroup && t.group == 1;
+    Expect(allGroup, "sample: all 47 tiles in autotile group");
+    // 表序防锈：样例表必须等于引擎规则对 canonical 升序哨兵的生成结果
+    std::vector<uint32_t> identity(lemon::ecs::kAutotileVariantCount);
+    for (size_t i = 0; i < identity.size(); ++i) identity[i] = (uint32_t)i;
+    Expect(d.maskToTile == lemon::ecs::BuildAutotileTable(identity),
+           "sample: table matches engine 47-class rule (canonical index order)");
+    std::set<uint64_t> spriteGuids;
+    for (const auto& t : d.tiles) spriteGuids.insert(t.spriteGuid);
+    Expect(spriteGuids.size() == 47, "sample: 47 distinct tile sprite GUIDs");
+    uint32_t png = 0, meta = 0;
+    for (uint32_t i = 0; i < 47; ++i) {
+        char name[16];
+        std::snprintf(name, sizeof(name), "v%02u.png", i);
+        if (fs::exists(dir / name)) ++png;
+        if (fs::exists(dir / (std::string(name) + ".meta"))) ++meta;
+    }
+    Expect(png == 47 && meta == 47, "sample: 47 png + meta present");
+    Expect(fs::exists(dir / "README.md"), "sample: README present");
+    Expect(fs::exists(fs::path(LEMON_SOURCE_DIR) / "tools/gen-autotile-assets.mjs"),
+           "sample: generator present");
+}
+
 } // namespace
 
 void RunTilemapTests() {
@@ -692,4 +1061,8 @@ void RunTilemapTests() {
     TestTilemapAsyncSyncTwin();
     TestTilemapDerivedQueries();
     TestTilemapResolve();
+    TestAutotileRule();
+    TestAutotilePaint();
+    TestTilemapResolveAutotileSnapshot();
+    TestAutotileSampleAsset();
 }

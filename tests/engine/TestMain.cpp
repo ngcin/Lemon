@@ -25,10 +25,11 @@ int main() {
     // mutation 体检钉板 +48：EntityRef 防御族/clip 边界/HexToGuid 直测/查询边界
     // 族，Reports/2026-11-08-mutation-audit.md；批 Q1 +6：HexToGuid 超长拒收族
     // = F19 防回归位；M9 批② +61：派生查询/resolve 分级/钳制滑墙族/chunk 渲染族；
+    // M9 批③ +66：47 类规则/落笔 3×3 重算/派生快照/样例资产防锈；
     // 绊线 = 防大幅缩水非逐位钉死）；
     // LEMON_EDITOR_CORE 关（无编辑器域）时总数低一档，按同差值放宽
 #ifdef LEMON_EDITOR_CORE
-    constexpr int kChecksFloor = 35650;
+    constexpr int kChecksFloor = 35700;
 #else
     constexpr int kChecksFloor = 25000;
 #endif

@@ -5,6 +5,7 @@
 #include <nlohmann/json.hpp>
 
 #include "Assets/AssetTypes.h"
+#include "ECS/AutotileRule.h"
 
 namespace lemon::assets {
 namespace {
@@ -74,6 +75,17 @@ TilesetData ParseTilesetJson(std::string_view text) {
             if (!ReadU32(m, v) || v >= out.tiles.size())
                 return fail("tileset: maskToTile value out of tiles range");
             out.maskToTile.push_back(v);
+        }
+        // 批③ 语义校验：表值必须指向 autotile 组瓦；256 表须与 47 类等价类规则一致
+        for (uint32_t idx : out.maskToTile) {
+            if (out.tiles[idx].group != out.autotileGroup)
+                return fail("tileset: maskToTile value not in autotile group");
+        }
+        std::string tableError;
+        if (!ecs::ValidateAutotileTable(out.maskToTile, tableError)) {
+            out.ok = false;
+            out.error = tableError;
+            return out;
         }
         out.hasAutotile = true;
     }
