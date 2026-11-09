@@ -83,6 +83,8 @@ MyGame/                                   # 用户项目（升级永不触碰）
 
 > **M9 批⓪ 落地注（2026-11-08，[ADR-021 S1](../ADR/ADR-021-Tilemap-Data-Rendering-Navigation.md) 追认）**：tileset 行定形 = **`.tileset` JSON 资产**（`{schemaVersion, name, cell, tiles:[{sprite:<guid hex>, solid, group}], autotile:{group, maskToTile[256]}}`）——sprite 引用 GUID 真源（§2.1 口径），solid = 碰撞标志（场景碰撞层派生自此，不另存网格），maskToTile = 8 位邻居掩码 → 47 变体查表（表外置数据）；`AssetType` 尾加 Tileset；扩展名 `.tileset` = 命名破例（Unity 无对应，类型化识别 + 双击路由，.tab 先例，AGENTS 命名清单已登记）。素材缺口：CC0 优先 + 程序化 47 变体兜底（测试夹具 hermetic，ADR-021 D10）。
 
+> **M9 批③ 自动瓦片注（2026-11-09）**：47 类规则冻结 = 8 位掩码 **bit0 N / bit1 NE / bit2 E / bit3 SE / bit4 S / bit5 SW / bit6 W / bit7 NW**，角落位仅当相邻两边均在时有效（NE⇒N&E、SE⇒E&S、SW⇒S&W、NW⇒W&N）→ 256 掩码压缩为 47 等价类（`Engine/ECS/AutotileRule.h` 单源；`BuildAutotileTable`/`ValidateAutotileTable`）。`maskToTile` 解析期增两条语义校验：表值须指向 autotile 组瓦 + 等价类内取值一致（坏表整档拒载）。落笔 = `AutotilePaintTile/PaintGroup`（3×3 邻域重算 + walkable 同步 + chunk 脏代数去重 bump；编辑 UI 归④）。样例素材 = `Samples/Assets/autotile-ground/`（程序化 47 张 32×32 + `.tileset`，生成器 `tools/gen-autotile-assets.mjs`，first-party 无第三方授权义务）。
+
 - **热重载**：`FileWatcher`（线程轮询，Luma 同款）触发增量导入 → 按依赖图通知（纹理变更 → 重建图集页 → 受影响场景视口刷新标记）。运行中 Play 的资产热替换（贴图/参数即时生效，音效不中断）。
 
 > **M5 批③落地注记（2026-09-23）**：clip2d（`.clip`）与**单页网格切片**先行——
@@ -230,6 +232,11 @@ MyGame/                                   # 用户项目（升级永不触碰）
 > （程序化表必验 + yami 表在场即验）；bench-survivor 动画化暂用程序化表自播种
 > （hermetic），"bench 直接用默认素材"全面接轨推 M6c 模板打包。音效归 M6b；
 > UI/tileset 后续批。
+>
+> **M9 批③ 增补（2026-11-09）**：自动瓦片全套变体已入库
+> `Samples/Assets/autotile-ground/`（程序化 47 变体 32×32 + `.tileset` + README；
+> first-party 生成、无第三方授权义务，THIRD_PARTY 无需登记）。地面 2 风格等
+> 其余清单项仍待 CC0/⑦ 批。
 > **vs-survivor 模板已交付（M5 批④，2026-09-23）**：`Templates/vs-survivor/`——完整
 > 项目（yami 5 表 + 3 clip 拷贝 + 程序化 gem/bullet/pierce/blade + 6 prefab 固定
 > guid + Main.scene 玩家/导演 16 波含 Boss + Game/PlayerBehaviour 单脚本全家桶）。
