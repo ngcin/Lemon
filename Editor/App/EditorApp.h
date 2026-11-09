@@ -47,6 +47,7 @@ class ImGuiBackend;
 class ViewportRenderer;
 class SceneViewPanel;
 class AssetBrowserPanel;
+class TilePalettePanel;
 
 struct EditorLaunch {
     int frames = 0;          // 0 = 无限；>0 = 跑 N 帧退出（冒烟）
@@ -94,6 +95,9 @@ struct EditorLaunch {
     bool smokeTilemap = false;  // --smoke-tilemap：M9 批② tilemap 竖切冒烟（隐含 --smoke：
                                 // 夹具项目自播种 → .scene 装载截图 vs Play 截图逐位同 +
                                 // 地/墙/标记三像素 + ExitPlay 复原比对）
+    bool smokeTile = false;     // --smoke-tile：M9 批④ 编辑器链冒烟（夹具自播种 →
+                                // 五工具真实输入画图 → Undo/Redo/存读逐字节 + Edit/Play
+                                // 逐位同 + 碰撞翻转；不设 launch.smoke = 独立裁决）
     bool benchLights = false;   // --bench-lights：M8 批② 64 灯场 fps 压测（BenchVerdict 聚合）
     bool smokeFx = false;       // --smoke-fx：M8 批④ 后处理链冒烟（隐含 --smoke：bloom/
                                 // 色调/冲击波三断言 + 关链帧逐位同 + 档位切换）
@@ -105,7 +109,7 @@ struct EditorLaunch {
     bool AnySmokeMode() const {
         return smoke || smokeUi || smokeDrag || smokeAnim || smokeTemplate ||
                smokeGuid || smokeAudio || smokeUirml || smokeLight || smokeFx || playTest ||
-               finalTest || smokeHidpi || smokeTilemap || !smokeClose.empty();
+               finalTest || smokeHidpi || smokeTilemap || smokeTile || !smokeClose.empty();
     }
 };
 
@@ -214,6 +218,10 @@ public:
     /// 空白区右键"新建动画状态机…"（M8 批⑨）：开面板并进入空态新建表单
     ///（落点 = AssetBrowser 当前浏览目录，空则 ADR-013 D3 的 Assets/Controllers）
     void OpenAnimControllerCreate(const std::string& relDir);
+    /// M9 批④：双击 .tileset / Window 菜单 → TilePalette 面板（按需窗；目标
+    /// 置位、装载惰性在面板 OnGui）。场景无 tilemap 时目标同步到笔刷态
+    ///（新建默认 tileset）；有图恒随场景图（D-④b）。
+    void OpenTilePaletteEditor(uint64_t guid);
     /// 双击 .rml → 装载到游戏 UI（M6b 批③b，ADR-014）：文档名 = relPath（热重载
     /// 对账键）；Play 中 GameView 即显，非 Play 提示。③c C# 装载通道落地前的手动通道
     void LoadUiDocument(uint64_t guid);
@@ -383,6 +391,17 @@ private:
     void SmokeTilemapCapture(rhi::CommandList& cl, uint64_t frame);
     void SmokeTilemapSample(uint64_t frame);
     bool SmokeTilemapVerdict();
+    /// --smoke-tile 族（M9 批④；EditorAppSmokeTile.cpp）：夹具播种（project/
+    /// 3 瓦 tileset/scene）→ 场景打开 + TilePalette 新建图 + 相机落位 / 帧链
+    ///（真实输入画五工具 → Undo/Redo/存读 → Edit vs Play → 碰撞翻转）/
+    /// 捕获 / 采样 / 裁决
+    bool SeedSmokeTileProject();
+    void SmokeTileSeed();
+    void SmokeTileFrame(uint64_t frame);
+    void SmokeTileCapture(rhi::CommandList& cl, uint64_t frame);
+    void SmokeTileSample(uint64_t frame);
+    bool SmokeTileVerdict();
+    Vec2 SmokeTilePoint(Vec2 world); // 世界 → ImGui 窗口点（SceneView 矩形换算）
     /// --bench-survivor/--bench-scene 族三挂点（批③c-6 自 Run 外迁 EditorAppBench.cpp；
     /// 挂点原位逐位不变）：帧段累计（段界戳 Run 帧局部、十参数直传——结构体化
     /// 会跨帧残留）/ 停跑证据采集（返回 playAliveAtStop 等价增量）/ 末帧裁决
@@ -576,6 +595,7 @@ private:
                                     // 不挂不断言（svr-test 实证 2026-10-01 前恒 FAIL）
     SceneViewPanel* scenePanel_ = nullptr; // --smoke-drag 注入定位（按名取，非所有权）
     AssetBrowserPanel* assetPanel_ = nullptr; // --smoke-ui 注入定位（按名取，非所有权）
+    TilePalettePanel* tilePalettePanel_ = nullptr; // --smoke-tile（按名取，非所有权）
     bool noProjectCardDismissed_ = false;  // 无项目中央卡已关（会话内；卡会截走视口点击）
     bool forceDefaultLayout_ = false;      // smoke-drag：下帧 BuildUI 强制默认布局
     bool playBlockedOpen_ = false;         // Play 阻断模态已请求开（脚本未装配）
@@ -634,6 +654,30 @@ private:
         bool markerOk = false;           // 标记像素 ≈ 红（地形垫底 + 实体在上层）
         bool backSameOk = false;         // ExitPlay 复原帧与基线逐位同（恢复链重解析）
     } tilemap_;
+
+    // --smoke-tile 状态（M9 批④；EditorAppSmokeTile.cpp 单 TU 消费）
+    struct SmokeTileState {
+        std::vector<uint8_t> editPx;     // Edit 基线 gameRT（逐位对照源）
+        uint32_t editW = 0, editH = 0;
+        int capReq = 0;                  // 0 无；1 gameRT
+        uint64_t capFrame = 0;
+        bool seedOk = false;             // 夹具 + 新建 tilemap + 空瓦就位
+        bool brushOk = false;            // 笔刷拖线图样
+        bool rectOk = false;             // 矩形闭区间图样
+        bool pickOk = false;             // 取色选中墙瓦
+        bool floodOk = false;            // 洪水 4 邻域图样
+        bool eraseOk = false;            // 擦除空瓦 + 邻格保留
+        bool undoOk = false;             // Undo 后场景串逐字节同
+        bool redoOk = false;             // Redo 后场景串逐字节同
+        bool saveReopenOk = false;       // 存→重开场景串逐字节同
+        bool editOk = false;             // 基线捕获已取回
+        bool groundOk = false;           // 地面像素
+        bool wallOk = false;             // 墙像素（洪水白区）
+        bool playSameOk = false;         // Play gameRT 与 Edit 逐位同
+        bool backSameOk = false;         // ExitPlay 复原逐位同
+        bool solidOk = false;            // tileset.solid 翻转 → walkable 翻转
+        std::string jsonBeforeErase, jsonAfterErase, jsonAfterSave;
+    } tile_;
 };
 
 } // namespace lemon::editor

@@ -220,6 +220,16 @@ void EditorApp::RescanAssets() {
                   cs.removed.size());
 }
 
+void EditorApp::OpenTilePaletteEditor(uint64_t guid) {
+    // M9 批④：.tileset → TilePalette（Animation/AnimController 同款通道）
+    if (PanelRegistry::Entry* en = panels_.FindEntry("TilePalette")) {
+        auto* panel = static_cast<TilePalettePanel*>(en->panel);
+        en->open = true;
+        panel->SetTarget(guid);
+        if (!ctx_.ActiveScene().HasTilemap()) ctx_.TileBrush().tilesetGuid = guid;
+    }
+}
+
 void EditorApp::OpenAnimationEditor(uint64_t guid) {
     // M6a 批② T3：首个"资产 → 专用编辑面板"通道（05 §5 先例）。按名取注册表
     // 条目（AnimationPanel 是按需窗口：open 置位 + 设目标；装载惰性在面板 OnGui）

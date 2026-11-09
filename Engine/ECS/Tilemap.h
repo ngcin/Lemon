@@ -37,6 +37,10 @@ struct TilemapData {
     uint32_t autotileGroup = 0;          // maskToTile 所属组
     std::vector<uint32_t> maskToTile;    // 256 项：8 位邻居掩码 → tileset 下标
 
+    // ---- 批④ 空瓦快照（tileset.empty 增量键；擦除工具落点）----
+    uint32_t emptyTile = UINT32_MAX;     // UINT32_MAX = tileset 未定义空瓦
+    bool HasEmptyTile() const { return emptyTile != UINT32_MAX; }
+
     /// 维度钳单源（装载校验 T3 / 资产校验消费；越界拒载红字归调用方）
     static bool ValidDims(uint32_t w, uint32_t h, uint32_t cell) {
         return w >= 1 && w <= kTilemapMaxDim && h >= 1 && h <= kTilemapMaxDim &&

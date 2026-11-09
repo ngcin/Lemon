@@ -276,6 +276,7 @@ TilemapResolveStats ResolveTilemap(ecs::Scene& scene, const PlayCacheSource& src
     tm->hasAutotile = false;
     tm->autotileGroup = 0;
     tm->maskToTile.clear();
+    tm->emptyTile = UINT32_MAX;
     tm->chunkEpoch.clear();
 
     std::string absPath;
@@ -328,6 +329,7 @@ TilemapResolveStats ResolveTilemap(ecs::Scene& scene, const PlayCacheSource& src
     tm->hasAutotile = ts.hasAutotile;
     tm->autotileGroup = ts.autotileGroup;
     tm->maskToTile = ts.maskToTile;
+    tm->emptyTile = ts.hasEmpty ? ts.emptyTile : UINT32_MAX;
     tm->chunksX = (tm->w + ecs::kTilemapChunk - 1) / ecs::kTilemapChunk;
     tm->chunksY = (tm->h + ecs::kTilemapChunk - 1) / ecs::kTilemapChunk;
     tm->chunkEpoch.assign((size_t)tm->chunksX * tm->chunksY, ++tm->resolveEpoch);

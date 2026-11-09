@@ -14,7 +14,9 @@
 #include "Components/LightComponents.h"
 #include "Components/RenderComponents.h"
 #include "ECS/Hierarchy.h"
+#include "ECS/Tilemap.h" // M9 批④：笔刷落笔（TilemapData 完整类型）
 #include "EditorContext.h"
+#include "Interaction/TileBrush.h" // M9 批④：五工具纯逻辑
 #include "Interaction/ViewportRenderer.h"
 #include "Localization/Localization.h"
 #include "Panels/BuiltInPanels.h"
@@ -41,6 +43,9 @@ const uint32_t kHandleColor = overlay::kHandleColor;   // Gizmo 手柄黄
 const uint32_t kHoverColor = math::PackRGBA(235, 235, 235, 90); // hover 轮廓（白淡）
 const uint32_t kLightGizmoColor = overlay::kLightGizmoColor; // 灯范围圈/楔形（M8 批②）
 const uint32_t kBlobGizmoColor = overlay::kBlobGizmoColor;   // blob 椭圆虚框（M8 批②）
+// M9 批④：瓦片笔刷 hover 格/矩形预览（只进 sceneRT，gameRT 零污染）
+const uint32_t kTileHoverColor = math::PackRGBA(120, 220, 160, 220);
+const uint32_t kTileRectColor = math::PackRGBA(120, 220, 160, 140);
 // Move 轴向色（Unity 语义：X 红 / Y 绿；hover 提亮）
 inline uint32_t AxisColor(bool xAxis, bool hovered) {
     return xAxis ? math::PackRGBA(235, 90, 80, hovered ? 255 : 220)
@@ -237,12 +242,102 @@ void SceneViewPanel::OnGui(EditorApp& app) {
     // 同上：不再看 WantCaptureKeyboard（1.92 = 窗口焦点恒真；真在输入由 WantTextInput 拦）。
     // 平移修饰（空格/Alt）按住时左键归平移——不拾取不清选（Photoshop 式手型语义）
     const bool canInteract = hovered && !io.WantTextInput && !panMod;
+    // ---- M9 批④：瓦片笔刷态（TilePalette 可见 + 工具≠选择；D-④c 帧戳/仲裁）----
+    // 面板注册序在 Scene 之后，可见性用"最近绘制帧"判（本帧置位永不生效）。
+    TileBrushState& tb = ctx.TileBrush();
+    ecs::TilemapData* tm = ctx.ActiveScene().Tilemap();
+    const int frameNow = ImGui::GetFrameCount();
+    const bool tilePaletteVisible =
+        tb.paletteFrame >= 0 && frameNow - tb.paletteFrame <= 1;
+    const bool tileMode = tilePaletteVisible && tb.tool != TileTool::Select &&
+                          !ctx.Playing() && tm && tm->resolved && tm->cell > 0 &&
+                          drag_ == DragMode::None;
+    const bool eraseTool = tb.tool == TileTool::Erase;
+    const uint32_t paintTile = eraseTool ? (tm ? tm->emptyTile : UINT32_MAX) : tb.selectedTile;
+    const bool paintValid = eraseTool ? (tm && tm->HasEmptyTile()) : (tm != nullptr);
+    tileHoverValid_ = false;
+    if (tileMode && hovered) {
+        const int32_t cx = (int32_t)std::floor(mouseWorld.x / (float)tm->cell);
+        const int32_t cy = (int32_t)std::floor(mouseWorld.y / (float)tm->cell);
+        if (cx >= 0 && cy >= 0 && (uint32_t)cx < tm->w && (uint32_t)cy < tm->h) {
+            tileHoverValid_ = true;
+            tileHoverX_ = cx;
+            tileHoverY_ = cy;
+        }
+    }
+    if (tileMode && !io.WantTextInput && !panMod) {
+        const bool clicked =
+            hovered && tileHoverValid_ && ImGui::IsMouseClicked(ImGuiMouseButton_Left);
+        const bool down = ImGui::IsMouseDown(ImGuiMouseButton_Left);
+        if (clicked) {
+            if (tb.tool == TileTool::Eyedropper) {
+                const uint32_t picked = PickTile(*tm, tileHoverX_, tileHoverY_);
+                if (picked != UINT32_MAX && picked < tm->tileGroups.size())
+                    tb.selectedTile = picked;
+            } else if (paintValid && tb.tool == TileTool::Flood) {
+                const std::vector<uint32_t> before = tm->tiles;
+                FloodFill(*tm, tileHoverX_, tileHoverY_, paintTile);
+                auto diff = DiffTiles(before, *tm);
+                if (!diff.empty()) ctx.PushTilemapUndo("瓦片洪水", std::move(diff));
+            } else if (paintValid && tb.tool == TileTool::Rect) {
+                tileBefore_ = tm->tiles;
+                tileRect_ = true;
+                tileRectX0_ = tileRectX1_ = tileHoverX_;
+                tileRectY0_ = tileRectY1_ = tileHoverY_;
+            } else if (paintValid) { // Brush / Erase
+                tileBefore_ = tm->tiles;
+                tileStroke_ = true;
+                tileLastX_ = tileHoverX_;
+                tileLastY_ = tileHoverY_;
+                PaintCell(*tm, tileLastX_, tileLastY_, paintTile);
+            }
+        }
+        if (tileStroke_) {
+            if (!down) {
+                auto diff = DiffTiles(tileBefore_, *tm);
+                if (!diff.empty())
+                    ctx.PushTilemapUndo(eraseTool ? "擦除瓦片" : "瓦片绘制", std::move(diff));
+                tileStroke_ = false;
+                tileBefore_.clear();
+            } else if (tileHoverValid_ &&
+                       (tileHoverX_ != tileLastX_ || tileHoverY_ != tileLastY_)) {
+                PaintLine(*tm, tileLastX_, tileLastY_, tileHoverX_, tileHoverY_, paintTile);
+                tileLastX_ = tileHoverX_;
+                tileLastY_ = tileHoverY_;
+            }
+        }
+        if (tileRect_) {
+            if (tileHoverValid_) {
+                tileRectX1_ = tileHoverX_;
+                tileRectY1_ = tileHoverY_;
+            }
+            if (!down) {
+                PaintRect(*tm, tileRectX0_, tileRectY0_, tileRectX1_, tileRectY1_, paintTile);
+                auto diff = DiffTiles(tileBefore_, *tm);
+                if (!diff.empty()) ctx.PushTilemapUndo("瓦片矩形", std::move(diff));
+                tileRect_ = false;
+                tileBefore_.clear();
+            }
+        }
+    } else if ((tileStroke_ || tileRect_) && !tileMode) {
+        // 工具/面板中途关闭：笔刷已落格 = 按当前网格收一笔 Undo（不丢记录）；
+        // 矩形尚未落笔 = 直接弃（无净变更）。防跨会话残留笔画态。
+        if (tileStroke_ && tm) {
+            auto diff = DiffTiles(tileBefore_, *tm);
+            if (!diff.empty())
+                ctx.PushTilemapUndo(eraseTool ? "擦除瓦片" : "瓦片绘制", std::move(diff));
+        }
+        tileStroke_ = false;
+        tileRect_ = false;
+        tileBefore_.clear();
+    }
     if (dbgTrace_) // 逐帧视口矩形（smoke-drag 稳定性排查；仅注入帧区间开启）
         std::printf("[vp] f-rel=(%.0f,%.0f) vp=(%.0f,%.0f %.0fx%.0f) rt=%ux%u\n",
                     mouseRel.x, mouseRel.y, vpX_, vpY_, vpW_, vpH_, rtW_, rtH_);
     hoverAxis_ = AxisHint::None; // 每帧重拾（拖拽中锁定 dragAxis_）
     hoverKX_ = hoverKY_ = 0;
-    if (drag_ == DragMode::None && canInteract && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+    if (!tileMode && drag_ == DragMode::None && canInteract &&
+        ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
         const Entity picked = vr.Pick(ctx, mouseWorld);
         AxisHint axis = AxisHint::None;
         DragMode forced = DragMode::None; // Select 模式的手柄命中直接定模式
@@ -307,6 +402,25 @@ void SceneViewPanel::OnGui(EditorApp& app) {
     // ---- overlay 注入（Render 前；世界空间）----
     const float lineW = 1.2f / cam.zoom;
     if (app.GridVisible()) DrawGrid(vr, cam, rtW, rtH); // v4：像素吸附 + 主轴（纯视觉）
+    // M9 批④：瓦片笔刷 hover 格 + 矩形预览（世界空间 overlay；只进 sceneRT）
+    if (tileMode) {
+        const float cell = (float)tm->cell;
+        if (tileHoverValid_) {
+            const Vec2 c{((float)tileHoverX_ + 0.5f) * cell,
+                         ((float)tileHoverY_ + 0.5f) * cell};
+            vr.PushOverlayRect(c, Vec2{cell, cell}, 0, kTileHoverColor, 1.2f / cam.zoom, 950);
+        }
+        if (tileRect_) {
+            const int32_t rx0 = std::min(tileRectX0_, tileRectX1_);
+            const int32_t ry0 = std::min(tileRectY0_, tileRectY1_);
+            const int32_t rx1 = std::max(tileRectX0_, tileRectX1_);
+            const int32_t ry1 = std::max(tileRectY0_, tileRectY1_);
+            const Vec2 c{((float)rx0 + (float)(rx1 - rx0 + 1) * 0.5f) * cell,
+                         ((float)ry0 + (float)(ry1 - ry0 + 1) * 0.5f) * cell};
+            const Vec2 s{(float)(rx1 - rx0 + 1) * cell, (float)(ry1 - ry0 + 1) * cell};
+            vr.PushOverlayRect(c, s, 0, kTileRectColor, 1.2f / cam.zoom, 949);
+        }
+    }
     for (Entity e : ctx.Selection())
         if (e != ctx.Primary()) {
             Vec2 c, s;
@@ -331,7 +445,7 @@ void SceneViewPanel::OnGui(EditorApp& app) {
         }
     }
     DrawLightGizmos(app, vr, cam); // M8 批②：选中灯的范围圈/楔形/blob 虚框
-    if (drag_ == DragMode::None && canInteract && !ctx.Primary().IsNull()) {
+    if (!tileMode && drag_ == DragMode::None && canInteract && !ctx.Primary().IsNull()) {
         // 手柄 hover 高亮 + 光标（Move 轴：EW/NS；Select 8 向：NS/EW/NWSE/NESW；旋转：手型）
         Vec2 c, s;
         float rot = 0;
@@ -351,7 +465,7 @@ void SceneViewPanel::OnGui(EditorApp& app) {
             }
         }
     }
-    if (drag_ == DragMode::None && canInteract) { // hover 轮廓（发现性根基；框选 M5 铺底）
+    if (!tileMode && drag_ == DragMode::None && canInteract) { // hover 轮廓（发现性根基；框选 M5 铺底）
         const Entity hoverEnt = vr.Pick(ctx, mouseWorld);
         if (!hoverEnt.IsNull() && !ctx.IsSelected(hoverEnt)) {
             Vec2 c, s;

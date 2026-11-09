@@ -299,6 +299,11 @@ if [ "${MODE}" = "full" ]; then
     grep_step "smoke-tilemap (tilemap chunk render: edit-vs-play bit-identical + ground/wall/marker pixels + exit restore; M9-b2)" \
         "smoke-tilemap: .* => PASS" \
         "${EDITOR}" --project "${TMP}/tilemap" --smoke-tilemap --frames 240 --validate --no-reopen
+    # M9 批④：编辑器瓦片链（TilePalette 新建图 + 五工具真实输入注入 + Undo/Redo/
+    # 存读场景串逐字节 + Edit vs Play gameRT 逐位同 + tileset.solid 翻转 walkable）
+    grep_step "smoke-tile (editor tile palette: brush/rect/flood/pick/erase input injection + undo/redo/save-reopen byte-exact + edit-vs-play bit-identical + solid toggle; M9-b4)" \
+        "smoke-tile: .* => PASS" \
+        "${EDITOR}" --project "${TMP}/tile" --smoke-tile --frames 140 --validate --no-reopen
     # M7a 批⑧：性能基线门禁（回归第 26 步——批④ 起 full 26 步；09 §9/§10"对基线
     # 回退 >10% 标红"口径）。
     # bench-survivor 退出码自带 45fps 硬判据（BenchVerdict 聚合，08 §3），本步附加

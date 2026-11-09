@@ -29,7 +29,7 @@ int usageExit(const char* why) {
                 "[--smoke-ui] [--smoke-anim] [--bench-survivor] [--gen-vs-template dir] "
                 "[--smoke-template] [--smoke-guid] [--smoke-uirml] [--smoke-audio] "
                 "[--smoke-light] [--bench-lights] [--smoke-fx] [--bench-survivor-lit] "
-                "[--smoke-hidpi] [--smoke-lang zh-CN|en]\n");
+                "[--smoke-hidpi] [--smoke-lang zh-CN|en] [--smoke-tilemap] [--smoke-tile]\n");
     return 2;
 }
 
@@ -112,6 +112,9 @@ int main(int argc, char** argv) {
             launch.smokeTilemap = launch.smoke = true; // M9 批②：tilemap 竖切冒烟
                                                        //（夹具项目自播种；Edit vs Play
                                                        // gameRT 逐位同 + 三像素 + 复原）
+        else if (!std::strcmp(argv[i], "--smoke-tile"))
+            launch.smokeTile = true; // M9 批④：编辑器瓦片链（五工具输入画图 +
+                                     // Undo/Redo/存读逐字节 + Edit/Play 逐位同）
         else if (!std::strcmp(argv[i], "--bench-survivor-lit"))
             launch.benchSurvivorLit = true; // M8 批④：压测 A 干跑（survivor 全链 +
                                             // 64 灯 + 8 blob + FX；fps≥60 门禁，终验批⑥）

@@ -154,6 +154,9 @@ std::vector<std::unique_ptr<IEditorPanel>> CreateAllPanels() {
     // M8 批⑨：AnimController（.controller 状态机工作台——Animation 同款按需窗，
     // 双击 .controller / 浏览器右键新建进入；不占默认布局位）
     out.push_back(std::make_unique<AnimControllerPanel>());
+    // M9 批④：TilePalette（.tileset 作者面；05 §2 冻结名单解冻第二件——
+    // AnimationEditor 先例。按需窗：双击 .tileset / Window 菜单进入）
+    out.push_back(std::make_unique<TilePalettePanel>());
     return out;
 }
 

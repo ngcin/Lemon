@@ -240,8 +240,14 @@
       "sprite": "6a4700000000002f",
       "solid": false,
       "group": 1
+    },
+    {
+      "sprite": "6a47000000000030",
+      "solid": true,
+      "group": 0
     }
   ],
+  "empty": 47,
   "autotile": {
     "group": 1,
     "maskToTile": [

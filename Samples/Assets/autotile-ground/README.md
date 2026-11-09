@@ -1,4 +1,4 @@
-# autotile-ground —— 自动瓦片 47 变体样例（M9 批③）
+# autotile-ground —— 自动瓦片 47 变体 + 空瓦样例（M9 批③/④）
 
 **生成物，勿手改**：重生成 = `node tools/gen-autotile-assets.mjs`（幂等校验 = `--check`）。
 来源 = Lemon 程序化生成（first-party，无第三方授权义务）；ADR-021 D10 程序化兜底。
@@ -11,4 +11,6 @@
   256 掩码据此压缩为 **47 等价类**（D-③a）。
 - 图外邻居 = 不连通（边界格选边界变体，D-③b）。
 - `v00.png`–`v46.png` 按 canonical 掩码升序编号；`autotile-ground.tileset` 的
-  `maskToTile[256]` 指向对应变体瓦。全部瓦 group 1、solid false（地面样例）。
+  `maskToTile[256]` 指向对应变体瓦。47 个变体瓦 group 1、solid false（地面样例）。
+- **48 号 `empty.png`** = 透明空瓦（solid true、group 0）；`.tileset` 的
+  `"empty": 47` 让编辑器擦除工具有明确落点（M9 批④ D-④g）。

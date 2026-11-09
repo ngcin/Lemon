@@ -170,7 +170,7 @@ int EditorApp::Run(const EditorLaunch& launch) {
     // 间歇失败的根因）；正常会话布局持久化照旧
     const bool persistLayout = !(launch.smoke || launch.smokeUi || launch.smokeDrag ||
                                  launch.smokeAnim || launch.playTest || launch.finalTest ||
-                                 !launch.smokeClose.empty());
+                                 launch.smokeTile || !launch.smokeClose.empty());
     if (!ui_->Init(*window_, *device_, ".lemon/editor", persistLayout)) return 1;
     // ImGui 程序员错误（ID 冲突等）进编辑器日志 + 冒烟清零断言（见 anon-ns 注记）
     ImGui::GetCurrentContext()->ErrorCallback = ImGuiErrorSink;
@@ -266,6 +266,8 @@ int EditorApp::Run(const EditorLaunch& launch) {
             scenePanel_ = static_cast<SceneViewPanel*>(e.panel);
         if (std::strcmp(e.panel->Name(), "Assets") == 0)
             assetPanel_ = static_cast<AssetBrowserPanel*>(e.panel);
+        if (std::strcmp(e.panel->Name(), "TilePalette") == 0)
+            tilePalettePanel_ = static_cast<TilePalettePanel*>(e.panel);
     }
 
     // ---- M4.4 资产链 / M4.5 项目向导与终验 ----
@@ -276,6 +278,12 @@ int EditorApp::Run(const EditorLaunch& launch) {
         return 1;
     }
     if (launch.smokeTilemap && !SeedSmokeTilemapProject()) return 1;
+    // M9 批④：--smoke-tile 夹具同款空目录自播种（须先于 OpenProjectPipeline）
+    if (launch.smokeTile && launch.projectDir.empty()) {
+        LEMON_ERROR("--smoke-tile 须配 --project（空目录 = 夹具自播种）");
+        return 1;
+    }
+    if (launch.smokeTile && !SeedSmokeTileProject()) return 1;
     if ((launch.smoke && !launch.smokeTilemap) || launch.smokeUi) {
         if (!launch.projectDir.empty() && !launch.finalTest) SeedSmokeProject();
     }
@@ -384,6 +392,8 @@ int EditorApp::Run(const EditorLaunch& launch) {
     SmokeFxSeed();
     // --smoke-tilemap 预循环播种（M9 批②：夹具场景打开 + 质量档 Low 落场）
     SmokeTilemapSeed();
+    // --smoke-tile 预循环播种（M9 批④：夹具场景 + TilePalette 新建图 + 相机落位）
+    SmokeTileSeed();
 
     // --play：Play 往返验收（§6 #4/#5）：进 Play → 中段编辑落 Play World → Stop 逐字节断言
     // --final 同样进 Play（终验 §6 #2/#6：Play 中热重载 + fps）
@@ -492,6 +502,11 @@ int EditorApp::Run(const EditorLaunch& launch) {
     if (launch.smokeTilemap && launch.frames < 180) {
         LEMON_ERROR("--smoke-tilemap 需要 --frames N（N>=180：Edit 基线 60 + Play 捕获 100"
                     " + Stop 复原 140 + 裁决 150 + 余量）");
+        return 2;
+    }
+    if (launch.smokeTile && launch.frames < 110) {
+        LEMON_ERROR("--smoke-tile 需要 --frames N（N>=110：五工具注入 ~40 + Undo/存读"
+                    " ~50 + Play 捕获 70 + 复原 80 + 碰撞 85 + 裁决 95 + 余量）");
         return 2;
     }
     if (launch.smokeHidpi && launch.frames < 30) {
@@ -826,6 +841,9 @@ int EditorApp::Run(const EditorLaunch& launch) {
         // --smoke-tilemap（M9 批②）——帧链状态机外迁 EditorAppSmokeTilemap.cpp
         SmokeTilemapFrame(frame);
 
+        // --smoke-tile（M9 批④）——编辑链状态机外迁 EditorAppSmokeTile.cpp
+        SmokeTileFrame(frame);
+
 
         bUi0 = BenchClock::now(); // 段界：glue（相机跟随/冒烟注入选中）结束 = ImGui 开始
         ui_->BeginFrame(*window_);
@@ -913,6 +931,8 @@ int EditorApp::Run(const EditorLaunch& launch) {
         // --smoke-tilemap 捕获请求（M9 批②：Edit 基线/Play/复原 gameRT；同款仅
         // capFrame 帧录制）
         SmokeTilemapCapture(cl, frame);
+        // --smoke-tile 捕获请求（M9 批④：Edit 基线/Play/复原 gameRT）
+        SmokeTileCapture(cl, frame);
 
         bool needRe = false, lost = false;
         device_->EndFrameAndPresent(needRe, lost);
@@ -938,6 +958,8 @@ int EditorApp::Run(const EditorLaunch& launch) {
         SmokeFxSample(frame);
         // --smoke-tilemap 帧采样（M9 批②：捕获取回 + 逐位同/三像素/复原断言）
         SmokeTilemapSample(frame);
+        // --smoke-tile 帧采样（M9 批④：捕获取回 + 像素/逐位断言）
+        SmokeTileSample(frame);
         // --smoke-hidpi 稳态帧采样（review 2026-11-02 F12：像素/逻辑/密度 + 字号）
         SmokeHidpiSample(frame);
         if (firstFrameMs < 0.0)
@@ -956,7 +978,7 @@ int EditorApp::Run(const EditorLaunch& launch) {
         if (launch.frames > 0 && !launch.benchSurvivor && !launch.benchScene &&
             (launch.smoke || launch.smokeUi || launch.smokeTemplate ||
              launch.smokeUirml || launch.smokeAnim || launch.smokeAudio ||
-             launch.smokeTilemap)) {
+             launch.smokeTilemap || launch.smokeTile)) {
             const auto frameDur = BenchClock::now() - benchT0;
             const auto floor60 = std::chrono::milliseconds(18); // 55.6fps：比 60Hz
             // 标定略慢——帧数窗（≈50 帧 @60Hz > 500ms 轮询）取得宽裕而非贴边
@@ -990,6 +1012,8 @@ int EditorApp::Run(const EditorLaunch& launch) {
     if (launch.smokeFx && !SmokeFxVerdict()) exitCode = 1;
     // --smoke-tilemap 裁决（M9 批②：Edit vs Play 逐位同 + 三像素 + 复原逐位同）
     if (launch.smokeTilemap && !SmokeTilemapVerdict()) exitCode = 1;
+    // --smoke-tile 裁决（M9 批④：五工具 + Undo/Redo/存读逐字节 + Edit/Play 逐位同）
+    if (launch.smokeTile && !SmokeTileVerdict()) exitCode = 1;
     // --smoke-hidpi 裁决（review 2026-11-02 F12：像素=逻辑×密度 + 16pt 设计值）
     if (launch.smokeHidpi && !SmokeHidpiVerdict()) exitCode = 1;
     // --smoke-ui 裁决（裁决行已在帧 154 打印；此处只定退出码）

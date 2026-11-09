@@ -2,11 +2,13 @@
 // 纯文本逻辑，零 ImGui/GPU 依赖（可单测）；nlohmann 只进 .cpp（TableAsset 先例）。
 // 形状：{schemaVersion:1, name, cell:[w,h],
 //        tiles:[{sprite:<16位hex guid>, solid, group}],
-//        autotile:{group, maskToTile[256]}}（autotile 可缺 = 纯手动瓦片集）。
+//        empty:<tiles 下标>, autotile:{group, maskToTile[256]}}
+//（autotile/empty 均可缺 = 纯手动瓦片集/无空瓦；empty 为批④ 增量键——擦除工具
+// 落点，缺省 = UINT32_MAX 语义）。
 // 校验族（坏档拒载，error 供 Console 红字/测试断言）：schemaVersion 恰 1 /
 // cell ∈ [1,256]² / tiles 非空 ≤4096 / sprite 恰 16 位 hex 非零 / solid bool /
-// group 无符号 / maskToTile 恰 256 项且值域 < tiles 数 / 表值与 47 类等价类
-// 规则一致且指向 autotile 组瓦（批③，ADR-021 S1）。
+// group 无符号 / empty 值域 < tiles 数 / maskToTile 恰 256 项且值域 < tiles 数 /
+// 表值与 47 类等价类规则一致且指向 autotile 组瓦（批③，ADR-021 S1）。
 // 场景 tiles 值域 < tiles 数的第二级校验随批② 解析期（批① D-①b 分级）。
 #pragma once
 
@@ -34,6 +36,8 @@ struct TilesetData {
     std::string name;
     uint32_t cellW = 0, cellH = 0;
     std::vector<TilesetTile> tiles;   // 下标 = 场景 RLE 瓦片号
+    bool hasEmpty = false;            // 批④：空瓦（擦除工具落点）
+    uint32_t emptyTile = 0;           // 仅 hasEmpty 时有效
     bool hasAutotile = false;
     uint32_t autotileGroup = 0;
     std::vector<uint32_t> maskToTile; // 256 项：8 位邻居掩码 → tiles 下标
@@ -41,5 +45,10 @@ struct TilesetData {
 
 /// .tileset JSON 文本 → 校验+解析。坏 JSON/形状/值域 = ok=false + error（不抛）。
 TilesetData ParseTilesetJson(std::string_view text);
+
+/// TilesetData → 规范化 JSON（批④：碰撞/空瓦编辑回写；only ok 数据，否则空串）。
+/// 输出键序固定（schemaVersion/name/cell/tiles/empty/autotile），solid/group 恒写，
+/// 解析器可逐项回读（roundtrip 单测钉板）。手写未知扩展键会被丢弃（schema 严格）。
+std::string SerializeTilesetJson(const TilesetData& d);
 
 } // namespace lemon::assets

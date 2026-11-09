@@ -26,10 +26,11 @@ int main() {
     // 族，Reports/2026-11-08-mutation-audit.md；批 Q1 +6：HexToGuid 超长拒收族
     // = F19 防回归位；M9 批② +61：派生查询/resolve 分级/钳制滑墙族/chunk 渲染族；
     // M9 批③ +66：47 类规则/落笔 3×3 重算/派生快照/样例资产防锈；
+    // M9 批④ +38：tileset empty/序列化 roundtrip/样例空瓦/笔刷五件与 Undo 回写；
     // 绊线 = 防大幅缩水非逐位钉死）；
     // LEMON_EDITOR_CORE 关（无编辑器域）时总数低一档，按同差值放宽
 #ifdef LEMON_EDITOR_CORE
-    constexpr int kChecksFloor = 35700;
+    constexpr int kChecksFloor = 35750;
 #else
     constexpr int kChecksFloor = 25000;
 #endif

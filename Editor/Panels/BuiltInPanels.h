@@ -16,6 +16,7 @@
 #include "Assets/AnimEventRegistry.h" // M8 批⑬：AnimEventIdByName（ForTest 钩子内联）
 #include "Assets/ControllerAsset.h" // assets::ControllerData（AnimControllerPanel 编辑态）
 #include "Assets/TableAsset.h" // assets::TableData（AssetBrowserPanel .tab 表格区缓存）
+#include "Assets/TilesetAsset.h" // M9 批④：TilePalettePanel 编辑态（解析/序列化）
 #include "Components/CoreComponents.h"
 #include "ECS/ComponentRegistry.h"
 #include "ECS/Entity.h"
@@ -197,6 +198,14 @@ private:
     Vec2 dragStart_{}, dragLast_{}, pivot_{};
     float startAngle_ = 0.0f, startDist_ = 0.0f;
     std::vector<std::pair<ecs::Entity, ecs::Transform2D>> dragTfs_; // 拖拽起点快照
+    // ---- M9 批④：瓦片笔刷落笔态（SceneView 内单笔画；Undo 起笔快照）----
+    bool tileStroke_ = false;      // 笔刷/擦除拖拽中
+    bool tileRect_ = false;        // 矩形拖框中（松开才落笔）
+    int32_t tileLastX_ = 0, tileLastY_ = 0; // 上一落笔格（直线插值起点）
+    int32_t tileRectX0_ = 0, tileRectY0_ = 0, tileRectX1_ = 0, tileRectY1_ = 0;
+    bool tileHoverValid_ = false;  // 本帧鼠标在瓦片图内（hover 格高亮）
+    int32_t tileHoverX_ = 0, tileHoverY_ = 0;
+    std::vector<uint32_t> tileBefore_; // 起笔全网格快照（收笔 DiffTiles）
     float vpX_ = 0, vpY_ = 0, vpW_ = 0, vpH_ = 0; // 视口矩形（smoke-drag 注入）
     uint32_t rtW_ = 0, rtH_ = 0;
 };
@@ -823,6 +832,48 @@ private:
     float lastCanvasP0X_ = 0.0f, lastCanvasP0Y_ = 0.0f;
     bool keysFocused_ = false; // 键仲裁（上一帧值；EditorApp 快捷键先行一帧）
     SnapshotStack<assets::ControllerData> undoStack_; // 面板本地撤销/重做（容量 50）
+};
+
+/// TilePalette（M9 批④）：`.tileset` 瓦格选择 + 五工具（笔刷/矩形/洪水/取色/擦除）
+/// + 碰撞 solid/空瓦编辑 + 新建 tilemap。按需窗口（OpenByDefault=false；双击
+/// .tileset / Window 菜单进入），预停靠右栏（不抢 Scene/Animation 标签组）。
+/// 目标图 = 场景 tilemap 的 tileset（防双 tileset 混用）；Play 中只读。
+/// 落笔本体在 SceneView（TileBrushState 帧戳可见性 + 左键仲裁）；本面板只做
+/// 选瓦/工具/资产写盘（solid/empty → WriteFileAtomic + Rescan + ResolveTilemap）。
+class TilePalettePanel final : public IEditorPanel {
+public:
+    const char* Name() const override { return "TilePalette"; }
+    bool OpenByDefault() const override { return false; }
+    void OnGui(EditorApp& app) override;
+    /// AssetBrowser 双击 .tileset → EditorApp::OpenTilePaletteEditor 落点
+    void SetTarget(uint64_t guid) { targetGuid_ = guid; }
+    // ---- smoke-tile hooks（全部走 UI 同路径：新建/碰撞/空瓦）----
+    bool CreateTilemapForTest(EditorApp& app, uint32_t w, uint32_t h, uint32_t cell);
+    bool SetTileSolidForTest(EditorApp& app, uint32_t tile, bool solid);
+    bool SetEmptyTileForTest(EditorApp& app, uint32_t tile, bool enable);
+    uint64_t TargetGuidForTest() const { return targetGuid_; }
+    uint64_t LoadedGuidForTest() const { return loadedGuid_; }
+    const std::string& LastMessageForTest() const { return msg_; }
+
+private:
+    /// 目标 tileset 解析/缓存键（guid+hash）失效重读；data_ + err 落定
+    bool EnsureTileset(EditorApp& app);
+    bool WriteTileset(EditorApp& app, const assets::TilesetData& d, std::string& err);
+    bool CreateTilemap(EditorApp& app, uint32_t w, uint32_t h, uint32_t cell,
+                       std::string& err);
+    bool SetTileSolid(EditorApp& app, uint32_t tile, bool solid, std::string& err);
+    bool SetEmptyTile(EditorApp& app, uint32_t tile, bool enable, std::string& err);
+    void DrawTileGrid(EditorApp& app);
+    void DrawTileDetails(EditorApp& app, bool playing);
+    void DrawCreateForm(EditorApp& app, bool playing);
+
+    uint64_t targetGuid_ = 0;              // 双击目标（场景无图时 = 新建默认）
+    uint64_t loadedGuid_ = 0, loadedHash_ = 0; // 解析缓存键
+    uint64_t cellSyncGuid_ = 0;            // 新建 cell 默认跟随 tileset 一次
+    assets::TilesetData data_;             // 编辑态副本（ok=false = 红字只读）
+    std::string msg_;                      // 上次写盘/新建结果（红/绿一行）
+    bool msgOk_ = false;
+    int newW_ = 40, newH_ = 24, newCell_ = 32;
 };
 
 } // namespace lemon::editor

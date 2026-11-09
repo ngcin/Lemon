@@ -14,6 +14,7 @@
 #include "ECS/Entity.h"
 #include "ECS/Scene.h"
 #include "ECS/World.h"
+#include "Interaction/TileBrush.h" // M9 批④：瓦片笔刷共享态/笔画变更集
 #include "Scripting/ScriptFieldMeta.h" // 批③：字段描述表（ScriptFieldTypes 返回值）
 #include "Tooling/UndoStack.h"
 
@@ -183,6 +184,12 @@ public:
                              std::string beforeJson, std::string afterJson);
     /// 结构轨辅助：当前激活场景 JSON（SceneArchive::Save）
     std::string SnapshotSceneJson();
+    /// M9 批④：瓦片笔画轨——一次按下→松开 = 一条记录（净变化格集；D-④e）。
+    /// Play 中禁用；应用时按当前 tileSolid 重导 walkable + 受影响 chunk 升序
+    /// bump（不重解析 tileset，逐位还原）。
+    void PushTilemapUndo(const char* name, std::vector<TileCellChange> changes);
+    /// M9 批④：TilePalette/SceneView 共享笔刷态（工具/选中瓦/目标/可见帧戳）
+    TileBrushState& TileBrush() { return tileBrush_; }
 
     bool dirty = false; // 场景脏标记（Ctrl+S/关闭确认/状态栏 ●）
     /// 面板侧置脏唯一入口（批⑫ #30 收口）：规则 = Play 中编辑落 Play World
@@ -240,6 +247,7 @@ private:
     uint64_t animEventsGuid_ = 0, animEventsHash_ = 0;
     bool animHotChanged_ = false; // M8 ⑮d：Play 态动画族热改横幅标志
     UndoStack undo_;
+    TileBrushState tileBrush_; // M9 批④：瓦片笔刷态（面板写/SceneView 读）
 };
 
 } // namespace lemon::editor

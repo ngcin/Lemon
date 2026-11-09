@@ -3,6 +3,7 @@
 //
 // 产出 Samples/Assets/autotile-ground/：
 //   v00.png..v46.png + .meta（47 个 32×32 变体，GUID 段 6a47…，确定性）
+//   empty.png + .meta（48 号透明空瓦；tileset "empty":47——批④ 擦除落点）
 //   autotile-ground.tileset + .meta（tiles 按 canonical 升序；maskToTile 256 表）
 //   README.md（位序/规则/重生成命令/来源）
 //
@@ -139,6 +140,7 @@ function renderTile(mask) {
 
 // ---- 产物 ----
 const tileGuid = (i) => "6a470000000000" + (i + 1).toString(16).padStart(2, "0");
+const EMPTY_GUID = "6a47000000000030"; // 48 号空瓦（批④：擦除落点）
 const TILESET_GUID = "6a47ffffffffffff";
 const files = new Map();
 let distinct = new Set();
@@ -152,12 +154,25 @@ for (let i = 0; i < CANONICAL.length; i++) {
   );
 }
 if (distinct.size !== 47) throw new Error(`variant images not distinct: ${distinct.size}/47`);
+// 批④：透明空瓦（全 0 RGBA；solid=true = 空白格阻挡行走）
+const emptyPng = encodePng(SIZE, SIZE, Buffer.alloc(SIZE * SIZE * 4));
+if (distinct.has(createHash("sha1").update(emptyPng).digest("hex")))
+  throw new Error("empty tile collides with a variant image");
+files.set("empty.png", emptyPng);
+files.set(
+  "empty.png.meta",
+  JSON.stringify({ guid: EMPTY_GUID, type: "sprite", hash: 0, importedAt: 0 }) + "\n",
+);
 
 const tileset = {
   schemaVersion: 1,
   name: "autotile-ground",
   cell: [SIZE, SIZE],
-  tiles: CANONICAL.map((_, i) => ({ sprite: tileGuid(i), solid: false, group: 1 })),
+  tiles: [
+    ...CANONICAL.map((_, i) => ({ sprite: tileGuid(i), solid: false, group: 1 })),
+    { sprite: EMPTY_GUID, solid: true, group: 0 },
+  ],
+  empty: CANONICAL.length,
   autotile: { group: 1, maskToTile: Array.from(table) },
 };
 files.set("autotile-ground.tileset", JSON.stringify(tileset, null, 2) + "\n");
@@ -167,7 +182,7 @@ files.set(
 );
 files.set(
   "README.md",
-  `# autotile-ground —— 自动瓦片 47 变体样例（M9 批③）
+  `# autotile-ground —— 自动瓦片 47 变体 + 空瓦样例（M9 批③/④）
 
 **生成物，勿手改**：重生成 = \`node tools/gen-autotile-assets.mjs\`（幂等校验 = \`--check\`）。
 来源 = Lemon 程序化生成（first-party，无第三方授权义务）；ADR-021 D10 程序化兜底。
@@ -180,7 +195,9 @@ files.set(
   256 掩码据此压缩为 **47 等价类**（D-③a）。
 - 图外邻居 = 不连通（边界格选边界变体，D-③b）。
 - \`v00.png\`–\`v46.png\` 按 canonical 掩码升序编号；\`autotile-ground.tileset\` 的
-  \`maskToTile[256]\` 指向对应变体瓦。全部瓦 group 1、solid false（地面样例）。
+  \`maskToTile[256]\` 指向对应变体瓦。47 个变体瓦 group 1、solid false（地面样例）。
+- **48 号 \`empty.png\`** = 透明空瓦（solid true、group 0）；\`.tileset\` 的
+  \`"empty": 47\` 让编辑器擦除工具有明确落点（M9 批④ D-④g）。
 `,
 );
 

@@ -24,6 +24,7 @@ add_library(lemon-editor-core STATIC
   Assets/AssetGpuCache.cpp
   Assets/FileWatcher.cpp
   Assets/ProjectWizard.cpp
+  Interaction/TileBrush.cpp
   Tooling/ThumbCache.cpp
   Tooling/UndoStack.cpp)
 target_include_directories(lemon-editor-core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
@@ -68,6 +69,7 @@ add_executable(lemon-editor
   App/EditorAppSmokeLight.cpp
   App/EditorAppSmokeFx.cpp
   App/EditorAppSmokeTilemap.cpp
+  App/EditorAppSmokeTile.cpp
   App/EditorAppBench.cpp
   App/EditorAppFinal.cpp
   App/EditorAppUiBridge.cpp
@@ -83,6 +85,7 @@ add_executable(lemon-editor
   Panels/HierarchyPanel.cpp
   Panels/InspectorPanel.cpp
   Panels/ProfilerPanel.cpp
+  Panels/TilePalettePanel.cpp
   Panels/ViewportPanels.cpp
   Interaction/ViewportRenderer.cpp
   Templates/VsTemplateGen.cpp

@@ -664,6 +664,8 @@ void AssetBrowserPanel::DrawItem(EditorApp& app, const AssetEntry& e) {
     if (doubleClicked && e.type == AssetType::AnimSet) app.OpenAnimationEditor(e.guid);
     // 双击 .controller = AnimController 状态机工作台（M8 批⑨）
     if (doubleClicked && e.type == AssetType::Controller) app.OpenAnimControllerEditor(e.guid);
+    // 双击 .tileset = TilePalette 瓦片面板（M9 批④；05 §5 双击通道）
+    if (doubleClicked && e.type == AssetType::Tileset) app.OpenTilePaletteEditor(e.guid);
 
     // 双击 .rml = 装载到游戏 UI（批③b：③c C# 装载通道落地前的手动通道；
     // 文档热重载对账键 = relPath）。.rcss 无独立操作（<link> 消费 + 热重载）。

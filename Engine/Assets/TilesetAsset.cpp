@@ -62,6 +62,12 @@ TilesetData ParseTilesetJson(std::string_view text) {
             return fail("tileset: group not unsigned");
         out.tiles.push_back(tile);
     }
+    // 批④ 空瓦（擦除落点）：可选；有则必须落在 tiles 值域内
+    if (doc.contains("empty")) {
+        if (!ReadU32(doc.at("empty"), out.emptyTile) || out.emptyTile >= out.tiles.size())
+            return fail("tileset: empty out of tiles range");
+        out.hasEmpty = true;
+    }
     if (doc.contains("autotile")) {
         const Json& a = doc.at("autotile");
         if (!a.is_object()) return fail("tileset: autotile not object");
@@ -91,6 +97,31 @@ TilesetData ParseTilesetJson(std::string_view text) {
     }
     out.ok = true;
     return out;
+}
+
+std::string SerializeTilesetJson(const TilesetData& d) {
+    if (!d.ok) return {};
+    Json doc;
+    doc["schemaVersion"] = 1;
+    if (!d.name.empty()) doc["name"] = d.name;
+    doc["cell"] = Json::array({d.cellW, d.cellH});
+    Json tiles = Json::array();
+    for (const TilesetTile& t : d.tiles) {
+        Json tile;
+        tile["sprite"] = GuidToHex(t.spriteGuid);
+        tile["solid"] = t.solid;
+        tile["group"] = t.group;
+        tiles.push_back(std::move(tile));
+    }
+    doc["tiles"] = std::move(tiles);
+    if (d.hasEmpty) doc["empty"] = d.emptyTile;
+    if (d.hasAutotile) {
+        Json a;
+        a["group"] = d.autotileGroup;
+        a["maskToTile"] = d.maskToTile;
+        doc["autotile"] = std::move(a);
+    }
+    return doc.dump(2);
 }
 
 } // namespace lemon::assets

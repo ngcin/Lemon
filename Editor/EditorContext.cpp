@@ -1020,6 +1020,20 @@ void EditorContext::PushScriptFieldUndo(const char* name, uint64_t guid, const c
     dirty = true;
 }
 
+void EditorContext::PushTilemapUndo(const char* name, std::vector<TileCellChange> changes) {
+    if (Playing() || changes.empty()) return; // Play 中禁用（§2.4 同款）
+    undo_.Push({name, [this, ch = std::move(changes)](bool u) {
+                    ecs::TilemapData* tm = ActiveScene().Tilemap();
+                    if (!tm) { // 场景被换/图被删：栈应由 OpenScene 清，防御性告警
+                        LEMON_WARN("瓦片 Undo 目标 tilemap 不存在（%zu 格丢失）", ch.size());
+                        return;
+                    }
+                    ApplyTileChanges(*tm, ch, u);
+                    dirty = true;
+                }});
+    dirty = true;
+}
+
 void EditorContext::PushStructuralUndo(const char* name, const std::string& beforeJson) {
     if (Playing()) return;
     const std::string afterJson = SceneArchive::Save(ActiveScene());

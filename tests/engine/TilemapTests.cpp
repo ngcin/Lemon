@@ -379,6 +379,39 @@ void TestTilesetParse() {
     Expect(manual.ok && !manual.hasAutotile, "tileset: autotile optional");
     Expect(manual.tiles[0].solid == false && manual.tiles[0].group == 0,
            "tileset: solid/group defaults");
+    Expect(!manual.hasEmpty, "tileset: empty absent = no empty tile");
+    // 批④：empty 增量键（擦除落点）合法解析
+    const auto withEmpty = ParseTilesetJson(
+        "{\"schemaVersion\":1,\"cell\":[16,16],\"tiles\":["
+        "{\"sprite\":\"0123456789abcdef\"},{\"sprite\":\"fedcba9876543210\"}],"
+        "\"empty\":1}");
+    Expect(withEmpty.ok && withEmpty.hasEmpty && withEmpty.emptyTile == 1,
+           "tileset: empty index parses");
+    Expect(!ParseTilesetJson(
+                "{\"schemaVersion\":1,\"cell\":[16,16],\"tiles\":["
+                "{\"sprite\":\"0123456789abcdef\"}],\"empty\":1}")
+                .ok,
+           "tileset: empty out of range rejected");
+    // 批④：序列化 roundtrip（solid 翻转 / empty 保留 / 表逐项一致）
+    const std::string ser = lemon::assets::SerializeTilesetJson(d);
+    const auto d2 = ParseTilesetJson(ser);
+    Expect(d2.ok && d2.name == d.name && d2.cellW == d.cellW && d2.cellH == d.cellH &&
+               d2.tiles.size() == d.tiles.size() &&
+               d2.tiles[0].spriteGuid == d.tiles[0].spriteGuid &&
+               d2.tiles[1].solid == d.tiles[1].solid &&
+               d2.hasAutotile && d2.autotileGroup == d.autotileGroup &&
+               d2.maskToTile == d.maskToTile && !d2.hasEmpty,
+           "tileset: serialize roundtrip preserves fields");
+    auto flipped = d;
+    flipped.tiles[0].solid = true;
+    flipped.hasEmpty = true;
+    flipped.emptyTile = 1;
+    const auto d3 = ParseTilesetJson(lemon::assets::SerializeTilesetJson(flipped));
+    Expect(d3.ok && d3.tiles[0].solid && d3.hasEmpty && d3.emptyTile == 1,
+           "tileset: serialize solid flip + empty roundtrip");
+    lemon::assets::TilesetData badSer;
+    Expect(lemon::assets::SerializeTilesetJson(badSer).empty(),
+           "tileset: serialize refuses !ok data");
 
     // 坏档族（ok=false + error 非空，不抛）
     const char* bad[] = {
@@ -940,6 +973,7 @@ void TestTilemapResolveAutotileSnapshot() {
         "{\"schemaVersion\":1,\"cell\":[32,32],\"tiles\":["
         "{\"sprite\":\"0123456789abcdef\",\"solid\":false,\"group\":1},"
         "{\"sprite\":\"fedcba9876543210\",\"solid\":true,\"group\":1}],"
+        "\"empty\":1,"
         "\"autotile\":{\"group\":1,\"maskToTile\":" + mask + "}}";
     {
         std::ofstream f(tmp, std::ios::trunc);
@@ -974,6 +1008,7 @@ void TestTilemapResolveAutotileSnapshot() {
            "resolve3: tileSolid snapshot");
     Expect(raw->hasAutotile && raw->autotileGroup == 1 && raw->maskToTile.size() == 256,
            "resolve3: autotile snapshot");
+    Expect(raw->HasEmptyTile() && raw->emptyTile == 1, "resolve3: empty tile snapshot");
     // 解析后落笔可跑通（快照接线实证）
     const auto u = AutotilePaintGroup(*raw, 0, 0);
     Expect(u.changedTiles == 1 && raw->tiles[0] == 0,
@@ -988,7 +1023,7 @@ void TestTilemapResolveAutotileSnapshot() {
     raw->tiles.assign(4, 0);
     const auto st2 = lemon::assets::ResolveTilemap(s, src);
     Expect(st2.danglingTileset == 0 && raw->resolved && !raw->hasAutotile &&
-               raw->maskToTile.empty(),
+               raw->maskToTile.empty() && !raw->HasEmptyTile(),
            "resolve3: re-resolve without autotile clears snapshot");
 
     // 失败路径清空新快照（坏 JSON）
@@ -998,7 +1033,8 @@ void TestTilemapResolveAutotileSnapshot() {
     }
     const auto st3 = lemon::assets::ResolveTilemap(s, src);
     Expect(st3.danglingTileset == 1 && !raw->resolved && raw->tileGroups.empty() &&
-               raw->tileSolid.empty() && raw->maskToTile.empty(),
+               raw->tileSolid.empty() && raw->maskToTile.empty() &&
+               raw->emptyTile == UINT32_MAX,
            "resolve3: failure clears derived snapshots");
 
     std::error_code ec;
@@ -1015,12 +1051,15 @@ void TestAutotileSampleAsset() {
                            std::istreambuf_iterator<char>());
     const auto d = lemon::assets::ParseTilesetJson(text);
     Expect(d.ok, "sample: parses under 47-class validation");
-    Expect(d.tiles.size() == 47, "sample: 47 tiles");
+    Expect(d.tiles.size() == 48, "sample: 47 variants + empty tile");
     Expect(d.hasAutotile && d.autotileGroup == 1 && d.maskToTile.size() == 256,
            "sample: autotile table present");
     bool allGroup = true;
-    for (const auto& t : d.tiles) allGroup = allGroup && t.group == 1;
-    Expect(allGroup, "sample: all 47 tiles in autotile group");
+    for (size_t i = 0; i < 47; ++i) allGroup = allGroup && d.tiles[i].group == 1;
+    Expect(allGroup, "sample: 47 variant tiles in autotile group");
+    Expect(d.hasEmpty && d.emptyTile == 47, "sample: empty tile index 47");
+    Expect(d.tiles[47].solid && d.tiles[47].group == 0,
+           "sample: empty tile solid + group 0");
     // 表序防锈：样例表必须等于引擎规则对 canonical 升序哨兵的生成结果
     std::vector<uint32_t> identity(lemon::ecs::kAutotileVariantCount);
     for (size_t i = 0; i < identity.size(); ++i) identity[i] = (uint32_t)i;
@@ -1028,7 +1067,7 @@ void TestAutotileSampleAsset() {
            "sample: table matches engine 47-class rule (canonical index order)");
     std::set<uint64_t> spriteGuids;
     for (const auto& t : d.tiles) spriteGuids.insert(t.spriteGuid);
-    Expect(spriteGuids.size() == 47, "sample: 47 distinct tile sprite GUIDs");
+    Expect(spriteGuids.size() == 48, "sample: 48 distinct tile sprite GUIDs");
     uint32_t png = 0, meta = 0;
     for (uint32_t i = 0; i < 47; ++i) {
         char name[16];
@@ -1036,7 +1075,9 @@ void TestAutotileSampleAsset() {
         if (fs::exists(dir / name)) ++png;
         if (fs::exists(dir / (std::string(name) + ".meta"))) ++meta;
     }
-    Expect(png == 47 && meta == 47, "sample: 47 png + meta present");
+    if (fs::exists(dir / "empty.png")) ++png;
+    if (fs::exists(dir / "empty.png.meta")) ++meta;
+    Expect(png == 48 && meta == 48, "sample: 47 variant + empty png/meta present");
     Expect(fs::exists(dir / "README.md"), "sample: README present");
     Expect(fs::exists(fs::path(LEMON_SOURCE_DIR) / "tools/gen-autotile-assets.mjs"),
            "sample: generator present");
