@@ -183,6 +183,18 @@ struct Chase { LEMON_FIELD(speed, Range{0,500}); LEMON_FIELD(aggroRange); LEMON_
 | **Tilemap** | TilePalette（含自动瓦片 47 变体预览）、笔刷/矩形/洪水/取色/擦除、碰撞标志层编辑、depth 视角检查 | 自动瓦片 Group+friends 数据结构（Editor-RPG2D `Tileset.hpp`，拷贝改造）；dirty-rect 协议（duality，MIT 拷贝）；渲染走运行时 chunk 烘焙（02 §3.3）——编辑器不另做预览路径 |
 
 > **2026-11-08 修订（[ADR-021 D6](../ADR/ADR-021-Tilemap-Data-Rendering-Navigation.md)，M9 追认）**：笔刷集收窄**五件**（笔刷/矩形/洪水/取色/擦除，**椭圆裁剪**——上表已按此对齐，§2 面板表本就是五件口径）；**TilePalette 面板解冻一件**（AnimationEditor M6a 批② 先例，面板集冻结其余不动）；AssetBrowser 双击 `.tileset` 打开（§5 双击通道先例）；编辑器最小形态 = SceneView 内笔刷态 + ImGui 占用判定（§3.3 一行约定），不引完整模式栈；Undo = 笔画区域快照 + 连续拖拽合并。渲染随 02 §3.3 ADR-021 D1 修订（路径 A chunk 烘焙，编辑器/运行时同路径）；碰撞标志编辑面 = tileset.solid 标志（单层派生，ADR-021 D5）。
+>
+> **M9 批④ 落地注（2026-11-09，[DevLog](../DevLog/2026-11-09-m9-b4-tilepalette.md)）**：
+> TilePalette = 按需窗（`OpenByDefault=false`，预停靠 Inspector 右栏；双击 `.tileset` /
+> Window 菜单进入）。面板职责 = 瓦格缩略图/选瓦/五工具条/新建 tilemap（结构轨 Undo）/
+> Solid + 空瓦编辑（`SerializeTilesetJson` + 原子写 + Rescan + `ResolveTilemap`；资产级
+> 不进场景 Undo）/ Play 只读。落笔本体在 SceneView：可见性 = 面板绘制的帧戳（Scene
+> 注册序在前），工具 ≠ Select + 非 Play + tilemap resolved + 无文本输入/平移修饰时
+> 左键优先于拾取/Gizmo；右键/中键/Space+左/Alt+左平移与滚轮缩放不变；hover 格与
+> 矩形预览走世界空间 overlay（只进 sceneRT）。笔画 Undo = 起笔全网格快照 → 收笔
+> 净变化格集（自动瓦 3×3 连带入集）→ 一次手势一条；应用逐格回写 + walkable 重导 +
+> 受影响 chunk 任意多枚升序 bump（不重解析 tileset）。擦除落点 = `.tileset` 可选
+> `empty` 键（无键 = 工具置灰；见 06 §2.2 批④ 注）。流场箭头 overlay 归 ⑤ 后点亮。
 | **AnimationEditor** | 帧序列拖拽、每帧时长、Loop 模式（Once/Loop/PingPong/Random/Queue，duality SpriteAnimator 设计）、实时预览、帧事件打点 | duality 思想 + 自研 |
 | **ParticleEditor** | 发射器全参数 + 曲线（颜色/尺寸/速率）实时预览、预设保存为资产 | Luma 思想；模拟即运行时粒子系统 |
 

@@ -88,6 +88,12 @@
 - 自动瓦片 = 8 位邻居掩码（N/NE/E/SE/S/SW/W/NW）→ `maskToTile[256]` 查表（47 变体 = 256 掩码等价类压缩；表外置数据，Editor-RPG2D Group+friends 参照，05 §11）；落笔重算 = 笔画格 + 8 邻（3×3，dirty-rect duality 思想）。
 - 导入校验：tiles ≤4096 / sprite guid 悬空红字 / maskToTile 恰 256 项值域合法（坏档拒载不炸）。`AssetType` 尾加 `Tileset`（字符串名序列化口径核对，ADR-012 后果条先例）。
 
+> **2026-11-09 修订注记（M9 批④ D-④g）**：S1 增**可选** `"empty": <tiles 下标>`
+> （缺省 = 无空瓦；值域 `< tiles.size()`，越域整档拒载）——编辑器擦除工具的明确
+> 落点。增量键对旧档零感知；样例 `autotile-ground` 增 48 号透明空瓦（solid=true、
+> group=0）+ `"empty":47`。解析/序列化（`SerializeTilesetJson`）/`TilemapData`
+> 快照（`emptyTile`，`UINT32_MAX` = 无）随批④ 落地。
+
 ### S2 场景 tilemap 段（增量键，schemaVersion 维持 2）
 
 ```json
