@@ -59,6 +59,7 @@
 #include "ECS/SaveChannel.h"
 #include "ECS/Scene.h"
 #include "ECS/StateHash.h"
+#include "ECS/Tilemap.h" // M9 批②：地形钳制夹具
 #include "ECS/World.h"
 #include "Scripting/ScriptBox.h"
 // --------------------------------------------------- M2 场景序列化(.scene) --
@@ -1925,6 +1926,148 @@ void TestVerifyMovementKnockbackAndClamp() {
     }
 }
 
+// ---- M9 批②：tilemap 地形钳制（轴分离滑墙，D-②e）----
+
+/// 4×4 图（cell 32）：仅列 x=2 行 0..2 solid（竖墙底部留走廊）——滑墙夹具
+static std::unique_ptr<TilemapData> MakeClampMap() {
+    auto tm = std::make_unique<TilemapData>();
+    tm->w = 4;
+    tm->h = 4;
+    tm->cell = 32;
+    tm->tiles.assign(16, 0);
+    tm->tiles[2] = tm->tiles[6] = tm->tiles[10] = 1; // (2,0)/(2,1)/(2,2) = 墙
+    tm->walkable.assign(16, 1);
+    tm->walkable[2] = tm->walkable[6] = tm->walkable[10] = 0;
+    tm->tileSpriteIds.assign(2, 0);
+    tm->chunksX = 1;
+    tm->chunksY = 1;
+    tm->chunkEpoch.assign(1, 1);
+    tm->resolveEpoch = 1;
+    tm->resolved = true;
+    return tm;
+}
+
+void TestVerifyMovementTerrainClamp() {
+    using namespace lemon::ecs;
+    // 斜向滑墙：X 被墙拒、Y 照走（delta 2/步，dt 0.5 × v 4 精确算术）
+    {
+        World w;
+        w.InstallDefaultSystems();
+        Scene& s = w.CreateScene("tm-slide");
+        w.SetActiveScene(&s);
+        s.SetTilemap(MakeClampMap());
+        Entity e = s.Create();
+        s.Emplace<Transform2D>(e, Transform2D{{48, 16}}); // 格 (1,0) 中心
+        s.Emplace<Velocity>(e).v = {4, 4};
+        MovementSystem mv;
+        for (int i = 0; i < 40; ++i) mv.Tick(w, s, 0.5f); // 40 步 × 2px
+        const Vec2 p40 = s.Get<Transform2D>(e).pos;
+        // x 先推进到墙前 62（7 步），此后 X 被拒、Y 沿墙下滑至走廊行 3
+        Expect(p40.x == 62.0f && p40.y == 96.0f,
+               "terrain: slide along wall (x blocked while y free)");
+        for (int i = 0; i < 10; ++i) mv.Tick(w, s, 0.5f);
+        const Vec2 p50 = s.Get<Transform2D>(e).pos;
+        Expect(p50.x == 82.0f && p50.y == 116.0f,
+               "terrain: x resumes through wall gap (row 3 corridor)");
+    }
+    // 直线撞墙停：X 轴位移被拒 = 精确停在边界前
+    {
+        World w;
+        w.InstallDefaultSystems();
+        Scene& s = w.CreateScene("tm-stop");
+        w.SetActiveScene(&s);
+        s.SetTilemap(MakeClampMap());
+        Entity e = s.Create();
+        s.Emplace<Transform2D>(e, Transform2D{{48, 16}});
+        s.Emplace<Velocity>(e).v = {4, 0};
+        MovementSystem mv;
+        for (int i = 0; i < 20; ++i) mv.Tick(w, s, 0.5f);
+        const Vec2 p = s.Get<Transform2D>(e).pos;
+        Expect(p.x == 62.0f && p.y == 16.0f, "terrain: straight into wall stops at boundary");
+    }
+    // 图外阻挡（D-②e：tilemap 定义可玩域）
+    {
+        World w;
+        w.InstallDefaultSystems();
+        Scene& s = w.CreateScene("tm-edge");
+        w.SetActiveScene(&s);
+        s.SetTilemap(MakeClampMap());
+        Entity e = s.Create();
+        s.Emplace<Transform2D>(e, Transform2D{{120, 16}}); // 格 (3,0) 中心
+        s.Emplace<Velocity>(e).v = {20, 0};                // delta 10 → 目标格 (4,0) 图外
+        MovementSystem mv;
+        mv.Tick(w, s, 0.5f);
+        Expect(s.Get<Transform2D>(e).pos.x == 120.0f, "terrain: outside-grid step blocked");
+    }
+    // 无图旁路：逐位同旧行为
+    {
+        World w;
+        w.InstallDefaultSystems();
+        Scene& s = w.CreateScene("tm-none");
+        w.SetActiveScene(&s);
+        Entity e = s.Create();
+        s.Emplace<Transform2D>(e, Transform2D{{48, 16}});
+        s.Emplace<Velocity>(e).v = {4, 4};
+        MovementSystem mv;
+        mv.Tick(w, s, 0.5f);
+        const Vec2 p = s.Get<Transform2D>(e).pos;
+        Expect(p.x == 50.0f && p.y == 18.0f, "terrain: no tilemap = unclamped legacy path");
+    }
+    // 未解析旁路（tileset 悬空 = 无碰撞，D-②b）
+    {
+        World w;
+        w.InstallDefaultSystems();
+        Scene& s = w.CreateScene("tm-unresolved");
+        w.SetActiveScene(&s);
+        auto tm = MakeClampMap();
+        tm->resolved = false;
+        s.SetTilemap(std::move(tm));
+        Entity e = s.Create();
+        s.Emplace<Transform2D>(e, Transform2D{{48, 16}});
+        s.Emplace<Velocity>(e).v = {4, 4};
+        MovementSystem mv;
+        mv.Tick(w, s, 0.5f);
+        const Vec2 p = s.Get<Transform2D>(e).pos;
+        Expect(p.x == 50.0f && p.y == 18.0f, "terrain: unresolved tilemap = bypass");
+    }
+    // 墙内：小步不跨格仍被拒（只判目标格）；大步跨格可走出
+    {
+        World w;
+        w.InstallDefaultSystems();
+        Scene& s = w.CreateScene("tm-inside");
+        w.SetActiveScene(&s);
+        s.SetTilemap(MakeClampMap());
+        Entity e = s.Create();
+        s.Emplace<Transform2D>(e, Transform2D{{80, 16}}); // 墙格 (2,0) 中心
+        Velocity& vel = s.Emplace<Velocity>(e);
+        vel.v = {-4, 0}; // delta -2 → 目标仍在墙格
+        MovementSystem mv;
+        mv.Tick(w, s, 0.5f);
+        Expect(s.Get<Transform2D>(e).pos.x == 80.0f, "terrain: in-wall micro step blocked");
+        vel.v = {-40, 0}; // delta -20 → 目标格 (1,0) 可走
+        mv.Tick(w, s, 0.5f);
+        Expect(s.Get<Transform2D>(e).pos.x == 60.0f, "terrain: in-wall large step escapes");
+    }
+    // 击退脉冲同钳制（Knockback 叠加进 delta）
+    {
+        World w;
+        w.InstallDefaultSystems();
+        Scene& s = w.CreateScene("tm-knock");
+        w.SetActiveScene(&s);
+        s.SetTilemap(MakeClampMap());
+        Entity e = s.Create();
+        s.Emplace<Transform2D>(e, Transform2D{{112, 16}}); // 格 (3,0) 中心
+        s.Emplace<Velocity>(e);
+        Knockback& kb = s.Emplace<Knockback>(e);
+        kb.impulse = {200, 0};
+        kb.decay = 8.0f;
+        MovementSystem mv;
+        mv.Tick(w, s, 0.1f); // delta 20 → 目标图外 → 拒
+        Expect(s.Get<Transform2D>(e).pos.x == 112.0f, "terrain: knockback impulse clamped");
+        Expect(Length(s.Get<Knockback>(e).impulse) < 200.0f, "terrain: impulse still decays");
+    }
+}
+
 // ---- ProjectileLifetime：寿命到期两帧提交节奏 + 越界回收 ----
 
 void TestVerifyProjectileLifetime() {
@@ -2145,6 +2288,7 @@ void RunGameplayTests() {
     TestFxPresentationUpgradeMath(); // M7c 批① S2/S3：lag/UV 裁剪/Pop/寿命
     TestVerifyStatEffectsAndXp();
     TestVerifyMovementKnockbackAndClamp();
+    TestVerifyMovementTerrainClamp(); // M9 批②：tilemap 轴分离滑墙
     TestVerifyProjectileLifetime();
     TestVerifyParallelDestroyDeterminism();
     TestVerifySpawnQuota();

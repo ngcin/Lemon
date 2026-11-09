@@ -123,6 +123,9 @@ public:
     bool HasTilemap() const { return tilemap_ != nullptr; }
     void SetTilemap(std::unique_ptr<TilemapData> tm);
     void ClearTilemap();
+    /// tilemap 换代代数（M9 批②：Set/Clear 单调 +1——提取侧绑定判据 = 指针+
+    /// 代数双键，防 unique_ptr 释放后同址复用被误判"同图" stale 缓存）
+    uint64_t TilemapGen() const { return tilemapGen_; }
 
     const char* Name() const { return name_.c_str(); }
     void SetName(const char* name) { name_ = name; } // 装载器恢复场景名（Save 写 name，Load 读回）
@@ -155,6 +158,7 @@ private:
     std::string name_;
     std::unique_ptr<class physics2d::SpatialHash> spatial_;
     std::unique_ptr<TilemapData> tilemap_; // M9 批① T2：空态 = 无（析构定义在 .cpp）
+    uint64_t tilemapGen_ = 0;              // M9 批②：Set/Clear 单调换代
     uint64_t createdTotal_ = 0;
     uint64_t destroyedTotal_ = 0;
 };

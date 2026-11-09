@@ -804,6 +804,10 @@ int main(int argc, char** argv) {
         if (st.danglingGuid)
             LEMON_WARN("lemon-game：场景 sprite 引用悬空 %u 处（渲染保留旧号）",
                        st.danglingGuid);
+        { // M9 批②：tilemap tileset 解析（初装点；换场点 = afterBuild 同构）
+            const IdxPlayCacheSource tilemapSrc(index);
+            assets::ResolveTilemap(scene, tilemapSrc);
+        }
         // 批⑥b F2：初始人口建档+打标——"零未打标"从第一帧成立（首次 LoadScene 的
         // 组清场才能收走初始实体；档案名 = "name" 段恢复值 = scene.Name()）。
         // 批⑦：isLoaded=true——入口场景即已装载（C# sceneCount/GetSceneAt 查询面）
@@ -986,6 +990,8 @@ int main(int argc, char** argv) {
             if (st.danglingGuid)
                 LEMON_WARN("lemon-game：换场 sprite 引用悬空 %u 处（渲染保留旧号）",
                            st.danglingGuid);
+            const IdxPlayCacheSource tilemapSrc(index); // M9 批②：换场重解析
+            assets::ResolveTilemap(s, tilemapSrc);
             resolveSceneScripts(s);
             mountSceneUi(s);
         },

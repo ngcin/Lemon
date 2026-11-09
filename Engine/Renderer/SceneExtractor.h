@@ -16,6 +16,7 @@
 
 namespace lemon::ecs {
 class Scene;
+struct TilemapData; // M9 批②：tilemap chunk 通道（ECS/Tilemap.h）
 }
 
 namespace lemon::renderer {
@@ -26,6 +27,9 @@ public:
     /// 单次提取：View<Transform2D, SpriteRenderer> → rm（建槽/整包寻址/SnapPrev）
     /// + 销毁/禁用差集释放。atlas = 精灵有效性判源（悬空引用不建 renderable）。
     void Extract(ecs::Scene& s, const AtlasRegistry& atlas, RenderableManager& rm);
+
+    /// 上次 Extract 的 tilemap chunk 重建数（M9 批②：≤4/帧预算钉板探针）
+    uint32_t LastChunkRebuilds() const { return lastChunkRebuilds_; }
 
 private:
     // Entity → renderable 映射（2026-09-26 渲染提取批：unordered_map → 位索引
@@ -42,6 +46,17 @@ private:
     std::vector<SlotMap> blobBySlot_;
     uint64_t lastSceneStamp_ = 0;
     uint64_t extractEpoch_ = 0; // 提取调用计数（差集判定：lastSeen != 当前纪元 → 释放）
+
+    // ---- tilemap chunk 通道（M9 批②，ADR-021 D1：消费侧状态——内容侧代数住
+    //      TilemapData.chunkEpoch；绑定 = 指针+Scene::TilemapGen 双键防同址复用）----
+    struct TileChunk {
+        uint32_t epoch = 0;         // 已烘焙内容代数（0 = 未烘焙）
+        std::vector<uint32_t> rids; // 本 chunk 瓦 renderable（悬空瓦不入列）
+    };
+    std::vector<TileChunk> tileChunks_;
+    const ecs::TilemapData* boundTilemap_ = nullptr;
+    uint64_t boundTilemapGen_ = ~0ull; // 哨兵：强制首见绑定
+    uint32_t lastChunkRebuilds_ = 0;
 };
 
 /// SystemStage::Extract 首个真实现（M7a 批③）：管线驱动的提取（消费方装配期

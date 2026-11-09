@@ -91,6 +91,9 @@ struct EditorLaunch {
                                 // F12；隐含 --smoke：交换链像素=逻辑×密度 + 字号 16pt
                                 // 设计值——批⑧ 双修复点的机器防回归位；1× 显示器上
                                 // 退化恒真，防线密度随显示器走，4K/Retina 本机即有效）
+    bool smokeTilemap = false;  // --smoke-tilemap：M9 批② tilemap 竖切冒烟（隐含 --smoke：
+                                // 夹具项目自播种 → .scene 装载截图 vs Play 截图逐位同 +
+                                // 地/墙/标记三像素 + ExitPlay 复原比对）
     bool benchLights = false;   // --bench-lights：M8 批② 64 灯场 fps 压测（BenchVerdict 聚合）
     bool smokeFx = false;       // --smoke-fx：M8 批④ 后处理链冒烟（隐含 --smoke：bloom/
                                 // 色调/冲击波三断言 + 关链帧逐位同 + 档位切换）
@@ -102,7 +105,7 @@ struct EditorLaunch {
     bool AnySmokeMode() const {
         return smoke || smokeUi || smokeDrag || smokeAnim || smokeTemplate ||
                smokeGuid || smokeAudio || smokeUirml || smokeLight || smokeFx || playTest ||
-               finalTest || smokeHidpi || !smokeClose.empty();
+               finalTest || smokeHidpi || smokeTilemap || !smokeClose.empty();
     }
 };
 
@@ -370,6 +373,16 @@ private:
     /// 采样（像素/逻辑尺寸 + 密度 + 字号设计值）/ 末帧裁决
     void SmokeHidpiSample(uint64_t frame);
     bool SmokeHidpiVerdict();
+    /// --smoke-tilemap 族五挂点（M9 批②；EditorAppSmokeTilemap.cpp）：夹具项目播种
+    /// （空目录自播种——project.lemon/程序化 PNG/.tileset/Map.scene）/ 场景打开+
+    /// 质量档 Low 落场 / 帧链状态机（Edit 捕获 → Play → Play 捕获 → Stop → 复原捕获）/
+    /// 渲染段捕获请求 / present 后采样断言 / 末帧裁决
+    bool SeedSmokeTilemapProject();
+    void SmokeTilemapSeed();
+    void SmokeTilemapFrame(uint64_t frame);
+    void SmokeTilemapCapture(rhi::CommandList& cl, uint64_t frame);
+    void SmokeTilemapSample(uint64_t frame);
+    bool SmokeTilemapVerdict();
     /// --bench-survivor/--bench-scene 族三挂点（批③c-6 自 Run 外迁 EditorAppBench.cpp；
     /// 挂点原位逐位不变）：帧段累计（段界戳 Run 帧局部、十参数直传——结构体化
     /// 会跨帧残留）/ 停跑证据采集（返回 playAliveAtStop 等价增量）/ 末帧裁决
@@ -606,6 +619,21 @@ private:
         bool chainPassOk = false;        // LastFrameInfo.chainPasses==5（全链五离屏块）
         bool offIdenticalOk = false;     // 关链帧与基线逐位同（关 FX 零成本机器证）
     } fx_;
+
+    // --smoke-tilemap 状态（M9 批②；EditorAppSmokeTilemap.cpp 单 TU 消费）
+    struct SmokeTilemapState {
+        std::vector<uint8_t> editPx;     // Edit 装载态 gameRT 基线（逐位对照源）
+        uint32_t editW = 0, editH = 0;
+        int capReq = 0;                  // 0 无；1 gameRT（帧链置位）
+        uint64_t capFrame = 0;           // 捕获请求所属帧（仅该帧录制——fetch 帧重录 = 晚一帧）
+        bool seedOk = false;             // 夹具装载 + tilemap resolved
+        bool editOk = false;             // 基线捕获已取回
+        bool playSameOk = false;         // Play 帧与 Edit 基线逐位同（同一提取路径）
+        bool groundOk = false;           // 地格像素 ≈ 绿
+        bool wallOk = false;             // 墙格像素 ≈ 白
+        bool markerOk = false;           // 标记像素 ≈ 红（地形垫底 + 实体在上层）
+        bool backSameOk = false;         // ExitPlay 复原帧与基线逐位同（恢复链重解析）
+    } tilemap_;
 };
 
 } // namespace lemon::editor

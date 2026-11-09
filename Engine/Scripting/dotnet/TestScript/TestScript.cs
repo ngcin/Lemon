@@ -108,6 +108,9 @@ public static class GameMain
         // 驱动面语义——staging 写 ≠ 生效（帧1 阴性对照），Apply 冲刷积压（帧2）。
         // script-tests TestUiSdk 段⑦ 消费。
         Lemon.Behaviours.Register<LoadingApplyProbeBehaviour>();
+        // M9 批②：Lemon.Tilemap 查询门面（typeId 34，表尾注册同上约定——script-tests
+        // TestTilemapChannel 消费：有图全 API 面 / 无图降级口径）
+        Lemon.Behaviours.Register<TilemapProbeBehaviour>();
         // 批⑪（M8.5 评审 #23）：异常自动禁用→热重载复活系统（表尾注册——既有
         // 系统序/RNG 子流零扰动，BurstSpawnSystem 同款约定）。Custom 2250 =
         // C++ 注入的 Throw 开关（事件驱动，native 无法直写托管静态）。
@@ -1576,5 +1579,34 @@ public sealed class FlakyBatchSystem : Lemon.IForEachSystem
             Lemon.Events.Push((Lemon.Interop.GameEvent)40, 2300,
                               default, default, Beats);
         if (Throw) throw new System.InvalidOperationException("flaky#" + Beats);
+    }
+}
+
+/// <summary>M9 批②：Lemon.Tilemap 查询门面验收（typeId 34，表尾注册同上约定）。
+/// C++ 侧（script-tests TestTilemapChannel）预置 4×4 图（cell 32，列 x=2 行 0..2 墙）。
+/// 帧1 读全 API 面 → Ui.Set("tmap") 压缩串后自毁；无图场景由同探针二次运行断言降级
+/// （Info=false / GetTile=-1 / IsWalkable=true 真空可走 / 转换 (-1,-1) 哨兵）。</summary>
+public sealed class TilemapProbeBehaviour : Lemon.LemonBehaviour
+{
+    protected override void Update()
+    {
+        if (Lemon.Time.FrameCount != 1) return;
+        bool has = Lemon.Tilemap.TryGetInfo(out int w, out int h, out int cell);
+        int tWall = Lemon.Tilemap.GetTile(2, 0);   // 1
+        int tGround = Lemon.Tilemap.GetTile(0, 0); // 0
+        int tOob = Lemon.Tilemap.GetTile(-1, 0);   // -1（负格越界）
+        bool wGround = Lemon.Tilemap.IsWalkable(0, 0);  // true
+        bool wWall = Lemon.Tilemap.IsWalkable(2, 0);    // false（solid）
+        bool wOutside = Lemon.Tilemap.IsWalkable(4, 0); // false（图外=阻挡）
+        Lemon.Tilemap.WorldToCell(80f, 16f, out int cx, out int cy);   // (2,0)
+        Lemon.Tilemap.CellToWorld(2, 0, out float px, out float py);   // (80,16) 格中心
+        Lemon.Ui.Set("tmap",
+            $"{(has ? 'T' : 'F')} {w}x{h}c{cell}" +
+            $" t{tWall}{tGround}{tOob}" +
+            $" w{(wGround ? 'T' : 'F')}{(wWall ? 'T' : 'F')}{(wOutside ? 'T' : 'F')}" +
+            $" c{cx}{cy} p{(int)px}{(int)py}",
+            -1f);
+        Lemon.Events.Push(Lemon.Interop.GameEvent.Custom, 1261, default, default);
+        gameObject.Destroy();
     }
 }

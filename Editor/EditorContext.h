@@ -197,6 +197,11 @@ public:
     /// 批⑦ 起 Play 换场 afterBuild 钩子复用——单 registry，playScene_ 即目标场景）
     void ResolvePlayScripts();
 
+    /// M9 批②：tilemap tileset 解析 + walkable/chunk 派生（引擎 ResolveTilemap
+    /// 薄壳；一切场景全量装载后调用——OpenScene/EnterPlay/ExitPlay/Recovery/
+    /// 结构Undo/换场 afterBuild。派生缓存不入档，快照重建必须重解析）
+    void ResolveTilemap(ecs::Scene& s);
+
 private:
     void BackfillGuids(); // 打开旧档（无 guid 字段）时补齐
     /// M6a 批⓪ T2：spriteGuid → spriteId 归一 + 存量回填（装载/恢复/Undo/Prefab 落地）

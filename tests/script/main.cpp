@@ -33,6 +33,7 @@
 #include "Assets/AnimEventRegistry.h" // M8 批⑬：注册表夹具注入
 #include "ECS/SceneMembership.h" // 批⑦：TestSceneSdk 打标/DDOL 系/孤组断言
 #include "ECS/StateHash.h"
+#include "ECS/Tilemap.h" // M9 批②：Lemon.Tilemap 通道端到端
 #include "ECS/World.h"
 #include "Scripting/CoreCLRHost.h"
 #include "Scripting/ScriptFieldBag.h" // M8.5 批②：影子值袋 → attach_ex 端到端
@@ -337,11 +338,11 @@ void TestDomainManager() {
         Expect(d2 == (double)0.1f, "hot-reload new domain fresh state");
         Expect(leaks >= 0 && leaksFn && leaksFn() == leaks, "leak count visible + consistent");
         Expect(reloadsFn && reloadsFn() >= 1, "reload count visible");
-        // 换装后新域 GameMain.Configure 已跑：behaviours 列表可拉（34 个类型）
+        // 换装后新域 GameMain.Configure 已跑：behaviours 列表可拉（35 个类型）
         auto listFn = (int (*)(char*, int))GetExport("lemon_behaviours_list");
         char buf[4096];
         int n = listFn ? listFn(buf, (int)sizeof buf) : -1;
-        Expect(n == 34, "behaviours list after hot reload (+M11/M15/F-08.2/T3/b1/b2/T3c/T3d/A档tween/T5存档档/b3c UI/M6c b2 audio/M7c b1 fx/M7c b7 scene/M7c b8 async/b11 H1 stale/b11 R-a1 multi-slot/M8 b1 light/M8 b13 aname/M8 b15c animfin/M8.5 b1 fieldmeta/M8.5 b4 assetref/M8.5 批⑪ sdkguard/async-retire/M8.5 批⑬ loading-apply probes)");
+        Expect(n == 35, "behaviours list after hot reload (+M11/M15/F-08.2/T3/b1/b2/T3c/T3d/A档tween/T5存档档/b3c UI/M6c b2 audio/M7c b1 fx/M7c b7 scene/M7c b8 async/b11 H1 stale/b11 R-a1 multi-slot/M8 b1 light/M8 b13 aname/M8 b15c animfin/M8.5 b1 fieldmeta/M8.5 b4 assetref/M8.5 批⑪ sdkguard/async-retire/M8.5 批⑬ loading-apply/M9 批② tilemap probes)");
         // M4.6 回归（用户实测闪退根因）：相对路径进 dm_reload 曾抛 ArgumentException
         // 逃逸 UnmanagedCallersOnly → coreclr abort。拦截层必须转 0 返回且进程存活
         // （本断言能跑到 = 进程没死）。换装失败后旧域已弃——再换一次真路径恢复。
@@ -2550,12 +2551,13 @@ void TestScriptFields() {
            "M8.5 b4: AssetRef field with [Asset(Prefab)] in manifest");
     Expect(!Has("NotExposedField"), "opt-in (D1): unattributed field absent from manifest");
     const auto& names = g_sh.BehaviourTypeNames();
-    Expect(names.size() == 34 && names[29] == kCls &&
+    Expect(names.size() == 35 && names[29] == kCls &&
                names[30] == "AssetRefProbeBehaviour" &&
                names[31] == "SdkGuardProbeBehaviour" &&
                names[32] == "AsyncRetireProbeBehaviour" &&
-               names[33] == "LoadingApplyProbeBehaviour",
-           "probe typeId 29 + assetRef 30 + 批⑪ guards 31/32 + 批⑬ loading-apply 33 (tail registration)");
+               names[33] == "LoadingApplyProbeBehaviour" &&
+               names[34] == "TilemapProbeBehaviour",
+           "probe typeId 29 + assetRef 30 + 批⑪ guards 31/32 + 批⑬ loading-apply 33 + M9 批② tilemap 34 (tail registration)");
 
     // ---- 2) 世界 + 报值 sink（2100-2108 段；精确值断言）----
     WorldDesc d;
@@ -2976,6 +2978,70 @@ void TestOp4AttachFields() {
     RunPhase(false, b);
     Expect(b.cnt[0] == 1 && b.speed == 7.5f,
            "op4 without bag: C# default 7.5 (legacy batch path untouched)");
+}
+
+// ---- M9 批②：Lemon.Tilemap 查询门面端到端（vtable 三槽 + 场景作用域 + 降级）----
+// Phase A：4×4 图（cell 32，列 x=2 行 0..2 墙）直接置派生字段（Resolver 本体由
+// engine-tests 钉住；此处钉桥 + g_scene 作用域 + C# 全 API 面）。Phase B：无图
+// 场景同探针 → 降级口径（Info=false/GetTile=-1/IsWalkable=true/转换哨兵）。
+void TestTilemapChannel() {
+    using namespace lemon::ecs;
+    auto timeResetFn = (void (*)())GetExport("lemon_time_reset");
+    auto opsSubmit =
+        (void (*)(unsigned char, unsigned char, uint64_t))GetExport("lemon_ops_submit");
+    Expect(timeResetFn != nullptr && opsSubmit != nullptr, "tilemap: exports resolved");
+
+    auto RunPhase = [&](bool withMap, std::string& slotText) {
+        timeResetFn();
+        g_sh.ResetPlayDomain(); // 每 Phase 独立世界，实体同号——清托管实例表防撞键
+        WorldDesc d;
+        d.threadCount = 1;
+        World w(d);
+        Scene& s = w.CreateScene("Tmap");
+        w.SetActiveScene(&s);
+        w.SetScriptBackend(&g_sh);
+        w.Pipeline().AddSystem(std::make_unique<DestroyCommitSystem>());
+        w.Pipeline().AddSystem(std::make_unique<CSharpBatchSystem>());
+        w.Pipeline().AddSystem(std::make_unique<ScriptEventDispatchSystem>());
+        w.Pipeline().ResolveOrder();
+        if (withMap) {
+            auto tm = std::make_unique<TilemapData>();
+            tm->w = 4;
+            tm->h = 4;
+            tm->cell = 32;
+            tm->tiles.assign(16, 0);
+            tm->tiles[2] = tm->tiles[6] = tm->tiles[10] = 1; // 列 x=2 行 0..2 墙
+            tm->walkable.assign(16, 1);
+            tm->walkable[2] = tm->walkable[6] = tm->walkable[10] = 0;
+            tm->tileSpriteIds.assign(2, 0);
+            tm->chunksX = tm->chunksY = 1;
+            tm->chunkEpoch.assign(1, 1);
+            tm->resolveEpoch = 1;
+            tm->resolved = true;
+            s.SetTilemap(std::move(tm));
+        }
+        int sawDone = 0;
+        w.SetEventSink([&](World&, const EventPacket& p) {
+            if (p.type == GameEvent::Custom && p.user == 1261) ++sawDone;
+        });
+        Entity e = s.Create();
+        opsSubmit(4, 34 /*TilemapProbeBehaviour*/, e.id); // op4 结构化挂载
+        w.Step(0.25f);
+        w.Step(0.25f);
+        Expect(sawDone == 1, "tilemap: probe done (Custom 1261)");
+        slotText.clear();
+        if (w.RtUi().Count() == 1) slotText = w.RtUi().At(0).text;
+        std::printf("script-tests: [diag] tilemap slot: '%s'\n", slotText.c_str());
+    };
+
+    std::string withMap, noMap;
+    RunPhase(true, withMap);
+    Expect(withMap == "T 4x4c32 t10-1 wTFF c20 p8016",
+           "tilemap: resolved map full API (info/get/walk/convert)");
+    RunPhase(false, noMap);
+    Expect(noMap == "F 0x0c0 t-1-1-1 wTTT c-1-1 p-1-1",
+           "tilemap: no-map degradation (vacuous walkable + sentinels)");
+    g_sh.ResetPlayDomain(); // 收尾自清（同上）
 }
 
 // ---- M8.5 批⑤（ADR-020 M6）：热重载自动保值（`__f:` 前缀）----
@@ -3444,6 +3510,7 @@ int main() {
     TestSdkGuards();      // M8.5 批⑪：SDK 入口护栏（StateBag enum/事件界/hex/Anim0/UI null+去重键）
     TestBatchDisableReset(); // M8.5 批⑪ #23：异常禁用随域清（冻结→reload 复活）
     TestAsyncRetireAndSingleFire(); // M8.5 批⑪ #82+#24：同步换场代收清退 + 换场事件单发
+    TestTilemapChannel(); // M9 批②：Lemon.Tilemap 查询三槽 + 场景作用域 + 无图降级
 
     // M4.6 探针（编辑器切项目场景）：同进程二次 ScriptHost 生命周期。CoreCLR 运行时
     // 进程单例——第二次 Initialize 的真实行为必须钉板（成功/失败都合法，崩 = 缺陷）。

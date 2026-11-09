@@ -13,7 +13,10 @@
 #include "Assets/AnimAsset.h"
 #include "Assets/ControllerAsset.h"
 #include "Assets/TableAsset.h"
+#include "Assets/TilesetAsset.h" // M9 批②：ParseTilesetJson
 #include "Core/Log.h"
+#include "ECS/Scene.h"
+#include "ECS/Tilemap.h"
 #include "ECS/World.h"
 
 namespace lemon::assets {
@@ -251,6 +254,69 @@ void BuildTableCache(ecs::World& world, const PlayCacheSource& src) {
         LEMON_LOG("Play 表：'%s' → id %08x（%zu 行 × %u 列）", relPath.c_str(), id,
                   rowCount, colCount);
     });
+}
+
+// ---- M9 批②：tilemap tileset 解析 + walkable/chunk 派生（ADR-021 D1/D5/S3）----
+// 值域二级校验（批① D-①b 兑现）：场景 tiles 值 < tileset.tiles 数——档装载期
+// 只做结构校验（不依赖 tileset 解析），本函数 = 解析期第二级。失败分级 D-②b：
+// tileset 级失败 resolved=false（无渲染无钳制 + 红字）；瓦级 sprite 悬空
+// resolved=true（该瓦不渲染，碰撞仍依 solid——SpriteRefs 悬空不静默清零同款）。
+TilemapResolveStats ResolveTilemap(ecs::Scene& scene, const PlayCacheSource& src) {
+    TilemapResolveStats st;
+    ecs::TilemapData* tm = scene.Tilemap();
+    if (!tm) return st;
+    LEMON_ASSERT(tm->tiles.size() == (size_t)tm->w * tm->h,
+                 "tilemap grid must be sized by archive decode");
+    tm->resolved = false; // 重解析先落闸（失败不留旧解析态）
+
+    std::string absPath;
+    src.Each(AssetType::Tileset, [&](uint64_t guid, const std::string&,
+                                     const std::string& abs) {
+        if (guid == tm->tilesetGuid && absPath.empty()) absPath = abs;
+    });
+    std::string text;
+    if (absPath.empty() || !ReadFileText(absPath, text)) {
+        ++st.danglingTileset;
+        LEMON_WARN("tilemap: tileset 资产查无/不可读（guid %016llx）——本地形不渲染不碰撞",
+                   (unsigned long long)tm->tilesetGuid);
+        return st;
+    }
+    const TilesetData ts = ParseTilesetJson(text);
+    if (!ts.ok) {
+        ++st.danglingTileset;
+        LEMON_WARN("tilemap: tileset 解析失败（guid %016llx）：%s——本地形不渲染不碰撞",
+                   (unsigned long long)tm->tilesetGuid, ts.error.c_str());
+        return st;
+    }
+    for (uint32_t t : tm->tiles) {
+        if (t >= ts.tiles.size()) {
+            ++st.outOfDomain;
+            LEMON_WARN("tilemap: 瓦片号 %u 越 tileset 值域（%zu tiles）——整图拒载"
+                       "（ADR-021 S2）",
+                       t, ts.tiles.size());
+            return st;
+        }
+    }
+
+    // tileset 快照（scratch 单槽纪律：逐瓦拷贝后才可下次 FindSprite 调用）
+    tm->tileSpriteIds.resize(ts.tiles.size());
+    for (size_t i = 0; i < ts.tiles.size(); ++i) {
+        const IndexedEntry* e = src.FindSprite(ts.tiles[i].spriteGuid);
+        tm->tileSpriteIds[i] = e ? e->spriteId : 0;
+        if (!e) ++st.danglingSprites;
+    }
+    const size_t n = (size_t)tm->w * tm->h;
+    tm->walkable.resize(n);
+    for (size_t i = 0; i < n; ++i)
+        tm->walkable[i] = ts.tiles[tm->tiles[i]].solid ? 0 : 1;
+    tm->chunksX = (tm->w + ecs::kTilemapChunk - 1) / ecs::kTilemapChunk;
+    tm->chunksY = (tm->h + ecs::kTilemapChunk - 1) / ecs::kTilemapChunk;
+    tm->chunkEpoch.assign((size_t)tm->chunksX * tm->chunksY, ++tm->resolveEpoch);
+    tm->resolved = true;
+    if (st.danglingSprites)
+        LEMON_WARN("tilemap: %u 个瓦 sprite 引用悬空（该瓦不渲染，碰撞仍依 solid）",
+                   st.danglingSprites);
+    return st;
 }
 
 } // namespace lemon::assets

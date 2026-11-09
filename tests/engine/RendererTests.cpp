@@ -37,6 +37,7 @@
 #include "Components/AudioComponents.h" // M6c 批②：AudioSource
 #include "Components/CoreComponents.h"
 #include "ECS/Hierarchy.h"
+#include "ECS/Tilemap.h" // M9 批②：chunk 烘焙通道
 #include "Renderer/Atlas.h"
 #include "Renderer/BitmapFont.h"
 #include "Renderer/SpriteTypes.h" // kPktUvOverride（M7c 批① 寻址断言）
@@ -907,6 +908,90 @@ void TestSceneExtractorCore() {
 }
 #endif // LEMON_EDITOR_CORE
 
+// ---- M9 批②：tilemap chunk 烘焙通道（预算/收敛/垫底/几何/换图释放/悬空瓦）----
+
+void TestTilemapChunkRender() {
+    using namespace lemon::ecs;
+    renderer::AtlasRegistry atlas;
+    atlas.RegisterAtlas(0, rhi::Texture{}, 64, 64);
+    const uint32_t sprA = atlas.AddSprite(0, 0, 0, 16, 16);  // 地
+    const uint32_t sprB = atlas.AddSprite(0, 16, 0, 16, 16); // 墙
+
+    // 40×24 图 = 3×2 chunk（ceil 除法含裁边）
+    auto makeTm = [&](uint32_t w, uint32_t h) {
+        auto tm = std::make_unique<TilemapData>();
+        tm->w = w;
+        tm->h = h;
+        tm->cell = 32;
+        tm->tiles.assign((size_t)w * h, 0);
+        for (size_t i = 0; i < tm->tiles.size(); i += 7) tm->tiles[i] = 1; // 确定性稀疏墙
+        tm->tileSpriteIds = {sprA, sprB};
+        tm->walkable.assign((size_t)w * h, 1);
+        tm->chunksX = (w + kTilemapChunk - 1) / kTilemapChunk;
+        tm->chunksY = (h + kTilemapChunk - 1) / kTilemapChunk;
+        tm->chunkEpoch.assign((size_t)tm->chunksX * tm->chunksY, 1);
+        tm->resolveEpoch = 1;
+        tm->resolved = true;
+        return tm;
+    };
+
+    Scene s("tilemap-chunk");
+    s.SetTilemap(makeTm(40, 24));
+    Entity e = s.Create();
+    s.Emplace<Transform2D>(e, Transform2D{{16, 16}});
+    s.Emplace<SpriteRenderer>(e).spriteId = sprA; // order 0/tier 16 对照实体
+
+    renderer::RenderableManager rm;
+    renderer::SceneExtractor ex;
+    rm.ClearViewport(); // 全量渲染（无剔除）
+    const uint32_t kTiles = 40 * 24;
+
+    // 预算：首帧恰 4 chunk（6 chunk 图），次帧余 2，第三帧收敛
+    ex.Extract(s, atlas, rm);
+    Expect(ex.LastChunkRebuilds() == 4, "chunk: first extract burns full 4-chunk budget");
+    ex.Extract(s, atlas, rm);
+    Expect(ex.LastChunkRebuilds() == 2, "chunk: remaining chunks next frame");
+    ex.Extract(s, atlas, rm);
+    Expect(ex.LastChunkRebuilds() == 0, "chunk: converged zero rebuilds");
+    Expect(rm.AliveCount() == kTiles + 1, "chunk: all tiles baked once (+1 entity)");
+
+    // 包序垫底：terrain（layer 0/tier 8）先于 order 0 实体（tier 16）
+    auto packets = rm.Extract(atlas, 1.0f);
+    Expect(packets.size() == kTiles + 1, "chunk: all packets visible");
+    bool terrainFirst = true;
+    for (size_t i = 0; i < kTiles; ++i)
+        terrainFirst = terrainFirst && packets[i].key.layer == 0 &&
+                       packets[i].key.orderTier == 8;
+    Expect(terrainFirst, "chunk: terrain packets layer 0 / tier 8 sort below entities");
+    Expect(packets[kTiles].key.orderTier == 16, "chunk: order-0 entity tier 16 after terrain");
+    // 瓦 quad 几何：中心锚定 + cell/nativePx 缩放（首瓦 = chunk0 的 (0,0)）
+    Expect(packets[0].posX == 16.0f && packets[0].posY == 16.0f,
+           "chunk: tile quad center anchor ((x+0.5)*cell)");
+    Expect(packets[0].scaleX == 32.0f && packets[0].scaleY == 32.0f,
+           "chunk: tile world size = cell px (scale cell/nativePx × native)");
+
+    // 重解析（epoch bump）→ 按 epoch 差重烘
+    TilemapData* tm = s.Tilemap();
+    ++tm->resolveEpoch;
+    for (uint32_t& ep : tm->chunkEpoch) ep = tm->resolveEpoch;
+    ex.Extract(s, atlas, rm);
+    Expect(ex.LastChunkRebuilds() == 4, "chunk: epoch bump triggers rebuild");
+
+    // 换图（SetTilemap 新对象 + 代数 bump）→ 旧 chunk rids 全释放
+    s.SetTilemap(makeTm(8, 8));
+    ex.Extract(s, atlas, rm);
+    Expect(rm.AliveCount() == 64 + 1, "chunk: tilemap swap releases old chunk rids");
+    Expect(ex.LastChunkRebuilds() == 1, "chunk: new tilemap single-chunk rebake");
+
+    // 悬空瓦（spriteId 0）不建 renderable（D-②a：渲染与碰撞解耦）
+    tm = s.Tilemap();
+    tm->tileSpriteIds.assign(2, 0);
+    ++tm->resolveEpoch;
+    tm->chunkEpoch[0] = tm->resolveEpoch;
+    ex.Extract(s, atlas, rm);
+    Expect(rm.AliveCount() == 0 + 1, "chunk: dangling tile sprites skipped");
+}
+
 } // namespace
 
 void RunRendererTests() {
@@ -931,4 +1016,5 @@ void RunRendererTests() {
 #ifdef LEMON_EDITOR_CORE
     TestSceneExtractorCore();
 #endif
+    TestTilemapChunkRender(); // M9 批②：chunk 预算/垫底/几何/释放
 }

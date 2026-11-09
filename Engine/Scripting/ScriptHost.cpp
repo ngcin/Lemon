@@ -17,6 +17,7 @@
 #include "ECS/ComponentRegistry.h"
 #include "ECS/Hierarchy.h" // DontDestroyOnLoad 找根 parent 链上行（批⑦）
 #include "ECS/SceneMembership.h" // 运行时建实体打标/根位 DDOL/组根计数（批⑥b/批⑦）
+#include "ECS/Tilemap.h" // M9 批②：Lemon.Tilemap 查询三槽
 #include "Systems/Systems.h" // SeparationSystem 完整定义（调参下放通道）
 
 namespace lemon::scripting {
@@ -636,6 +637,30 @@ int32_t NativeAnimEventIdByName(const char* name) {
     return id != 0 ? (int32_t)id : -1;
 }
 
+// ---- M9 批②：Lemon.Tilemap 查询（g_scene 作用域；ADR-021 S4 / 批② D-②g）----
+int32_t NativeTilemapInfo(int32_t* w, int32_t* h, int32_t* cell) {
+    if (!g_scene) return 0;
+    const ecs::TilemapData* tm = g_scene->Tilemap();
+    if (!tm || !tm->resolved) return 0;
+    if (w) *w = (int32_t)tm->w;
+    if (h) *h = (int32_t)tm->h;
+    if (cell) *cell = (int32_t)tm->cell;
+    return 1;
+}
+int32_t NativeTilemapGetTile(int32_t x, int32_t y) {
+    if (!g_scene) return -1;
+    const ecs::TilemapData* tm = g_scene->Tilemap();
+    if (!tm || !tm->resolved) return -1;
+    const uint32_t t = tm->TileAt(x, y);
+    return t == UINT32_MAX ? -1 : (int32_t)t;
+}
+int32_t NativeTilemapIsWalkable(int32_t x, int32_t y) {
+    if (!g_scene) return 1;
+    const ecs::TilemapData* tm = g_scene->Tilemap();
+    if (!tm || !tm->resolved) return 1; // 真空可走 = Movement 钳制旁路口径
+    return tm->WalkableAt(x, y) ? 1 : 0;
+}
+
 const NativeApiVtable kNativeApi{NativeIsAlive,
                                  NativeHas,
                                  NativeRead,
@@ -695,7 +720,10 @@ const NativeApiVtable kNativeApi{NativeIsAlive,
                                  NativeSceneLoadAsyncRequest,
                                  NativeSceneAsyncSetActivation,
                                  NativeSceneAsyncQuery,
-                                 NativeAnimEventIdByName};
+                                 NativeAnimEventIdByName,
+                                 NativeTilemapInfo,
+                                 NativeTilemapGetTile,
+                                 NativeTilemapIsWalkable};
 } // namespace
 
 void SetScriptIoHooks(const ScriptIoHooks& hooks) { g_scriptIo = hooks; }

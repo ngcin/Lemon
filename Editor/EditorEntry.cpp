@@ -108,6 +108,10 @@ int main(int argc, char** argv) {
                                                      // 路径防回归（像素=逻辑×密度 + 16pt
                                                      // 设计值；须在无 LEMON_NO_HIGHDPI 的
                                                      // 进程跑——回归脚本专步 unset）
+        else if (!std::strcmp(argv[i], "--smoke-tilemap"))
+            launch.smokeTilemap = launch.smoke = true; // M9 批②：tilemap 竖切冒烟
+                                                       //（夹具项目自播种；Edit vs Play
+                                                       // gameRT 逐位同 + 三像素 + 复原）
         else if (!std::strcmp(argv[i], "--bench-survivor-lit"))
             launch.benchSurvivorLit = true; // M8 批④：压测 A 干跑（survivor 全链 +
                                             // 64 灯 + 8 blob + FX；fps≥60 门禁，终验批⑥）

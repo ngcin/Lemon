@@ -155,10 +155,15 @@ std::span<const SpritePacket> RenderableManager::Extract(const AtlasRegistry& at
             float rot = math::Lerp(e.prevRot, e.curRot, alpha);
             Vec2 scale = math::Lerp(e.prevScale, e.curScale, alpha);
 
+            // 槽匹配 = 批键全字段（M9 批② 修：原漏 orderTier——同页跨档内容被并入
+            // 首成员档位，tier 垫底契约失效；排序契约 `layer → orderTier → hash`
+            // 要求不同档独占槽，同档内 order 仍由 sortKey 定序，既有同档内容逐位不变）
+            const uint32_t tier = OrderTierOf(e.desc.order);
             uint32_t si = 0;
             while (si < slotCount_ &&
                    !(slots_[si].key.blend == e.desc.blend && slots_[si].key.filter == e.desc.filter &&
                      slots_[si].key.layer == e.desc.sortingLayer &&
+                     slots_[si].key.orderTier == tier &&
                      slots_[si].atlasIndex == spr.atlasIndex))
                 ++si;
             if (si == slotCount_) {
@@ -176,7 +181,7 @@ std::span<const SpritePacket> RenderableManager::Extract(const AtlasRegistry& at
                 }
                 slots_[si].key = MakeBatchKey(spr.atlasIndex, (BlendKind)e.desc.blend,
                                               (FilterKind)e.desc.filter, e.desc.sortingLayer,
-                                              OrderTierOf(e.desc.order));
+                                              tier);
                 slots_[si].atlasIndex = spr.atlasIndex;
                 slots_[si].count = 0;
                 ++slotCount_;

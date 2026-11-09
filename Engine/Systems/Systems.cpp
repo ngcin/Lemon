@@ -14,6 +14,7 @@
 #include "ECS/Hierarchy.h"
 #include "ECS/Scene.h"
 #include "ECS/SceneSwitcher.h"
+#include "ECS/Tilemap.h" // M9 批②：Movement 地形钳制
 #include "ECS/World.h"
 #include "Physics2D/SpatialHash.h"
 #include "Scripting/ScriptBox.h"
@@ -774,6 +775,11 @@ void SeparationSystem::Tick(World& world, Scene& scene, float dt) {
 void MovementSystem::Tick(World& world, Scene& scene, float dt) {
     const Rect bounds = world.Bounds();
     const bool clamp = world.HasBounds();
+    // M9 批②（ADR-021 D5）：resolved tilemap 在场 → 轴分离滑墙钳制（D-②e：
+    // X 先 Y 后固定序，目标格不可走则弃该轴位移；点语义；图外=阻挡）。
+    // 无图/未解析 = 每 tick 一次判、每实体零成本（金回放零漂移结构保证）。
+    const TilemapData* tm = scene.Tilemap();
+    const bool terrain = tm && tm->resolved;
 
     auto& pool = scene.Pool<Velocity>();
     const uint32_t n = (uint32_t)pool.size();
@@ -792,7 +798,14 @@ void MovementSystem::Tick(World& world, Scene& scene, float dt) {
                 kb->impulse = kb->impulse * std::exp(-kb->decay * dt);
                 if (LengthSq(kb->impulse) < 1e-4f) kb->impulse = Vec2::Zero();
             }
-            tf->pos += v * dt;
+            if (terrain) {
+                const float nx = tf->pos.x + v.x * dt;
+                if (tm->WalkableWorld(nx, tf->pos.y)) tf->pos.x = nx;
+                const float ny = tf->pos.y + v.y * dt;
+                if (tm->WalkableWorld(tf->pos.x, ny)) tf->pos.y = ny;
+            } else {
+                tf->pos += v * dt;
+            }
 
             if (clamp && !bounds.Contains(tf->pos)) {
                 tf->pos = {lemon::math::Clamp(tf->pos.x, bounds.min.x, bounds.max.x),

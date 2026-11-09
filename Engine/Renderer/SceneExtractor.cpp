@@ -10,8 +10,17 @@
 #include "Core/Log.h"
 #include "ECS/Hierarchy.h"
 #include "ECS/Scene.h"
+#include "ECS/Tilemap.h" // M9 批②：chunk 烘焙通道
 
 namespace lemon::renderer {
+
+namespace {
+/// 地形垫底序（批② D-②c：orderTier 8 = int16 域最低档；现网 Ground -100/tier 15、
+/// 实体 ≥0/tier 16——跨纹理页整批垫底，M8 批⑤ orderTier 先例）
+constexpr int16_t kTerrainOrder = -32768;
+/// 脏 chunk 重建预算（ADR-021 D1：≤4/帧防尖峰；02 §5 口径平移）
+constexpr uint32_t kChunkRebuildBudget = 4;
+} // namespace
 
 void SceneExtractor::Extract(ecs::Scene& s, const AtlasRegistry& atlas,
                              RenderableManager& rm) {
@@ -27,6 +36,11 @@ void SceneExtractor::Extract(ecs::Scene& s, const AtlasRegistry& atlas,
         for (SlotMap& sl : blobBySlot_)
             if (sl.rid) rm.DestroyBlob(sl.rid);
         std::fill(blobBySlot_.begin(), blobBySlot_.end(), SlotMap{});
+        for (TileChunk& c : tileChunks_) // tilemap chunk 同款失效（M9 批②）
+            for (uint32_t rid : c.rids) rm.Destroy(rid);
+        tileChunks_.clear();
+        boundTilemap_ = nullptr;
+        boundTilemapGen_ = ~0ull;
         lastSceneStamp_ = stamp;
     }
 
@@ -87,6 +101,67 @@ void SceneExtractor::Extract(ecs::Scene& s, const AtlasRegistry& atlas,
         if (slot.rid && slot.lastSeen != epoch) {
             rm.Destroy(slot.rid);
             slot = SlotMap{};
+        }
+    }
+
+    // ---- tilemap chunk 通道（M9 批②，ADR-021 D1：路径 A chunk 烘焙精灵实例；
+    //      编辑器/运行时经本提取器同路径。脏判定 = 内容侧 chunkEpoch ≠ 消费侧
+    //      已烘代数；重建 ≤4/帧、chunk 下标序（确定性）；瓦 quad 中心锚定、
+    //      cell/ nativePx 缩放（D-②f）；悬空瓦不建 renderable（D-②a））----
+    const ecs::TilemapData* tm = s.Tilemap();
+    const uint64_t tmGen = s.TilemapGen();
+    if (tm != boundTilemap_ || tmGen != boundTilemapGen_) {
+        for (TileChunk& c : tileChunks_)
+            for (uint32_t rid : c.rids) rm.Destroy(rid);
+        tileChunks_.clear();
+        boundTilemap_ = tm;
+        boundTilemapGen_ = tmGen;
+    }
+    lastChunkRebuilds_ = 0;
+    if (tm && tm->resolved) {
+        const uint32_t nch = tm->chunksX * tm->chunksY;
+        if (tileChunks_.size() != nch) tileChunks_.resize(nch);
+        uint32_t budget = kChunkRebuildBudget;
+        for (uint32_t ci = 0; ci < nch && budget > 0; ++ci) {
+            TileChunk& c = tileChunks_[ci];
+            if (c.epoch == tm->chunkEpoch[ci]) continue;
+            for (uint32_t rid : c.rids) rm.Destroy(rid);
+            c.rids.clear();
+            const uint32_t x0 = (ci % tm->chunksX) * ecs::kTilemapChunk;
+            const uint32_t y0 = (ci / tm->chunksX) * ecs::kTilemapChunk;
+            const uint32_t x1 = std::min(x0 + ecs::kTilemapChunk, tm->w);
+            const uint32_t y1 = std::min(y0 + ecs::kTilemapChunk, tm->h);
+            for (uint32_t y = y0; y < y1; ++y) {
+                for (uint32_t x = x0; x < x1; ++x) {
+                    const uint32_t tile = tm->tiles[(size_t)y * tm->w + x];
+                    // 越域防御：resolved 蕴含 tiles 值 < tileset 数（ResolveTilemap
+                    // 二级校验），手工构造/陈旧缓存的坏值在此跳过不越界
+                    if (tile >= tm->tileSpriteIds.size()) continue;
+                    const uint32_t spriteId = tm->tileSpriteIds[tile];
+                    if (!atlas.IsValidSprite(spriteId)) continue;
+                    const SpriteInfo& spr = atlas.GetSprite(spriteId);
+                    const uint32_t rid = rm.Create(
+                        {.spriteId = spriteId,
+                         .colorBits = 0xFFFFFFFFu,
+                         .sortingLayer = 0,
+                         .order = kTerrainOrder,
+                         .blend = (uint8_t)BlendKind::Alpha,
+                         .filter = (uint8_t)FilterKind::Linear,
+                         .flags = 0});
+                    float px, py;
+                    tm->CellCenter((int32_t)x, (int32_t)y, px, py);
+                    rm.SetAll(rid, spriteId, 0xFFFFFFFFu, 0, kTerrainOrder, Vec2{px, py},
+                              0.0f,
+                              Vec2{(float)tm->cell / spr.widthPx,
+                                   (float)tm->cell / spr.heightPx},
+                              0);
+                    rm.SnapPrev(rid); // 静态瓦首帧基线对齐（免原点拉丝）
+                    c.rids.push_back(rid);
+                }
+            }
+            c.epoch = tm->chunkEpoch[ci];
+            ++lastChunkRebuilds_;
+            --budget;
         }
     }
 

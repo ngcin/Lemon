@@ -90,6 +90,7 @@ bool EditorContext::OpenScene(const std::string& path) {
     BackfillGuids();
     // M6a 批⓪ T2：guid → spriteId 归一（改名/移位/重开 id 重排不断链）+ 存量回填
     const SpriteRefStats st = ResolveSpriteRefs();
+    ResolveTilemap(*scene_); // M9 批②：tilemap 派生重解析（装载全链同点）
     // 悬空引用聚合告警（2026-09-22 测试报告观察 6）：guid 悬空（资产被删/manifest
     // 丢失）∪ 存量数字号未登记 = 渲染静默缺失（"sprite 不显示"排查半天的第一案
     // 发现场）。装载期一次性列出计数，不逐实体刷屏。合法域 = 程序化页（< 基号）
@@ -235,6 +236,7 @@ bool EditorContext::OpenSceneRecovery(const std::string& autosavePath) {
                    // 已被替换掉的实体集，Ctrl+Z 会把恢复前场景"复活"成残影混合态）
     BackfillGuids();
     ResolveSpriteRefs(); // M6a 批⓪ T2：autosave 可能来自旧进程（id 口径漂移）
+    ResolveTilemap(*scene_); // M9 批②：恢复链重解析
     dirty = true;
     LEMON_LOG("已恢复自动备份（未落盘，Ctrl+S 保存 / 关闭确认丢弃）：%s", autosavePath.c_str());
     return true;
@@ -651,6 +653,14 @@ void EditorContext::BuildPlayTableCache() {
     assets::BuildTableCache(*playWorld_, src);
 }
 
+// M9 批②：tilemap 解析薄壳（定义须在 DbPlayCacheSource 后——同三缓存薄壳位）。
+// 无项目 = 无资产源可解析（ResolveSpriteRefs 同款守卫）；无 tilemap = 引擎 no-op。
+void EditorContext::ResolveTilemap(ecs::Scene& s) {
+    if (assets_.ProjectRoot().empty()) return;
+    const DbPlayCacheSource src(assets_);
+    assets::ResolveTilemap(s, src); // 分级红字归引擎（D-②b 聚合计数）
+}
+
 void EditorContext::RefreshAnimEventRegistry() {
     // M8 批⑬：Assets/Tables/anim-events.tab → assets::AnimEventRegistry（进程级，
     // ScriptHost 低频桥 + AnimationPanel 显示面共读）。列契约/行级冲突/id 漂移
@@ -839,6 +849,9 @@ bool EditorContext::EnterPlay() {
         playScene_ = nullptr;
         return false;
     }
+    // M9 批②：快照重建后重解析（先于 ResolvePlayScripts——Awake/Start 可查
+    // Lemon.Tilemap；派生缓存不入档，Load 出来的 tilemap 必为未解析态）
+    ResolveTilemap(*playScene_);
     // M7c 批⑥b F2：初始人口建档+打标——"零未打标"不变量从进 Play 第一帧成立
     //（首次 LoadScene 的组清场才能收走初始实体；档案名 = 快照 name 段恢复值）。
     // 批⑦：isLoaded=true——入口场景即已装载（C# sceneCount/GetSceneAt 查询面）
@@ -916,6 +929,7 @@ bool EditorContext::ExitPlay() {
     // guid 归一到新 id。放在逐字节比对前：无资产变动 = 幂等无写、比对照常成立；
     // 真有变动 = 比对如实报"与快照不一致"（引用升级，非 Play 状态泄漏）。
     ResolveSpriteRefs();
+    ResolveTilemap(*scene_); // M9 批②：快照重建重解析（ExitPlay 复原链）
     // §3.4-3：恢复选中集（按 guid 找回）
     selection_.clear();
     for (uint64_t g : savedSelectionGuids_)
@@ -1017,6 +1031,7 @@ void EditorContext::PushStructuralUndo(const char* name, const std::string& befo
                     }
                     BackfillGuids();
                     ResolveSpriteRefs(); // M6a 批⓪ T2：快照可能先于资产变动
+                    ResolveTilemap(ActiveScene()); // M9 批②：Undo 快照重建重解析
                     PruneSelection();
                     dirty = true;
                 }});

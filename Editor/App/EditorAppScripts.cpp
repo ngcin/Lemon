@@ -297,6 +297,7 @@ bool EditorApp::EnterPlayProgrammatic() {
             if (st.danglingGuid)
                 LEMON_WARN("编辑器换场：sprite 引用悬空 %u 处（渲染保留旧号）",
                            st.danglingGuid);
+            ctx_.ResolveTilemap(s); // M9 批②：换场装载重解析（先于脚本 Awake）
             ctx_.ResolvePlayScripts(); // 单 registry：playScene_ 即 s（全组扫描）
             if (gameUi_) {
                 MountSceneUiDocuments(); // ActiveScene() = playScene_ = s

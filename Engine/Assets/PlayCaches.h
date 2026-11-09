@@ -16,6 +16,7 @@
 
 namespace lemon::ecs {
 class World;
+class Scene; // M9 批②：ResolveTilemap
 }
 
 namespace lemon::assets {
@@ -46,5 +47,21 @@ void BuildControllerCache(ecs::World& world, const PlayCacheSource& src);
 
 /// 配置表（.tab → TableStore 全字符串格）。EditorContext::BuildPlayTableCache 同源。
 void BuildTableCache(ecs::World& world, const PlayCacheSource& src);
+
+/// tilemap 解析统计（M9 批②；聚合告警归调用方，SpriteRefStats 同款纪律）
+struct TilemapResolveStats {
+    uint32_t danglingTileset = 0;  // tileset 查无/不可读/坏档 → resolved=false
+    uint32_t outOfDomain = 0;      // 场景 tiles 值域越界 → resolved=false（ADR S2 第二级）
+    uint32_t danglingSprites = 0;  // 个别瓦 sprite 悬空 → resolved=true，该瓦不渲染
+};
+
+/// tilemap tileset 解析 + walkable/chunk 派生（M9 批②；ADR-021 D1/D5/S3）。
+/// 无 tilemap = no-op 零统计。失败分级（批② D-②b）：tileset 级失败 = resolved
+/// false（无渲染无钳制）；瓦级 sprite 悬空 = resolved true + 计数（渲染跳过该瓦，
+/// 碰撞仍依 solid）。幂等：重解析 bump resolveEpoch + chunkEpoch 全置（消费侧
+/// SceneExtractor 按 epoch 差重建）。接线点 = 一切 SceneArchive 全量装载之后
+/// （编辑器 OpenScene/EnterPlay/ExitPlay/Recovery/结构Undo/换场 afterBuild；
+/// 运行时初装/afterBuild——派生缓存不入档，快照重建必须重解析）。
+TilemapResolveStats ResolveTilemap(ecs::Scene& scene, const PlayCacheSource& src);
 
 } // namespace lemon::assets

@@ -293,6 +293,12 @@ if [ "${MODE}" = "full" ]; then
     grep_step "smoke-fx (editor postfx chain: bloom/tone/shockwave + chain-off bit-identical + tier switch; M8-b4)" \
         "smoke-fx.* => PASS" \
         "${EDITOR}" --smoke-fx --frames 240 --validate --no-reopen
+    # M9 批②：tilemap 竖切（夹具项目空目录自播种：.scene 真装载 → chunk 烘焙 →
+    # Edit gameRT 与 Play gameRT 逐位同（同一提取路径机器证）+ 地/墙/标记三像素
+    # （地形 tier 8 垫底 + 实体上层）+ ExitPlay 复原逐位同（恢复链重解析）；--validate
+    grep_step "smoke-tilemap (tilemap chunk render: edit-vs-play bit-identical + ground/wall/marker pixels + exit restore; M9-b2)" \
+        "smoke-tilemap: .* => PASS" \
+        "${EDITOR}" --project "${TMP}/tilemap" --smoke-tilemap --frames 240 --validate --no-reopen
     # M7a 批⑧：性能基线门禁（回归第 26 步——批④ 起 full 26 步；09 §9/§10"对基线
     # 回退 >10% 标红"口径）。
     # bench-survivor 退出码自带 45fps 硬判据（BenchVerdict 聚合，08 §3），本步附加

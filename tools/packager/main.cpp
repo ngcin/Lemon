@@ -268,7 +268,7 @@ void CheckDanglingRefs(const fs::path& projectRoot, const lemon::assets::AssetIn
         if (ec || !it->is_regular_file(ec)) continue;
         const std::string ext = it->path().extension().string();
         if (ext != ".scene" && ext != ".prefab" && ext != ".clip" && ext != ".ani" &&
-            ext != ".controller")
+            ext != ".controller" && ext != ".tileset") // M9 批②：+tileset（hex 形）
             continue;
         std::ifstream f(it->path(), std::ios::binary);
         if (!f) continue;
@@ -299,6 +299,25 @@ void CheckDanglingRefs(const fs::path& projectRoot, const lemon::assets::AssetIn
             }
         };
         walk(doc);
+        // M9 批②（批② D-②i）：hex 串引用形定点查——u64 后缀键约定外的第二形。
+        // .scene 的 tilemap.tileset / .tileset 的 tiles[].sprite；HexToGuid 单源
+        //（Q1 收口），非恰 16 位 hex = 坏串归运行时装载红字，packager 不重复裁决
+        auto checkHex = [&](const Json& v, const char* field) {
+            if (!v.is_string()) return;
+            const std::string hex = v.get<std::string>();
+            const uint64_t g = lemon::assets::HexToGuid(hex);
+            if (g != 0 && !known.count(g))
+                Err("引用悬空：" +
+                    std::filesystem::relative(it->path(), projectRoot, ec).string() +
+                    " 字段 '" + field + "' 值 " + hex + " 不在资产索引");
+        };
+        if (ext == ".scene" && doc.contains("tilemap") && doc.at("tilemap").is_object() &&
+            doc.at("tilemap").contains("tileset"))
+            checkHex(doc.at("tilemap").at("tileset"), "tilemap.tileset");
+        if (ext == ".tileset" && doc.contains("tiles") && doc.at("tiles").is_array())
+            for (const Json& t : doc.at("tiles"))
+                if (t.is_object() && t.contains("sprite"))
+                    checkHex(t.at("sprite"), "tiles[].sprite");
     }
 }
 

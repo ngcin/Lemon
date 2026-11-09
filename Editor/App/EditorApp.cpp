@@ -269,8 +269,16 @@ int EditorApp::Run(const EditorLaunch& launch) {
     }
 
     // ---- M4.4 资产链 / M4.5 项目向导与终验 ----
-    if ((launch.smoke || launch.smokeUi) && !launch.projectDir.empty() && !launch.finalTest)
-        SeedSmokeProject();
+    // M9 批②：--smoke-tilemap 夹具须先于 SeedSmokeProject（后者见 project.lemon
+    // 在场即跳过播种——顺序反了会得到无 Map.scene 的 smoke 项目）
+    if (launch.smokeTilemap && launch.projectDir.empty()) {
+        LEMON_ERROR("--smoke-tilemap 须配 --project（空目录 = 夹具自播种）");
+        return 1;
+    }
+    if (launch.smokeTilemap && !SeedSmokeTilemapProject()) return 1;
+    if ((launch.smoke && !launch.smokeTilemap) || launch.smokeUi) {
+        if (!launch.projectDir.empty() && !launch.finalTest) SeedSmokeProject();
+    }
     // 终验第一步：向导建项目（blank 模板；目录必须不存在 → --project 传父目录，
     // 项目名固定 lemon-final，保证可重复跑）
     // --final 向导播种——外迁 EditorAppFinal.cpp（批③c-6：挂点原位）
@@ -350,7 +358,8 @@ int EditorApp::Run(const EditorLaunch& launch) {
         // 惰性迁移链载体；出 Play 断言迁移落新名）
         // --smoke-template 场景+预置存档播种——外迁 EditorAppSmokeTpl.cpp（批③c-4）
         if (!SmokeTplSeedScene()) return 1;
-    } else if (launch.smoke || launch.smokeDrag || launch.smokeUi) {
+    } else if ((launch.smoke || launch.smokeDrag || launch.smokeUi) &&
+               !launch.smokeTilemap) { // M9 批②：tilemap 冒烟场景 = SmokeTilemapSeed 自开
         SeedSmokeScene();
         // 冒烟不吃 ini 布局漂移账（同 smoke-drag 语义）：断言依赖 Scene 面板被绘制
         // （grid/选框/手柄 = 面板侧推送），上次会话若把 GameView 切成活动标签，
@@ -373,6 +382,8 @@ int EditorApp::Run(const EditorLaunch& launch) {
     SmokeLightSeed();
     // --smoke-fx 预循环播种（M8 批④：FX 断言素材 + Low 档基线态落场）
     SmokeFxSeed();
+    // --smoke-tilemap 预循环播种（M9 批②：夹具场景打开 + 质量档 Low 落场）
+    SmokeTilemapSeed();
 
     // --play：Play 往返验收（§6 #4/#5）：进 Play → 中段编辑落 Play World → Stop 逐字节断言
     // --final 同样进 Play（终验 §6 #2/#6：Play 中热重载 + fps）
@@ -476,6 +487,11 @@ int EditorApp::Run(const EditorLaunch& launch) {
     if (launch.smokeFx && launch.frames < 240) {
         LEMON_ERROR("--smoke-fx 需要 --frames N（N>=240：基线 60 + 链开 100 + 波窗口"
                     "状态驱动 + 链关复原 220 + 余量）");
+        return 2;
+    }
+    if (launch.smokeTilemap && launch.frames < 180) {
+        LEMON_ERROR("--smoke-tilemap 需要 --frames N（N>=180：Edit 基线 60 + Play 捕获 100"
+                    " + Stop 复原 140 + 裁决 150 + 余量）");
         return 2;
     }
     if (launch.smokeHidpi && launch.frames < 30) {
@@ -807,6 +823,9 @@ int EditorApp::Run(const EditorLaunch& launch) {
         // --smoke-fx（M8 批④）——帧链状态机外迁 EditorAppSmokeFx.cpp（挂点原位）
         SmokeFxFrame(frame);
 
+        // --smoke-tilemap（M9 批②）——帧链状态机外迁 EditorAppSmokeTilemap.cpp
+        SmokeTilemapFrame(frame);
+
 
         bUi0 = BenchClock::now(); // 段界：glue（相机跟随/冒烟注入选中）结束 = ImGui 开始
         ui_->BeginFrame(*window_);
@@ -891,6 +910,9 @@ int EditorApp::Run(const EditorLaunch& launch) {
         // --smoke-fx 捕获请求（M8 批④：gameRT 基线/链开/波窗口/关链；同款仅
         // capFrame 帧录制）
         SmokeFxCapture(cl, frame);
+        // --smoke-tilemap 捕获请求（M9 批②：Edit 基线/Play/复原 gameRT；同款仅
+        // capFrame 帧录制）
+        SmokeTilemapCapture(cl, frame);
 
         bool needRe = false, lost = false;
         device_->EndFrameAndPresent(needRe, lost);
@@ -914,6 +936,8 @@ int EditorApp::Run(const EditorLaunch& launch) {
         SmokeLightSample(frame);
         // --smoke-fx 帧采样（M8 批④：捕获取回 + 差分断言）
         SmokeFxSample(frame);
+        // --smoke-tilemap 帧采样（M9 批②：捕获取回 + 逐位同/三像素/复原断言）
+        SmokeTilemapSample(frame);
         // --smoke-hidpi 稳态帧采样（review 2026-11-02 F12：像素/逻辑/密度 + 字号）
         SmokeHidpiSample(frame);
         if (firstFrameMs < 0.0)
@@ -931,7 +955,8 @@ int EditorApp::Run(const EditorLaunch& launch) {
         // 既有敞口）。交互会话（frames==0）与 bench（Immediate 压测口径）不动。
         if (launch.frames > 0 && !launch.benchSurvivor && !launch.benchScene &&
             (launch.smoke || launch.smokeUi || launch.smokeTemplate ||
-             launch.smokeUirml || launch.smokeAnim || launch.smokeAudio)) {
+             launch.smokeUirml || launch.smokeAnim || launch.smokeAudio ||
+             launch.smokeTilemap)) {
             const auto frameDur = BenchClock::now() - benchT0;
             const auto floor60 = std::chrono::milliseconds(18); // 55.6fps：比 60Hz
             // 标定略慢——帧数窗（≈50 帧 @60Hz > 500ms 轮询）取得宽裕而非贴边
@@ -963,6 +988,8 @@ int EditorApp::Run(const EditorLaunch& launch) {
     if (launch.smokeLight && !SmokeLightVerdict()) exitCode = 1;
     // --smoke-fx 裁决（M8 批④：bloom/色调/冲击波三断言 + 关链逐位同）
     if (launch.smokeFx && !SmokeFxVerdict()) exitCode = 1;
+    // --smoke-tilemap 裁决（M9 批②：Edit vs Play 逐位同 + 三像素 + 复原逐位同）
+    if (launch.smokeTilemap && !SmokeTilemapVerdict()) exitCode = 1;
     // --smoke-hidpi 裁决（review 2026-11-02 F12：像素=逻辑×密度 + 16pt 设计值）
     if (launch.smokeHidpi && !SmokeHidpiVerdict()) exitCode = 1;
     // --smoke-ui 裁决（裁决行已在帧 154 打印；此处只定退出码）
@@ -1012,7 +1039,11 @@ int EditorApp::Run(const EditorLaunch& launch) {
             exitCode = 1;
         }
     }
-    if (launch.smoke) {
+    // M9 批②：--smoke-tilemap 夹具场景/项目整体替换标准冒烟夹具（demo 场景 +
+    // smoke.png 热替换链）——通用断言面（entities 守恒/assets 固定 guid/overlay
+    // 网格像素）不适用；裁决归 SmokeTilemapVerdict（step 判据同源）。smoke-light/
+    // fx 等"标准场景 + 增量"模式不受影响
+    if (launch.smoke && !launch.smokeTilemap) {
         const bool drew = ImGui::GetCurrentContext() && ImGui::GetDrawData() &&
                           ImGui::GetDrawData()->TotalVtxCount > 0;
         bool cjkOk = false;

@@ -6,13 +6,17 @@
 
 #include <cstdint>
 #include <cstring>
+#include <filesystem>
+#include <fstream>
 #include <memory>
 #include <string>
 #include <vector>
 
 #include "Components/CoreComponents.h"
 #include "Assets/AssetTypes.h"
+#include "Assets/PlayCaches.h" // 批②：ResolveTilemap
 #include "Assets/TilesetAsset.h"
+#include "Core/Process.h"
 #include "ECS/Scene.h"
 #include "ECS/SceneMembership.h"
 #include "ECS/StateHash.h"
@@ -492,6 +496,183 @@ void TestTilemapAsyncSyncTwin() {
     runTwin(true, false); // 激活清图（D-①a 无段 = 清空）
 }
 
+// ---- 批②：派生查询（TileAt/WalkableAt/WalkableWorld/CellCenter）----
+
+void TestTilemapDerivedQueries() {
+    TilemapData tm;
+    tm.w = 4;
+    tm.h = 3;
+    tm.cell = 32;
+    tm.tiles = {0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0}; // 1 = 墙
+    tm.walkable.resize(12);
+    for (size_t i = 0; i < tm.tiles.size(); ++i) tm.walkable[i] = tm.tiles[i] == 0 ? 1 : 0;
+    tm.resolved = true;
+
+    Expect(tm.TileAt(2, 0) == 1, "TileAt row-major hit");
+    Expect(tm.TileAt(0, 2) == 0, "TileAt last row");
+    Expect(tm.TileAt(-1, 0) == UINT32_MAX, "TileAt negative x rejected");
+    Expect(tm.TileAt(4, 0) == UINT32_MAX, "TileAt x==w rejected");
+    Expect(tm.TileAt(0, 3) == UINT32_MAX, "TileAt y==h rejected");
+
+    Expect(tm.WalkableAt(0, 0), "walkable ground cell");
+    Expect(!tm.WalkableAt(2, 0), "solid wall cell");
+    Expect(!tm.WalkableAt(-1, 0), "outside grid = blocked (D-②e)");
+    Expect(!tm.WalkableAt(4, 2), "outside right edge blocked");
+    Expect(!tm.WalkableAt(0, -1), "outside top edge blocked");
+
+    // 世界坐标 floor 换格（Y 向下行 0=顶，D-②f）
+    Expect(tm.WalkableWorld(0.0f, 0.0f), "world origin cell (0,0)");
+    Expect(tm.WalkableWorld(31.9f, 31.9f), "cell boundary exclusive upper");
+    Expect(tm.WalkableWorld(32.0f, 0.0f), "x=32 enters cell (1,0) ground");
+    Expect(!tm.WalkableWorld(64.0f, 0.0f), "x=64 enters cell (2,0) wall");
+    Expect(!tm.WalkableWorld(-0.1f, 0.0f), "negative world x = outside blocked");
+    Expect(!tm.WalkableWorld(128.0f, 95.9f), "x==w*cell outside blocked");
+    Expect(!tm.WalkableWorld(127.9f, 96.0f), "y==h*cell outside blocked");
+    Expect(tm.WalkableWorld(127.9f, 95.9f), "bottom-right inside cell walkable");
+
+    // 未解析 = 查询全拒（调用方闸 resolved；SDK 桥降级口径在桥层）
+    tm.resolved = false;
+    Expect(!tm.WalkableAt(0, 0), "unresolved WalkableAt false");
+    Expect(!tm.WalkableWorld(0.0f, 0.0f), "unresolved WalkableWorld false (no div-by-zero)");
+    tm.resolved = true;
+
+    float cx = 0, cy = 0;
+    tm.CellCenter(2, 1, cx, cy);
+    Expect(cx == 80.0f && cy == 48.0f, "CellCenter = (x+0.5)*cell anchor");
+    tm.CellCenter(0, 0, cx, cy);
+    Expect(cx == 16.0f && cy == 16.0f, "CellCenter origin cell");
+}
+
+// ---- 批②：ResolveTilemap（fake PlayCacheSource + 临时 .tileset 文件）----
+
+class FakeTilemapSource final : public lemon::assets::PlayCacheSource {
+public:
+    uint64_t tilesetGuid = 0;
+    std::string tilesetAbs;
+    std::vector<lemon::assets::IndexedEntry> sprites;
+    void Each(lemon::assets::AssetType type,
+              const std::function<void(uint64_t, const std::string&, const std::string&)>& fn)
+        const override {
+        if (type != lemon::assets::AssetType::Tileset || tilesetGuid == 0) return;
+        fn(tilesetGuid, "ground.tileset", tilesetAbs);
+    }
+    const lemon::assets::IndexedEntry* FindSprite(uint64_t guid) const override {
+        for (const auto& e : sprites)
+            if (e.guid == guid) return &e;
+        return nullptr;
+    }
+    bool HasClip(uint64_t) const override { return false; }
+};
+
+void TestTilemapResolve() {
+    namespace fs = std::filesystem;
+    using lemon::assets::IndexedEntry;
+    const fs::path tmp = fs::temp_directory_path() /
+                         ("lemon-tilemap-b2-" + std::to_string(lemon::CurrentProcessId()) +
+                          ".tileset");
+    auto put = [&](const std::string& body) {
+        std::ofstream f(tmp, std::ios::trunc);
+        f << body;
+    };
+    // 两瓦：0=地（spriteA 可走）/ 1=墙（spriteB solid）
+    const std::string kGood =
+        R"({"schemaVersion":1,"name":"g","cell":[32,32],"tiles":[)"
+        R"({"sprite":"7e5900000000000a","solid":false,"group":0},)"
+        R"({"sprite":"7e5900000000000b","solid":true,"group":0}]})";
+    put(kGood);
+
+    FakeTilemapSource src;
+    src.tilesetGuid = 0x7e59000000000001ull;
+    src.tilesetAbs = tmp.string();
+    IndexedEntry sa;
+    sa.guid = 0x7e5900000000000aull;
+    sa.spriteId = 21;
+    IndexedEntry sb;
+    sb.guid = 0x7e5900000000000bull;
+    sb.spriteId = 22;
+    src.sprites = {sa, sb};
+
+    Scene s("resolve");
+    auto tm = std::make_unique<TilemapData>();
+    tm->w = 4;
+    tm->h = 2;
+    tm->cell = 32;
+    tm->tilesetGuid = src.tilesetGuid;
+    tm->tiles = {0, 0, 1, 0, 0, 1, 1, 0};
+    TilemapData* raw = tm.get();
+    s.SetTilemap(std::move(tm));
+
+    // 无图 no-op（先于解析验证）
+    Scene bare("bare");
+    const auto st0 = lemon::assets::ResolveTilemap(bare, src);
+    Expect(st0.danglingTileset == 0 && st0.danglingSprites == 0 && st0.outOfDomain == 0,
+           "resolve: no tilemap = no-op zero stats");
+
+    // 成功路径：walkable 派生 + spriteId 快照 + chunk 代数全置
+    const auto st = lemon::assets::ResolveTilemap(s, src);
+    Expect(st.danglingTileset == 0 && st.outOfDomain == 0 && st.danglingSprites == 0,
+           "resolve: clean stats");
+    Expect(raw->resolved, "resolve: resolved flag set");
+    Expect(raw->tileSpriteIds.size() == 2 && raw->tileSpriteIds[0] == 21 &&
+               raw->tileSpriteIds[1] == 22,
+           "resolve: spriteId snapshot per tileset index");
+    Expect(raw->walkable.size() == 8 && raw->walkable[0] == 1 && raw->walkable[2] == 0 &&
+               raw->walkable[5] == 0 && raw->walkable[7] == 1,
+           "resolve: walkable = !solid derived");
+    Expect(raw->chunksX == 1 && raw->chunksY == 1 && raw->chunkEpoch.size() == 1 &&
+               raw->chunkEpoch[0] == 1 && raw->resolveEpoch == 1,
+           "resolve: chunk dims + epoch first resolve");
+    Expect(s.TilemapGen() == 1, "resolve: Scene gen bumped by SetTilemap");
+
+    // 幂等重解析：代数递增（消费侧 epoch 差判脏的根据）
+    const auto st2 = lemon::assets::ResolveTilemap(s, src);
+    Expect(st2.danglingTileset == 0 && raw->resolveEpoch == 2 && raw->chunkEpoch[0] == 2,
+           "resolve: re-resolve bumps epoch");
+    Expect(s.TilemapGen() == 1, "resolve: re-resolve does not bump Scene gen (no Set)");
+
+    // tileset 查无 → resolved=false + 计数（D-②b）
+    src.tilesetGuid = 0; // Each 不再产出
+    const auto stMiss = lemon::assets::ResolveTilemap(s, src);
+    Expect(stMiss.danglingTileset == 1 && !raw->resolved,
+           "resolve: missing tileset -> unresolved + counted");
+    src.tilesetGuid = raw->tilesetGuid;
+
+    // 坏 JSON → resolved=false（ParseTilesetJson 拒载链）
+    put("{not json");
+    const auto stBad = lemon::assets::ResolveTilemap(s, src);
+    Expect(stBad.danglingTileset == 1 && !raw->resolved, "resolve: bad tileset json rejected");
+
+    // 值域越界 → 整图拒（ADR S2 第二级，批① D-①b 兑现）
+    put(kGood);
+    raw->tiles[3] = 2; // >= tiles 数(2)
+    const auto stOod = lemon::assets::ResolveTilemap(s, src);
+    Expect(stOod.outOfDomain == 1 && !raw->resolved, "resolve: out-of-domain tile rejects map");
+    raw->tiles[3] = 0;
+
+    // 个别瓦 sprite 悬空 → resolved=true + 计数（渲染跳过该瓦，碰撞仍依 solid）
+    src.sprites = {sa}; // sb 查无
+    const auto stDang = lemon::assets::ResolveTilemap(s, src);
+    Expect(stDang.danglingSprites == 1 && raw->resolved, "resolve: dangling sprite counted");
+    Expect(raw->tileSpriteIds[1] == 0 && raw->walkable[2] == 0,
+           "resolve: dangling tile spriteId 0 but solid still derived");
+    src.sprites = {sa, sb};
+
+    // 多 chunk 维度（33×17 → 3×2 chunk，ceil 除法）
+    raw->w = 33;
+    raw->h = 17;
+    raw->tiles.assign((size_t)33 * 17, 0);
+    const auto stMulti = lemon::assets::ResolveTilemap(s, src);
+    Expect(stMulti.danglingTileset == 0 && raw->chunksX == 3 && raw->chunksY == 2 &&
+               raw->chunkEpoch.size() == 6,
+           "resolve: chunk grid ceil-div (33x17 -> 3x2)");
+    bool allSame = true;
+    for (uint32_t e : raw->chunkEpoch) allSame = allSame && e == raw->resolveEpoch;
+    Expect(allSame, "resolve: all chunk epochs = resolveEpoch");
+
+    std::error_code ec;
+    fs::remove(tmp, ec);
+}
+
 } // namespace
 
 void RunTilemapTests() {
@@ -509,4 +690,6 @@ void RunTilemapTests() {
     TestTilesetParse();
     TestTilesetTypeRegistration();
     TestTilemapAsyncSyncTwin();
+    TestTilemapDerivedQueries();
+    TestTilemapResolve();
 }
