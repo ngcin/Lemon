@@ -1,6 +1,6 @@
 # M9 批⑦ —— TD 模板（10 波通关）开工批文件
 
-Status: **⑦a ✅ 机器面（2026-11-10）/ ⑦b 待开工** · 按上限纪律（≤2k 行 / ≤3 天）拆为 ⑦a（生成器 + 地图 + 波次 + 重生成门禁）/ ⑦b（摆塔状态机 + 经济 + 10 波通关 smoke）。**08「10 波通关」判据尚未勾销**，见 §7。
+Status: **⑦a ✅ 机器面（2026-11-10）/ ⑦b ✅ 机器面（2026-11-10 当日）** · 按上限纪律（≤2k 行 / ≤3 天）拆为 ⑦a（生成器 + 地图 + 波次 + 重生成门禁）/ ⑦b（摆塔状态机 + 经济 + 10 波通关 smoke）。**08「TD 模板 10 波通关」判据已勾销**（机器面载体 `smoke-td` PASS 进回归链；真人走查随批⑨），见 §7。
 
 > 立项依据：[08 路线图 §2 M9](../../EngineDesign/08-Development-Roadmap.md) 出口判据「TD 模板 10 波通关」；[M9.md](./M9.md) §2 批次表 ⑦ 行；[ADR-021](../../ADR/ADR-021-Tilemap-Data-Rendering-Navigation.md)（D1/D2/D3/D5/D7/D8/D10 消费面）；[2026-11-10 review 重排](../../DevLog/2026-11-10-m9-b5-review-fixes.md)（批⑥ 收缩、批⑦ 提前）。
 >
@@ -79,9 +79,9 @@ Status: **⑦a ✅ 机器面（2026-11-10）/ ⑦b 待开工** · 按上限纪�
 |---|---|---|
 | `--gen-td-template` + `diff -r` | 重生成 `Templates/tower-defense/` **逐字节同源**（生成器无 RNG/时间戳/绝对路径） | **⑦a ✅** 回归步 `td-template regen` |
 | `td-template smoke` | 向导复制 + csproj HintPath 重锚 + `dotnet build` + `lemon-game --frames 60` → `[td] ready ... => OK`（档/脚本域/资产链全通） | **⑦a ✅** 回归步 |
-| `--smoke-td` | 无头 Play → 自动摆塔 → **10 波通关**（`[td] 10 waves cleared => OK`），基地未破、金币守恒、失败分支 | **⑦b 待** |
+| `--smoke-td` | 无头 Play → 自动摆塔 → **10 波通关**（`[td] 10 waves cleared => OK`），基地未破、金币守恒、失败分支 | **⑦b ✅** 回归 full 34 步内 `=> PASS`（三建一拒 + 波 3 掐火见血恢复 + 守恒式 + 双 Play 失败屏） |
 | `guid-lint.sh` | 生成器内嵌 C# 的手填 GUID 过闸（扫描面已加 `TdTemplateGen.cpp`） | **⑦a ✅** |
-| 既有门禁零降级 | ctest 4/4、engine-tests ≥ 35,851、script-tests ≥ 2,085、vtable **63 不变**、金回放三档零重录、回归 full **33 步**（新增 2 步）、bench-survivor ≥ 65 | **⑦a 见 §7** |
+| 既有门禁零降级 | ctest 4/4、engine-tests ≥ 35,851、script-tests ≥ 2,085、vtable **63 不变**、金回放三档零重录、回归 full **34 步**（⑦a +2、⑦b +1）、bench-survivor ≥ 65 | **⑦a 见 §7；⑦b 见 §7** |
 | 素材 | 8 张程序化 16×16 PNG + 3 瓦 `.tileset`（D10 hermetic，零外部素材依赖） | **⑦a ✅** |
 
 ## 5. 风险与 Non-goals
@@ -100,12 +100,12 @@ Status: **⑦a ✅ 机器面（2026-11-10）/ ⑦b 待开工** · 按上限纪�
 
 | 08 判据 | 本批 | 载体 |
 |---|---|---|
-| **TD 模板 10 波通关** | **⑦b（待）** + ⑨（真人） | `--smoke-td` 无头自动摆塔 10 波通关断言（**尚未进回归链**） |
+| **TD 模板 10 波通关** | **⑦b ✅** + ⑨（真人） | `--smoke-td` 无头自动摆塔 10 波通关断言（**已进回归链 full 34 步**） |
 | 千怪走流场 CPU ≤2ms | ⑤ ✅ | `bench-td-flow` 0.030/0.040ms |
 | 自动瓦片 47 变体正确 | ③ ✅ | 256 掩码单测 + 边界夹具 |
 | 图鉴 500 条预算内 | ⑧ | 500 条 `SetItems` ≤3ms + arena <64KiB |
 
-> ⑦a **不勾销**「10 波通关」判据；只交付可装载可玩骨架与两条回归步。
+> ⑦a **不勾销**「10 波通关」判据；只交付可装载可玩骨架与两条回归步。**⑦b 兑现判据**（2026-11-10）：`smoke-td => PASS` 进回归链；08 §0「TD 模板 10 波通关」机器面勾销（真人走查随批⑨ 清单移交）。
 
 ## 7. 收官清单
 
@@ -117,9 +117,17 @@ Status: **⑦a ✅ 机器面（2026-11-10）/ ⑦b 待开工** · 按上限纪�
 - [x] 全量门禁报告落盘 `build/ci-reports/2026-11-10-m9-b7a.log`（PASS=33 FAIL=0）
 - [x] 08/M9.md/WIP/AGENTS 基线同步 + [⑦a DevLog](../../DevLog/2026-11-10-m9-b7a-td-template.md) + 分面提交
 
-**⑦b（下一轮）**
-- [ ] T8 `EditorAppSmokeTd.cpp` + `--smoke-td` 回归步（10 波通关，帧预算 ≥6000）
-- [ ] C# 摆塔状态机（格子按钮网格，绕开 Wx/Wy）、基地伤害/怪销毁、金币经济、胜利条件
-- [ ] 波次平衡实跑（怪须真的死，否则 `capAlive` 卡住后续波）
-- [ ] 08 §0 判据行勾销「TD 10 波通关 ✅」；M9.md ⑦ 行标 ✅；WIP 下一批 = ⑧
-- [ ] 收官 DevLog（含真人走查清单移交）
+**⑦b（2026-11-10 当日收口）**
+- [x] T8 `EditorAppSmokeTd.cpp` + `--smoke-td` 回归步（full 33→**34 步**）
+- [x] C# 摆塔状态机（格子按钮网格 + `KeyStr` 格号，绕开 Wx/Wy）、基地伤害/怪销毁（`TdMobScan` 批量系统）、金币经济（`TdFlow` 字段记账 + `LateUpdate` 单点写回）、胜利条件（10 波全清且场上无怪）
+- [x] 波次平衡实跑（lemon-game 5600 帧真通关；胜利帧界 ≈3400–3800；6 预摆塔火力即可全清，建造台 12 格全可落）
+- [x] 08 §0 判据行勾销「TD 10 波通关 ✅」；M9.md ⑦ 行标 ✅；WIP 下一批 = ⑧
+- [x] 收官 DevLog（含真人走查清单移交）
+
+**⑦b 实现定案（对 §3.3/§5 预案的落地差异）**
+- **摆塔输入** = §3.3 替代方案原样落地：建造栏底栏 = `UI.SetItems` 格子按钮（条目 key = `"gx,gy"`），`data-event="build"` 点击 → `KeyStr` 解析格号 → `Tilemap.CellToWorld` → `Instantiate.Prefab`；塔型选择 = 顶栏三按钮（`data-event="pick"`）。**零引擎 C# / C++ 改动**。
+- **到达/扣血/销毁闭环** = §5 缺口 1 的 C# 补法：两个 `IForEachSystem` 批量系统（`TdBaseScan` 基地发现 + `TdMobScan` 入半径 80 判定 → 扣基地 `Health` + `GameObject.Destroy`）。**半径 > BaseGuard hazard 64** = 正常局引擎光环零发威（脚本缺席时兜底）。`Destroy` 走 SceneOps 帧首应用，ForEach 内零结构操作（D5 护栏口径）。
+- **金币** = §5 缺口 2 的 C# 补法：`Death` 事件 + `FlowFollower` 过滤（弹体寿终的 Death 不入账）+ 赏金 10/只；写回走 C# 字段记账 + `LateUpdate` 单点 `Inventory.gold`（同帧多杀读改写互踩规避）。**守恒式**（100 + 10×击杀 == 余额 + 135 建造费）进 smoke 断言，常量与生成器单源（`TdTemplateGen.h`）。
+- **失败分支** = 双 Play（批⑩ replayStage 先例）：胜利后 `TdFlow.ended` 位挡掉注入（End-恰一次语义，正确行为）→ Stop → 再进 Play（新局 `TdState.Reset` + `ended=false`）→ 基地清零 → 失败屏全链。双 Play 状态机住 `Playing()` 守卫外（批⑩ 坑注原样适用）。
+- **⑦b 实测两坑**（WIP 已记）：① 掐火夹具恢复时只还 `interval` 不清 `cooldown` = 塔 3597s 后再战（首轮"恢复了火力却败北"根因）——恢复 = `interval` 还原 + `cooldown=0` 立即战备；② `guid-lint` R3 规则 `[A-Za-z_]*(Low|low)` 误伤 `CostSlow`（子串 "low"）→ 常量改名 `CostFrost`（缓塔=冰霜减速系，语义无损）。
+- **引擎内核零改动兑现**：单测 35,851 逐位 / 金回放三档 mismatches=0 零重录 / vtable 63 不变。
