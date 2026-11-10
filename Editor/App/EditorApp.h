@@ -98,8 +98,11 @@ struct EditorLaunch {
                                 // 夹具项目自播种 → .scene 装载截图 vs Play 截图逐位同 +
                                 // 地/墙/标记三像素 + ExitPlay 复原比对）
     bool smokeTile = false;     // --smoke-tile：M9 批④ 编辑器链冒烟（夹具自播种 →
-                                // 五工具真实输入画图 → Undo/Redo/存读逐字节 + Edit/Play
+                                // 五工具真实输入画图 → Undo/Redo/存读场景串逐字节 + Edit/Play
                                 // 逐位同 + 碰撞翻转；不设 launch.smoke = 独立裁决）
+    bool smokeTd = false;       // --smoke-td：M9 批⑦ ⑦b TD 模板 10 波自动通关冒烟
+                                //（向导复制 tower-defense → Play → 直灌点击摆塔 ×3 +
+                                // 金币不足拒绝 → 波 3 掐火验漏怪扣血 → 胜利屏 + 失败屏注入）
     bool benchLights = false;   // --bench-lights：M8 批② 64 灯场 fps 压测（BenchVerdict 聚合）
     bool smokeFx = false;       // --smoke-fx：M8 批④ 后处理链冒烟（隐含 --smoke：bloom/
                                 // 色调/冲击波三断言 + 关链帧逐位同 + 档位切换）
@@ -111,7 +114,8 @@ struct EditorLaunch {
     bool AnySmokeMode() const {
         return smoke || smokeUi || smokeDrag || smokeAnim || smokeTemplate ||
                smokeGuid || smokeAudio || smokeUirml || smokeLight || smokeFx || playTest ||
-               finalTest || smokeHidpi || smokeTilemap || smokeTile || !smokeClose.empty();
+               finalTest || smokeHidpi || smokeTilemap || smokeTile || smokeTd ||
+               !smokeClose.empty();
     }
 };
 
@@ -358,6 +362,15 @@ private:
     /// 指针保持窗读点（随 UI 桥外迁后经此访问器读）
     void SmokeTplCapture(rhi::CommandList& cl);
     bool SmokeTplPointerHold() const;
+    /// --smoke-td 族五挂点（M9 批⑦ ⑦b，EditorAppSmokeTd.cpp）：向导复制播种 /
+    /// 入口场景播种（else-if 守卫留原位）/ 事件 sink / 帧采样（直灌点击摆塔 +
+    /// 掐火验漏怪 + 失败屏注入）/ 末帧裁决 + 指针保持窗读点
+    bool SmokeTdSeedProject();
+    bool SmokeTdSeedScene();
+    void SmokeTdPlaySetup();
+    void SmokeTdSample(uint64_t frame);
+    bool SmokeTdVerdict();
+    bool SmokeTdPointerHold() const;
     /// --smoke-uirml 族三挂点（批③c-5 自 Run 外迁 EditorAppSmokeUirml.cpp；挂点
     /// 原位逐位不变）：独立进 Play（守卫留原位）/ 帧链 / 末帧裁决
     bool SmokeUirmlEnterPlay();

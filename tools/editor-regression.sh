@@ -334,6 +334,12 @@ if [ "${MODE}" = "full" ]; then
             fail=$((fail+1))
         fi
     fi
+    # M9 批⑦ ⑦b：TD 10 波自动通关（08 判据「TD 模板 10 波通关」机器载体）——
+    # 向导复制 → Play → 直灌点击摆塔 ×3 + 金币不足拒绝 → 波 3 掐火验漏怪扣血恢复
+    # → 胜利屏快照（守恒式常量与生成器单源）→ 双 Play 失败屏注入
+    grep_step "smoke-td (TD 10-wave clear: build x3 + funds-block + leak-damage + victory + defeat-inject; M9-b7b)" \
+        "smoke-td: .* => PASS" \
+        "${EDITOR}" --smoke-td --frames 6000 --validate --no-reopen
     # M7a 批⑧：性能基线门禁（回归第 26 步——批④ 起 full 26 步；09 §9/§10"对基线
     # 回退 >10% 标红"口径）。
     # bench-survivor 退出码自带 45fps 硬判据（BenchVerdict 聚合，08 §3），本步附加

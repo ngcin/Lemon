@@ -301,6 +301,8 @@ int EditorApp::Run(const EditorLaunch& launch) {
     // 走标准 OpenProjectPipeline（Game/ 编译 + 脚本宿主 + watcher）→ 开 Main.scene
     // --smoke-template 向导复制播种——外迁 EditorAppSmokeTpl.cpp（批③c-4：挂点原位）
     if (!SmokeTplSeedProject()) return 1;
+    // --smoke-td 向导复制播种（M9 批⑦ ⑦b：tower-defense 模板 → tempdir）
+    if (!SmokeTdSeedProject()) return 1;
     // 批③b：--smoke-uirml 资产夹具（temp 项目：.rml + .rcss + 贴图，标准管线打开）
     // ——文档/样式/贴图/热重载四通道全走真实资产路径（③a 的内存文档退役）
     if (launch.smokeUirml) SeedSmokeUiRmlProject();
@@ -372,6 +374,9 @@ int EditorApp::Run(const EditorLaunch& launch) {
         // 惰性迁移链载体；出 Play 断言迁移落新名）
         // --smoke-template 场景+预置存档播种——外迁 EditorAppSmokeTpl.cpp（批③c-4）
         if (!SmokeTplSeedScene()) return 1;
+    } else if (launch.smokeTd) {
+        // --smoke-td 场景播种（M9 批⑦ ⑦b：入口场景 = TowerDefense.scene）
+        if (!SmokeTdSeedScene()) return 1;
     } else if ((launch.smoke || launch.smokeDrag || launch.smokeUi) &&
                !launch.smokeTilemap) { // M9 批②：tilemap 冒烟场景 = SmokeTilemapSeed 自开
         SeedSmokeScene();
@@ -466,6 +471,8 @@ int EditorApp::Run(const EditorLaunch& launch) {
     // 编译成功才走到这——PlayBlockedByScripts 守卫先行）。此处挂事件计数 sink。
     // --smoke-template Play 前置——外迁 EditorAppSmokeTpl.cpp（批③c-4：挂点原位）
     SmokeTplPlaySetup();
+    // --smoke-td Play 前置（M9 批⑦ ⑦b：事件计数 sink）
+    SmokeTdPlaySetup();
 
     // --save-scene：场景就绪即保存退出（CLI roundtrip 验收：save → --scene 重开）
     if (!launch.saveScene.empty()) {
@@ -508,6 +515,11 @@ int EditorApp::Run(const EditorLaunch& launch) {
     if (launch.smokeTilemap && launch.frames < 180) {
         LEMON_ERROR("--smoke-tilemap 需要 --frames N（N>=180：Edit 基线 60 + Play 捕获 100"
                     " + Stop 复原 140 + 裁决 150 + 余量）");
+        return 2;
+    }
+    if (launch.smokeTd && launch.frames < 6000) {
+        LEMON_ERROR("--smoke-td 需要 --frames N（N>=6000：10 波 @ t=56s 起完 + 清场 "
+                    "≈3800 帧 + 摆塔/掐火/失败注入链余量——批文件 §5 时长约束）");
         return 2;
     }
     if (launch.smokeTile && launch.frames < 110) {
@@ -958,6 +970,8 @@ int EditorApp::Run(const EditorLaunch& launch) {
         // 波次行 / 三选一卡片链（出现 → 注入选择（模拟数字键 1）→ 消费后隐藏）
         // --smoke-template 帧采样——外迁 EditorAppSmokeTpl.cpp（批③c-4：挂点原位）
         SmokeTplSample(frame);
+        // --smoke-td（M9 批⑦ ⑦b）——直灌点击摆塔 + 掐火验漏怪 + 失败屏注入
+        SmokeTdSample(frame);
         // --smoke-light 帧采样（M8 批②：捕获取回 + 断言）
         SmokeLightSample(frame);
         // --smoke-fx 帧采样（M8 批④：捕获取回 + 差分断言）
@@ -1144,6 +1158,8 @@ int EditorApp::Run(const EditorLaunch& launch) {
         // uidoc = 通道 A 装载恰 2（HUD+cards 场景声明）。
         // --smoke-template 裁决——外迁 EditorAppSmokeTpl.cpp（批③c-4）
         if (launch.smokeTemplate && !SmokeTplVerdict()) exitCode = 1;
+        // --smoke-td 裁决（M9 批⑦ ⑦b：三建一拒 + 10 波 + 守恒 + 失败屏）
+        if (launch.smokeTd && !SmokeTdVerdict()) exitCode = 1;
         // ---- M4.5 终验（§6 #1/#2/#3/#6/#7 全量化）----
         bool finalOk = true;
         // --final 验收——外迁 EditorAppFinal.cpp（批③c-6）
