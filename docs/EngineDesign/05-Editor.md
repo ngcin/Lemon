@@ -195,6 +195,10 @@ struct Chase { LEMON_FIELD(speed, Range{0,500}); LEMON_FIELD(aggroRange); LEMON_
 > 净变化格集（自动瓦 3×3 连带入集）→ 一次手势一条；应用逐格回写 + walkable 重导 +
 > 受影响 chunk 任意多枚升序 bump（不重解析 tileset）。擦除落点 = `.tileset` 可选
 > `empty` 键（无键 = 工具置灰；见 06 §2.2 批④ 注）。流场箭头 overlay 归 ⑤ 后点亮。
+> **2026-11-10 批⑤ 点亮注**：TilePalette 增「显示流场箭头」开关；Play/编辑态优先
+> 用 NavigationSystem 已建场，编辑态无 FlowFollower（系统早退）时按输入签名缓存的
+> 预览场绘制（NavGoal/阻挡/地形变更才重建）；SceneView 格心短线 + 箭头（积分距离
+> 分级色；>16k 格抽稀），只进 sceneRT。见 [批⑤](../Plans/M9/2026-11-09-b5-flowfield.md)。
 | **AnimationEditor** | 帧序列拖拽、每帧时长、Loop 模式（Once/Loop/PingPong/Random/Queue，duality SpriteAnimator 设计）、实时预览、帧事件打点 | duality 思想 + 自研 |
 | **ParticleEditor** | 发射器全参数 + 曲线（颜色/尺寸/速率）实时预览、预设保存为资产 | Luma 思想；模拟即运行时粒子系统 |
 

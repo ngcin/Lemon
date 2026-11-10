@@ -203,13 +203,13 @@ Tilemap 数据 + chunk 烘焙渲染 → 碰撞层 → 自动瓦片 + TilePalette
 |---|---|---|
 | bench-mow | 10 万实例化精灵 + 5 万粒子，无逻辑 | M1 起：≥ 60fps（基线 **107fps**，2026-09-18） |
 | bench-sim | 1 万怪全系统模拟，无渲染 | M2 起：≤ 8ms/步（基线 **avg 5.10ms** 多线程 / 19.9ms 单线程诊断档，2026-09-19） |
-| bench-survivor | vs-survivor 模板 + 导演拉满（capAlive=上限） | M5 起：≥ 45fps（编辑器内；口径 = `lemon-editor --bench-survivor`，09 §6.10。2026-09-22 建场基线 28~30fps FAIL → 同日性能批修视口层 O(N²) 差集 + 万级标签全画，**58fps PASS**；同日批⓪ 战斗化（玩家弹幕 20 发/s，命中/击退/击杀全链路）**86fps PASS**；同日批① 成长化（宝石 Spawner 40 颗/s + 磁吸/拾取/XP/升级全链路）**61~64fps PASS**，Pickup 密核扫描余量观察项见 09 §6.10；2026-09-23 批② 导演化（BenchDirector 3 波 ×4 条目直接出生 + WaveStart 事件，Spawner 闸 8000 让位、teamAlive 顶满 capAlive 10000）**66fps PASS**，Director avg 0.068ms）；2026-09-23 批③ 动画化（BenchMob 带 Animator2D，程序化 4 帧表经真实切片/clip 通道导入，万怪帧映射 anim 证据 10003/10003）**58~67fps PASS**，Animator avg 0.128ms；同日素材包第一批入库 `Samples/Assets/yami-dungeon/`（yami MIT，5 表 + 3 clip + THIRD_PARTY 登记） |
+| bench-survivor | vs-survivor 模板 + 导演拉满（capAlive=上限） | M5 起：≥ 45fps（编辑器内；口径 = `lemon-editor --bench-survivor`，09 §6.10。2026-09-22 建场基线 28~30fps FAIL → 同日性能批修视口层 O(N²) 差集 + 万级标签全画，**58fps PASS**；同日批⓪ 战斗化（玩家弹幕 20 发/s，命中/击退/击杀全链路）**86fps PASS**；同日批① 成长化（宝石 Spawner 40 颗/s + 磁吸/拾取/XP/升级全链路）**61~64fps PASS**，Pickup 密核扫描余量观察项见 09 §6.10；2026-09-23 批② 导演化（BenchDirector 3 波 ×4 条目直接出生 + WaveStart 事件，Spawner 闸 8000 让位、teamAlive 顶满 capAlive 10000）**66fps PASS**，Director avg 0.068ms）；2026-09-23 批③ 动画化（BenchMob 带 Animator2D，程序化 4 帧表经真实切片/clip 通道导入，万怪帧映射 anim 证据 10003/10003）**58~67fps PASS**，Animator avg 0.128ms；同日素材包第一批入库 `Samples/Assets/yami-dungeon/`（yami MIT，5 表 + 3 clip + THIRD_PARTY 登记）；**2026-11-08 软门禁重锚 76.5→65**——10 月基线 85/90+ 自 11-03 起读数带下移（隔离 66–76 偶发 83–84，21 样本中位 72；M8.5 批⑦ A/B 实证非代码回归，归因环境/基线漂移），新基线 72×0.9，45fps 硬判据不动，[DevLog](../DevLog/2026-11-08-bench-gate-reanchor.md) |
 | 压测 A（终验） | 00 文档 §4 全量 | M8：≥ 60fps |
 
 CI 每日跑 bench-mow/bench-sim，数字写入构建报告（性能回退 > 10% 自动标红）。
 > **落地口径（M7a 批⑧ 2026-10-06，09 §9；2026-10-07 修订）**：门禁工具 = 本机
-> `Tools/ci-daily.sh` 手动一键（mac 全量回归第 20 步 = **bench-survivor fps ≥ 76.5**
-> （基线 85×0.9）+ bench-mow/sim 数字随报告留档 `build/ci-reports/`）+ GitHub win
+> `Tools/ci-daily.sh` 手动一键（mac 全量回归第 20 步 = **bench-survivor fps ≥ 65**
+> （基线 72×0.9，2026-11-08 重锚）+ bench-mow/sim 数字随报告留档 `build/ci-reports/`）+ GitHub win
 > job（逻辑面）。**用户拍板手动档**：定时（launchd/workflow schedule）均不启用，
 > 恢复配方留档批⑧ 批文件；GitHub macOS runner 10× 计费不跑 GPU 面——性能门禁
 > 只在固定硬件（本机）数字可比。

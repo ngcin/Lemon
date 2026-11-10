@@ -125,6 +125,15 @@ struct NavField {              // 派生，不序列化
 - **NavBlocker 入档口径**（评审 r1 复审修正）：随塔 prefab 携带 = 普通注册组件**自然入档**（编辑态预摆塔装载后阻挡不丢）；FIELD_RT（入哈希不入档）仅纯运行时临时阻挡，批⑥ 定案。
 - `NavigationSystem`（#5 占位填真）：无 NavField/无 FlowFollower = 早退（既有场景逐位不变）；有则采样写 Velocity。
 
+> **2026-11-09 修订注记（M9 批⑤ D-⑤e）**：新增三组件（id 34–36）在**池空时
+> 组件名不入 StateHash**（`ComponentMeta.hashWhenEmpty=false`，既有组件默认
+> true 逐位不变）——否则登记组件名本身会让全部场景哈希漂移、金档必重录，与
+> 本 ADR「零重录结构性保证」冲突。组件在场时名 + 实体 id 照常入流。另冻结
+> 建场补充语义：solid 目标格仍作 BFS 源（基地可占不可走）；被 NavBlocker 阻挡
+> 的目标格不产场；方向只要求四邻 integration 更低（solid 目标格可被指入，
+> Movement 钳制吸收）。落地记录 = [批⑤](../Plans/M9/2026-11-09-b5-flowfield.md) +
+> [DevLog](../DevLog/2026-11-10-m9-b5-flowfield.md)。
+
 ### S4 SDK 面（vtable 尾加 ~10 槽，60→~70）
 
 - `Lemon.Tilemap`：Width/Height/CellSize、GetTile(x,y)、IsWalkable(x,y)、WorldToCell/CellToWorld（查询合并批量口，防槽位膨胀）。

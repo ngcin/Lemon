@@ -70,6 +70,7 @@ python3 tools/mutation-audit.py [--list] [--sample N] [--sources FILE ...]
 | lemon-bench-sim | `Samples/bench-sim/` | M2 终验收官场：1 万怪全系统模拟 + 确定性回放（§7） |
 | lemon-script-tests | `tests/script/` | M3 脚本桥：布局/blit/roundtrip/RNG golden/域管理/批量/事件/结构命令（§6.9） |
 | lemon-bench-script | `Samples/bench-script/` | M3 终验收官场：C# 环绕弹幕 + 毒脚本 + GC 零分配 + 回放（§6.9/§7.6） |
+| lemon-bench-td-flow | `Samples/bench-td-flow/` | M9 流场验收官场：1000 FlowFollower @64×64 + 摊销重建（§6.12） |
 
 通用 flags：`--frames N`（跑 N 帧退出）、`--validate`（验证层）、`--immediate`（不限帧率）。
 bench-sim 专属：`--n N`（怪数）、`--threads N`（1=单线程诊断档）、`--stats`（每模拟分钟
@@ -475,6 +476,25 @@ lightRT 低分辨率档。
 消费场景不进基准场；哈希流成本探针 `TestLightStateHashCostProbe` 实测
 10 灯逐帧双字段写 1.6µs/帧（10000 灯 1119µs 纯线性）——#L5 四数量级余量
 关账（[08 债表](./08-Development-Roadmap.md) M8 段）。
+
+### 6.12 bench-td-flow —— M9 流场验收场（2026-11-09 建场）
+
+```bash
+./build/mac/Samples/bench-td-flow/lemon-bench-td-flow --frames 600             # 多线程档
+./build/mac/Samples/bench-td-flow/lemon-bench-td-flow --frames 600 --threads 1 # 单线程档
+```
+
+负载：64×64 / cell 32 程序化带墙场（三道竖墙 + 门洞 + 柱阵）；1000 个
+`FlowFollower`（速度 60–120 px/s）；`NavGoal` 每 15 tick 在两格间交替移动
+（= 重建摊销上限 4 次/秒）。预热 120 帧剔除；测量窗口 600 帧。
+
+**判据（ADR-021 D4 / 08 M9 行）**：`Navigation` 系统净时
+（采样+转向+摊销重建）**avg ≤ 2.0ms/帧**；重建单次峰值单独报数（≤8ms 观察项，
+不进均值门禁）。退出码 = 门禁裁决；`ci-daily.sh` 单/多线程双档留档。
+
+**基线（2026-11-09，批⑤ 收批态）**：多线程 `nav_avg=0.030ms`
+（nav_max 0.189 / rebuild_max 0.160 / rebuilds=41）；单线程 `nav_avg=0.041ms`
+（rebuild_max 0.142）。余量 ~50×（TD 64×64 = 4096 格，BFS 全程微秒级）。
 
 ## 7. M2 验收结果汇总（2026-09-19，本机 6C）
 
