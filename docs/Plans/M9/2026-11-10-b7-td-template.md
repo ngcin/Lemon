@@ -1,6 +1,6 @@
 # M9 批⑦ —— TD 模板（10 波通关）开工批文件
 
-Status: **待开工（2026-11-10 review 重排后提前为关键链下一批）** · 预估 2–3 日 · 上限纪律 ≤2k 行 / ≤3 天，超限按 ⑦a（生成器 + 地图 + 波次）/ ⑦b（摆塔 + 经济 + smoke）拆分。
+Status: **⑦a ✅ 机器面（2026-11-10）/ ⑦b 待开工** · 按上限纪律（≤2k 行 / ≤3 天）拆为 ⑦a（生成器 + 地图 + 波次 + 重生成门禁）/ ⑦b（摆塔状态机 + 经济 + 10 波通关 smoke）。**08「10 波通关」判据尚未勾销**，见 §7。
 
 > 立项依据：[08 路线图 §2 M9](../../EngineDesign/08-Development-Roadmap.md) 出口判据「TD 模板 10 波通关」；[M9.md](./M9.md) §2 批次表 ⑦ 行；[ADR-021](../../ADR/ADR-021-Tilemap-Data-Rendering-Navigation.md)（D1/D2/D3/D5/D7/D8/D10 消费面）；[2026-11-10 review 重排](../../DevLog/2026-11-10-m9-b5-review-fixes.md)（批⑥ 收缩、批⑦ 提前）。
 >
@@ -36,6 +36,8 @@ Status: **待开工（2026-11-10 review 重排后提前为关键链下一批）*
 
 ## 2. 文件级分解（开工前勾销用）
 
+> **勾销状态（2026-11-10 ⑦a）**：T1–T7 ✅、T9（regen + smoke 两步）✅、T10（门禁/文档/提交）✅；**T8（`EditorAppSmokeTd.cpp` + `--smoke-td` 10 波通关）归 ⑦b**。明细见 §7。
+
 | T | 文件 | 改动 | 预估 |
 |---|---|---|---|
 | T1 | **新增** `Editor/Templates/TdTemplateGen.h` | `GenerateTdTemplate(ctx, spriteIdBase, outRoot)` + TD GUID 常量单源（对齐 `VsTemplateGen.h:13-69` 口径，`tools/guid-lint.sh` 可扫） | ~80 |
@@ -65,26 +67,32 @@ Status: **待开工（2026-11-10 review 重排后提前为关键链下一批）*
 - 经济 = `Collectible(kind=1)` 掉金币 → `Inventory.gold`（`Systems.cpp:951-953`）；C# 建造扣费走 `GameObject.SetComponent<Inventory>`；跨局收集数落 `Save.Chan.Meta` 的 `col.<id>.state/count`（批⑧ 图鉴共用）。
 - 胜利 = C# 统计第 10 波 `WaveStart` 后所有怪 `Death` 且基地 `Health > 0` → 输出 `[td] 10 waves cleared`；失败 = 基地 `Health <= 0`。
 
-### 3.3 摆塔输入（无鼠标 API 的绕行）
+### 3.3 摆塔输入（**⑦b 开工前须重新定案——原方案前提不成立**）
 
-- SDK `Input.cs` **没有指针坐标**；点击走 RmlUi：`UI.Events.Subscribe` → `UiEvent.Wx/Wy`（屏幕坐标）→ `Tilemap.WorldToCell`（需先经视口/`ScreenToWorld` 换算，口径对齐 smoke-light 的 HiDPI 换算）。
-- 建造栏三按钮 = `UI.SetItems` + `UiEventKind.Click`；选中塔种 → 下一次地图点击落塔。`--smoke-td` 用 `SetInputOverride` 注入同一条 UI 事件链，不另开引擎侧鼠标 API。
+- **实证订正（2026-11-10 代码核实）**：`UiEvent.Wx/Wy` 虽在 `GameUI.cs:43` 声明，但全库 `Engine/Ui/UiSubsystem.cpp` **没有任何写入**（字段注释即「世界坐标位，M4 拖放预留；波1 恒 0」），`VsTemplateGen.cpp` 也零使用 → 点击事件拿不到世界坐标，开工前写的 `Wx/Wy → WorldToCell` 链路**不可用**。
+- **⑦b 替代方案（零引擎 C++ 改动）**：建造栏改为**格子按钮网格**（`UI.SetItems` 生成 N 个建造台按钮，每个 `data-event="build"` + `KeyStr` 携带格号 `gx,gy`），C# 收到 `UiEvent.KeyStr` 解析格号 → `Tilemap.CellToWorld` 落塔。绕开指针坐标换算与 HiDPI 口径。
+- 若后续确需自由点击摆放，再单独立项给 `UiEventC.wx/wy` 写真实世界坐标（引擎侧改动，须拍板）。
 
 ## 4. 测试与门禁
 
-| 载体 | 判据 |
-|---|---|
-| `--smoke-td`（新增回归步） | 无头 Play → 逐帧自动摆塔 → **10 波通关**（`[td] 10 waves cleared => OK`）；基地未破、金币收支守恒、失败分支另跑一次 |
-| `--gen-td-template` + per-file diff | 重生成 `Templates/tower-defense/` **逐字节同源**；`second-project ids identical` 断言扩展（`EditorAppSmokeTpl.cpp:824-845`） |
-| `guid-lint.sh` | T2 内嵌 C# raw string 里的手填 GUID 全数过闸（`tools/guid-lint.sh:18-21`） |
-| 既有门禁零降级 | ctest 4/4、engine-tests ≥ 35,851（绊线 35,800）、script-tests ≥ 2,085、vtable **63 不变**、金回放三档 `mismatches=0`、回归 full 33/33（新增 2 步）、bench-survivor ≥ 65 |
-| 素材 | `tools/gen-autotile-assets.mjs --check` 产物 99 件（`Samples/Assets/autotile-ground/` 同款口径）；CC0/程序化素材 THIRD_PARTY 登记（D10） |
+| 载体 | 判据 | 状态 |
+|---|---|---|
+| `--gen-td-template` + `diff -r` | 重生成 `Templates/tower-defense/` **逐字节同源**（生成器无 RNG/时间戳/绝对路径） | **⑦a ✅** 回归步 `td-template regen` |
+| `td-template smoke` | 向导复制 + csproj HintPath 重锚 + `dotnet build` + `lemon-game --frames 60` → `[td] ready ... => OK`（档/脚本域/资产链全通） | **⑦a ✅** 回归步 |
+| `--smoke-td` | 无头 Play → 自动摆塔 → **10 波通关**（`[td] 10 waves cleared => OK`），基地未破、金币守恒、失败分支 | **⑦b 待** |
+| `guid-lint.sh` | 生成器内嵌 C# 的手填 GUID 过闸（扫描面已加 `TdTemplateGen.cpp`） | **⑦a ✅** |
+| 既有门禁零降级 | ctest 4/4、engine-tests ≥ 35,851、script-tests ≥ 2,085、vtable **63 不变**、金回放三档零重录、回归 full **33 步**（新增 2 步）、bench-survivor ≥ 65 | **⑦a 见 §7** |
+| 素材 | 8 张程序化 16×16 PNG + 3 瓦 `.tileset`（D10 hermetic，零外部素材依赖） | **⑦a ✅** |
 
 ## 5. 风险与 Non-goals
 
-- **确定性**（最大风险）：10 波消费 `World.SystemRng(1)` + `rng.UnitVec2()`（`Systems.cpp:390,448`），新增 prefab/实体创建序或额外 RNG 调用会打破重生成逐字节与两跑 verdict → 生成器固定 GUID 常量、固定创建序，禁止在 C# 侧引入独立随机源。
-- **输入换算**：`UiEvent.Wx/Wy` → 世界坐标必须走与 smoke-light/smoke-tile 一致的 HiDPI 口径（`LEMON_NO_HIGHDPI=1` 回归钉 1×），否则点击落格偏移。
-- **无胜利条件 / 无鼠标 API**：见 §3.2/§3.3，均用既有 RmlUi + C# 逻辑闭环，**不新增引擎 C++ 能力**。
+- **⑦b 的三处引擎侧缺口（2026-11-10 核实，必须重新设计而非硬塞）**：
+  1. **无到达/胜利闭环**：`Events.h` 无 `WaveEnd`/`Victory`；`HitboxSystem` 只在 `Health<=0` 发 `Death`，**没有「怪走到基地扣血并销毁」逻辑** → 怪停在基地旁不死，`capAlive` 会卡死后续刷怪。C# 必须自行判定到达、扣基地血、销毁怪。
+  2. **无金币掉落**：引擎不在死亡时生成 `Collectible(kind=1)`；`Inventory.gold` 的接收者需同时有 `XpProgress` + `Inventory`（`Systems.cpp:892-953`）。C# 补。
+  3. **`UiEvent.Wx/Wy` 恒 0**：见 §3.3。
+- **波次推进语义**：`DirectorSystem` 用 `time >= waves[waveIndex].startTime` 逐波推进，**后波覆盖前波未刷完的条目**；10 波 `startTime` 必须严格递增且间隔 ≥ 单波刷怪时长（本模板 2,12,…,92 秒，间隔 10s > 最长 7.8s ✓）。`waveCount=10` 只是表长，**不是完成信号**。
+- **10 波时长约束**：最后一波 `startTime=92s` + 刷怪 ~8s ≈ 100s ≈ **6000 帧 @60Hz** → ⑦b 的 `--smoke-td` 帧预算须 ≥6000（远高于 smoke-template 的 3400）。
+- **确定性**：`World.SystemRng(1)` + `rng.UnitVec2()`（`Systems.cpp:390,448`）决定刷怪位置；生成器固定 GUID/固定写盘序、无 RNG → 重生成逐字节同源已实测 `diff -r -q` 全等。⑦b 禁止在 C# 侧引入独立随机源。
 - **Non-goals**：自由摆放（只固定建造台）、运行时改图 API（ADR-021 D5）、A*/FindPath（批⑥ 挂起）、图鉴屏与收集持久化（批⑧）、塔升级树、TD 存档续局、多人/波次表新编辑面。
 - **真人走查**：随 M9 收官（批⑨）清单交付，D9 并行不阻塞。
 
@@ -92,15 +100,26 @@ Status: **待开工（2026-11-10 review 重排后提前为关键链下一批）*
 
 | 08 判据 | 本批 | 载体 |
 |---|---|---|
-| **TD 模板 10 波通关** | ⑦（机器）+ ⑨（真人） | `--smoke-td` 无头自动摆塔 10 波通关断言（进回归链）+ 真人走查清单 |
-| 千怪走流场 CPU ≤2ms | ⑤ ✅ | `bench-td-flow` 0.030/0.040ms（已兑现） |
-| 自动瓦片 47 变体正确 | ③ ✅ | 256 掩码单测 + 边界夹具（已兑现） |
+| **TD 模板 10 波通关** | **⑦b（待）** + ⑨（真人） | `--smoke-td` 无头自动摆塔 10 波通关断言（**尚未进回归链**） |
+| 千怪走流场 CPU ≤2ms | ⑤ ✅ | `bench-td-flow` 0.030/0.040ms |
+| 自动瓦片 47 变体正确 | ③ ✅ | 256 掩码单测 + 边界夹具 |
 | 图鉴 500 条预算内 | ⑧ | 500 条 `SetItems` ≤3ms + arena <64KiB |
+
+> ⑦a **不勾销**「10 波通关」判据；只交付可装载可玩骨架与两条回归步。
 
 ## 7. 收官清单
 
-- [ ] T1–T10 逐项勾销（本文件 T 表）
-- [ ] 三源同步（生成器内嵌 C# / `Templates/tower-defense/` / `demo/` 若有副本）逐字节一致
-- [ ] 门禁实测数字 + `--smoke-td` 报告落盘 `build/ci-reports/`
-- [ ] 08 §2 M9 段 + §0 判据行勾销「TD 10 波通关 ✅」；M9.md ⑦ 行标 ✅；WIP 下一批 = ⑧
+**⑦a（本轮）**
+- [x] T1–T7（生成器 / 产物 / CMake / CLI / 向导 / i18n）
+- [x] T9 的重生成 diff 步 + `td-template smoke` 步（`--smoke-td` 归 ⑦b）
+- [x] 重生成逐字节同源实测 `diff -r -q` 全等；生成器守卫兼容 `mktemp -d` 预建空目录
+- [x] `dotnet build` + `lemon-game --frames 60` → `[td] ready ... => OK`（fps 233.8）
+- [x] 全量门禁报告落盘 `build/ci-reports/2026-11-10-m9-b7a.log`（PASS=33 FAIL=0）
+- [x] 08/M9.md/WIP/AGENTS 基线同步 + [⑦a DevLog](../../DevLog/2026-11-10-m9-b7a-td-template.md) + 分面提交
+
+**⑦b（下一轮）**
+- [ ] T8 `EditorAppSmokeTd.cpp` + `--smoke-td` 回归步（10 波通关，帧预算 ≥6000）
+- [ ] C# 摆塔状态机（格子按钮网格，绕开 Wx/Wy）、基地伤害/怪销毁、金币经济、胜利条件
+- [ ] 波次平衡实跑（怪须真的死，否则 `capAlive` 卡住后续波）
+- [ ] 08 §0 判据行勾销「TD 10 波通关 ✅」；M9.md ⑦ 行标 ✅；WIP 下一批 = ⑧
 - [ ] 收官 DevLog（含真人走查清单移交）
