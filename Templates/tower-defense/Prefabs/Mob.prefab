@@ -3,7 +3,7 @@
     {
       "components": {
         "FlowFollower": {
-          "speed": 90.0
+          "speed": 160.0
         },
         "Health": {
           "cur": 30.0,

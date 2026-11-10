@@ -32,6 +32,23 @@ constexpr uint64_t kTowerArrowPf = 0x7e58000000000013ull;
 constexpr uint64_t kTowerCannonPf = 0x7e58000000000014ull;
 constexpr uint64_t kTowerSlowPf = 0x7e58000000000015ull;
 
+// ---- UI 文档（⑦b：建造栏格子按钮 + 胜负屏）----
+constexpr uint64_t kBuildRml = 0x7e58000000000021ull;
+constexpr uint64_t kVictoryRml = 0x7e58000000000022ull;
+constexpr uint64_t kDefeatRml = 0x7e58000000000023ull;
+constexpr uint64_t kThemeRcss = 0x7e58000000000024ull;
+
+// ---- ⑦b 玩法常量（生成器单源：场景 JSON / C# TdFlow / README / smoke 断言同源；
+// --smoke-td 的金币守恒式直接 include 本头，C# 侧漂移 = 守恒断言当场红）----
+constexpr uint32_t kGold0 = 100;       // Flow 实体 Inventory.gold 初值
+constexpr uint32_t kMobBounty = 10;    // 塔击杀赏金（Death 事件 + FlowFollower 过滤）
+constexpr uint32_t kCostArrow = 40;    // 三塔型建造费（按钮文案同源注入）
+constexpr uint32_t kCostCannon = 50;
+constexpr uint32_t kCostSlow = 45;
+constexpr float kLeakDamage = 10.0f;   // 漏怪对基地的伤血
+constexpr float kArriveRadius = 80.0f; // C# 到达判定半径（> BaseGuard hazard 64 ——
+                                       // 正常局引擎光环零发威，仅脚本缺席时兜底）
+
 // ---- 场景实体 guid（固定，保重生成与金档口径稳定）----
 constexpr uint64_t kDirectorEnt = 0x7e58000000000101ull;
 constexpr uint64_t kBaseEnt = 0x7e58000000000102ull;
@@ -49,5 +66,7 @@ constexpr int kWaveCount = 10;
 /// 生成 tower-defense 模板工程到 outRoot（存在时按 lemon 工程守卫整目录重建）。
 /// 返回 false = 写盘失败或目标不是 lemon 工程（绝不误删用户目录）。
 bool GenerateTdTemplate(const std::string& outRoot);
+
+constexpr const char* kTdBuildDoc = "Assets/UI/td-build.rml"; // C#/smoke 共用文档路径
 
 } // namespace lemon::editor

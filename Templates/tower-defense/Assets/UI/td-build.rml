@@ -1,0 +1,20 @@
+<rml>
+<head><title>td-build</title>
+<link type="text/rcss" rel="stylesheet" href="theme.rcss"/>
+</head>
+<body>
+<div id="td-top" class="td-top">
+  <span id="td-wave" class="td-stat">波 0/10</span>
+  <span id="td-gold" class="td-stat">金币 100</span>
+  <span id="td-leaks" class="td-stat">漏怪 0</span>
+  <button id="btn-arrow" class="btn-td" data-event="pick">箭塔 40</button>
+  <button id="btn-cannon" class="btn-td" data-event="pick">炮塔 50</button>
+  <button id="btn-slow" class="btn-td" data-event="pick">缓塔 45</button>
+</div>
+<div id="pads" class="td-pads" data-template="padbtn">
+  <ui-template data-name="padbtn">
+    <button class="pad-btn" data-event="build"><span data-field="label"/></button>
+  </ui-template>
+</div>
+</body>
+</rml>

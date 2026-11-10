@@ -4,10 +4,9 @@
 // 好处 = 零运行时依赖、无 spriteIdBase 耦合、无项目 manifest 状态 → 重生成天然
 // 逐字节同源；代价 = 档形状变更需随 SceneArchive 同步（回归 diff 步会当场抓到）。
 //
-// 本批只交付 ⑦a（可装载、可编译、可 Play 的模板骨架 + 重生成门禁）。
-// ⑦b = 摆塔状态机 / 基地伤害 / 胜利条件 / --smoke-td 10 波通关，见
-// docs/Plans/M9/2026-11-10-b7-td-template.md §5（引擎侧无到达/胜利闭环信号，
-// UiEvent.Wx/Wy 恒 0，需另行设计，不可硬塞）。
+// ⑦a（2026-11-10）= 模板骨架 + 重生成门禁；⑦b = 摆塔状态机 / 到达判定 / 金币
+// 经济 / 胜负闭环（引擎侧无到达/胜利/金币信号——TdFlow.cs 与两个批量系统补齐，
+// UiEvent.Wx/Wy 恒 0 → 摆塔走格子按钮 + KeyStr 格号，见批文件 §3.3/§5）。
 #include "Templates/TdTemplateGen.h"
 
 #include <cstdint>
@@ -32,6 +31,13 @@ using namespace td_template;
 
 std::string Hex(uint64_t g) { return AssetDatabase::GuidToHex(g); }
 uint32_t Low32(uint64_t g) { return (uint32_t)g; }
+
+/// float → C# 字面量（"10.0f"）：常量注入用，保 C# 侧可读且与 C++ 值逐位同源
+std::string Flu(float v) {
+    char b[32];
+    std::snprintf(b, sizeof b, "%.1ff", v);
+    return b;
+}
 
 bool WriteText(const fs::path& p, const std::string& s) {
     std::ofstream f(p, std::ios::trunc | std::ios::binary);
@@ -129,19 +135,22 @@ Json WaveDirectorComp() {
     Json waves = Json::array();
     for (int i = 0; i < kWaveCount; ++i) {
         Json w;
-        w["startTime"] = 2.0f + (float)i * 10.0f; // 间隔 10s > 单波刷怪时长
+        // ⑦b：间隔 6s > 单波最长刷怪 13×0.35=4.55s（后波不得覆盖前波未刷完条目）；
+        // 10 波在 t=56s 起完，最后一波怪最迟 ~90s 被塔/基地光环清掉 → 6000 帧足够。
+        w["startTime"] = 2.0f + (float)i * 6.0f;
         w["rampMult"] = 1.0f;
         w["entryCount"] = 1;
         for (int e = 0; e < 4; ++e) {
             const std::string p = "e" + std::to_string(e);
             w[p + "count"] = (e == 0) ? (4 + i) : 0;
-            w[p + "interval"] = 0.6f;
+            w[p + "interval"] = 0.35f;
             w[p + "prefab"] = (e == 0) ? Low32(kMobPf) : 0u;
             w[p + "range"] = 24.0f;
         }
         waves.push_back(std::move(w));
     }
-    return Json{{"capAlive", 60}, {"spawnTeam", 1},
+    // capAlive=0 = 不限存活（⑦b：即便漏网怪暂时堆在基地，也不卡住后续刷怪）
+    return Json{{"capAlive", 0}, {"spawnTeam", 1},
                 {"waveCount", kWaveCount}, {"waves", std::move(waves)}};
 }
 
@@ -182,7 +191,127 @@ bool WriteAssets(const fs::path& root) {
         Json{{"sprite", Hex(kPadPng)}, {"solid", false}, {"group", 0}},
     });
     if (!WriteText(assets / "td-gfx.tileset", ts.dump(2) + "\n")) return false;
-    return WriteMeta(assets / "td-gfx.tileset.meta", kTileset, "tileset");
+    if (!WriteMeta(assets / "td-gfx.tileset.meta", kTileset, "tileset")) return false;
+
+    // ---- UI（⑦b：建造栏 = 格子按钮网格（批文件 §3.3 定案——KeyStr 携带格号，
+    // 绕开恒 0 的 UiEvent.Wx/Wy）；胜负屏最小形态（正式横幅/图鉴归批⑧））----
+    const fs::path ui = assets / "UI";
+    std::error_code ecUi;
+    fs::create_directories(ui, ecUi);
+    if (ecUi) return false;
+
+    // 建造栏：顶栏（波次/金币/漏怪 + 三塔型选择按钮）+ 底栏建造台按钮容器
+    //（SetItems 克隆填充；data-event="build" + 条目 key "gx,gy" = C# 落塔寻址）
+    if (!WriteText(ui / "td-build.rml",
+                   "<rml>\n<head><title>td-build</title>\n"
+                   "<link type=\"text/rcss\" rel=\"stylesheet\" href=\"theme.rcss\"/>\n"
+                   "</head>\n<body>\n"
+                   "<div id=\"td-top\" class=\"td-top\">\n"
+                   "  <span id=\"td-wave\" class=\"td-stat\">波 0/10</span>\n"
+                   "  <span id=\"td-gold\" class=\"td-stat\">金币 " +
+                       std::to_string(kGold0) + "</span>\n"
+                   "  <span id=\"td-leaks\" class=\"td-stat\">漏怪 0</span>\n"
+                   "  <button id=\"btn-arrow\" class=\"btn-td\" data-event=\"pick\">箭塔 " +
+                       std::to_string(kCostArrow) + "</button>\n"
+                   "  <button id=\"btn-cannon\" class=\"btn-td\" data-event=\"pick\">炮塔 " +
+                       std::to_string(kCostCannon) + "</button>\n"
+                   "  <button id=\"btn-slow\" class=\"btn-td\" data-event=\"pick\">缓塔 " +
+                       std::to_string(kCostSlow) + "</button>\n"
+                   "</div>\n"
+                   "<div id=\"pads\" class=\"td-pads\" data-template=\"padbtn\">\n"
+                   "  <ui-template data-name=\"padbtn\">\n"
+                   "    <button class=\"pad-btn\" data-event=\"build\">" +
+                       std::string("<span data-field=\"label\"/></button>\n") +
+                   "  </ui-template>\n"
+                   "</div>\n</body>\n</rml>\n"))
+        return false;
+
+    // 胜利/失败屏：scrim + 面板 + 标题 + 统计行（td-line 由 C# SetText 回填）
+    const char* const kEndShell =
+        "<rml>\n<head><title>%s</title>\n"
+        "<link type=\"text/rcss\" rel=\"stylesheet\" href=\"theme.rcss\"/>\n"
+        "</head>\n<body>\n<div class=\"scrim\">\n  <div class=\"panel\">\n"
+        "    <div class=\"title\">%s</div>\n"
+        "    <div id=\"td-line\" class=\"line\">-</div>\n"
+        "  </div>\n</div>\n</body>\n</rml>\n";
+    {
+        char buf[512];
+        std::snprintf(buf, sizeof buf, kEndShell, "td-victory", "胜利！10 波全清");
+        if (!WriteText(ui / "td-victory.rml", buf)) return false;
+        std::snprintf(buf, sizeof buf, kEndShell, "td-defeat", "基地陷落");
+        if (!WriteText(ui / "td-defeat.rml", buf)) return false;
+    }
+
+    // 最小皮（vs-survivor theme 同源裁剪：token 区 + 顶栏/按钮组件）
+    if (!WriteText(ui / "theme.rcss", R"RCSS(/* theme.rcss — TD 模板最小皮（M9 批⑦ ⑦b）
+ * vs-survivor theme.rcss 同源裁剪：token 区 + 顶栏/按钮组件；正式建造栏/波次
+ * 横幅归批⑧。字号/间距全 dp（720dp 设计基准，ratio = 画布高/720）。 */
+body {
+    --c-bg: #141a22;
+    --c-panel: #22303fdd;
+    --c-border: #5a7a9a;
+    --c-text: #e8e8e8;
+    --c-dim: #9aa3ad;
+    --c-accent: #ffcc44;
+    --c-good: #60e0a0;
+    --c-scrim: #000000a0;
+    --fs-huge: 40dp;
+    --fs-title: 26dp;
+    --fs-body: 18dp;
+    --fs-hint: 14dp;
+    --sp-1: 4dp;
+    --sp-2: 8dp;
+    --sp-3: 16dp;
+    font-family: Noto Sans SC;
+    color: var(--c-text);
+    position: relative; /* body = 定位包含块（scrim 百分比包含块坑，vs 教训） */
+    width: 100%;
+    height: 720dp;
+}
+.scrim { /* 全屏模态暗罩 + flex 居中（胜负屏） */
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    left: 0; top: 0;
+    width: 100%; height: 100%;
+    background: var(--c-scrim);
+}
+.panel { display: block; background: var(--c-panel); border: 2dp var(--c-border);
+         padding: var(--sp-3); }
+.title { display: block; font-size: var(--fs-title); color: var(--c-accent);
+         text-align: center; margin: var(--sp-1) 0 var(--sp-2) 0; }
+.line  { display: block; font-size: var(--fs-body); color: var(--c-text);
+         text-align: center; margin-top: var(--sp-2); }
+/* 顶栏：波次/金币/漏怪 + 三塔型选择（.sel = 当前选中） */
+.td-top { position: absolute; display: flex; align-items: center;
+          left: 0; top: 0; width: 100%; height: 44dp;
+          background: var(--c-panel); border-bottom: 2dp var(--c-border); }
+.td-stat { display: block; font-size: var(--fs-body); margin: 0 var(--sp-2); }
+.btn-td { display: block; width: 96dp; height: 32dp; margin: 0 var(--sp-1);
+          background: var(--c-panel); border: 2dp var(--c-border);
+          color: var(--c-text); font-size: var(--fs-hint); text-align: center; }
+.btn-td:hover  { border-color: var(--c-accent); }
+.btn-td:active { border-color: var(--c-accent); background: #35507add; }
+.btn-td.sel { border-color: var(--c-good); color: var(--c-good); }
+/* 建造台按钮列（底栏横排；格号入条目 key，非空间地图——批⑧ 再图形化） */
+.td-pads { position: absolute; display: flex; align-items: center;
+           left: 0; bottom: 0; width: 100%; height: 52dp;
+           background: var(--c-panel); border-top: 2dp var(--c-border); }
+.pad-btn { display: block; width: 52dp; height: 36dp; margin: 0 var(--sp-1);
+           background: var(--c-panel); border: 2dp var(--c-border);
+           color: var(--c-text); font-size: var(--fs-hint); text-align: center; }
+.pad-btn:hover  { border-color: var(--c-accent); }
+.pad-btn:active { border-color: var(--c-accent); background: #35507add; }
+)RCSS"))
+        return false;
+
+    if (!WriteMeta(ui / "td-build.rml.meta", kBuildRml, "rml") ||
+        !WriteMeta(ui / "td-victory.rml.meta", kVictoryRml, "rml") ||
+        !WriteMeta(ui / "td-defeat.rml.meta", kDefeatRml, "rml") ||
+        !WriteMeta(ui / "theme.rcss.meta", kThemeRcss, "rcss"))
+        return false;
+    return true;
 }
 
 bool WritePrefabs(const fs::path& root) {
@@ -191,7 +320,7 @@ bool WritePrefabs(const fs::path& root) {
 
     Json mobComps;
     mobComps["Health"] = HealthComp(30.0f);
-    mobComps["FlowFollower"] = Json{{"speed", 90.0f}};
+    mobComps["FlowFollower"] = Json{{"speed", 160.0f}}; // ⑦b：S 形路径 ≈5.3k px → ~33s
     mobComps["Velocity"] = Json{{"v", Json::array({0.0f, 0.0f})}};
     mobComps["SpriteRenderer"] = Sprite(kMobPng);
 
@@ -235,6 +364,16 @@ bool WriteScene(const fs::path& root) {
     entities.push_back(
         Entity(kBaseEnt, "Base", 0, 37.5f * c, 21.5f * c, std::move(baseComps)));
 
+    // ⑦b：基地防御光环 = 补引擎缺失的「怪走到基地」闭环。Hazard(team=0) 按
+    // HostileMask 只打 team=1 的怪（HitboxSystem.cpp:1084-1125），怪进入 radius
+    // 一 tick 即死并被销毁 → 不会堆在基地旁把 capAlive 卡死；基地自身 team=0
+    // 不受伤。这是零引擎改动的到达/清场机制。
+    Json hazardComps;
+    hazardComps["Hazard"] = Json{{"dps", 200.0f}, {"tickInterval", 0.2f},
+                                 {"radius", 64.0f}};
+    entities.push_back(Entity(kBaseEnt + 0x10, "BaseGuard", 0,
+                              37.5f * c, 21.5f * c, std::move(hazardComps)));
+
     // ⑦a 预摆 6 塔（三塔型各 2），保证模板开箱即有火力；⑦b 再接摆塔状态机
     struct Tower { float gx, gy; uint64_t png; float interval, range; };
     const Tower towers[] = {
@@ -254,8 +393,10 @@ bool WriteScene(const fs::path& root) {
                                   std::move(comps)));
     }
 
-    // 脚本域入口实体（scripts[] 挂 TdFlow；⑦a 只报 ready，⑦b 补波次/胜负）
-    Json flow = Entity(kFlowEnt, "Flow", 0, 0.f, 0.f, Json::object());
+    // 脚本域入口实体（scripts[] 挂 TdFlow）。Inventory.gold = 经济真源镜像
+    //（C# 字段单点记账、LateUpdate 写回——同帧多杀读改写互踩的已知坑规避）。
+    Json flow = Entity(kFlowEnt, "Flow", 0, 0.f, 0.f,
+                       Json{{"Inventory", Json{{"gold", kGold0}, {"count", 0}}}});
     flow["scripts"] = Json::array({Json{{"class", "TdFlow"}, {"guid", 0}}});
     entities.push_back(std::move(flow));
 
@@ -292,7 +433,7 @@ bool WriteScripts(const fs::path& root) {
 )XML"))
         return false;
 
-    if (!WriteText(dir / "GameMain.cs", R"CS(// tower-defense 模板脚本域入口（M9 批⑦ ⑦a）
+    if (!WriteText(dir / "GameMain.cs", R"CS(// tower-defense 模板脚本域入口（M9 批⑦）
 using Lemon;
 
 public static class GameMain
@@ -300,27 +441,267 @@ public static class GameMain
     public static void Configure()
     {
         Lemon.Behaviours.Register<TdFlow>();
+        Lemon.Scripting.Register(new TdBaseScan()); // 注册序 = 帧执行序：基地先就位
+        Lemon.Scripting.Register(new TdMobScan());
     }
 }
 )CS"))
         return false;
 
-    // ⑦a 最小闭环：脚本域成功装载 + 场景 scripts[] 生效 = 机器可读的 ready 行。
-    // ⑦b 在此补：WaveStart 计数 / 怪到基地判定与销毁 / 基地扣血 / 金币经济 /
-    // 第 10 波清场 → "[td] 10 waves cleared => OK"。见批文件 §5 阻塞项。
-    return WriteText(dir / "TdFlow.cs", R"CS(// tower-defense 流程（M9 批⑦ ⑦a 骨架）
+    // TdFlow = ⑦b 全部玩法闭环（批文件 §3.3/§5）：
+    //   * 摆塔输入 = 建造台格子按钮（UI.SetItems + KeyStr 格号，绕开恒 0 的 Wx/Wy）；
+    //   * 到达判定 = TdMobScan 批量系统量怪-基距离（半径 > BaseGuard hazard 64 →
+    //     引擎光环零发威，仅脚本缺席时兜底）+ 扣基地 + 销毁；
+    //   * 金币 = Death 事件（FlowFollower 过滤——弹体寿终不入账）+ 摆塔扣费；
+    //   * 胜负 = 10 波全清且场上无怪 = 胜；基地 Health<=0 = 败。
+    // 常量区由生成器注入（与场景 JSON / 头文件常量单源，smoke 守恒断言对账）。
+    std::string cs = std::string(R"CS(// tower-defense 流程（M9 批⑦ ⑦b：摆塔/经济/胜负）
 using System;
+using System.Collections.Generic;
 using Lemon;
+using Lemon.Interop;
+
+// —— 玩法常量（生成器单源注入；TdFlow 与两个扫描系统共用）——
+internal static class TdConst
+{
+    internal const uint Gold0 = )CS") +
+                     std::to_string(kGold0) + "u;\n" +
+        "    internal const uint Bounty = " + std::to_string(kMobBounty) + "u;\n" +
+        "    internal const uint CostArrow = " + std::to_string(kCostArrow) +
+        "u;\n" +
+        "    internal const uint CostCannon = " + std::to_string(kCostCannon) +
+        "u;\n" +
+        "    internal const uint CostFrost = " + std::to_string(kCostSlow) +
+        "u;\n" +
+        "    internal const float LeakDamage = " + Flu(kLeakDamage) + ";\n" +
+        "    internal const float ArriveRadius = " + Flu(kArriveRadius) +
+        ";\n" +
+        "    internal const int Waves = " + std::to_string(kWaveCount) +
+        ";\n\n" + R"CS(    internal const string BuildDoc = "Assets/UI/td-build.rml";
+    internal const string VictoryDoc = "Assets/UI/td-victory.rml";
+    internal const string DefeatDoc = "Assets/UI/td-defeat.rml";
+}
+
+// 扫描系统共享态（TdFlow.Start 复位——跨局/热重载后从零）
+internal static class TdState
+{
+    internal static GameObject BaseGo;    // NavGoal 实体（首 tick 缓存；模板恰 1 个）
+    internal static float BaseX, BaseY;   // 基地世界坐标（TdMobScan 到达判定用）
+    internal static int Alive;            // 当帧 FlowFollower 存量（TdFlow.Update 消费后复位）
+    internal static int Leaks;            // 漏怪计数
+    internal static bool BaseDown;        // 基地 Health<=0 已见（失败判据）
+    internal static void Reset()
+    {
+        BaseGo = default; BaseX = BaseY = 0f;
+        Alive = 0; Leaks = 0; BaseDown = false;
+    }
+}
+
+// 基地发现 + 破防检查（注册序在前 → 同帧先于 TdMobScan 就位）
+internal sealed class TdBaseScan : IForEachSystem
+{
+    public string Name => "td-base-scan";
+    public Query Query => Query.With<NavGoal, Transform2D>();
+    public unsafe void ForEach(ref readonly Chunk chunk)
+    {
+        var tf = chunk.Span<Transform2D>();
+        for (int i = 0; i < chunk.Length; i++) {
+            if (TdState.BaseGo.Entity.Id == 0) {
+                TdState.BaseGo = GameObject.From(chunk.Entities[i]);
+                var p = tf[i].Pos;
+                TdState.BaseX = p.X;
+                TdState.BaseY = p.Y;
+            }
+            if (chunk.Entities[i].Id == TdState.BaseGo.Entity.Id &&
+                TdState.BaseGo.TryGetComponent<Health>(out var hp) && hp.Cur <= 0f)
+                TdState.BaseDown = true;
+        }
+    }
+}
+
+// 到达判定：入半径 = 漏怪（扣基地 + 销毁 + 计数）。销毁走 SceneOps 帧首应用——
+// ForEach 内零结构操作（D5 池重分配护栏），血扣写 = Native 直写（无池变更）。
+internal sealed class TdMobScan : IForEachSystem
+{
+    public string Name => "td-mob-scan";
+    public Query Query => Query.With<FlowFollower, Transform2D>();
+    public unsafe void ForEach(ref readonly Chunk chunk)
+    {
+        var tf = chunk.Span<Transform2D>();
+        float r2 = TdConst.ArriveRadius * TdConst.ArriveRadius;
+        for (int i = 0; i < chunk.Length; i++) {
+            TdState.Alive++;
+            if (TdState.BaseGo.Entity.Id == 0) continue;
+            var p = tf[i].Pos;
+            float dx = p.X - TdState.BaseX, dy = p.Y - TdState.BaseY;
+            if (dx * dx + dy * dy >= r2) continue;
+            TdState.Leaks++;
+            if (TdState.BaseGo.TryGetComponent<Health>(out var hp)) {
+                hp.Cur -= TdConst.LeakDamage;
+                TdState.BaseGo.SetComponent(hp);
+            }
+            GameObject.From(chunk.Entities[i]).Destroy();
+        }
+    }
+}
 
 public sealed class TdFlow : LemonBehaviour
 {
+    static readonly Dictionary<string, AssetRef> TowerOf = new() {
+        { "arrow", new AssetRef(0x)CS" +
+                     Hex(kTowerArrowPf) + "ul) },\n" +
+        "        { \"cannon\", new AssetRef(0x" + Hex(kTowerCannonPf) + "ul) },\n" +
+        "        { \"slow\", new AssetRef(0x" + Hex(kTowerSlowPf) + "ul) },\n" +
+        "    };\n" +
+        "    static readonly Dictionary<string, uint> CostOf = new() {\n" +
+        "        { \"arrow\", TdConst.CostArrow },\n" +
+        "        { \"cannon\", TdConst.CostCannon },\n" +
+        "        { \"slow\", TdConst.CostFrost },\n" +
+        "    };\n\n" + std::string(R"CS(
+    // —— 运行态 ——
+    uint gold, earned, spent;
+    int wavesStarted;
+    bool ended;
+    string sel = "arrow";
+    readonly HashSet<string> built = new();
+    readonly List<string> pads = new(); // "gx,gy"（Start 扫 tile==2 建造台瓦）
+
     protected override void Start()
     {
+        TdState.Reset();
+        if (gameObject.TryGetComponent<Inventory>(out var inv)) gold = inv.Gold;
+        for (int y = 0; y < Tilemap.Height; y++)
+            for (int x = 0; x < Tilemap.Width; x++)
+                if (Tilemap.GetTile(x, y) == 2) pads.Add(x + "," + y);
+        UI.Events.Subscribe(OnUi);
+        Subscribe(GameEvent.WaveStart, OnWaveStart);
+        Subscribe(GameEvent.Death, OnDeath);
+        UI.Show(TdConst.BuildDoc);
+        RefreshPads();
+        RefreshSel();
+        RefreshHud();
+        UI.Apply();
         Console.Error.WriteLine(
             "[td] ready waves=10 map=40x24 tiles=3 towers=6 => OK");
     }
+
+    protected override void OnDestroy() => UI.Events.Unsubscribe(OnUi);
+
+    void OnWaveStart(GameEventMsg m)
+    {
+        int n = (int)m.P0 + 1; // payload[0] = 波序号（0 起）
+        if (n > wavesStarted) wavesStarted = n;
+    }
+
+    void OnDeath(GameEventMsg m)
+    {
+        if (ended) return;
+        // 只给怪发赏金：弹体寿终也发 Death（src 无 FlowFollower）——过滤；
+        // 漏怪销毁（SceneOps）不发 Death，天然不入账。
+        if (!GameObject.From(m.Src).TryGetComponent<FlowFollower>(out _)) return;
+        gold += TdConst.Bounty;
+        earned += TdConst.Bounty;
+    }
+
+    protected override void Update()
+    {
+        if (ended) return;
+        int alive = TdState.Alive; // 上帧末存量（批量系统本帧未跑）
+        TdState.Alive = 0;         // 本帧累计窗复位（TdMobScan ForEach 累加）
+        if (TdState.BaseDown) { End(false); return; }
+        if (wavesStarted >= TdConst.Waves && alive == 0) { End(true); return; }
+        RefreshHud();
+    }
+
+    protected override void LateUpdate()
+    {
+        // 金币单点写回：同帧多杀的读改写互踩（Native.Write 落地时序）由 C# 字段
+        // 记账规避；Inventory.gold = 引擎侧可读镜像（smoke 守恒断言读它）。
+        if (gameObject.TryGetComponent<Inventory>(out var inv)) {
+            inv.Gold = gold;
+            gameObject.SetComponent(inv);
+        }
+        UI.Apply();
+    }
+
+    // —— 摆塔输入（批文件 §3.3：格子按钮 + KeyStr 格号）——
+    void OnUi(UiEvent e)
+    {
+        if (e.Kind != (byte)UiEventKind.Click || ended) return;
+        if (e.EvStr == "pick") {
+            if (e.KeyStr == "btn-arrow") sel = "arrow";
+            else if (e.KeyStr == "btn-cannon") sel = "cannon";
+            else if (e.KeyStr == "btn-slow") sel = "slow";
+            else return;
+            RefreshSel();
+            UI.Apply();
+        } else if (e.EvStr == "build") {
+            string key = e.KeyStr; // "pads/gx,gy"
+            int slash = key.IndexOf('/');
+            if (slash < 0) return;
+            string cell = key.Substring(slash + 1);
+            if (built.Contains(cell) || !pads.Contains(cell)) return;
+            uint cost = CostOf[sel];
+            if (gold < cost) return; // 金币不足：静默拒绝（HUD 金币行即反馈）
+            int comma = cell.IndexOf(',');
+            Tilemap.CellToWorld(int.Parse(cell.Substring(0, comma)),
+                                int.Parse(cell.Substring(comma + 1)),
+                                out float wx, out float wy);
+            var tower = Instantiate.Prefab(TowerOf[sel], new Vec2(wx, wy));
+            if (tower.Entity.Id == 0) return; // prefab 解析失败：不扣费
+            gold -= cost;
+            spent += cost;
+            built.Add(cell);
+            RefreshPads();
+            RefreshHud();
+            UI.Apply();
+        }
+    }
+
+    void End(bool win)
+    {
+        ended = true;
+        string doc = win ? TdConst.VictoryDoc : TdConst.DefeatDoc;
+        UI.Hide(TdConst.BuildDoc);
+        UI.Show(doc);
+        UI.SetText(doc, "td-line",
+                   "波次 " + wavesStarted + "/" + TdConst.Waves +
+                       "  金币 " + gold + "  漏怪 " + TdState.Leaks);
+        UI.Apply();
+        Console.Error.WriteLine(win
+            ? "[td] 10 waves cleared => OK"
+            : "[td] base destroyed after wave " + wavesStarted +
+                  " (leaks " + TdState.Leaks + ")");
+    }
+
+    void RefreshPads()
+    {
+        var items = new List<UiItem>(pads.Count);
+        foreach (string p in pads)
+            items.Add(new UiItem {
+                Key = p,
+                Fields = { { "label", built.Contains(p) ? "塔" : p } },
+            });
+        UI.SetItems(TdConst.BuildDoc, "pads", "padbtn", items);
+    }
+
+    void RefreshSel()
+    {
+        UI.SetClass(TdConst.BuildDoc, "btn-arrow", "sel", sel == "arrow");
+        UI.SetClass(TdConst.BuildDoc, "btn-cannon", "sel", sel == "cannon");
+        UI.SetClass(TdConst.BuildDoc, "btn-slow", "sel", sel == "slow");
+    }
+
+    void RefreshHud()
+    {
+        UI.SetText(TdConst.BuildDoc, "td-wave",
+                   "波 " + Math.Min(wavesStarted, TdConst.Waves) + "/" + TdConst.Waves);
+        UI.SetText(TdConst.BuildDoc, "td-gold", "金币 " + gold);
+        UI.SetText(TdConst.BuildDoc, "td-leaks", "漏怪 " + TdState.Leaks);
+    }
 }
 )CS");
+    return WriteText(dir / "TdFlow.cs", cs);
 }
 
 } // namespace
@@ -362,22 +743,25 @@ bool GenerateTdTemplate(const std::string& outRoot) {
                    "  \"entryScene\": \"Scenes/TowerDefense.scene\"\n}\n"))
         return false;
 
-    if (!WriteText(root / "README.md", R"MD(# tower-defense 模板（M9 批⑦ ⑦a）
+    if (!WriteText(root / "README.md", R"MD(# tower-defense 模板（M9 批⑦）
 
-程序化生成的 40×24 单层 tilemap 塔防骨架：S 形通道（三道竖墙交替门洞）+
-固定建造台瓦 + 10 波 WaveDirector + 基地 NavGoal + 6 座预摆塔 + 三塔型 prefab。
+程序化生成的 40×24 单层 tilemap 塔防：S 形通道（三道竖墙交替门洞）+ 固定建造
+台瓦 + 10 波 WaveDirector + 基地 NavGoal + 6 座预摆塔 + 三塔型 prefab + 摆塔/
+经济/胜负闭环（⑦b）。
 
-- 入口场景 `Scenes/TowerDefense.scene`（无菜单，直接进战斗；UI/图鉴归批⑧）。
+- 入口场景 `Scenes/TowerDefense.scene`（无菜单，直接进战斗；UI 打磨/图鉴归批⑧）。
+- 玩法：漏怪扣基地血（基地破 = 败）；塔击杀得金币；底栏建造台按钮选格摆塔
+  （三塔型：箭塔 )MD" + std::to_string(kCostArrow) + " / 炮塔 " +
+                       std::to_string(kCostCannon) + " / 缓塔 " +
+                       std::to_string(kCostSlow) +
+                       R"MD(）；第 10 波清空 = 胜。
 - 素材全部程序化 16×16 PNG（D10 hermetic），`.tileset` 三瓦：地面/墙/建造台。
-- 脚本域 `Assets/Scripts/`：`GameMain.Configure` 注册 `TdFlow`，⑦a 只打印
-  `[td] ready ... => OK`（回归链 grep 这一行 = 档/脚本/资产链全通）。
+- 脚本域 `Assets/Scripts/`：`TdFlow`（流程/摆塔/经济）+ `TdBaseScan`/`TdMobScan`
+  批量系统（基地发现/到达判定——引擎侧无到达信号，脚本补齐，见批文件 §5）。
+- 机器面：进 Play 打 `[td] ready ... => OK`；10 波全清打 `[td] 10 waves cleared
+  => OK`；`--smoke-td` 无头自动摆塔通关进回归链。
 - 重生成：`lemon-editor --gen-td-template <dir>`，与 `Templates/tower-defense/`
   逐字节同源（回归链 diff -r 步钉板）。
-
-**⑦b 待补**（见 `docs/Plans/M9/2026-11-10-b7-td-template.md` §5）：摆塔状态机、
-怪到基地判定与销毁、基地扣血、金币经济、第 10 波胜利条件、`--smoke-td` 无头
-自动通关。引擎侧当前没有到达/胜利/金币闭环信号，`UiEvent.Wx/Wy` 恒 0（不可
-用来换算点击世界坐标），故 ⑦a 先交付可装载可玩骨架，不硬塞半成品。
 )MD"))
         return false;
 

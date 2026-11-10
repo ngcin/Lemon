@@ -1,0 +1,60 @@
+/* theme.rcss — TD 模板最小皮（M9 批⑦ ⑦b）
+ * vs-survivor theme.rcss 同源裁剪：token 区 + 顶栏/按钮组件；正式建造栏/波次
+ * 横幅归批⑧。字号/间距全 dp（720dp 设计基准，ratio = 画布高/720）。 */
+body {
+    --c-bg: #141a22;
+    --c-panel: #22303fdd;
+    --c-border: #5a7a9a;
+    --c-text: #e8e8e8;
+    --c-dim: #9aa3ad;
+    --c-accent: #ffcc44;
+    --c-good: #60e0a0;
+    --c-scrim: #000000a0;
+    --fs-huge: 40dp;
+    --fs-title: 26dp;
+    --fs-body: 18dp;
+    --fs-hint: 14dp;
+    --sp-1: 4dp;
+    --sp-2: 8dp;
+    --sp-3: 16dp;
+    font-family: Noto Sans SC;
+    color: var(--c-text);
+    position: relative; /* body = 定位包含块（scrim 百分比包含块坑，vs 教训） */
+    width: 100%;
+    height: 720dp;
+}
+.scrim { /* 全屏模态暗罩 + flex 居中（胜负屏） */
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    left: 0; top: 0;
+    width: 100%; height: 100%;
+    background: var(--c-scrim);
+}
+.panel { display: block; background: var(--c-panel); border: 2dp var(--c-border);
+         padding: var(--sp-3); }
+.title { display: block; font-size: var(--fs-title); color: var(--c-accent);
+         text-align: center; margin: var(--sp-1) 0 var(--sp-2) 0; }
+.line  { display: block; font-size: var(--fs-body); color: var(--c-text);
+         text-align: center; margin-top: var(--sp-2); }
+/* 顶栏：波次/金币/漏怪 + 三塔型选择（.sel = 当前选中） */
+.td-top { position: absolute; display: flex; align-items: center;
+          left: 0; top: 0; width: 100%; height: 44dp;
+          background: var(--c-panel); border-bottom: 2dp var(--c-border); }
+.td-stat { display: block; font-size: var(--fs-body); margin: 0 var(--sp-2); }
+.btn-td { display: block; width: 96dp; height: 32dp; margin: 0 var(--sp-1);
+          background: var(--c-panel); border: 2dp var(--c-border);
+          color: var(--c-text); font-size: var(--fs-hint); text-align: center; }
+.btn-td:hover  { border-color: var(--c-accent); }
+.btn-td:active { border-color: var(--c-accent); background: #35507add; }
+.btn-td.sel { border-color: var(--c-good); color: var(--c-good); }
+/* 建造台按钮列（底栏横排；格号入条目 key，非空间地图——批⑧ 再图形化） */
+.td-pads { position: absolute; display: flex; align-items: center;
+           left: 0; bottom: 0; width: 100%; height: 52dp;
+           background: var(--c-panel); border-top: 2dp var(--c-border); }
+.pad-btn { display: block; width: 52dp; height: 36dp; margin: 0 var(--sp-1);
+           background: var(--c-panel); border: 2dp var(--c-border);
+           color: var(--c-text); font-size: var(--fs-hint); text-align: center; }
+.pad-btn:hover  { border-color: var(--c-accent); }
+.pad-btn:active { border-color: var(--c-accent); background: #35507add; }
