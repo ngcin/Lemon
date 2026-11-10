@@ -14,6 +14,7 @@
 #include "Components/LightComponents.h"
 #include "Components/RenderComponents.h"
 #include "ECS/Hierarchy.h"
+#include "ECS/NavField.h" // M9 批⑤：流场 overlay（收集/建场/采样）
 #include "ECS/Tilemap.h" // M9 批④：笔刷落笔（TilemapData 完整类型）
 #include "EditorContext.h"
 #include "Interaction/TileBrush.h" // M9 批④：五工具纯逻辑
@@ -136,6 +137,10 @@ void PushOverlayRectSnapped(ViewportRenderer& vr, const Camera2D& cam, uint32_t 
 }
 
 } // namespace
+
+// M9 批⑤：流场箭头 overlay（定义在文件下部；SceneView 先把 overlay 推齐再 Render）
+void DrawFlowArrows(ViewportRenderer& vr, const Camera2D& cam, const ecs::NavField& nav,
+                    float cell);
 
 // -------------------------------------------------------------- SceneView --
 void SceneViewPanel::OnGui(EditorApp& app) {
@@ -420,6 +425,28 @@ void SceneViewPanel::OnGui(EditorApp& app) {
             const Vec2 s{(float)(rx1 - rx0 + 1) * cell, (float)(ry1 - ry0 + 1) * cell};
             vr.PushOverlayRect(c, s, 0, kTileRectColor, 1.2f / cam.zoom, 949);
         }
+    }
+    // M9 批⑤（批④ 挂起项点亮）：流场箭头 overlay。优先用系统场（Play/编辑态
+    // NavigationSystem 已建）；系统未建（编辑态无 FlowFollower = 早退）→ 按输入
+    // 签名缓存的预览场（NavGoal/阻挡/地形变更才重建）。
+    if (tb.showFlow && tm && tm->resolved) {
+        const ecs::NavField* nav = nullptr;
+        if (!tm->nav.Empty() && tm->nav.w == tm->w && tm->nav.h == tm->h) {
+            nav = &tm->nav;
+        } else {
+            ecs::NavInputs in = ecs::GatherNavInputs(ctx.ActiveScene(), *tm);
+            const uint64_t sig = ecs::NavSignature(*tm, in);
+            if (in.goals.empty()) {
+                tb.navPreview = ecs::NavField{};
+                tb.navPreviewSig = 0;
+            } else if (tb.navPreview.Empty() || tb.navPreview.w != tm->w ||
+                       tb.navPreview.h != tm->h || tb.navPreviewSig != sig) {
+                ecs::BuildNavField(*tm, in, sig, tb.navPreview);
+                tb.navPreviewSig = sig;
+            }
+            if (!tb.navPreview.Empty()) nav = &tb.navPreview;
+        }
+        if (nav && !nav->Empty()) DrawFlowArrows(vr, cam, *nav, (float)tm->cell);
     }
     for (Entity e : ctx.Selection())
         if (e != ctx.Primary()) {
@@ -856,6 +883,36 @@ bool SceneViewPanel::HitTestSelectHandles(Vec2 c, Vec2 size, float rot, Vec2 wor
         }
     }
     return false;
+}
+
+/// M9 批⑤：流场箭头 overlay（只进 sceneRT；格心 → 方向短线 + 箭头）。格数大时
+/// 抽稀（>16k 格按步长隔格画），颜色按积分距离由亮到暗。
+void DrawFlowArrows(ViewportRenderer& vr, const Camera2D& cam, const ecs::NavField& nav,
+                    float cell) {
+    if (nav.Empty() || cell <= 0.0f) return;
+    const float px = 1.0f / cam.zoom;
+    const float len = cell * 0.42f;
+    const float w = 1.1f * px;
+    uint32_t step = 1;
+    while ((nav.w / step) * (nav.h / step) > 16384) ++step;
+    for (uint32_t y = 0; y < nav.h; y += step) {
+        for (uint32_t x = 0; x < nav.w; x += step) {
+            const size_t idx = (size_t)y * nav.w + x;
+            if (!nav.walkable[idx]) continue;
+            const Vec2 d = nav.dir[idx];
+            if (d == Vec2::Zero()) continue; // 目标格/不可达
+            const uint16_t dist = nav.integration[idx];
+            const uint8_t a = dist < 8 ? 235 : (dist < 32 ? 195 : 145);
+            const uint32_t col = math::PackRGBA(110, 200, 255, a);
+            const Vec2 c{((float)x + 0.5f) * cell, ((float)y + 0.5f) * cell};
+            const Vec2 tail = c - d * (len * 0.45f);
+            const Vec2 tip = c + d * (len * 0.55f);
+            vr.PushOverlayLine(tail, tip, col, w, 900);
+            const Vec2 perp{-d.y, d.x};
+            vr.PushOverlayLine(tip - d * (7.0f * px) - perp * (4.0f * px), tip, col, w, 901);
+            vr.PushOverlayLine(tip - d * (7.0f * px) + perp * (4.0f * px), tip, col, w, 901);
+        }
+    }
 }
 
 void SceneViewPanel::DrawGizmoHandles(EditorApp& app, ViewportRenderer& vr, ecs::Entity e,

@@ -193,5 +193,9 @@
   "display.BlobShadow2D.radius": "半径",
   "display.BlobShadow2D.aspect": "纵横比",
   "display.BlobShadow2D.offsetY": "Y 轴偏移",
-  "display.BlobShadow2D.opacity": "不透明度"
+  "display.BlobShadow2D.opacity": "不透明度",
+  "display.FlowFollower": "流场跟随",
+  "display.FlowFollower.speed": "移动速度",
+  "display.NavGoal": "导航目标",
+  "display.NavBlocker": "导航阻挡"
 }

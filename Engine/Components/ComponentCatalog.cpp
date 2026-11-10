@@ -281,6 +281,9 @@ constexpr FieldMeta kKnockback[] = {
     FIELD(Knockback, impulse, Vec2),
     FIELD(Knockback, decay, Float)};
 constexpr FieldEditorMeta kEdKnockback[] = {ED, ED_RANGE(0.0f, 600.0f)};
+// M9 批⑤：流场跟随（导航三件之一；NavGoal/NavBlocker 为零字段 tag，走 REGISTER_TAG_PRESENT）
+constexpr FieldMeta kFlowFollower[] = {FIELD(FlowFollower, speed, Float)};
+constexpr FieldEditorMeta kEdFlowFollower[] = {ED_RANGE(0.0f, 2000.0f)};
 
 // ---- Gameplay（id 21..26）----
 constexpr FieldMeta kStats[] = {
@@ -472,6 +475,16 @@ void ReservePool(Scene& s, uint32_t n) {
                   ForEachComponent<Name>, RemoveComponent<Name>,                      \
                   CountComponent<Name>, ForEachComponentRange<Name>,                  \
                   ConstructDefault<Name>, PoolDataBase<Name>, ReservePool<Name>});
+// 零字段 tag + 空池名不入哈希（M9 批⑤）：登记新组件不得改变既有场景哈希流
+//（金档零重录，ADR-021「零重录结构性保证」的机制补全）；在场时名+实体 id 照常入流。
+#define REGISTER_TAG_PRESENT(Name)                                                    \
+    reg.Register({#Name, 0, 0, (uint32_t)sizeof(Name), nullptr, nullptr, nullptr,     \
+                  HasComponent<Name>, EmplaceComponent<Name>, ReadComponent<Name>,    \
+                  GetComponent<Name>,                                                \
+                  ForEachComponent<Name>, RemoveComponent<Name>,                      \
+                  CountComponent<Name>, ForEachComponentRange<Name>,                  \
+                  ConstructDefault<Name>, PoolDataBase<Name>, ReservePool<Name>,      \
+                  false});
 #define REGISTER_ED(Name, fields, ed)                                                \
     reg.Register({#Name, 0, (uint16_t)(sizeof(fields) / sizeof(FieldMeta)),           \
                   (uint32_t)sizeof(Name), fields, ed, nullptr,                        \
@@ -480,6 +493,16 @@ void ReservePool(Scene& s, uint32_t n) {
                   ForEachComponent<Name>, RemoveComponent<Name>,                      \
                   CountComponent<Name>, ForEachComponentRange<Name>,                  \
                   ConstructDefault<Name>, PoolDataBase<Name>, ReservePool<Name>});
+// 带字段 + 空池名不入哈希（M9 批⑤：FlowFollower 首例；语义同 REGISTER_TAG_PRESENT）
+#define REGISTER_ED_PRESENT(Name, fields, ed)                                        \
+    reg.Register({#Name, 0, (uint16_t)(sizeof(fields) / sizeof(FieldMeta)),           \
+                  (uint32_t)sizeof(Name), fields, ed, nullptr,                        \
+                  HasComponent<Name>, EmplaceComponent<Name>, ReadComponent<Name>,    \
+                  GetComponent<Name>,                                                \
+                  ForEachComponent<Name>, RemoveComponent<Name>,                      \
+                  CountComponent<Name>, ForEachComponentRange<Name>,                  \
+                  ConstructDefault<Name>, PoolDataBase<Name>, ReservePool<Name>,      \
+                  false});
 #define REGISTER_SEG(Name, fields, seg)                                              \
     reg.Register({#Name, 0, (uint16_t)(sizeof(fields) / sizeof(FieldMeta)),           \
                   (uint32_t)sizeof(Name), fields, nullptr, &seg,                      \
@@ -540,6 +563,10 @@ void RegisterAllComponents() {
     REGISTER_ED(AudioSource, kAudioSource, kEdAudioSource) // M6c 批②：id 31（表尾追加）
     REGISTER_ED(Light2D, kLight2D, kEdLight2D)             // M8 批①：id 32（表尾追加）
     REGISTER_ED(BlobShadow2D, kBlobShadow2D, kEdBlobShadow2D) // M8 批①：id 33（表尾追加）
+    // M9 批⑤：导航三件（id 34–36 表尾追加；空池免哈希变体 = 金档零重录）
+    REGISTER_ED_PRESENT(FlowFollower, kFlowFollower, kEdFlowFollower) // id 34
+    REGISTER_TAG_PRESENT(NavGoal)                                    // id 35
+    REGISTER_TAG_PRESENT(NavBlocker)                                 // id 36
 }
 
 } // namespace lemon::ecs

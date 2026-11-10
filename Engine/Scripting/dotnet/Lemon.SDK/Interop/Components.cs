@@ -1,4 +1,4 @@
-// Lemon.SDK — 33 组件镜像 struct（与 lemon::ecs 组件头逐字节对齐；M3-1 布局护栏锁定）。
+// Lemon.SDK — 37 组件镜像 struct（与 lemon::ecs 组件注册表条数一致；M3-1 布局护栏锁定）。
 // 纪律：
 //   * 字段顺序/类型与 ComponentCatalog.cpp 登记表 1:1（改动 = 破回放，须两侧同步）；
 //   * 布局一致性由 lemon-script-tests 双向校验（C# 报告表 vs C++ ComponentMeta），
@@ -405,6 +405,25 @@ public struct BlobShadow2D : IComponent // 16B（f32×4）
     public float Aspect;   // 椭圆纵横比（1 = 正圆；C++ 默认 1）
     public float OffsetY;  // 沿 Y 偏移（角色脚下贴地）
     public float Opacity;  // 暗斑强度 [0,1]（C++ 默认 0.5）
+}
+
+// ---- M9 批⑤（id 34–36；登记表尾追加，与 ComponentCatalog 同步）----
+
+[StructLayout(LayoutKind.Sequential)]
+public struct FlowFollower : IComponent // 4B（f32×1）
+{
+    public float Speed;    // 流场跟随速度（px/s）。注意：C++ 默认 100，C# default = 0
+                           //——整写须显式置值（镜像默认值坑同款）
+}
+
+[StructLayout(LayoutKind.Sequential)]
+public struct NavGoal : IComponent // 1B（零成员 tag：Transform2D 所在格 = 流场目标）
+{
+}
+
+[StructLayout(LayoutKind.Sequential)]
+public struct NavBlocker : IComponent // 1B（零成员 tag：Transform2D 所在格 = 动态阻挡）
+{
 }
 
 // ---- 事件包镜像（Events.h：48B 固定布局，桥侧 blittable）----

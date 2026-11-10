@@ -464,6 +464,10 @@ void TilePalettePanel::OnGui(EditorApp& app) {
                                           : tr("tilemap.paint_hint"));
             DrawTileGrid(app);
             DrawTileDetails(app, playing);
+            // M9 批⑤（批④ 挂起项点亮）：流场箭头 overlay 开关（SceneView 绘制）
+            ImGui::Separator();
+            ImGui::Checkbox(tr("tilemap.show_flow"), &tb.showFlow);
+            if (tb.showFlow) ImGui::TextDisabled("%s", tr("tilemap.flow_hint"));
         }
     } else {
         DrawCreateForm(app, playing);

@@ -9,6 +9,8 @@
 #include <cstdint>
 #include <vector>
 
+#include "Core/Math.h"
+
 namespace lemon::ecs {
 
 /// 维度钳（批① D-①f：分配炸弹防线；TD 40×24 / ARPG 百格级余量充足）
@@ -16,6 +18,24 @@ constexpr uint32_t kTilemapMaxDim = 1024;
 constexpr uint32_t kTilemapMaxCell = 256;
 /// chunk 边长（tile 数；ADR-021 D1：16×16/chunk 脏重建单元）
 constexpr uint32_t kTilemapChunk = 16;
+
+/// 流场派生缓存（M9 批⑤ D-⑤a；ADR-021 D2/S3）——不序列化、不入 StateHash
+/// （输入 tilemap + NavGoal/NavBlocker 已入流；重建确定性由孪生单测钉住）。
+/// 4 邻域多源 BFS 积分场 + 每格方向；walkable 为建场快照（地形 + NavBlocker
+/// 叠加）——采样权重与积分/方向同代，不读实时 walkable（防代差指墙）。
+struct NavField {
+    uint32_t w = 0, h = 0;             // 建场尺寸（与 TilemapData 不符 = 待重建）
+    std::vector<uint8_t> walkable;     // 建场行走性快照（0 = 墙/阻挡；采样权重排除）
+    std::vector<uint16_t> integration; // 4 邻 BFS 距离（65534 饱和；UINT16_MAX = 不可达）
+    std::vector<Vec2> dir;             // 每格方向（目标格/不可达 = 零向量）
+    uint64_t inputSig = 0;             // 输入签名（NavigationSystem 重建比对）
+    uint32_t epoch = 0;                // 重建代数（0 = 未建）
+    uint32_t rebuilds = 0;             // 累计重建次数（测试/bench 观测）
+    double lastBuildMs = 0.0;          // 最近一次重建耗时（观察项）
+    double maxBuildMs = 0.0;           // 重建耗时峰值（≤8ms 观察项，D4）
+
+    bool Empty() const { return integration.empty(); }
+};
 
 struct TilemapData {
     uint32_t w = 0, h = 0, cell = 0;
@@ -40,6 +60,9 @@ struct TilemapData {
     // ---- 批④ 空瓦快照（tileset.empty 增量键；擦除工具落点）----
     uint32_t emptyTile = UINT32_MAX;     // UINT32_MAX = tileset 未定义空瓦
     bool HasEmptyTile() const { return emptyTile != UINT32_MAX; }
+
+    // ---- 批⑤ 流场派生缓存（NavigationSystem 写；编辑器 overlay 只读）----
+    NavField nav;
 
     /// 维度钳单源（装载校验 T3 / 资产校验消费；越界拒载红字归调用方）
     static bool ValidDims(uint32_t w, uint32_t h, uint32_t cell) {

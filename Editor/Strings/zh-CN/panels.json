@@ -48,5 +48,7 @@
   "tilemap.err_empty_group": "自动瓦组瓦不能设为空瓦",
   "tilemap.err_dims": "尺寸越界（宽高 1–1024，格 1–256）",
   "tilemap.create_disabled_play": "Play 中不能新建/编辑 tilemap",
-  "tilemap.exists": "场景已有 tilemap"
+  "tilemap.exists": "场景已有 tilemap",
+  "tilemap.show_flow": "显示流场箭头",
+  "tilemap.flow_hint": "场景有 NavGoal 时按流场绘制（编辑态为预览场，Play 态为系统场）"
 }

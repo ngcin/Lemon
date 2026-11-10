@@ -127,6 +127,10 @@ struct ComponentMeta {
     // count+余量——窗口内合法 spawn/挂组件在余量内零重分配（收集指针免疫；
     // entBuf_/ptrBuf_ 同款"构造期零扩容"技术下沉到组件池）。nullptr = 不支持
     void (*reserveFn)(class Scene&, uint32_t) = nullptr;
+    // 空池名入哈希开关（M9 批⑤）：true = 每帧无条件入哈希名流（既有组件 = 默认，
+    // 金档哈希逐位不变）；false = 池空时组件名不入流、在场时名+实体 id 照常入流
+    //——新增组件登记不得改变既有场景哈希流（零重录，见 M9 批⑤ D-⑤e）
+    bool hashWhenEmpty = true;
 };
 
 class ComponentRegistry {

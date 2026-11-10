@@ -23,6 +23,11 @@ struct TileBrushState {
     uint32_t selectedTile = 0;
     uint64_t tilesetGuid = 0; // 双击 .tileset 的目标（场景无图时作新建默认）
     int paletteFrame = -1;
+    // M9 批⑤：流场箭头 overlay（面板开关；SceneView 消费）。系统场不可用
+    //（编辑态无 FlowFollower 时 NavigationSystem 早退）时用签名缓存的预览场。
+    bool showFlow = false;
+    ecs::NavField navPreview;
+    uint64_t navPreviewSig = 0;
 };
 
 /// 单格前后值（idx = y*w+x 行主序；Undo 记录原料）

@@ -6,4 +6,5 @@ add_subdirectory(bench-particles)
 add_subdirectory(bench-mow)
 add_subdirectory(bench-sim)
 add_subdirectory(bench-script)
+add_subdirectory(bench-td-flow) # M9 批⑤：流场千怪验收官
 add_subdirectory(anim-smoke)

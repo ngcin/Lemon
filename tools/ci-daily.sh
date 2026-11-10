@@ -5,6 +5,7 @@
 # 用法：tools/ci-daily.sh [--skip-build]
 # 编排：增量构建 → editor-regression.sh full（26 步，含 bench-survivor 门禁步）
 #        + bench-lights（M8 批②：64 灯编辑态三段式基准，数字入本报告）
+#        + bench-td-flow（M9 批⑤：1000 followers @64×64 流场，nav ≤2ms 硬门禁双档）
 # 报告：build/ci-reports/YYYY-MM-DD.log（HEAD/日期/逐步/汇总；连续看 = flake 观察面）
 # 纪律：不 git pull、不动工作树——WIP 半成品编译失败 = 报告标 BUILD-FAIL（环境
 # 态）非回归红；回归守卫 ABORT（交互会话在场）同理透传 rc=2 供报告区分。
@@ -54,6 +55,25 @@ else
     echo "${lights_out}" | tail -3 | sed 's/^/       /'
     [ ${rc} -eq 0 ] && rc=1
 fi
+
+# M9 批⑤：bench-td-flow 数字入日报（1000 FlowFollower @64×64 + 摊销重建；
+# 硬门禁 = Navigation 净时 avg ≤2ms，单/多线程双档；重建峰值观察项）
+echo
+echo "-- bench-td-flow (M9-b5: 1000 followers @64x64, amortized rebuild) --"
+for td_mode in "multi|" "single|--threads 1"; do
+    td_label="${td_mode%%|*}"; td_extra="${td_mode#*|}"
+    td_out="$("${PWD}/build/mac/Samples/bench-td-flow/lemon-bench-td-flow" --frames 600 ${td_extra} 2>&1)"; td_rc=$?
+    td_avg="$(echo "${td_out}" | grep -o "nav_avg=[0-9.]*" | head -1 | cut -d= -f2)"
+    td_reb="$(echo "${td_out}" | grep -o "rebuild_max=[0-9.]*" | head -1 | cut -d= -f2)"
+    if [ ${td_rc} -eq 0 ] && echo "${td_out}" | grep -q "=> PASS" && \
+       awk -v a="${td_avg:-999}" 'BEGIN { exit !(a+0 <= 2.0) }'; then
+        echo "bench-td-flow ${td_label} OK (nav_avg=${td_avg:-?}ms <=2.0, rebuild_max=${td_reb:-?}ms)"
+    else
+        echo "bench-td-flow ${td_label} FAIL (rc=${td_rc} nav_avg=${td_avg:-none})"
+        echo "${td_out}" | tail -3 | sed 's/^/       /'
+        [ ${rc} -eq 0 ] && rc=1
+    fi
+done
 
 # review 2026-11-02 F44：金回放金档入库（tests/replay-golden/，文本可 diff）+
 # 逐步回放比对——跨版本「零重录/零漂移」不再依赖本机 build 目录留存与人工手跑。

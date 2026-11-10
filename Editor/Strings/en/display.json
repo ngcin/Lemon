@@ -193,5 +193,9 @@
   "display.BlobShadow2D.radius": "radius",
   "display.BlobShadow2D.aspect": "aspect",
   "display.BlobShadow2D.offsetY": "offsetY",
-  "display.BlobShadow2D.opacity": "opacity"
+  "display.BlobShadow2D.opacity": "opacity",
+  "display.FlowFollower": "FlowFollower",
+  "display.FlowFollower.speed": "speed",
+  "display.NavGoal": "NavGoal",
+  "display.NavBlocker": "NavBlocker"
 }

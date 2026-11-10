@@ -151,6 +151,18 @@ struct WaveDirector {               // 导演（挂此组件 + Transform2D = 出
     uint8_t _pad2[3] = {};
 };
 
+// ---- M9 批⑤ 导航（ADR-021 S3；id 34–36 表尾追加，只增不改序）----
+/// 流场跟随：NavigationSystem #5 采样 NavField 方向 × speed 写 Velocity
+struct FlowFollower {
+    float speed = 100.0f;
+};
+/// 流场目标标记（Transform2D 所在格 = 目标；多目标 = 多源 BFS）。
+/// 零字段 tag：在场确定性由实体 id + Transform 入哈希承载（ADR-021 S3 注）。
+struct NavGoal {};
+/// 动态阻挡标记（Transform2D 所在格 = 阻挡；随塔 prefab 自然入档）。
+/// FIELD_RT（纯运行时临时阻挡）口径批⑥ 定案。
+struct NavBlocker {};
+
 // ---- 布局冻结（M3 桥侧 blittable 前提：C# 镜像 struct 与此逐字节对齐，改动=破回放）----
 static_assert(std::is_trivially_copyable_v<Health> && sizeof(Health) == 16, "Health 布局冻结");
 static_assert(std::is_trivially_copyable_v<Mover> && sizeof(Mover) == 4, "Mover 布局冻结");
@@ -168,5 +180,9 @@ static_assert(std::is_trivially_copyable_v<Knockback> && sizeof(Knockback) == 12
 static_assert(std::is_trivially_copyable_v<WaveEntry> && sizeof(WaveEntry) == 16, "WaveEntry 布局冻结");
 static_assert(std::is_trivially_copyable_v<WaveDef> && sizeof(WaveDef) == 76, "WaveDef 布局冻结");
 static_assert(std::is_trivially_copyable_v<WaveDirector> && sizeof(WaveDirector) == 1260, "WaveDirector 布局冻结");
+// M9 批⑤：导航三件（4 / 1 / 1）
+static_assert(std::is_trivially_copyable_v<FlowFollower> && sizeof(FlowFollower) == 4, "FlowFollower 布局冻结");
+static_assert(std::is_trivially_copyable_v<NavGoal> && sizeof(NavGoal) == 1, "NavGoal tag 布局冻结");
+static_assert(std::is_trivially_copyable_v<NavBlocker> && sizeof(NavBlocker) == 1, "NavBlocker tag 布局冻结");
 
 } // namespace lemon::ecs

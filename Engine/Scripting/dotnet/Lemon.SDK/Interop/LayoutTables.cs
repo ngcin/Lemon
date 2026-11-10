@@ -318,6 +318,13 @@ public static unsafe class LayoutTables
             F("offsetY", FieldTypeCode.Float, 0, O(p, &p->OffsetY)),
             F("opacity", FieldTypeCode.Float, 0, O(p, &p->Opacity)) }); }
 
+        // ---- M9 批⑤（id 34–36；登记表尾追加，禁重排）----
+        { FlowFollower t = default; FlowFollower* p = &t;
+          Add<FlowFollower>("FlowFollower", (uint)sizeof(FlowFollower), new[] {
+            F("speed", FieldTypeCode.Float, 0, O(p, &p->Speed)) }); }
+        Add<NavGoal>("NavGoal", (uint)sizeof(NavGoal), Array.Empty<FieldLayoutRow>());
+        Add<NavBlocker>("NavBlocker", (uint)sizeof(NavBlocker), Array.Empty<FieldLayoutRow>());
+
         // ---- 数组段（元素字段行挂 Fields 尾部；对照 ArraySegMeta）----
         var segs = new List<SegLayoutRow>();
         { StatusEffects t = default; StatusEffects* p = &t;

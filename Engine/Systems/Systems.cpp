@@ -2,6 +2,7 @@
 #include "Systems/Systems.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 
 #include "Components/AudioComponents.h"
@@ -12,6 +13,7 @@
 #include "Audio/AudioEngine.h"
 #include "Core/Log.h"
 #include "ECS/Hierarchy.h"
+#include "ECS/NavField.h"
 #include "ECS/Scene.h"
 #include "ECS/SceneSwitcher.h"
 #include "ECS/Tilemap.h" // M9 批②：Movement 地形钳制
@@ -700,8 +702,63 @@ void AISystem::Tick(World& world, Scene& scene, float dt) {
 
 // -------------------------------------------------------------- #5 寻路 ----
 void NavigationSystem::Tick(World& world, Scene& scene, float dt) {
-    // M6 FlowField（03 §7）。占位。
-    (void)world; (void)scene; (void)dt;
+    (void)dt;
+    // M9 批⑤（ADR-021 D2/D4）：流场 = 派生缓存（tm->nav，Scene 级）。早退序 =
+    // 空图 → 未解析 → 无 follower：金档基准场（无 tilemap）只付两次判空。
+    TilemapData* tm = scene.Tilemap();
+    if (!tm || !tm->resolved) return;
+    auto& pool = scene.Pool<FlowFollower>();
+    const uint32_t n = (uint32_t)pool.size();
+    if (n == 0) return;
+    ++ticks_;
+
+    NavInputs in = GatherNavInputs(scene, *tm);
+    if (in.goals.empty()) {
+        // 目标全消失：清场 + 归零跟随速度（防残留漂移）；不重建不采样。
+        if (!tm->nav.Empty()) tm->nav = NavField{};
+        auto zeroFn = [&](uint32_t b, uint32_t e) { // 具名局部：FunctionRef 限左值
+            entt::registry& reg = scene.Registry();
+            for (uint32_t i = b; i < e; ++i)
+                if (Velocity* v = reg.try_get<Velocity>(pool[i])) v->v = Vec2::Zero();
+        };
+        world.Jobs().ParallelFor(n, 256, zeroFn);
+        return;
+    }
+
+    // 输入签名 = 地形代数 + 目标/阻挡格集（池序无关）。首建即时；变更走摊销窗
+    //（≤4 次/秒 @60Hz）——确定性由 tick 计数承载，与线程档无关。
+    const uint64_t sig = NavSignature(*tm, in);
+    const bool firstBuild = tm->nav.Empty() || tm->nav.w != tm->w || tm->nav.h != tm->h;
+    bool rebuild = firstBuild;
+    if (!rebuild && sig != tm->nav.inputSig &&
+        ticks_ - lastBuildTick_ >= kRebuildIntervalTicks)
+        rebuild = true;
+    if (rebuild) {
+        const auto t0 = std::chrono::steady_clock::now();
+        BuildNavField(*tm, in, sig);
+        const double ms = std::chrono::duration<double, std::milli>(
+                              std::chrono::steady_clock::now() - t0)
+                              .count();
+        tm->nav.lastBuildMs = ms;
+        if (ms > tm->nav.maxBuildMs) tm->nav.maxBuildMs = ms;
+        lastBuildTick_ = ticks_;
+    }
+    if (tm->nav.Empty()) return;
+
+    // 采样：逐实体只写自身 Velocity（并行序无关）；双线性墙格权重排除在采样层。
+    const NavField* field = &tm->nav;
+    const float cell = (float)tm->cell;
+    auto followFn = [&](uint32_t b, uint32_t e) { // 具名局部：FunctionRef 限左值
+        entt::registry& reg = scene.Registry();
+        for (uint32_t i = b; i < e; ++i) {
+            entt::entity ent = pool[i];
+            Transform2D* tf = reg.try_get<Transform2D>(ent);
+            Velocity* vel = reg.try_get<Velocity>(ent);
+            if (!tf || !vel) continue;
+            vel->v = SampleNavField(*field, cell, tf->pos) * pool.get(ent).speed;
+        }
+    };
+    world.Jobs().ParallelFor(n, 128, followFn);
 }
 
 // ------------------------------------------------------------- #6 分离力 --

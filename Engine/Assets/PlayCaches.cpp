@@ -278,6 +278,7 @@ TilemapResolveStats ResolveTilemap(ecs::Scene& scene, const PlayCacheSource& src
     tm->maskToTile.clear();
     tm->emptyTile = UINT32_MAX;
     tm->chunkEpoch.clear();
+    tm->nav = ecs::NavField{}; // 批⑤：重解析即清旧场（集成/方向与 walkable 同代）
 
     std::string absPath;
     src.Each(AssetType::Tileset, [&](uint64_t guid, const std::string&,

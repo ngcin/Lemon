@@ -73,6 +73,9 @@ uint64_t ComputeStateHash(Scene& scene) {
     Hasher h;
     for (uint16_t id = 0; id < reg.Count(); ++id) {
         const ComponentMeta& m = reg.At(id);
+        // M9 批⑤：hashWhenEmpty=false 的组件池空时名不入流——登记新组件不改变
+        // 既有场景哈希（金档零重录）；既有组件默认 true 逐位不变。
+        if (!m.hashWhenEmpty && m.countFn && m.countFn(scene) == 0) continue;
         h.Bytes(m.name, std::strlen(m.name));
         std::pair<Hasher, const ComponentMeta*> ctx{h, &m};
         m.forEachFn(scene, HashComponent, &ctx);

@@ -471,7 +471,7 @@ internal static unsafe class Exports
 
     // ---- M3-1 布局一致性护栏 ---------------------------------------------------
 
-    /// <summary>填充 C# 侧布局自报表；返回组件数（=27）；缓冲不足返回 -1。</summary>
+    /// <summary>填充 C# 侧布局自报表；返回组件数（= LayoutTables.Comps.Length，随注册表增长）；缓冲不足返回 -1。</summary>
     [UnmanagedCallersOnly]
     public static int lemon_sdk_layout(IntPtr pComps, int compCap, IntPtr pFields, int fieldCap,
                                        IntPtr pSegs, int segCap)

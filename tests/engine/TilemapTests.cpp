@@ -16,11 +16,14 @@
 #include <vector>
 
 #include "Components/CoreComponents.h"
+#include "Components/BehaviorComponents.h"
 #include "Assets/AssetTypes.h"
 #include "Assets/PlayCaches.h" // 批②：ResolveTilemap
 #include "Assets/TilesetAsset.h"
 #include "Core/Process.h"
 #include "ECS/AutotileRule.h"
+#include "ECS/ComponentRegistry.h" // 批⑤：组件登记/hashWhenEmpty 闸
+#include "ECS/NavField.h" // 批⑤：流场建场/采样
 #include "ECS/Scene.h"
 #include "ECS/SceneMembership.h"
 #include "ECS/StateHash.h"
@@ -30,6 +33,7 @@
 #include "Serialization/TilemapCodec.h"
 
 using namespace lemon::ecs;
+using lemon::Vec2; // 批⑤：流场方向断言（lemon::Vec2 别名，ADL 不覆盖类型名）
 
 namespace {
 
@@ -1083,6 +1087,336 @@ void TestAutotileSampleAsset() {
            "sample: generator present");
 }
 
+// ---- 批⑤：流场（NavField BFS/采样/摊销/孪生/早退）----
+
+struct NavTestMap {
+    TilemapData tm;
+    explicit NavTestMap(uint32_t w, uint32_t h, uint32_t cell = 32) {
+        tm.w = w;
+        tm.h = h;
+        tm.cell = cell;
+        tm.tiles.assign((size_t)w * h, 0);
+        tm.walkable.assign((size_t)w * h, 1);
+        tm.resolved = true;
+        tm.resolveEpoch = 1;
+    }
+    uint32_t Idx(uint32_t x, uint32_t y) const { return y * tm.w + x; }
+    void Wall(uint32_t x, uint32_t y) { tm.walkable[Idx(x, y)] = 0; }
+    void Build(std::vector<uint32_t> goals, std::vector<uint32_t> blockers = {}) {
+        std::sort(goals.begin(), goals.end());
+        std::sort(blockers.begin(), blockers.end());
+        NavInputs in;
+        in.goals = std::move(goals);
+        in.blockers = std::move(blockers);
+        BuildNavField(tm, in, NavSignature(tm, in));
+    }
+};
+
+TilemapData* InstallNavMap(Scene& s, uint32_t w, uint32_t h, uint32_t cell = 32) {
+    auto tm = std::make_unique<TilemapData>();
+    tm->w = w;
+    tm->h = h;
+    tm->cell = cell;
+    tm->tiles.assign((size_t)w * h, 0);
+    tm->walkable.assign((size_t)w * h, 1);
+    tm->resolved = true;
+    tm->resolveEpoch = 1;
+    TilemapData* raw = tm.get();
+    s.SetTilemap(std::move(tm));
+    return raw;
+}
+
+void TestNavFieldBfs() {
+    // 7×5：墙列 x=3（y=2 留门洞）+ (0,0) 孤立可走口袋（(1,0)/(0,1) 墙）
+    NavTestMap m(7, 5);
+    for (uint32_t y = 0; y < 5; ++y)
+        if (y != 2) m.Wall(3, y);
+    m.Wall(1, 0);
+    m.Wall(0, 1);
+    m.Build({m.Idx(6, 2)});
+    const NavField& f = m.tm.nav;
+    Expect(f.w == 7 && f.h == 5 && !f.Empty(), "nav: build dims");
+    Expect(f.epoch == 1 && f.rebuilds == 1 && f.inputSig != 0, "nav: epoch/rebuild/sig stamped");
+    Expect(f.integration[m.Idx(6, 2)] == 0 && f.dir[m.Idx(6, 2)] == Vec2::Zero(),
+           "nav: goal dist 0 + zero dir");
+    Expect(f.integration[m.Idx(5, 2)] == 1, "nav: dist 1 west of goal");
+    Expect(f.integration[m.Idx(4, 2)] == 2 && f.integration[m.Idx(3, 2)] == 3,
+           "nav: gap corridor distances");
+    Expect(f.integration[m.Idx(2, 2)] == 4 && f.integration[m.Idx(0, 2)] == 6,
+           "nav: distances through the gap");
+    Expect(f.integration[m.Idx(0, 0)] == UINT16_MAX && f.dir[m.Idx(0, 0)] == Vec2::Zero(),
+           "nav: isolated walkable pocket = unreachable + zero dir");
+    Expect(f.integration[m.Idx(3, 0)] == UINT16_MAX, "nav: wall cell unreachable");
+    Expect(f.dir[m.Idx(2, 2)] == Vec2{1, 0} && f.dir[m.Idx(3, 2)] == Vec2{1, 0},
+           "nav: dir points to lower integration (east toward goal)");
+
+    // 平局固定邻域序 N/E/S/W：goal(0,0) 下 (1,1) 的 N/E 两邻 dist 1 → 取 N
+    NavTestMap t(3, 3);
+    t.Build({t.Idx(0, 0)});
+    Expect(t.tm.nav.integration[t.Idx(1, 0)] == 1 &&
+               t.tm.nav.integration[t.Idx(0, 1)] == 1,
+           "nav: tie fixture neighbors dist 1");
+    Expect(t.tm.nav.dir[t.Idx(1, 1)] == Vec2{0, -1},
+           "nav: tie broken by fixed N/E/S/W order");
+}
+
+void TestNavFieldMultiGoalAndSolidGoal() {
+    // 7×3：目标 A = (1,0) 落 solid 格（基地可占不可走），目标 B = (6,2)
+    NavTestMap m(7, 3);
+    m.Wall(1, 0);
+    m.Build({m.Idx(1, 0), m.Idx(6, 2)});
+    const NavField& f = m.tm.nav;
+    Expect(f.integration[m.Idx(1, 0)] == 0, "nav: solid goal still seeded dist 0");
+    Expect(f.integration[m.Idx(0, 0)] == 1 && f.dir[m.Idx(0, 0)] == Vec2{1, 0},
+           "nav: walkable neighbor points into solid goal");
+    Expect(f.integration[m.Idx(4, 2)] == 2, "nav: multi-goal nearest source");
+    Expect(SampleNavField(f, 32.0f, Vec2{16.0f, 16.0f}) == Vec2{1, 0},
+           "nav: sampling near solid goal keeps direction");
+
+    // NavBlocker 优先：目标格被阻挡 = 不产场
+    NavTestMap b(5, 3);
+    b.Build({b.Idx(2, 1)}, {b.Idx(2, 1)});
+    Expect(b.tm.nav.integration[b.Idx(2, 1)] == UINT16_MAX &&
+               b.tm.nav.dir[b.Idx(1, 1)] == Vec2::Zero(),
+           "nav: blocked goal yields no field");
+}
+
+void TestNavFieldBlockerReroute() {
+    NavTestMap m(5, 3);
+    m.Build({m.Idx(4, 1)}, {m.Idx(2, 1)});
+    const NavField& f = m.tm.nav;
+    Expect(f.walkable[m.Idx(2, 1)] == 0, "nav: blocker excluded from walkable snapshot");
+    Expect(f.integration[m.Idx(2, 1)] == UINT16_MAX, "nav: blocked cell unreachable");
+    Expect(f.integration[m.Idx(3, 1)] == 1, "nav: cell in front of goal");
+    Expect(f.integration[m.Idx(0, 1)] == 6, "nav: blocked corridor reroutes around");
+    Expect(f.dir[m.Idx(0, 1)] == Vec2{0, -1},
+           "nav: reroute direction tie N/E/S/W picks north");
+
+    // 签名与格集序无关（同集不同收集序 → 同签名）
+    NavInputs a{{m.Idx(4, 1)}, {m.Idx(2, 1)}};
+    NavInputs b{{m.Idx(4, 1)}, {m.Idx(2, 1)}};
+    Expect(NavSignature(m.tm, a) == NavSignature(m.tm, b), "nav: signature stable");
+    b.goals.push_back(m.Idx(0, 0));
+    Expect(NavSignature(m.tm, a) != NavSignature(m.tm, b), "nav: signature tracks goals");
+}
+
+void TestNavFieldSample() {
+    NavTestMap m(4, 1);
+    m.Build({m.Idx(3, 0)});
+    const NavField& f = m.tm.nav;
+    const float cell = 32.0f;
+    Expect(SampleNavField(f, cell, Vec2{0.5f * cell, 0.5f * cell}) == Vec2{1, 0},
+           "sample: cell center = cell dir");
+    Expect(SampleNavField(f, cell, Vec2{1.0f * cell, 0.5f * cell}) == Vec2{1, 0},
+           "sample: boundary blend of same-dir cells");
+
+    // 墙格权重排除（D-⑤c：双线性合成不得指穿墙）——手工场：A 可走 dir 左、
+    // W 墙带陈旧 dir 右；边界点 50/50 采样只应得左。删掉 walkable 判即得零/右。
+    NavField wf;
+    wf.w = 2;
+    wf.h = 1;
+    wf.walkable = {1, 0};
+    wf.integration = {5, 3};
+    wf.dir = {Vec2{-1, 0}, Vec2{1, 0}};
+    Expect(SampleNavField(wf, cell, Vec2{1.0f * cell, 0.5f * cell}) == Vec2{-1, 0},
+           "sample: wall cell weight excluded (no through-wall vector)");
+
+    NavField allWall;
+    allWall.w = 2;
+    allWall.h = 2;
+    allWall.walkable.assign(4, 0);
+    allWall.integration.assign(4, 3);
+    allWall.dir.assign(4, Vec2{1, 0});
+    Expect(SampleNavField(allWall, cell, Vec2{cell, cell}) == Vec2::Zero(),
+           "sample: all four excluded = zero");
+    Expect(SampleNavField(f, cell, Vec2{-cell, -cell}) == Vec2::Zero(),
+           "sample: outside grid = zero");
+}
+
+void TestNavSystemRebuildAmortized() {
+    World world(WorldDesc{7, 1});
+    world.InstallDefaultSystems();
+    Scene& s = world.CreateScene("nav-rebuild");
+    world.SetActiveScene(&s);
+    TilemapData* tm = InstallNavMap(s, 8, 8);
+
+    Entity goal = s.Create();
+    s.Emplace<Transform2D>(goal, Transform2D{{16, 16}});
+    s.Emplace<NavGoal>(goal);
+    Entity fol = s.Create();
+    s.Emplace<Transform2D>(fol, Transform2D{{64, 64}});
+    s.Emplace<Velocity>(fol);
+    s.Emplace<FlowFollower>(fol, FlowFollower{100.0f});
+
+    for (uint32_t f = 0; f < 60; ++f) {
+        s.Get<Transform2D>(goal).pos = Vec2{(float)(16 + (int)(f % 4) * 32), 16.0f};
+        world.Step(1.0f / 60.0f);
+    }
+    // 首建 tick 1 + 变更窗（15 tick）→ 1/16/31/46 = 恰 4 次
+    Expect(tm->nav.rebuilds == 4, "nav: amortized rebuild = 4 over 60 ticks (<=4/s)");
+    Expect(!tm->nav.Empty() && !tm->nav.dir.empty() && tm->nav.inputSig != 0,
+           "nav: field built");
+    Expect(LengthSq(s.Get<Velocity>(fol).v) > 0.0f, "nav: follower sampled into Velocity");
+
+    // 静止目标：消化完结余变更后零重建
+    for (int f = 0; f < 15; ++f) world.Step(1.0f / 60.0f);
+    const uint32_t before = tm->nav.rebuilds;
+    for (int f = 0; f < 60; ++f) world.Step(1.0f / 60.0f);
+    Expect(tm->nav.rebuilds == before, "nav: static inputs = zero rebuilds");
+    Expect(tm->nav.maxBuildMs > 0.0, "nav: rebuild timing recorded");
+
+    // 地形代数变更（落笔/重解析同口径）→ 下一窗重建
+    ++tm->resolveEpoch;
+    for (int f = 0; f < 15 && tm->nav.rebuilds == before; ++f) world.Step(1.0f / 60.0f);
+    Expect(tm->nav.rebuilds == before + 1, "nav: terrain epoch change triggers rebuild");
+}
+
+void TestNavSystemEarlyExitAndHash() {
+    // A) 无 tilemap：follower+goal 在场也零写（既有场景逐位不变）
+    {
+        World world(WorldDesc{1, 1});
+        world.InstallDefaultSystems();
+        Scene& s = world.CreateScene("nav-none");
+        world.SetActiveScene(&s);
+        Entity e = s.Create();
+        s.Emplace<Transform2D>(e, Transform2D{{5, 5}});
+        s.Emplace<Velocity>(e);
+        s.Emplace<FlowFollower>(e, FlowFollower{50.0f});
+        Entity g = s.Create();
+        s.Emplace<Transform2D>(g, Transform2D{{10, 10}});
+        s.Emplace<NavGoal>(g);
+        const uint64_t h0 = ComputeStateHash(s);
+        for (int i = 0; i < 10; ++i) world.Step(1.0f / 60.0f);
+        Expect(ComputeStateHash(s) == h0, "nav: no tilemap early exit = zero drift");
+    }
+    // B) 有图无 follower：不建场（早退在收集输入之前）
+    {
+        World world(WorldDesc{2, 1});
+        world.InstallDefaultSystems();
+        Scene& s = world.CreateScene("nav-idle");
+        world.SetActiveScene(&s);
+        TilemapData* tm = InstallNavMap(s, 8, 8);
+        Entity g = s.Create();
+        s.Emplace<Transform2D>(g, Transform2D{{16, 16}});
+        s.Emplace<NavGoal>(g);
+        const uint64_t h0 = ComputeStateHash(s);
+        for (int i = 0; i < 10; ++i) world.Step(1.0f / 60.0f);
+        Expect(tm->nav.Empty(), "nav: no follower = no field build");
+        Expect(ComputeStateHash(s) == h0, "nav: no follower = zero drift");
+    }
+}
+
+// C) 的载体：TilemapData 独立不挂 Scene 时哈希由 Scene 决定；这里用最小场景验证
+void TestNavFieldNotHashed() {
+    World world(WorldDesc{3, 1});
+    Scene& s = world.CreateScene("nav-hash-src");
+    TilemapData* tm = InstallNavMap(s, 6, 6);
+    tm->tiles.assign(36, 0);
+    const uint64_t h0 = ComputeStateHash(s);
+    NavTestMap m(6, 6);
+    m.Build({m.Idx(5, 5)});
+    Expect(ComputeStateHash(s) == h0, "nav: external build never touches scene hash");
+    // 场景内建场同样不入哈希
+    s.SetTilemap(std::make_unique<TilemapData>(m.tm));
+    const uint64_t h1 = ComputeStateHash(s);
+    BuildNavField(*s.Tilemap(), NavInputs{{s.Tilemap()->w * 5 + 5}, {}}, 77);
+    Expect(ComputeStateHash(s) == h1, "nav: scene nav field not hashed");
+}
+
+void TestNavTwinWorldLockstep() {
+    const auto run = [](int threads, std::vector<uint64_t>& hashes) {
+        World world(WorldDesc{11, threads});
+        world.InstallDefaultSystems();
+        Scene& s = world.CreateScene("nav-twin");
+        world.SetActiveScene(&s);
+        TilemapData* tm = InstallNavMap(s, 16, 16);
+        for (uint32_t y = 0; y < 16; ++y)
+            if (y != 8) tm->walkable[y * 16 + 5] = 0; // 竖墙 + 中门
+        for (uint32_t y = 2; y < 14; y += 4) tm->walkable[y * 16 + 10] = 0; // 柱阵
+
+        Entity goal = s.Create();
+        s.Emplace<Transform2D>(goal, Transform2D{{48, 48}});
+        s.Emplace<NavGoal>(goal);
+        for (uint32_t i = 0; i < 32; ++i) {
+            Entity e = s.Create();
+            s.Emplace<Transform2D>(e, Transform2D{{32.0f + (float)(i % 8) * 48.0f,
+                                                   32.0f + (float)(i / 8) * 64.0f}});
+            s.Emplace<Velocity>(e);
+            s.Emplace<FlowFollower>(e, FlowFollower{80.0f + (float)i});
+        }
+        hashes.reserve(240);
+        for (uint32_t f = 0; f < 240; ++f) {
+            s.Get<Transform2D>(goal).pos =
+                Vec2{(float)(48 + (int)((f / 10) % 2) * 96), 48.0f};
+            world.Step(1.0f / 60.0f);
+            hashes.push_back(ComputeStateHash(s));
+        }
+    };
+    std::vector<uint64_t> single, multi;
+    run(1, single);
+    run(4, multi);
+    Expect(single.size() == 240 && multi.size() == 240, "nav-twin: frame count");
+    Expect(single == multi,
+           "nav-twin: threads 1 vs 4 lockstep (rebuild + sampling determinism)");
+}
+
+void TestNavComponentsAndHashGate() {
+    RegisterAllComponents();
+    auto& reg = ComponentRegistry::Instance();
+    const ComponentMeta* ff = reg.Find("FlowFollower");
+    const ComponentMeta* ng = reg.Find("NavGoal");
+    const ComponentMeta* nb = reg.Find("NavBlocker");
+    Expect(ff && ff->id == 34 && ff->sizeOf == 4 && ff->fieldCount == 1,
+           "nav-comp: FlowFollower id 34 / 4B / speed");
+    Expect(ng && ng->id == 35 && ng->sizeOf == 1 && ng->fieldCount == 0,
+           "nav-comp: NavGoal id 35 tag");
+    Expect(nb && nb->id == 36 && nb->sizeOf == 1 && nb->fieldCount == 0,
+           "nav-comp: NavBlocker id 36 tag");
+    Expect(!ng->hashWhenEmpty && !nb->hashWhenEmpty && ff->hashWhenEmpty == false,
+           "nav-comp: new components hash only when present");
+    Expect(reg.Find("Transform2D")->hashWhenEmpty,
+           "nav-comp: existing components keep unconditional name hash");
+
+    World w;
+    Scene& s = w.CreateScene("nav-hash-gate");
+    Entity e = s.Create();
+    s.Emplace<Transform2D>(e, Transform2D{{1, 2}});
+    const uint64_t h0 = ComputeStateHash(s);
+    s.Emplace<NavGoal>(e);
+    const uint64_t h1 = ComputeStateHash(s);
+    Expect(h1 != h0, "nav-comp: tag presence contributes to hash");
+    s.Remove<NavGoal>(e);
+    Expect(ComputeStateHash(s) == h0,
+           "nav-comp: empty nav pools restore exact hash stream (zero re-record)");
+}
+
+void TestNavComponentsArchive() {
+    World w;
+    Scene& s = w.CreateScene("nav-archive");
+    Entity e = s.Create();
+    s.Emplace<Transform2D>(e, Transform2D{{32, 32}});
+    s.Emplace<FlowFollower>(e, FlowFollower{42.0f});
+    s.Emplace<NavGoal>(e);
+    s.Emplace<NavBlocker>(e);
+    const std::string json = SceneArchive::Save(s);
+    Expect(json.find("\"FlowFollower\"") != std::string::npos &&
+               json.find("\"NavGoal\"") != std::string::npos &&
+               json.find("\"NavBlocker\"") != std::string::npos,
+           "nav-archive: tags serialized by name");
+    Scene s2("nav-load");
+    Expect(SceneArchive::Load(s2, json), "nav-archive: load ok");
+    uint32_t hits = 0;
+    s2.Each([&](Entity le) {
+        if (const FlowFollower* ff = s2.TryGet<FlowFollower>(le)) {
+            ++hits;
+            Expect(ff->speed == 42.0f, "nav-archive: speed roundtrip");
+            Expect(s2.Has<NavGoal>(le) && s2.Has<NavBlocker>(le),
+                   "nav-archive: tags roundtrip");
+        }
+    });
+    Expect(hits == 1, "nav-archive: one follower after roundtrip");
+}
+
 } // namespace
 
 void RunTilemapTests() {
@@ -1106,4 +1440,14 @@ void RunTilemapTests() {
     TestAutotilePaint();
     TestTilemapResolveAutotileSnapshot();
     TestAutotileSampleAsset();
+    TestNavFieldBfs();
+    TestNavFieldMultiGoalAndSolidGoal();
+    TestNavFieldBlockerReroute();
+    TestNavFieldSample();
+    TestNavSystemRebuildAmortized();
+    TestNavSystemEarlyExitAndHash();
+    TestNavFieldNotHashed();
+    TestNavTwinWorldLockstep();
+    TestNavComponentsAndHashGate();
+    TestNavComponentsArchive();
 }

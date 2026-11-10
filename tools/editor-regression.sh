@@ -307,18 +307,20 @@ if [ "${MODE}" = "full" ]; then
     # M7a 批⑧：性能基线门禁（回归第 26 步——批④ 起 full 26 步；09 §9/§10"对基线
     # 回退 >10% 标红"口径）。
     # bench-survivor 退出码自带 45fps 硬判据（BenchVerdict 聚合，08 §3），本步附加
-    # 软门禁 fps >= 76.5 = 基线 85（批⑥ 2026-10-04 实测 85/87）× 0.9；基线刷新随批
-    # DevLog 人工更新本常量。--frames 900 = 批⓪ 基线刷新先例口径（怪海涨满 ~240 帧
-    # 预热 + 波次 ≥3）。
+    # 软门禁 fps >= 65 = 基线 72 × 0.9（64.8 上取整）。2026-11-08 重锚（用户拍板，
+    # 批⑤/⑥/⑦ 先例链）：旧门禁 76.5（基线 85，2026-10-04/12 实测）自 2026-11-03 起
+    # 读数带整体下移（隔离 66–76 偶发 83–84，21 样本中位 72；批⑦ A/B 实证非代码
+    # 回归），76.5 落带内致回归随机红。基线刷新随批 DevLog 人工更新本常量。
+    # --frames 900 = 批⓪ 基线刷新先例口径（怪海涨满 ~240 帧 预热 + 波次 ≥3）。
     echo "-- perf gate --"
     bench_out="$("${EDITOR}" --bench-survivor --frames 900 2>&1)"; bench_rc=$?
     bench_fps="$(echo "${bench_out}" | grep -o "fps=[0-9.]*" | head -1 | cut -d= -f2)"
     if [ ${bench_rc} -eq 0 ] && echo "${bench_out}" | grep -q "=> PASS" && \
-       awk -v f="${bench_fps:-0}" 'BEGIN { exit !(f+0 >= 76.5) }'; then
-        printf '  OK   bench-survivor gate (fps=%s >= 76.5 = baseline-85 regression <10%%; M7a-b8)\n' "${bench_fps}"
+       awk -v f="${bench_fps:-0}" 'BEGIN { exit !(f+0 >= 65) }'; then
+        printf '  OK   bench-survivor gate (fps=%s >= 65 = baseline-72 regression <10%%; reanchored 2026-11-08)\n' "${bench_fps}"
         pass=$((pass+1))
     else
-        printf '  FAIL bench-survivor gate (rc=%d fps=%s floor=76.5)\n' \
+        printf '  FAIL bench-survivor gate (rc=%d fps=%s floor=65)\n' \
             "${bench_rc}" "${bench_fps:-none}"
         echo "${bench_out}" | tail -5 | sed 's/^/       /'; fail=$((fail+1))
     fi

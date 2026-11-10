@@ -48,5 +48,7 @@
   "tilemap.err_empty_group": "An autotile-group tile cannot be the empty tile",
   "tilemap.err_dims": "Dims out of range (W/H 1-1024, cell 1-256)",
   "tilemap.create_disabled_play": "Cannot create/edit tilemap in Play",
-  "tilemap.exists": "Scene already has a tilemap"
+  "tilemap.exists": "Scene already has a tilemap",
+  "tilemap.show_flow": "Show flow arrows",
+  "tilemap.flow_hint": "Draws when a NavGoal exists (preview in Edit mode, live field in Play)"
 }

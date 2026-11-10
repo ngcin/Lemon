@@ -183,11 +183,20 @@ private:
     std::vector<uint32_t> wantedTeams_;
 };
 
-/// #5 寻路：M6 FlowField；M2 占位（Chase 直线逼近即品类够用）
+/// #5 寻路：流场（M9 批⑤；ADR-021 D2/D4）——NavGoal 多源 BFS 积分场，
+/// FlowFollower 双线性采样写 Velocity；变更触发 + ≤4 次/秒摊销重建。
+/// 无 tilemap/无 FlowFollower = 早退（既有场景逐位不变，金回放零重录）。
 class NavigationSystem final : public ISystem {
 public:
     const char* Name() const override { return "Navigation"; }
     void Tick(World& world, Scene& scene, float dt) override;
+
+    /// 重建摊销窗（tick；60Hz 下 15 ≙ ≤4 次/秒，03 §7/ADR-021 D4）
+    static constexpr uint64_t kRebuildIntervalTicks = 15;
+
+private:
+    uint64_t ticks_ = 0;        // 系统 tick 计数（摊销窗；与帧号无关）
+    uint64_t lastBuildTick_ = 0; // 最近一次重建的 ticks_
 };
 
 /// #6 分离力：同队 soft-collide 的 boids 式排斥（并行；读上一帧哈希邻居，
