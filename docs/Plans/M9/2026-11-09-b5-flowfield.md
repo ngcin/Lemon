@@ -207,3 +207,14 @@ TD 摆塔状态机与模板（⑦）；流场箭头 smoke 像素断言（overlay
 - **流场箭头 overlay**：TilePalette 开关 + 系统场/预览场双源 + 抽稀绘制（只进
   sceneRT）；回归 smoke-tile 未回归（overlay 默认关，视觉面人工可验）。
 
+## 9. 2026-11-10 review 修订注记（T2/T3 口径更新）
+
+- T2/T3 的 `integration u16 / 65534 饱和 / UINT16_MAX 不可达` **已改判**：积分场改
+  `u32`、不可达 `UINT32_MAX`、无饱和。原因 = 饱和区 `dir` 全零（远处单位停住），
+  上文 §3/§7 记为「方向可能非最优」属低估；`kTilemapMaxDim=1024²` 允许大图、
+  ARPG 会踩。夹具 = `TestNavFieldLongPathNoSaturation`（600×256 蛇形迷宫，≈76672）。
+- T3 `NavSignature` / `BuildNavField` 增加输入自归一化：§3 所述「升序去重」不再是
+  调用方契约，公开 API 直接接乱序/重复输入亦正确；正常路径零分配、金回放 mix
+  序列逐位不变。夹具 = `TestNavFieldUnorderedInputs` + 恒真断言订正。
+- 上文 T 表保留原始批内记录不改；落地见 [review DevLog](../../DevLog/2026-11-10-m9-b5-review-fixes.md)。
+

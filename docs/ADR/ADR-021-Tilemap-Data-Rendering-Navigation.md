@@ -114,7 +114,7 @@ struct TilemapData {           // Scene 持有（D3）
     // chunk 缓存（16×16，脏标记）+ NavField 派生缓存住此
 };
 struct NavField {              // 派生，不序列化
-    std::vector<uint16_t> integration;  // UINT16_MAX = 不可达
+    std::vector<uint32_t> integration;  // UINT32_MAX = 不可达（2026-11-10 review：u32 去饱和）
     std::vector<Vec2> dir;
     uint64_t epoch;
 };
@@ -159,4 +159,10 @@ struct NavField {              // 派生，不序列化
 - [x] 设计分册修订注记：02 §3.3（D1 改判）/ 03 §6/§7（D2/D3/D5 落地口径）/ 05 §2/§7（D6 解冻+五件两处对齐）/ 06 §2.2/§3（S1/S2 形状 + RLE 改判）
 - [x] AGENTS.md 命名清单 .tileset 破例登记
 - [x] 08 §0/§2 M9 追认状态 + M9.md/批⓪ 卡片修订块 r2 + WIP
-- [ ] 批① 开工（文件级分解建批文件；RLE codec + .tileset 资产 + tilemap 段 + StateHash 空态零字节）
+- [x] 批① 开工（文件级分解建批文件；RLE codec + .tileset 资产 + tilemap 段 + StateHash 空态零字节）—— ✅ 2026-11-08 收批；批①–⑤ 均已收批，进度见 [M9.md](../Plans/M9/M9.md)
+
+### 2026-11-10 修订注记（review 修复 + 排期重排）
+
+- **积分场 u16 → u32**：D2/S3 原定 u16（65534 饱和）。实测饱和区四邻积分相同 → `dir` 全零 = 远处单位**停住**（批⑤ DevLog 旧记「方向可能非最优」属低估），且 `kTilemapMaxDim=1024²` 允许大图、ARPG 是目标品类 → 改 u32、不可达 `UINT32_MAX`、无饱和；600×256 蛇形迷宫（路径 ≈76672）夹具钉板。S3 代码框已同步。
+- **NavInputs 规范化**：`NavSignature` / `BuildNavField` 内部排序去重，`NavInputs` 不再要求调用方有序（`BlockedContains` 的 binary_search 前提由入口保证）；正常路径零分配、mix 序列逐位不变，金回放零漂移。
+- **S4 `Lemon.Nav` 挂起**：批⑥ 的 A*/FindPath/IsReachable SDK 面**没有 TD 模板消费者**（怪全走 FlowFollower 流场），且 vtable 63 距拆表线 72 仅 9 槽；批⑦ 改用生成器固定建造台 + 预铺开放通道防封路。S4 SDK 面与「后果③」FindPath 三态契约**保留为设计登记，但不在 M9 关键链实施**；未来出现真实消费者（如 ARPG 单体寻路）再按该契约开工。[批⑦ 批文件](../Plans/M9/2026-11-10-b7-td-template.md)

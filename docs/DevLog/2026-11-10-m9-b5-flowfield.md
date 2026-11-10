@@ -91,7 +91,7 @@
 
 - 1024² 最大图整场重建 = 3 个 w×h 缓冲 + 队列（4MB 级）；摊销节流 ≤4 次/秒，
   单次尖峰进 bench 的 `rebuild_max` 观察项（TD 64² 实测 0.16ms）。
-- 距离 u16 饱和 65534：>65k 格路径的蛇形迷宫方向可能非最优（M9 图量级不可达）。
+- ~~距离 u16 饱和 65534：>65k 格路径的蛇形迷宫方向可能非最优（M9 图量级不可达）。~~ **2026-11-10 review 已修并升级定级**：原饱和区四邻积分相同 → `dir` 全零 = 远处单位**完全不动**（非「非最优」），且 `kTilemapMaxDim=1024²` 允许、ARPG 是目标品类。积分场改 u32 无饱和，600×256 蛇形迷宫（路径 ≈76672）夹具钉板，见 [review DevLog](./2026-11-10-m9-b5-review-fixes.md)。
 - NavBlocker 随 prefab 入档 = 自然组件；纯运行时临时阻挡（FIELD_RT）与
   FindPath/IsReachable 预算队列 = 批⑥ 既定输入。
 - 流场箭头 overlay 为视觉面，无 smoke 像素断言（机制由建场/采样单测钉住）；
@@ -103,12 +103,13 @@
 ## 6. 门禁实证落盘（2026-11-10 补记）
 
 - `tools/ci-daily.sh` 全量跑（工作树 = 批⑤ 未提交态，报告 HEAD 记批④
-  `795e03e`）：`build/ci-reports/2026-11-10.log`。增量构建 OK / ctest **4/4** /
+  `795e03e`）：`build/ci-reports/2026-11-10-m9-b5-baseline.log`（review 轮归档改名）。
+  增量构建 OK / ctest **4/4** /
   回归 full **PASS=30 FAIL=1** / bench-survivor **85** ≥ 65 / bench-lights 193 /
   bench-td-flow **0.030ms**（多线程）· **0.040ms**（单线程）/
   **金回放三档 mismatches=0**（sim-st / sim-mt / script）。
 - 唯一红 = `anim-chain smoke` 注入抖动族（`retry_step` 两跑皆红）。隔离三连
-  `rc=0` 全绿：`build/ci-reports/2026-11-10-anim-isolate.log` → 按 09 §9 归因
+  `rc=0` 全绿：`build/ci-reports/2026-11-10-m9-b5-baseline-anim-isolate.log` → 按 09 §9 归因
   环境抖动，31 步口径判全绿（与 §3「31/31」一致）。此前该数字只有文字记录、
   无落盘日志可复核，本节补齐实证链。
 - 复核复跑（review 轮）：ctest 4/4 / engine-tests **35,842** / bench-td-flow
