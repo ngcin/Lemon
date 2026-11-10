@@ -2,9 +2,10 @@
 // 分工：NavigationSystem（Systems.cpp）管触发/摊销/并行采样写 Velocity；本模块
 // 提供无世界依赖的建场/采样/签名原语——编辑器 overlay 预览与单测同源消费。
 // 语义定案见 docs/Plans/M9/2026-11-09-b5-flowfield.md §3（D-⑤a–c）。
-//   * 建场 = 多源 4 邻 BFS 积分场（u16，65534 饱和 / UINT16_MAX 不可达）；
+//   * 建场 = 多源 4 邻 BFS 积分场（u32 无饱和 / UINT32_MAX 不可达）；
 //   * 方向 = 四邻最小积分（固定邻域序 N/E/S/W 平局取先；目标格零向量）；
 //   * 采样 = 双线性；越界/非行走格权重排除（墙边不指穿墙，D-⑤c）。
+//   * 输入集合由签名/建场内部归一化，池序无关不依赖调用方（review 2026-11-10）。
 #pragma once
 
 #include <cstdint>
@@ -17,7 +18,8 @@ namespace lemon::ecs {
 
 class Scene;
 
-/// 流场输入（NavGoal/NavBlocker 的 Transform 所在格；升序去重——签名与实体池序无关）
+/// 流场输入（NavGoal/NavBlocker 的 Transform 所在格）。**不要求有序/去重**：
+/// NavSignature 与 BuildNavField 内部归一化，签名与实体池序/收集序无关由函数承载。
 struct NavInputs {
     std::vector<uint32_t> goals;
     std::vector<uint32_t> blockers;
@@ -28,6 +30,7 @@ NavInputs GatherNavInputs(Scene& scene, const TilemapData& tm);
 
 /// 输入签名（FNV64：w/h/resolveEpoch/目标格/阻挡格）。地形内容变更 = resolveEpoch
 /// 变化（ResolveTilemap 与落笔事务/Undo 均 bump）——全场逐字节哈希太贵，代数即够。
+/// 乱序/重复输入先归一化再入流；正常路径（已排序）零分配、mix 序列逐位不变。
 uint64_t NavSignature(const TilemapData& tm, const NavInputs& in);
 
 /// 重建场（多源 4 邻 BFS；写入 tm.nav，保留 epoch/rebuilds 累计并 +1）

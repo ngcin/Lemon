@@ -990,6 +990,20 @@ void TestTilemapChunkRender() {
     tm->chunkEpoch[0] = tm->resolveEpoch;
     ex.Extract(s, atlas, rm);
     Expect(rm.AliveCount() == 0 + 1, "chunk: dangling tile sprites skipped");
+
+    // review 2026-11-10（M9-b5-R1）：先恢复可渲染瓦并全量重烘，确保消费侧持有 rids
+    tm->tileSpriteIds = {sprA, sprB};
+    ++tm->resolveEpoch;
+    tm->chunkEpoch[0] = tm->resolveEpoch;
+    ex.Extract(s, atlas, rm);
+    Expect(rm.AliveCount() == 64 + 1, "chunk: rebake restores tile renderables");
+
+    // tileset 重解析失败 = resolved=false 且不 bump TilemapGen：旧瓦必须销毁，
+    // 否则「不渲染」红字与画面不符（修前本断言会看到 65 个存活 renderable）
+    tm->resolved = false;
+    ex.Extract(s, atlas, rm);
+    Expect(rm.AliveCount() == 0 + 1, "chunk: unresolved tilemap releases baked tiles");
+    Expect(ex.LastChunkRebuilds() == 0, "chunk: unresolved tilemap bakes nothing");
 }
 
 } // namespace

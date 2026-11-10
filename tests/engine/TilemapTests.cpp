@@ -1144,9 +1144,9 @@ void TestNavFieldBfs() {
            "nav: gap corridor distances");
     Expect(f.integration[m.Idx(2, 2)] == 4 && f.integration[m.Idx(0, 2)] == 6,
            "nav: distances through the gap");
-    Expect(f.integration[m.Idx(0, 0)] == UINT16_MAX && f.dir[m.Idx(0, 0)] == Vec2::Zero(),
+    Expect(f.integration[m.Idx(0, 0)] == UINT32_MAX && f.dir[m.Idx(0, 0)] == Vec2::Zero(),
            "nav: isolated walkable pocket = unreachable + zero dir");
-    Expect(f.integration[m.Idx(3, 0)] == UINT16_MAX, "nav: wall cell unreachable");
+    Expect(f.integration[m.Idx(3, 0)] == UINT32_MAX, "nav: wall cell unreachable");
     Expect(f.dir[m.Idx(2, 2)] == Vec2{1, 0} && f.dir[m.Idx(3, 2)] == Vec2{1, 0},
            "nav: dir points to lower integration (east toward goal)");
 
@@ -1176,7 +1176,7 @@ void TestNavFieldMultiGoalAndSolidGoal() {
     // NavBlocker 优先：目标格被阻挡 = 不产场
     NavTestMap b(5, 3);
     b.Build({b.Idx(2, 1)}, {b.Idx(2, 1)});
-    Expect(b.tm.nav.integration[b.Idx(2, 1)] == UINT16_MAX &&
+    Expect(b.tm.nav.integration[b.Idx(2, 1)] == UINT32_MAX &&
                b.tm.nav.dir[b.Idx(1, 1)] == Vec2::Zero(),
            "nav: blocked goal yields no field");
 }
@@ -1186,18 +1186,78 @@ void TestNavFieldBlockerReroute() {
     m.Build({m.Idx(4, 1)}, {m.Idx(2, 1)});
     const NavField& f = m.tm.nav;
     Expect(f.walkable[m.Idx(2, 1)] == 0, "nav: blocker excluded from walkable snapshot");
-    Expect(f.integration[m.Idx(2, 1)] == UINT16_MAX, "nav: blocked cell unreachable");
+    Expect(f.integration[m.Idx(2, 1)] == UINT32_MAX, "nav: blocked cell unreachable");
     Expect(f.integration[m.Idx(3, 1)] == 1, "nav: cell in front of goal");
     Expect(f.integration[m.Idx(0, 1)] == 6, "nav: blocked corridor reroutes around");
     Expect(f.dir[m.Idx(0, 1)] == Vec2{0, -1},
            "nav: reroute direction tie N/E/S/W picks north");
 
-    // 签名与格集序无关（同集不同收集序 → 同签名）
-    NavInputs a{{m.Idx(4, 1)}, {m.Idx(2, 1)}};
-    NavInputs b{{m.Idx(4, 1)}, {m.Idx(2, 1)}};
-    Expect(NavSignature(m.tm, a) == NavSignature(m.tm, b), "nav: signature stable");
+    // 签名与格集序无关（乱序 + 重复 → 同签名；集合变化 → 不同签名）。
+    // review 2026-11-10（M9-b5-R4）：原 a、b 字面完全相同 = 恒真断言，未测到注释
+    // 宣称的性质；NavSignature 自身也不排序，性质全靠调用方纪律。现两侧补齐。
+    NavInputs a;
+    a.goals = {m.Idx(4, 1), m.Idx(0, 2)}; // 升序（正常路径零分配）
+    a.blockers = {m.Idx(2, 1)};
+    NavInputs b;
+    b.goals = {m.Idx(0, 2), m.Idx(4, 1), m.Idx(4, 1)}; // 同集、乱序 + 重复
+    b.blockers = {m.Idx(2, 1), m.Idx(2, 1)};
+    Expect(NavSignature(m.tm, a) == NavSignature(m.tm, b),
+           "nav: signature independent of order and duplicates");
     b.goals.push_back(m.Idx(0, 0));
     Expect(NavSignature(m.tm, a) != NavSignature(m.tm, b), "nav: signature tracks goals");
+}
+
+void TestNavFieldUnorderedInputs() {
+    // review 2026-11-10（M9-b5-R4）：公开建场 API 直接接乱序/重复输入，不得
+    // 依赖 GatherNavInputs 的排序纪律（BlockedContains 走 binary_search）。
+    NavTestMap m(7, 3);
+    const uint32_t goal = m.Idx(6, 1);
+    const uint32_t blockerA = m.Idx(3, 1);
+    const uint32_t blockerB = m.Idx(2, 1);
+    NavInputs in;
+    in.goals = {goal, goal};                      // 重复目标
+    in.blockers = {blockerA, blockerB, blockerA}; // 乱序 + 重复
+    NavField f;
+    BuildNavField(m.tm, in, 12345, f);
+    Expect(f.walkable[blockerA] == 0 && f.walkable[blockerB] == 0,
+           "nav: unordered/duplicate blockers still applied");
+    Expect(f.integration[goal] == 0 && f.integration[m.Idx(5, 1)] == 1,
+           "nav: duplicate goal seeds once and field expands");
+    Expect(f.inputSig == 12345, "nav: preview field stamps caller sig");
+
+    // 乱序 blockers 必须仍能命中「阻挡目标」语义（修前 binary_search 漏判 → 产场）
+    NavInputs blockedGoal;
+    blockedGoal.goals = {blockerA};
+    blockedGoal.blockers = {blockerA, m.Idx(0, 0), blockerB}; // 降序/乱序
+    NavField f2;
+    BuildNavField(m.tm, blockedGoal, 999, f2);
+    Expect(f2.integration[blockerA] == UINT32_MAX,
+           "nav: unordered blocker list suppresses blocked goal");
+}
+
+void TestNavFieldLongPathNoSaturation() {
+    // review 2026-11-10（M9-b5-R3）：u16 在 65534 饱和后，饱和区四邻积分相同
+    // → dir 全零 → 远处单位停住。600×256 蛇形迷宫路径 ≈ 599×128 = 76672。
+    constexpr uint32_t kW = 600, kH = 256;
+    NavTestMap m(kW, kH);
+    for (uint32_t y = 1; y < kH; y += 2) {
+        const uint32_t gate = ((y / 2) % 2 == 0) ? kW - 1 : 0;
+        for (uint32_t x = 0; x < kW; ++x)
+            if (x != gate) m.Wall(x, y);
+    }
+    m.Build({m.Idx(0, 0)});
+    const NavField& f = m.tm.nav;
+    uint32_t beyond = 0, beyondWithDir = 0, maxDist = 0;
+    for (size_t i = 0; i < f.integration.size(); ++i) {
+        if (f.integration[i] == UINT32_MAX) continue;
+        if (f.integration[i] > maxDist) maxDist = f.integration[i];
+        if (f.integration[i] <= 65534) continue;
+        ++beyond;
+        if (!(f.dir[i] == Vec2::Zero())) ++beyondWithDir;
+    }
+    Expect(maxDist > 65534, "nav: snake maze path exceeds old u16 saturation ceiling");
+    Expect(beyond > 0 && beyond == beyondWithDir,
+           "nav: every post-65534 cell keeps a direction (u32 no saturation)");
 }
 
 void TestNavFieldSample() {
@@ -1443,6 +1503,8 @@ void RunTilemapTests() {
     TestNavFieldBfs();
     TestNavFieldMultiGoalAndSolidGoal();
     TestNavFieldBlockerReroute();
+    TestNavFieldUnorderedInputs();      // review 2026-11-10 R4
+    TestNavFieldLongPathNoSaturation(); // review 2026-11-10 R3
     TestNavFieldSample();
     TestNavSystemRebuildAmortized();
     TestNavSystemEarlyExitAndHash();

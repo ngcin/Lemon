@@ -26,7 +26,7 @@ constexpr uint32_t kTilemapChunk = 16;
 struct NavField {
     uint32_t w = 0, h = 0;             // 建场尺寸（与 TilemapData 不符 = 待重建）
     std::vector<uint8_t> walkable;     // 建场行走性快照（0 = 墙/阻挡；采样权重排除）
-    std::vector<uint16_t> integration; // 4 邻 BFS 距离（65534 饱和；UINT16_MAX = 不可达）
+    std::vector<uint32_t> integration; // 4 邻 BFS 距离（u32 无饱和；UINT32_MAX = 不可达）
     std::vector<Vec2> dir;             // 每格方向（目标格/不可达 = 零向量）
     uint64_t inputSig = 0;             // 输入签名（NavigationSystem 重建比对）
     uint32_t epoch = 0;                // 重建代数（0 = 未建）

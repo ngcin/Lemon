@@ -110,7 +110,12 @@ void SceneExtractor::Extract(ecs::Scene& s, const AtlasRegistry& atlas,
     //      cell/ nativePx 缩放（D-②f）；悬空瓦不建 renderable（D-②a））----
     const ecs::TilemapData* tm = s.Tilemap();
     const uint64_t tmGen = s.TilemapGen();
-    if (tm != boundTilemap_ || tmGen != boundTilemapGen_) {
+    // review 2026-11-10（M9-b5-R1）：ResolveTilemap 失败只置 resolved=false，不 bump
+    // Scene::TilemapGen（PlayCaches.cpp:270）——若只在「指针+gen 变化」时清理，
+    // 旧 chunk rids 会继续画：红字报「不渲染不碰撞」、碰撞确实关了但画面还在。
+    // 失效态（无图 / 未解析）统一销毁；恢复解析时 chunkEpoch 代数已 bump，自然全量重烘。
+    const bool tilemapUsable = tm && tm->resolved;
+    if (!tilemapUsable || tm != boundTilemap_ || tmGen != boundTilemapGen_) {
         for (TileChunk& c : tileChunks_)
             for (uint32_t rid : c.rids) rm.Destroy(rid);
         tileChunks_.clear();
@@ -118,7 +123,7 @@ void SceneExtractor::Extract(ecs::Scene& s, const AtlasRegistry& atlas,
         boundTilemapGen_ = tmGen;
     }
     lastChunkRebuilds_ = 0;
-    if (tm && tm->resolved) {
+    if (tilemapUsable) {
         const uint32_t nch = tm->chunksX * tm->chunksY;
         if (tileChunks_.size() != nch) tileChunks_.resize(nch);
         uint32_t budget = kChunkRebuildBudget;

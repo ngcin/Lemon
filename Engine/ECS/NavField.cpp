@@ -1,4 +1,11 @@
-// Lemon 引擎 — 流场建场/采样实现（M9 批⑤ T3；契约见头注）
+// Lemon 引擎 — 流场（FlowField）纯逻辑（M9 批⑤ T3；ADR-021 D2/D4/S3）
+// 分工：NavigationSystem（Systems.cpp）管触发/摊销/并行采样写 Velocity；本模块
+// 提供无世界依赖的建场/采样/签名原语——编辑器 overlay 预览与单测同源消费。
+// 语义定案见 docs/Plans/M9/2026-11-09-b5-flowfield.md §3（D-⑤a–c）。
+//   * 建场 = 多源 4 邻 BFS 积分场（u32 无饱和 / UINT32_MAX 不可达）；
+//   * 方向 = 四邻最小积分（固定邻域序 N/E/S/W 平局取先；目标格零向量）；
+//   * 采样 = 双线性；越界/非行走格权重排除（墙边不指穿墙，D-⑤c）。
+//   * 输入集合由 NavSignature / BuildNavField 内部归一化，池序无关不依赖调用方。
 #include "ECS/NavField.h"
 
 #include <algorithm>
@@ -12,8 +19,10 @@
 namespace lemon::ecs {
 namespace {
 
-constexpr uint16_t kNavUnreachable = UINT16_MAX;
-constexpr uint16_t kNavSaturated = UINT16_MAX - 1; // 1024² 蛇形迷宫理论上限截断
+// review 2026-11-10（M9-b5-R3）：原 u16 在 65534 饱和后，饱和区四邻积分相同 →
+// `nd < best` 全不成立 → dir 全零，远处单位直接停住（批⑤ DevLog 旧记「方向可能
+// 非最优」属低估）。改 u32：1024² 最大图路径约 2M，远低于 UINT32_MAX，无饱和。
+constexpr uint32_t kNavUnreachable = UINT32_MAX;
 
 uint8_t WalkableByte(const TilemapData& tm, size_t idx) {
     return idx < tm.walkable.size() && tm.walkable[idx] ? 1 : 0;
@@ -31,6 +40,22 @@ void PushCell(const TilemapData& tm, Vec2 pos, std::vector<uint32_t>& out) {
 void SortUnique(std::vector<uint32_t>& v) {
     std::sort(v.begin(), v.end());
     v.erase(std::unique(v.begin(), v.end()), v.end());
+}
+
+// review 2026-11-10（M9-b5-R4）：NavInputs 是公开值对象，直接构造者（编辑器预览、
+// 单测）未必排序；旧实现把「池序无关」寄托在 GatherNavInputs 的排序纪律上，且
+// BlockedContains 用 binary_search 要求有序。两处入口自行归一化，堵住静默错判。
+bool IsSortedUnique(const std::vector<uint32_t>& v) {
+    for (size_t i = 1; i < v.size(); ++i)
+        if (v[i - 1] >= v[i]) return false;
+    return true;
+}
+
+NavInputs NormalizeNavInputs(const NavInputs& raw) {
+    NavInputs in = raw;
+    SortUnique(in.goals);
+    SortUnique(in.blockers);
+    return in;
 }
 
 } // namespace
@@ -60,7 +85,16 @@ NavInputs GatherNavInputs(Scene& scene, const TilemapData& tm) {
     return in;
 }
 
-uint64_t NavSignature(const TilemapData& tm, const NavInputs& in) {
+uint64_t NavSignature(const TilemapData& tm, const NavInputs& rawIn) {
+    // 正常路径（GatherNavInputs 产出）已排序去重 → 零分配、mix 序列逐位不变
+    // （金回放零漂移）；直接构造的乱序/重复输入才 copy + 归一化。
+    const NavInputs* pin = &rawIn;
+    NavInputs owned;
+    if (!IsSortedUnique(rawIn.goals) || !IsSortedUnique(rawIn.blockers)) {
+        owned = NormalizeNavInputs(rawIn);
+        pin = &owned;
+    }
+    const NavInputs& in = *pin;
     uint64_t h = 1469598103934665603ull;
     const auto mix = [&h](const void* p, size_t n) {
         const uint8_t* b = (const uint8_t*)p;
@@ -84,8 +118,9 @@ void BuildNavField(TilemapData& tm, const NavInputs& in, uint64_t sig) {
     BuildNavField(tm, in, sig, tm.nav);
 }
 
-void BuildNavField(const TilemapData& tm, const NavInputs& in, uint64_t sig,
+void BuildNavField(const TilemapData& tm, const NavInputs& rawIn, uint64_t sig,
                    NavField& f) {
+    const NavInputs in = NormalizeNavInputs(rawIn);
     const uint32_t epoch = f.epoch;
     const uint32_t rebuilds = f.rebuilds;
     const double lastMs = f.lastBuildMs;
@@ -120,8 +155,8 @@ void BuildNavField(const TilemapData& tm, const NavInputs& in, uint64_t sig,
         const uint32_t cur = queue[head];
         const int32_t cx = (int32_t)(cur % tm.w);
         const int32_t cy = (int32_t)(cur / tm.w);
-        const uint32_t next = std::min<uint32_t>((uint32_t)f.integration[cur] + 1u,
-                                                 kNavSaturated);
+        // u32 无饱和：cur 必为已访问格（≠kNavUnreachable），路径上界 ≤ w*h ≤ 1024²
+        const uint32_t next = f.integration[cur] + 1u;
         for (int k = 0; k < 4; ++k) {
             const int32_t nx = cx + kDx[k];
             const int32_t ny = cy + kDy[k];
@@ -129,26 +164,26 @@ void BuildNavField(const TilemapData& tm, const NavInputs& in, uint64_t sig,
             const uint32_t ni = (uint32_t)ny * tm.w + (uint32_t)nx;
             if (!f.walkable[ni]) continue;
             if (f.integration[ni] != kNavUnreachable) continue;
-            f.integration[ni] = (uint16_t)next;
+            f.integration[ni] = next;
             queue.push_back(ni);
         }
     }
 
     // 每格方向：四邻最小积分（平局按 N/E/S/W 取先）。邻格不要求行走——目标格
     // 可能是 solid（方向指入被 Movement 滑墙钳制吸收），行走格之间则只在可走邻格
-    // 有积分（墙格恒 UINT16_MAX）→ 天然不指向墙。
+    // 有积分（墙格恒 UINT32_MAX）→ 天然不指向墙。
     for (uint32_t idx = 0; idx < n; ++idx) {
-        const uint16_t dist = f.integration[idx];
+        const uint32_t dist = f.integration[idx];
         if (dist == 0 || dist == kNavUnreachable) continue;
         const int32_t cx = (int32_t)(idx % tm.w);
         const int32_t cy = (int32_t)(idx / tm.w);
         int bestK = -1;
-        uint16_t best = dist;
+        uint32_t best = dist;
         for (int k = 0; k < 4; ++k) {
             const int32_t nx = cx + kDx[k];
             const int32_t ny = cy + kDy[k];
             if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
-            const uint16_t nd = f.integration[(uint32_t)ny * tm.w + (uint32_t)nx];
+            const uint32_t nd = f.integration[(uint32_t)ny * tm.w + (uint32_t)nx];
             if (nd < best) {
                 best = nd;
                 bestK = k;
@@ -186,11 +221,13 @@ Vec2 SampleNavField(const NavField& field, float cell, Vec2 worldPos) {
         if (xs[k] < 0 || ys[k] < 0 || xs[k] >= w || ys[k] >= h) continue;
         const size_t idx = (size_t)ys[k] * field.w + (size_t)xs[k];
         if (!field.walkable[idx]) continue; // 墙格权重排除（D-⑤c 不指穿墙）
-        if (field.integration[idx] == UINT16_MAX) continue;
+        if (field.integration[idx] == kNavUnreachable) continue;
         sum += field.dir[idx] * weights[k];
         weightSum += weights[k];
     }
     if (weightSum <= 1e-8f) return Vec2::Zero(); // 四格全排除（贴身墙/图外）
+    // Normalize(sum) 与「先除以 weightSum 再归一」方向等价——权重稀释已被消除；
+    // weightSum 只用于判定四格全排除（review 复核，勿误加二次除法）。
     return Normalize(sum);
 }
 

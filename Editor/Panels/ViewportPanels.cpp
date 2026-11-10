@@ -901,7 +901,7 @@ void DrawFlowArrows(ViewportRenderer& vr, const Camera2D& cam, const ecs::NavFie
             if (!nav.walkable[idx]) continue;
             const Vec2 d = nav.dir[idx];
             if (d == Vec2::Zero()) continue; // 目标格/不可达
-            const uint16_t dist = nav.integration[idx];
+            const uint32_t dist = nav.integration[idx];
             const uint8_t a = dist < 8 ? 235 : (dist < 32 ? 195 : 145);
             const uint32_t col = math::PackRGBA(110, 200, 255, a);
             const Vec2 c{((float)x + 0.5f) * cell, ((float)y + 0.5f) * cell};
