@@ -192,6 +192,8 @@ Tilemap 数据 + chunk 烘焙渲染 → 碰撞层 → 自动瓦片 + TilePalette
 > - **#L20 PackAtlasPages 未关页弃用**：维护未关页列表重试装箱（现有 3 页断言需同步改）。**触发 = bindless 槽位（256）逼近实测占用 2/3**。**（2026-10-11 M8 批② 记账：光贴图 sceneRT/lightRT 占高位槽 250/251（+2，建 RT 时绑一次）——编辑器壳实测占用仍远低于 2/3 线，未近界继续记账。）**
 > - **#L26 UI ops 逐参数物化 string**：arena 层 string_view 直读（与 Clone() 大头差 1–2 个数量级）。**触发 = UI 压测 op 段显式计时热点**。
 > - **#L32 ParallelFor packaged_task 开销**：现网块粒度（256–2048）下派发开销远小于块工作量。**触发 = M8 细粒度并行（<128 grain）实验**。
+>
+> **2026-11-10 扩充（M9 批⑤ review，[DevLog](../DevLog/2026-11-10-m9-b5-review-fixes.md) §4）**——8 项低危按同款「只登记不修码、触发条件成立即启动」治理，逐条可判定触发条件与批位见该 DevLog 表格，不在本页重复列。汇总判定：**批⑦ 之前一项都不修**（M9 前 6 批仍零可玩交付，8 项中 7 项属引擎侧健壮性、不服务「开箱即用游戏交付」，且触发条件均未成立；例如 Movement 穿墙阈值 1920 px/s vs 模板弹丸 300 / 怪 60–120 px/s，差 1–2 个数量级）。唯一给明确批位 = `bench-td-flow` 位移断言（防「零工作假 PASS」，归批⑨ 收官门禁批，~10 行）；hex guid 单源收尾判 **YAGNI 不做**（Q1 已收桥内危险份，余 3 处语义独立）；64 槽 key / 大图首载沿用 [M9.md §5](../Plans/M9/M9.md) 既有触发登记，不重复立批。
 > - **#L33 LogMsg 无级别门控**：LEMON_LOG_LEVEL 环境变量（LEMON_AUDIO 同款先例）。**触发 = soak/压测日志量影响观测或性能**。
 > - **#L38 AudioSystem::Tick bindings_ 线性扫描**：bindings_ 换 EnttIndex 位索引（SlotMap+version 校验先例）。**触发 = AudioSource 实体数百级且 tick 计时显热点**。
 >

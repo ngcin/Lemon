@@ -32,14 +32,20 @@
 
 ## 4. 未修项登记（review 低危 / 后续，未遗忘）
 
-1. **Movement 只查终点格**（review 中危 #2）：`Systems.cpp:858-862` 单帧跨薄墙可穿透，M7c 批⑪ 弹幕扫掠子步未复用；缺「跨墙」夹具（现有 `GameplayTests.cpp:2049` 测的是墙内逃出）。建议批⑦ 模板实机后按真实速度剖面决定是否补。
-2. RLE `ParseDecimal` 前导零串无位数上限（`TilemapCodec.cpp:7-18`，注释「cap 有界 ⇒ 位数有界」不成立）；非分配炸弹（`expectedLen` 卡住展开量），但坏档静默放行。
-3. `WalkableAt` 无 `walkable.size()` 校验（`Tilemap.h:82-86`）；`SetTilemap` 无校验，默认空图能存成被装载器拒绝的非法段。
-4. 洪水填充在 autotile tileset 上边界未定义（`TileBrush.cpp:95-106` 的 3×3 重算改写了判边界用的瓦号）；`EditorAppSmokeTile.cpp` 洪水夹具用固定瓦、未触发自动瓦片。
-5. `ValidateAutotileTable` 只验同类一致（`AutotileRule.cpp:49-64`），256 项全同也放行 → 08「47 变体正确」目前只对程序化样例成立。
-6. `bench-td-flow` 只判 `nav_avg`，未断言 follower 真位移/到场（`main.cpp:142`；spawn 不足只打印不失败）。
-7. hex guid「单源」不彻底：Q1 只收了桥内 `TableIdOfHex`，`ScriptFieldMeta.cpp:34` / `AssetIndex.cpp:131` / `UiSubsystem.cpp:78` 仍有手写解析。
-8. 其他观察项：64 槽 key 因 `orderTier` 入键分裂的上界未钉板；大图首载 ≤4 chunk/帧 = 4096 chunk 需约 17s 才铺满（批② 已登记）。
+**治理口径** = [08 债表](../EngineDesign/08-Development-Roadmap.md) 既有纪律「只登记不修码，触发条件成立即启动」——**不设日历日期**，逐条给可判定的触发条件与批位。汇总判定：**批⑦ 之前一项都不修**（段内仍零可玩交付，8 项中 7 项属引擎侧健壮性/洁癖、不服务「开箱即用游戏交付」，且触发条件均未成立；现在开清账批等于再次把项目推向技术完整性）。
+
+| # | 项 | 触发条件（可判定） | 何时修 / 判定 |
+|---|---|---|---|
+| 1 | **Movement 只查终点格**（review 中危 #2，`Systems.cpp:858-862`） | 任一实体 `\|v·dt\| > cell`。当前 `cell=32`、`dt=1/60` → 阈值 **1920 px/s**；模板 `Projectile.speed` 默认 300（5px/帧）、TD 怪 60–120（1–2px/帧）——**差 1–2 个数量级** | **不设期，当前不触发**。批⑦ 实机量到超阈值或出现穿墙实报才修，复用 M7c 批⑪ 弹幕扫掠子步（`Systems.cpp:244-287`）。现有 `GameplayTests.cpp:2049` 测的是墙内逃出，不是穿墙 |
+| 2 | RLE 前导零无位数上限（`TilemapCodec.cpp:7-18`） | 出现手改 `.scene` / 第三方工具生成 RLE 的脏档实报，或 codec 对外开放为 SDK/编辑器写入口 | **不设期**。当前 codec 只被自家 Save/Load 消费、编码器不会产出前导零；非分配炸弹（`expectedLen` 卡住展开量）。与 #3 合并为「坏档健壮性批」 |
+| 3 | `WalkableAt` / `SetTilemap` 无校验（`Tilemap.h:82-86`、`Scene.cpp:19`） | 出现「未解析却 `resolved=true`」或产品侧手工构造 `TilemapData` 的路径（当前只有 `ResolveTilemap` + 测试夹具） | **不设期**，与 #2 同批；触发前属防御性洁癖 |
+| 4 | autotile 洪水填充边界未定义（`TileBrush.cpp:95-106`） | 作者第一次在带 autotile 的 tileset 上用洪水工具（批⑧ / 真人走查） | **批⑧ 或作者路径走查期**：补 smoke-tile 夹具 + 边界判定。批⑦ 地图由生成器程序化铺，不走编辑器洪水工具，故不阻塞交付 |
+| 5 | 47 变体导入校验只验同类一致（`AutotileRule.cpp:49-64`） | 第一个**用户自建** `.tileset`（非程序化样例）进项目 | **不设期**，随作者路径走查批；08 判据目前由程序化样例 + 256 掩码单测承载 |
+| 6 | `bench-td-flow` 未断言 follower 位移（`main.cpp:142`） | 下次改导航/建场逻辑（届时「零工作假 PASS」才是真风险） | **批⑨ 收官门禁批——唯一给明确批位的一项**：~10 行加位移/到场断言 + spawn 不足直接 FAIL。成本极低且属门禁完整性；批⑦ 不改导航，故不阻塞交付 |
+| 7 | hex guid「单源」不彻底（余 `ScriptFieldMeta.cpp:34` / `AssetIndex.cpp:131` / `UiSubsystem.cpp:78`） | —— | **判不做（YAGNI），保留登记不再排期**。Q1 已收真正危险的桥内一份；余 3 处语义各自独立（字段 guid / 索引解析 / 16 位校验），强行统一要碰三个不相关模块、扩大回归面，收益为零 |
+| 8 | 64 槽 key 因 `orderTier` 分裂的上界 / 大图首载 4096 chunk ≈17s | 多图集混 tier 实测超 64 槽，或 1024² 地图成为真实品类规模 | **沿用 [M9.md §5](../Plans/M9/M9.md) 与批② 既有触发登记，不重复立批**；当前 40×24 TD 与 64×64 bench 均不近界 |
+
+> 若用户明确要求「现在就清账」，最省的组合是 **#6 + #2/#3**（约半天，纯测试/解析层、零引擎行为变化），但仍不建议排在批⑦ 之前。
 
 ## 5. 提交面
 
