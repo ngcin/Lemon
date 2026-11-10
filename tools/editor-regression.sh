@@ -29,7 +29,7 @@ for pid in $(pgrep -f 'lemon-editor|lemon-game' 2>/dev/null); do
     exe="$(basename "$(ps -p "${pid}" -o ucomm= 2>/dev/null)")"
     [ "${exe}" = "lemon-editor" ] || [ "${exe}" = "lemon-game" ] || continue
     case "${cmd}" in
-        *--smoke*|*--bench*|*--frames*|*--final*|*--play*|*--scene*|*--save-scene*|*--screenshot*|*--gen-vs-template*)
+        *--smoke*|*--bench*|*--frames*|*--final*|*--play*|*--scene*|*--save-scene*|*--screenshot*|*--gen-vs-template*|*--gen-td-template*)
             stale_pids="${stale_pids} ${pid}" ;;
         *) live_pids="${live_pids} ${pid}" ;;
     esac
@@ -304,6 +304,36 @@ if [ "${MODE}" = "full" ]; then
     grep_step "smoke-tile (editor tile palette: brush/rect/flood/pick/erase input injection + undo/redo/save-reopen byte-exact + edit-vs-play bit-identical + solid toggle; M9-b4)" \
         "smoke-tile: .* => PASS" \
         "${EDITOR}" --project "${TMP}/tile" --smoke-tile --frames 140 --validate --no-reopen
+    # M9 批⑦ ⑦a：TD 模板重生成逐字节同源（生成器 = 真源，产物 Templates/ 入库；
+    # 生成器无 RNG/时间戳/绝对路径，diff -r 全等即证「改产物不改生成器」会被抓）
+    td_gen="${TMP}/td-gen"
+    td_gen_out="$("${EDITOR}" --gen-td-template "${td_gen}" 2>&1)"; td_gen_rc=$?
+    if [ ${td_gen_rc} -eq 0 ] && echo "${td_gen_out}" | grep -q '\[gen-td-template\] OK' && \
+       diff -r -q Templates/tower-defense "${td_gen}" >/dev/null 2>&1; then
+        printf '  OK   td-template regen (byte-identical: generator -> Templates/tower-defense; M9-b7a)\n'
+        pass=$((pass+1))
+    else
+        printf '  FAIL td-template regen (rc=%d byte diff or generator failure)\n' "${td_gen_rc}"
+        echo "${td_gen_out}" | tail -3 | sed 's/^/       /'
+        diff -r -q Templates/tower-defense "${td_gen}" 2>&1 | head -5 | sed 's/^/       /'
+        fail=$((fail+1))
+    fi
+    # M9 批⑦ ⑦a：模板可装载可 Play（向导复制 + csproj HintPath 重锚 + 脚本域 ready）
+    if [ -x "${GAME}" ] && [ -f Templates/tower-defense/Assets/Scripts/Game.csproj ]; then
+        cp -R Templates/tower-defense "${TMP}/td-play"
+        rm -rf "${TMP}/td-play/.lemon"
+        perl -pi -e "s#\.\./\.\./\.\./\.\./build/mac/Scripting/dotnet/Lemon.SDK.dll#${PWD}/build/mac/Scripting/dotnet/Lemon.SDK.dll#" \
+            "${TMP}/td-play/Assets/Scripts/Game.csproj"
+        if dotnet build "${TMP}/td-play/Assets/Scripts/Game.csproj" -v q --nologo \
+                -o "${TMP}/td-play/.lemon/bin" >/dev/null 2>&1; then
+            grep_step "td-template smoke (project load + script domain ready + 40x24 tilemap; M9-b7a)" \
+                "\[td\] ready .* => OK" \
+                "${GAME}" --project "${TMP}/td-play" --frames 60
+        else
+            echo "  FAIL td-template (脚本编译失败：dotnet build ${TMP}/td-play)"
+            fail=$((fail+1))
+        fi
+    fi
     # M7a 批⑧：性能基线门禁（回归第 26 步——批④ 起 full 26 步；09 §9/§10"对基线
     # 回退 >10% 标红"口径）。
     # bench-survivor 退出码自带 45fps 硬判据（BenchVerdict 聚合，08 §3），本步附加

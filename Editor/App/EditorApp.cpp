@@ -29,6 +29,7 @@ static ::lemon::ui::UiSubsystem* s_gameUiForHooks = nullptr;
 #include "Interaction/ViewportRenderer.h"
 #include "Localization/Localization.h"
 #include "Templates/VsTemplateGen.h"
+#include "Templates/TdTemplateGen.h" // M9 批⑦：tower-defense 模板生成器
 #include "App/RecentProjects.h"
 #include "App/EditorAppSmoke.h"
 #include "Components/CoreComponents.h"
@@ -249,6 +250,11 @@ int EditorApp::Run(const EditorLaunch& launch) {
                     launch.genVsTemplate.c_str(), genBase);
         return ok ? 0 : 1;
     }
+
+    // M9 批⑦：--gen-td-template <dir>——纯文件生成器，不依赖 EditorContext /
+    // spriteIdBase；产物与 Templates/tower-defense/ 逐字节同源（回归链 diff -r 钉板）。
+    if (!launch.genTdTemplate.empty())
+        return GenerateTdTemplate(launch.genTdTemplate) ? 0 : 1;
 
     // M6a 批⓪ T5：--smoke-guid（sprite 引用稳定性链——无头跑完即退，不进主循环）
     if (launch.smokeGuid) {

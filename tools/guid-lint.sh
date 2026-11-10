@@ -18,7 +18,7 @@ cd "${ROOT}" || exit 2
 # 例外：`VsTemplateGen.cpp` 内嵌模板 C# 源码（raw string）——它是模板的**真源**，
 # 只改生成产物会被下次 --gen-vs-template 覆盖回去，所以一并扫。
 SCAN_DIRS="demo Templates"
-SCAN_FILES="Editor/Templates/VsTemplateGen.cpp"
+SCAN_FILES="Editor/Templates/VsTemplateGen.cpp Editor/Templates/TdTemplateGen.cpp"
 EXCLUDE='(/bin/|/obj/)'
 ALLOW='guid-lint: allow'
 

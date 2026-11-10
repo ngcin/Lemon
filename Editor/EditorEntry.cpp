@@ -29,7 +29,8 @@ int usageExit(const char* why) {
                 "[--smoke-ui] [--smoke-anim] [--bench-survivor] [--gen-vs-template dir] "
                 "[--smoke-template] [--smoke-guid] [--smoke-uirml] [--smoke-audio] "
                 "[--smoke-light] [--bench-lights] [--smoke-fx] [--bench-survivor-lit] "
-                "[--smoke-hidpi] [--smoke-lang zh-CN|en] [--smoke-tilemap] [--smoke-tile]\n");
+                "[--smoke-hidpi] [--smoke-lang zh-CN|en] [--smoke-tilemap] [--smoke-tile] "
+                "[--gen-td-template dir]\n");
     return 2;
 }
 
@@ -86,6 +87,8 @@ int main(int argc, char** argv) {
             launch.benchScene = true; // 任意 --project/--scene 场景压测（帧八段 + 逐系统分解，只报数）
         else if (!std::strcmp(argv[i], "--gen-vs-template") && i + 1 < argc)
             launch.genVsTemplate = argv[++i]; // M5 批④：模板生成（开发工具，跑一次）
+        else if (!std::strcmp(argv[i], "--gen-td-template") && i + 1 < argc)
+            launch.genTdTemplate = argv[++i]; // M9 批⑦：TD 模板生成（纯文件，跑一次入库）
         else if (!std::strcmp(argv[i], "--smoke-template"))
             launch.smokeTemplate = launch.smoke = launch.playTest = true; // 模板链冒烟
         else if (!std::strcmp(argv[i], "--smoke-audio"))

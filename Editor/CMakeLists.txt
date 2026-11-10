@@ -89,6 +89,7 @@ add_executable(lemon-editor
   Panels/ViewportPanels.cpp
   Interaction/ViewportRenderer.cpp
   Templates/VsTemplateGen.cpp
+  Templates/TdTemplateGen.cpp
   Tooling/FilePicker.cpp
   Tooling/Theme.cpp)
 target_include_directories(lemon-editor PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${stb_SOURCE_DIR})

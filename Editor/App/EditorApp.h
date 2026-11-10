@@ -77,6 +77,8 @@ struct EditorLaunch {
                                 //——用户压测场景的瓶颈检测器，2026-09-25 随 Battle 场加）
     std::string genVsTemplate;  // --gen-vs-template <dir>：M5 批④ 开发工具——生成
                                 // vs-survivor 模板项目文件后退出（不开窗；跑一次入库）
+    std::string genTdTemplate;  // --gen-td-template <dir>：M9 批⑦ 开发工具——生成
+                                // tower-defense 模板（纯文件生成器，零运行时依赖）
     bool smokeTemplate = false; // --smoke-template：M5 批④ 模板链冒烟（向导复制 →
                                 // build → Play → HUD/波次/击杀/升级/卡片断言）
     bool smokeGuid = false;     // --smoke-guid：M6a 批⓪ T5 sprite 引用稳定性链冒烟

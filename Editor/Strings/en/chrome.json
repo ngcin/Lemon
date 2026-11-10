@@ -94,6 +94,8 @@
   "wizard.tpl_vs": "vs-survivor (full survivor gameplay)",
   "wizard.tpl_blank_desc": "blank: Assets/Scenes/Prefabs/Game/Data + seed assets +\na compilable script project (Play with zero config)",
   "wizard.tpl_vs_desc": "vs-survivor: player/wave director/choose-1-of-3/HUD/save files, the full set\n(yami assets included, MIT — see the template README)",
+  "wizard.tpl_td": "tower-defense (10-wave skeleton)",
+  "wizard.tpl_td_desc": "tower-defense: S-shaped tilemap corridor + 10-wave director + 3 tower types\n+ flow-field navigation skeleton (UI/placement in later M9 batches)",
   "wizard.name_label": "Project name",
   "wizard.parent_label": "Parent directory (absolute path)",
   "wizard.pick_parent_title": "Choose parent directory",

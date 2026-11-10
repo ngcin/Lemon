@@ -94,6 +94,8 @@
   "wizard.tpl_vs": "vs-survivor（幸存者完整玩法）",
   "wizard.tpl_blank_desc": "blank：Assets/Scenes/Prefabs/Game/Data + 种子资源 +\n可编译脚本工程（零配置直接 Play）",
   "wizard.tpl_vs_desc": "vs-survivor：玩家/波次导演/三选一/HUD/存档全套\n（yami 素材随行，MIT——见模板 README）",
+  "wizard.tpl_td": "tower-defense（塔防骨架 10 波）",
+  "wizard.tpl_td_desc": "tower-defense：S 形通道 tilemap + 10 波导演 + 三塔型\n+ 流场导航骨架（UI/摆塔归 M9 后续批，见模板 README）",
   "wizard.name_label": "项目名",
   "wizard.parent_label": "父目录（绝对路径）",
   "wizard.pick_parent_title": "选择父目录",

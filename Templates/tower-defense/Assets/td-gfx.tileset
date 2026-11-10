@@ -1,0 +1,25 @@
+{
+  "cell": [
+    32,
+    32
+  ],
+  "name": "td-gfx",
+  "schemaVersion": 1,
+  "tiles": [
+    {
+      "group": 0,
+      "solid": false,
+      "sprite": "7e58000000000001"
+    },
+    {
+      "group": 0,
+      "solid": true,
+      "sprite": "7e58000000000002"
+    },
+    {
+      "group": 0,
+      "solid": false,
+      "sprite": "7e58000000000003"
+    }
+  ]
+}

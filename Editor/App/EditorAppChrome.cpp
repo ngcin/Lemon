@@ -942,14 +942,17 @@ void EditorApp::BuildPickersAndModals() {
     const char* wizId = tr("modal.new_project_title");
     if (wizOpen_) ImGui::OpenPopup(wizId);
     if (ImGui::BeginPopupModal(wizId, &wizOpen_, ImGuiWindowFlags_AlwaysAutoResize)) {
-        static int wizTemplate = 0; // 0 blank / 1 vs-survivor（M5 批④模板整合）
-        const char* wizTemplates[] = {tr("wizard.tpl_blank"), tr("wizard.tpl_vs")};
+        static int wizTemplate = 0; // 0 blank / 1 vs-survivor / 2 tower-defense（M9 批⑦）
+        const char* wizTemplates[] = {tr("wizard.tpl_blank"), tr("wizard.tpl_vs"),
+                                      tr("wizard.tpl_td")};
         ImGui::SetNextItemWidth(320);
-        ImGui::Combo(tr("wizard.template_label"), &wizTemplate, wizTemplates, 2);
+        ImGui::Combo(tr("wizard.template_label"), &wizTemplate, wizTemplates, 3);
         if (wizTemplate == 0)
             ImGui::TextUnformatted(tr("wizard.tpl_blank_desc"));
-        else
+        else if (wizTemplate == 1)
             ImGui::TextDisabled("%s", tr("wizard.tpl_vs_desc"));
+        else
+            ImGui::TextDisabled("%s", tr("wizard.tpl_td_desc"));
         ImGui::SetNextItemWidth(320);
         ImGui::InputText(tr("wizard.name_label"), wizName_, sizeof(wizName_));
         ImGui::SetNextItemWidth(320);
@@ -978,6 +981,9 @@ void EditorApp::BuildPickersAndModals() {
             if (wizTemplate == 1) { // M5 批④：模板分支（复制 + 重锚）
                 d.templateName = "vs-survivor";
                 d.templateDir = std::string(LEMON_TEMPLATE_DIR) + "/vs-survivor";
+            } else if (wizTemplate == 2) { // M9 批⑦：TD 模板分支
+                d.templateName = "tower-defense";
+                d.templateDir = std::string(LEMON_TEMPLATE_DIR) + "/tower-defense";
             }
             if (const std::string root = ProjectWizard::Create(d); !root.empty()) {
                 ImGui::CloseCurrentPopup();

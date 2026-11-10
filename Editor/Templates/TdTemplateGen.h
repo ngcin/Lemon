@@ -1,0 +1,53 @@
+// Lemon 编辑器 — tower-defense 模板生成器（M9 批⑦ ⑦a）
+// 契约：纯文本/程序化产物生成器，不依赖 EditorContext / 运行时 spriteIdBase——
+// 所有资产 GUID 固定（下方常量区单源），所有输出无时间戳/无 RNG，因此
+// `--gen-td-template <dir>` 重生成与入库产物逐字节同源（回归链 diff -r 钉板）。
+//
+// GUID 段位 0x7e58...（与 vs-survivor 的 0x7e57... 分族）；**低 32 位唯一**，
+// 因为 WaveEntry.prefabId / Shooter.projectileId 走 prefab guid 低 32 位索引
+// （Engine/Assets/PrefabCache.cpp:47）。
+#pragma once
+
+#include <cstdint>
+#include <string>
+
+namespace lemon::editor {
+namespace td_template {
+
+// ---- 程序化 PNG（16×16 纯色，hermetic；D10 程序化兜底）----
+constexpr uint64_t kGroundPng = 0x7e58000000000001ull;
+constexpr uint64_t kWallPng = 0x7e58000000000002ull;
+constexpr uint64_t kPadPng = 0x7e58000000000003ull;
+constexpr uint64_t kMobPng = 0x7e58000000000004ull;
+constexpr uint64_t kBulletPng = 0x7e58000000000005ull;
+constexpr uint64_t kTowerArrowPng = 0x7e58000000000006ull;
+constexpr uint64_t kTowerCannonPng = 0x7e58000000000007ull;
+constexpr uint64_t kTowerSlowPng = 0x7e58000000000008ull;
+constexpr uint64_t kTileset = 0x7e58000000000009ull;
+
+// ---- prefab（低 32 位 0x11..0x15，避免与 sprite 族/彼此碰撞）----
+constexpr uint64_t kMobPf = 0x7e58000000000011ull;
+constexpr uint64_t kBulletPf = 0x7e58000000000012ull;
+constexpr uint64_t kTowerArrowPf = 0x7e58000000000013ull;
+constexpr uint64_t kTowerCannonPf = 0x7e58000000000014ull;
+constexpr uint64_t kTowerSlowPf = 0x7e58000000000015ull;
+
+// ---- 场景实体 guid（固定，保重生成与金档口径稳定）----
+constexpr uint64_t kDirectorEnt = 0x7e58000000000101ull;
+constexpr uint64_t kBaseEnt = 0x7e58000000000102ull;
+constexpr uint64_t kFlowEnt = 0x7e58000000000103ull;
+constexpr uint64_t kTower0Ent = 0x7e58000000000200ull; // 6 座预摆塔，依次 +1
+constexpr uint64_t kPrefabRootEnt = 0x7e58000000000300ull; // 各 prefab 根实体（+pf 序号）
+
+constexpr int kMapW = 40;
+constexpr int kMapH = 24;
+constexpr int kCellPx = 32;
+constexpr int kWaveCount = 10;
+
+} // namespace td_template
+
+/// 生成 tower-defense 模板工程到 outRoot（存在时按 lemon 工程守卫整目录重建）。
+/// 返回 false = 写盘失败或目标不是 lemon 工程（绝不误删用户目录）。
+bool GenerateTdTemplate(const std::string& outRoot);
+
+} // namespace lemon::editor

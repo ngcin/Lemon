@@ -1,0 +1,524 @@
+{
+  "entities": [
+    {
+      "components": {
+        "Meta": {
+          "guid": 9104026646729457921,
+          "layer": 0,
+          "prefabId": 0,
+          "tag": "Director",
+          "team": 0
+        },
+        "Transform2D": {
+          "pos": [
+            80.0,
+            80.0
+          ],
+          "rot": 0.0,
+          "scale": [
+            1.0,
+            1.0
+          ]
+        },
+        "WaveDirector": {
+          "capAlive": 60,
+          "spawnTeam": 1,
+          "waveCount": 10,
+          "waves": [
+            {
+              "e0count": 4,
+              "e0interval": 0.6000000238418579,
+              "e0prefab": 17,
+              "e0range": 24.0,
+              "e1count": 0,
+              "e1interval": 0.6000000238418579,
+              "e1prefab": 0,
+              "e1range": 24.0,
+              "e2count": 0,
+              "e2interval": 0.6000000238418579,
+              "e2prefab": 0,
+              "e2range": 24.0,
+              "e3count": 0,
+              "e3interval": 0.6000000238418579,
+              "e3prefab": 0,
+              "e3range": 24.0,
+              "entryCount": 1,
+              "rampMult": 1.0,
+              "startTime": 2.0
+            },
+            {
+              "e0count": 5,
+              "e0interval": 0.6000000238418579,
+              "e0prefab": 17,
+              "e0range": 24.0,
+              "e1count": 0,
+              "e1interval": 0.6000000238418579,
+              "e1prefab": 0,
+              "e1range": 24.0,
+              "e2count": 0,
+              "e2interval": 0.6000000238418579,
+              "e2prefab": 0,
+              "e2range": 24.0,
+              "e3count": 0,
+              "e3interval": 0.6000000238418579,
+              "e3prefab": 0,
+              "e3range": 24.0,
+              "entryCount": 1,
+              "rampMult": 1.0,
+              "startTime": 12.0
+            },
+            {
+              "e0count": 6,
+              "e0interval": 0.6000000238418579,
+              "e0prefab": 17,
+              "e0range": 24.0,
+              "e1count": 0,
+              "e1interval": 0.6000000238418579,
+              "e1prefab": 0,
+              "e1range": 24.0,
+              "e2count": 0,
+              "e2interval": 0.6000000238418579,
+              "e2prefab": 0,
+              "e2range": 24.0,
+              "e3count": 0,
+              "e3interval": 0.6000000238418579,
+              "e3prefab": 0,
+              "e3range": 24.0,
+              "entryCount": 1,
+              "rampMult": 1.0,
+              "startTime": 22.0
+            },
+            {
+              "e0count": 7,
+              "e0interval": 0.6000000238418579,
+              "e0prefab": 17,
+              "e0range": 24.0,
+              "e1count": 0,
+              "e1interval": 0.6000000238418579,
+              "e1prefab": 0,
+              "e1range": 24.0,
+              "e2count": 0,
+              "e2interval": 0.6000000238418579,
+              "e2prefab": 0,
+              "e2range": 24.0,
+              "e3count": 0,
+              "e3interval": 0.6000000238418579,
+              "e3prefab": 0,
+              "e3range": 24.0,
+              "entryCount": 1,
+              "rampMult": 1.0,
+              "startTime": 32.0
+            },
+            {
+              "e0count": 8,
+              "e0interval": 0.6000000238418579,
+              "e0prefab": 17,
+              "e0range": 24.0,
+              "e1count": 0,
+              "e1interval": 0.6000000238418579,
+              "e1prefab": 0,
+              "e1range": 24.0,
+              "e2count": 0,
+              "e2interval": 0.6000000238418579,
+              "e2prefab": 0,
+              "e2range": 24.0,
+              "e3count": 0,
+              "e3interval": 0.6000000238418579,
+              "e3prefab": 0,
+              "e3range": 24.0,
+              "entryCount": 1,
+              "rampMult": 1.0,
+              "startTime": 42.0
+            },
+            {
+              "e0count": 9,
+              "e0interval": 0.6000000238418579,
+              "e0prefab": 17,
+              "e0range": 24.0,
+              "e1count": 0,
+              "e1interval": 0.6000000238418579,
+              "e1prefab": 0,
+              "e1range": 24.0,
+              "e2count": 0,
+              "e2interval": 0.6000000238418579,
+              "e2prefab": 0,
+              "e2range": 24.0,
+              "e3count": 0,
+              "e3interval": 0.6000000238418579,
+              "e3prefab": 0,
+              "e3range": 24.0,
+              "entryCount": 1,
+              "rampMult": 1.0,
+              "startTime": 52.0
+            },
+            {
+              "e0count": 10,
+              "e0interval": 0.6000000238418579,
+              "e0prefab": 17,
+              "e0range": 24.0,
+              "e1count": 0,
+              "e1interval": 0.6000000238418579,
+              "e1prefab": 0,
+              "e1range": 24.0,
+              "e2count": 0,
+              "e2interval": 0.6000000238418579,
+              "e2prefab": 0,
+              "e2range": 24.0,
+              "e3count": 0,
+              "e3interval": 0.6000000238418579,
+              "e3prefab": 0,
+              "e3range": 24.0,
+              "entryCount": 1,
+              "rampMult": 1.0,
+              "startTime": 62.0
+            },
+            {
+              "e0count": 11,
+              "e0interval": 0.6000000238418579,
+              "e0prefab": 17,
+              "e0range": 24.0,
+              "e1count": 0,
+              "e1interval": 0.6000000238418579,
+              "e1prefab": 0,
+              "e1range": 24.0,
+              "e2count": 0,
+              "e2interval": 0.6000000238418579,
+              "e2prefab": 0,
+              "e2range": 24.0,
+              "e3count": 0,
+              "e3interval": 0.6000000238418579,
+              "e3prefab": 0,
+              "e3range": 24.0,
+              "entryCount": 1,
+              "rampMult": 1.0,
+              "startTime": 72.0
+            },
+            {
+              "e0count": 12,
+              "e0interval": 0.6000000238418579,
+              "e0prefab": 17,
+              "e0range": 24.0,
+              "e1count": 0,
+              "e1interval": 0.6000000238418579,
+              "e1prefab": 0,
+              "e1range": 24.0,
+              "e2count": 0,
+              "e2interval": 0.6000000238418579,
+              "e2prefab": 0,
+              "e2range": 24.0,
+              "e3count": 0,
+              "e3interval": 0.6000000238418579,
+              "e3prefab": 0,
+              "e3range": 24.0,
+              "entryCount": 1,
+              "rampMult": 1.0,
+              "startTime": 82.0
+            },
+            {
+              "e0count": 13,
+              "e0interval": 0.6000000238418579,
+              "e0prefab": 17,
+              "e0range": 24.0,
+              "e1count": 0,
+              "e1interval": 0.6000000238418579,
+              "e1prefab": 0,
+              "e1range": 24.0,
+              "e2count": 0,
+              "e2interval": 0.6000000238418579,
+              "e2prefab": 0,
+              "e2range": 24.0,
+              "e3count": 0,
+              "e3interval": 0.6000000238418579,
+              "e3prefab": 0,
+              "e3range": 24.0,
+              "entryCount": 1,
+              "rampMult": 1.0,
+              "startTime": 92.0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "components": {
+        "Health": {
+          "cur": 100.0,
+          "iframeWindow": 0.10000000149011612,
+          "max": 100.0
+        },
+        "Meta": {
+          "guid": 9104026646729457922,
+          "layer": 0,
+          "prefabId": 0,
+          "tag": "Base",
+          "team": 0
+        },
+        "NavGoal": {},
+        "Transform2D": {
+          "pos": [
+            1200.0,
+            688.0
+          ],
+          "rot": 0.0,
+          "scale": [
+            1.0,
+            1.0
+          ]
+        }
+      }
+    },
+    {
+      "components": {
+        "Meta": {
+          "guid": 9104026646729458176,
+          "layer": 0,
+          "prefabId": 0,
+          "tag": "Tower",
+          "team": 0
+        },
+        "Shooter": {
+          "interval": 0.3499999940395355,
+          "projectileId": 18,
+          "range": 210.0,
+          "targetTeam": 1
+        },
+        "SpriteRenderer": {
+          "colorRGBA": 4294967295,
+          "flags": 0,
+          "sortOrder": 0,
+          "sortingLayer": 0,
+          "spriteGuid": 9104026646729457670,
+          "spriteId": 0
+        },
+        "Transform2D": {
+          "pos": [
+            272.0,
+            144.0
+          ],
+          "rot": 0.0,
+          "scale": [
+            1.0,
+            1.0
+          ]
+        }
+      }
+    },
+    {
+      "components": {
+        "Meta": {
+          "guid": 9104026646729458177,
+          "layer": 0,
+          "prefabId": 0,
+          "tag": "Tower",
+          "team": 0
+        },
+        "Shooter": {
+          "interval": 0.6499999761581421,
+          "projectileId": 18,
+          "range": 250.0,
+          "targetTeam": 1
+        },
+        "SpriteRenderer": {
+          "colorRGBA": 4294967295,
+          "flags": 0,
+          "sortOrder": 0,
+          "sortingLayer": 0,
+          "spriteGuid": 9104026646729457671,
+          "spriteId": 0
+        },
+        "Transform2D": {
+          "pos": [
+            400.0,
+            624.0
+          ],
+          "rot": 0.0,
+          "scale": [
+            1.0,
+            1.0
+          ]
+        }
+      }
+    },
+    {
+      "components": {
+        "Meta": {
+          "guid": 9104026646729458178,
+          "layer": 0,
+          "prefabId": 0,
+          "tag": "Tower",
+          "team": 0
+        },
+        "Shooter": {
+          "interval": 0.44999998807907104,
+          "projectileId": 18,
+          "range": 190.0,
+          "targetTeam": 1
+        },
+        "SpriteRenderer": {
+          "colorRGBA": 4294967295,
+          "flags": 0,
+          "sortOrder": 0,
+          "sortingLayer": 0,
+          "spriteGuid": 9104026646729457672,
+          "spriteId": 0
+        },
+        "Transform2D": {
+          "pos": [
+            592.0,
+            144.0
+          ],
+          "rot": 0.0,
+          "scale": [
+            1.0,
+            1.0
+          ]
+        }
+      }
+    },
+    {
+      "components": {
+        "Meta": {
+          "guid": 9104026646729458179,
+          "layer": 0,
+          "prefabId": 0,
+          "tag": "Tower",
+          "team": 0
+        },
+        "Shooter": {
+          "interval": 0.3499999940395355,
+          "projectileId": 18,
+          "range": 210.0,
+          "targetTeam": 1
+        },
+        "SpriteRenderer": {
+          "colorRGBA": 4294967295,
+          "flags": 0,
+          "sortOrder": 0,
+          "sortingLayer": 0,
+          "spriteGuid": 9104026646729457670,
+          "spriteId": 0
+        },
+        "Transform2D": {
+          "pos": [
+            720.0,
+            624.0
+          ],
+          "rot": 0.0,
+          "scale": [
+            1.0,
+            1.0
+          ]
+        }
+      }
+    },
+    {
+      "components": {
+        "Meta": {
+          "guid": 9104026646729458180,
+          "layer": 0,
+          "prefabId": 0,
+          "tag": "Tower",
+          "team": 0
+        },
+        "Shooter": {
+          "interval": 0.6499999761581421,
+          "projectileId": 18,
+          "range": 250.0,
+          "targetTeam": 1
+        },
+        "SpriteRenderer": {
+          "colorRGBA": 4294967295,
+          "flags": 0,
+          "sortOrder": 0,
+          "sortingLayer": 0,
+          "spriteGuid": 9104026646729457671,
+          "spriteId": 0
+        },
+        "Transform2D": {
+          "pos": [
+            912.0,
+            144.0
+          ],
+          "rot": 0.0,
+          "scale": [
+            1.0,
+            1.0
+          ]
+        }
+      }
+    },
+    {
+      "components": {
+        "Meta": {
+          "guid": 9104026646729458181,
+          "layer": 0,
+          "prefabId": 0,
+          "tag": "Tower",
+          "team": 0
+        },
+        "Shooter": {
+          "interval": 0.44999998807907104,
+          "projectileId": 18,
+          "range": 190.0,
+          "targetTeam": 1
+        },
+        "SpriteRenderer": {
+          "colorRGBA": 4294967295,
+          "flags": 0,
+          "sortOrder": 0,
+          "sortingLayer": 0,
+          "spriteGuid": 9104026646729457672,
+          "spriteId": 0
+        },
+        "Transform2D": {
+          "pos": [
+            1040.0,
+            624.0
+          ],
+          "rot": 0.0,
+          "scale": [
+            1.0,
+            1.0
+          ]
+        }
+      }
+    },
+    {
+      "components": {
+        "Meta": {
+          "guid": 9104026646729457923,
+          "layer": 0,
+          "prefabId": 0,
+          "tag": "Flow",
+          "team": 0
+        },
+        "Transform2D": {
+          "pos": [
+            0.0,
+            0.0
+          ],
+          "rot": 0.0,
+          "scale": [
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "scripts": [
+        {
+          "class": "TdFlow",
+          "guid": 0
+        }
+      ]
+    }
+  ],
+  "name": "TowerDefense",
+  "schemaVersion": 2,
+  "tilemap": {
+    "cell": 32,
+    "h": 24,
+    "tiles": "10x0;1;9x0;1;9x0;1;19x0;1;9x0;1;9x0;1;19x0;1;9x0;1;9x0;1;19x0;1;9x0;1;9x0;1;29x0;1;29x0;1;9x0;1;9x0;1;14x0;2;4x0;1;4x0;2;4x0;1;4x0;2;4x0;1;19x0;1;9x0;1;9x0;1;19x0;1;9x0;1;9x0;1;19x0;1;9x0;1;9x0;1;16x0;2;2x0;1;6x0;2;2x0;1;6x0;2;2x0;1;19x0;1;9x0;1;9x0;1;19x0;1;9x0;1;9x0;1;19x0;1;9x0;1;9x0;1;14x0;2;4x0;1;4x0;2;4x0;1;4x0;2;4x0;1;19x0;1;9x0;1;9x0;1;19x0;1;9x0;1;9x0;1;19x0;1;9x0;1;9x0;1;16x0;2;2x0;1;6x0;2;2x0;1;6x0;2;2x0;1;19x0;1;19x0;1;19x0;1;9x0;1;9x0;1;19x0;1;9x0;1;9x0;1;19x0;1;9x0;1;9x0;1;19x0;1;9x0;1;9x0;1;9x0",
+    "tileset": "7e58000000000009",
+    "w": 40
+  }
+}
