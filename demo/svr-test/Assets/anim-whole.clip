@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "name": "smoke-anim-whole",
+  "fps": 2,
+  "loop": true,
+  "frames": [
+    {
+      "sheet": "5bd31a7c10e9f2c8",
+      "cell": 0
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "name": "smoke-anim-set",
+  "segments": [
+    {
+      "name": "walk",
+      "clip": "5bd31a7c30000002"
+    },
+    {
+      "name": "hit",
+      "clip": "5bd31a7c30000003"
+    },
+    {
+      "name": "edit",
+      "clip": "5bd31a7c30000004"
+    },
+    {
+      "name": "whole",
+      "clip": "5bd31a7c30000005"
+    },
+    {
+      "name": "run",
+      "clip": "4e6621f83984f63f"
+    }
+  ]
+}

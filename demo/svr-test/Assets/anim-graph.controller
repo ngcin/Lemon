@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "name": "smoke-anim-graph",
+  "params": [
+    { "name": "speed", "kind": "float" },
+    { "name": "atk", "kind": "trigger" }
+  ],
+  "entry": "whole",
+  "states": ["whole", "walk", "hit", "Dead"],
+  "transitions": [
+    { "from": "whole", "to": "walk", "when": [{ "param": "speed", ">": 0.1 }] },
+    { "from": "walk", "to": "hit", "when": [{ "trigger": "atk" }] },
+    { "from": "hit", "to": "whole", "on": "exitTime" },
+    { "from": "hit", "to": "Dead", "on": "exitTime" },
+    { "from": "*", "to": "Dead", "when": [{ "param": "speed", ">": 0 }] }
+  ],
+  "editor": {
+    "nodes": {
+      "whole": [320, 64],
+      "walk": [192, 0],
+      "hit": [384, 0],
+      "Dead": [576, 0]
+    }
+  }
+}

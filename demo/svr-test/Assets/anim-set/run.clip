@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "name": "smoke-anim-edit",
+  "fps": 13,
+  "loop": true,
+  "frames": [
+    {
+      "sheet": "5bd31a7c30000001",
+      "cell": 0
+    },
+    {
+      "sheet": "5bd31a7c30000001",
+      "cell": 3
+    }
+  ]
+}

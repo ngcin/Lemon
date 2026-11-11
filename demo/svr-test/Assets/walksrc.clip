@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "name": "walksrc",
+  "fps": 8,
+  "loop": true,
+  "frames": [
+    {
+      "sheet": "ea7d9bac0aca785f",
+      "cell": 0
+    },
+    {
+      "sheet": "07da03d81000108e",
+      "cell": 0
+    },
+    {
+      "sheet": "4ae7274ff1dc9c10",
+      "cell": 0
+    }
+  ]
+}
