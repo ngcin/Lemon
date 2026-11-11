@@ -336,8 +336,12 @@ if [ "${MODE}" = "full" ]; then
     fi
     # M9 批⑦ ⑦b：TD 10 波自动通关（08 判据「TD 模板 10 波通关」机器载体）——
     # 向导复制 → Play → 直灌点击摆塔 ×3 + 金币不足拒绝 → 波 3 掐火验漏怪扣血恢复
-    # → 胜利屏快照（守恒式常量与生成器单源）→ 双 Play 失败屏注入
-    grep_step "smoke-td (TD 10-wave clear: build x3 + funds-block + leak-damage + victory + defeat-inject; M9-b7b)" \
+    # → 胜利屏快照（守恒式常量与生成器单源）→ 双 Play 失败屏注入。
+    # M9 批⑧：+LEMON_TD_CODEX_STRESS=500（图鉴 env 压测钩子——值与
+    # TdTemplateGen.h kCodexStressRows 成对改）→ 图鉴 505 行 + RtUi 跨局回读 +
+    # 波次横幅三位进 verdict（08 随迁判据「图鉴 500 条 ADR-008 预算内」真 DOM 面）
+    LEMON_TD_CODEX_STRESS=500 \
+        grep_step "smoke-td (TD 10-wave clear: build x3 + funds-block + leak-damage + victory + defeat-inject + codex-505/col-readback/banner; M9-b7b/b8)" \
         "smoke-td: .* => PASS" \
         "${EDITOR}" --smoke-td --frames 6000 --validate --no-reopen
     # M7a 批⑧：性能基线门禁（回归第 26 步——批④ 起 full 26 步；09 §9/§10"对基线

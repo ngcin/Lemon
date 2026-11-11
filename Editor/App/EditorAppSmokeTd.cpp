@@ -8,11 +8,14 @@
 //   * 漏怪路径 = 波 3 起掐全部 Shooter（interval→3600，ArmDeathPressure 同款
 //     夹具手法）→ 怪必然走到基地 → TdMobScan 扣血销毁 → 见血即恢复火力；
 //   * 失败分支 = 胜利后 C# 侧写基地 Health=0 → TdBaseScan 见 0 → 失败屏。
-// 断言（§7 ⑦b 清单）：三塔型真建 ×3 + 金币不足拒绝 + 10 波 WaveStart + 胜利屏
+// 断言（§7 ⑦b 清单 + ⑧）：三塔型真建 ×3 + 金币不足拒绝 + 10 波 WaveStart + 胜利屏
 // 在场 + 基地见血未破（漏怪路径实证）+ 金币守恒（kGold0+赏金×击杀 == 余+费，
-// 常量与生成器单源）+ 失败屏 + 火力恢复。
+// 常量与生成器单源）+ 失败屏 + 火力恢复；⑧ = 波次横幅元素盒 + 图鉴 506 行
+//（5 目录 + 500 env 合成——08 随迁判据真 DOM 面）+ 第二局 RtUi "td-col" 跨局
+// 回读对账 + codex 帧耗帧差记录（DevLog 判读，非门禁）。
 #include "App/EditorApp.h"
 
+#include <chrono>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
@@ -43,8 +46,10 @@ struct TdSmokeState {
     // 直灌点击三帧机（smoke-template 卡片机器同款：定位帧建悬停 → down → up）
     int clickPhase = 0, clickCooldown = 0;
     bool pointerHold = false;
-    char clickItem[40] = ""; // 待发：建造台条目（TryGetItemCenter 寻中心）
-    char wantPick[40] = "";  // 待发：塔型选择按钮（TryGetElementBox 寻盒心）
+    char clickItem[40] = "";      // 待发：建造台条目（TryGetItemCenter 寻中心）
+    char wantPick[40] = "";       // 待发：静态按钮（TryGetElementBox 寻盒心）
+    char wantPickItem[40] = "";   // ⑧ 待发：选塔容器条目（TryGetItemCenter 寻中心）
+    char wantPickDoc[48] = "";    // ⑧ wantPick 目标文档（空 = 主建造栏）
 
     // 阶段机（stage 注见 Sample 内；奇偶 = 请求/验证 交替）
     int stage = 0;
@@ -72,11 +77,25 @@ struct TdSmokeState {
     // 双 Play 段（批⑩ replayStage 先例：Stop→再进 Play 跑失败分支——第一局
     // 胜利后 TdFlow.ended 位挡掉注入，第二局 Reset + ended=false 才走得通）
     bool replayStopOk = false, replayEnterOk = false, secondReady = false;
+
+    // ⑧ 批新增：横幅窗内机会采样 / 图鉴 505 行（env 压测）/ RtUi 跨局回读 /
+    // 帧耗实测（present=FIFO 帧差被 vsync 量子化——重灌帧 vs 前帧双读数：
+    // 重灌帧未跨量子 = 全帧工作量含 505 行 DOM 重建仍在单 vsync 预算内；
+    // DevLog 记录判读，非门禁）
+    bool bannerSeen = false;
+    bool codexShown = false, codexClosedOk = false;
+    int codexRows = -1;
+    float codexFrameMs = -1, codexBaseMs = -1;
+    float colFrac = -1;
+    char colText[48] = "";
+    std::chrono::steady_clock::time_point lastSample{};
 };
 TdSmokeState g_tdSmoke;
 
 constexpr const char* kVictoryDoc = "Assets/UI/td-victory.rml";
 constexpr const char* kDefeatDoc = "Assets/UI/td-defeat.rml";
+static_assert(kCodexStressRows == 500,
+              "回归步 env LEMON_TD_CODEX_STRESS 与本断言成对改（tools/editor-regression.sh）");
 
 int CountShooters(EditorContext& ctx) {
     int n = 0;
@@ -188,9 +207,18 @@ void EditorApp::SmokeTdSample(uint64_t frame) {
         st.stage = st.replayEnterOk ? 17 : 20;
         return;
     }
-    if (st.stage == 17) { // 新局 ready（TdFlow.Start 已跑 = BuildDoc 再显）→ 注入
+    if (st.stage == 17) { // 新局 ready（TdFlow.Start 已跑 = BuildDoc 再显）→
+                          // ⑧ RtUi 回读快照（LoadCol 读盘镜像）→ 注入失败分支
         if (ctx_.Playing() && gameUi_ &&
             gameUi_->IsDocumentShown(kTdBuildDoc)) {
+            const ecs::RtUiChannel& rt = ctx_.ActiveWorld().RtUi();
+            for (uint32_t i = 0; i < rt.Count(); ++i) {
+                const ecs::RtUiSlot& s = rt.At(i);
+                if (std::strcmp(s.key, kTdColKey) == 0) {
+                    st.colFrac = s.frac;
+                    std::snprintf(st.colText, sizeof st.colText, "%s", s.text);
+                }
+            }
             st.secondReady = true;
             ctx_.ActiveScene().View<ecs::NavGoal>().each([&](auto ent) {
                 if (ecs::Health* hp = ctx_.ActiveScene().TryGet<ecs::Health>(
@@ -210,6 +238,27 @@ void EditorApp::SmokeTdSample(uint64_t frame) {
     }
     if (!ctx_.Playing() || !gameUi_) return;
 
+    // ---- ⑧ 帧耗实测（重灌帧 + 前帧双帧差；FIFO 量子化口径见成员注）----
+    const auto nowS = std::chrono::steady_clock::now();
+    if (st.lastSample.time_since_epoch().count() != 0) {
+        const double ms =
+            std::chrono::duration<double, std::milli>(nowS - st.lastSample).count();
+        if (ms > 0.0 && ms < 1000.0) {
+            st.codexBaseMs = st.codexFrameMs;
+            st.codexFrameMs = (float)ms;
+        }
+    }
+    st.lastSample = nowS;
+
+    // ---- ⑧ 横幅机会采样（波次窗内元素盒有效即置位；display:none 盒 = 0）----
+    if (st.waveStarts >= 1 && !st.bannerSeen) {
+        float bw = 0, bh = 0, bx = 0, by = 0;
+        if (gameUi_->TryGetElementBox(kTdBuildDoc, "td-banner", &bw, &bh, &bx,
+                                      &by) &&
+            bh > 1.f)
+            st.bannerSeen = true;
+    }
+
     // ---- 直灌三帧机（idle = 无相位/无冷却/无待发）----
     if (st.clickCooldown > 0) --st.clickCooldown;
     if (st.clickPhase == 1) {
@@ -222,28 +271,42 @@ void EditorApp::SmokeTdSample(uint64_t frame) {
         st.clickCooldown = 20; // UiEvent → #16 → C# → 实体/写回 往返余量
     } else if (st.clickItem[0] != '\0') {
         float cx, cy;
-        if (gameUi_->TryGetItemCenter(kTdBuildDoc, "pads", st.clickItem, &cx, &cy)) {
+        if (gameUi_->TryGetItemCenter(kTdBuildDoc, "td-stage", st.clickItem, &cx,
+                                      &cy)) {
             gameUi_->SetPointer((int)cx, (int)cy, true);
             st.pointerHold = true;
             st.clickPhase = 1;
             st.clickItem[0] = '\0';
         }
     } else if (st.wantPick[0] != '\0') {
+        const char* doc = st.wantPickDoc[0] != '\0' ? st.wantPickDoc : kTdBuildDoc;
         float w = 0, h = 0, x = 0, y = 0;
-        if (gameUi_->TryGetElementBox(kTdBuildDoc, st.wantPick, &w, &h, &x, &y) &&
+        if (gameUi_->TryGetElementBox(doc, st.wantPick, &w, &h, &x, &y) &&
             w > 1.f && h > 1.f) {
             gameUi_->SetPointer((int)(x + w * 0.5f), (int)(y + h * 0.5f), true);
             st.pointerHold = true;
             st.clickPhase = 1;
             st.wantPick[0] = '\0';
+            st.wantPickDoc[0] = '\0';
+        }
+    } else if (st.wantPickItem[0] != '\0') {
+        // ⑧ 选塔容器条目（图示化后三塔按钮 = towers 容器行，非静态 id）
+        float cx = 0, cy = 0;
+        if (gameUi_->TryGetItemCenter(kTdBuildDoc, "towers", st.wantPickItem, &cx,
+                                      &cy)) {
+            gameUi_->SetPointer((int)cx, (int)cy, true);
+            st.pointerHold = true;
+            st.clickPhase = 1;
+            st.wantPickItem[0] = '\0';
         }
     }
     const bool idle = st.clickPhase == 0 && st.clickCooldown == 0 &&
-                      st.clickItem[0] == '\0' && st.wantPick[0] == '\0';
+                      st.clickItem[0] == '\0' && st.wantPick[0] == '\0' &&
+                      st.wantPickItem[0] == '\0';
 
     switch (st.stage) {
     case 0: // 建造台容器就位（tile==2 → 12 条）+ 基数快照
-        if (gameUi_->ContainerItemCount(kTdBuildDoc, "pads") == 12) {
+        if (gameUi_->ContainerItemCount(kTdBuildDoc, "td-stage") == 12) {
             st.padsSeen = true;
             st.towers0 = CountShooters(ctx_);
             st.gold0 = ReadGold(ctx_);
@@ -251,9 +314,9 @@ void EditorApp::SmokeTdSample(uint64_t frame) {
             st.stage = 1;
         }
         break;
-    case 1: // 选「箭塔」
+    case 1: // 选「箭塔」（⑧ 容器化：towers 容器行 "arrow"）
         if (idle) {
-            std::snprintf(st.wantPick, sizeof st.wantPick, "btn-arrow");
+            std::snprintf(st.wantPickItem, sizeof st.wantPickItem, "arrow");
             st.stage = 2;
         }
         break;
@@ -272,7 +335,7 @@ void EditorApp::SmokeTdSample(uint64_t frame) {
         break;
     case 4:
         if (idle) {
-            std::snprintf(st.wantPick, sizeof st.wantPick, "btn-cannon");
+            std::snprintf(st.wantPickItem, sizeof st.wantPickItem, "cannon");
             st.stage = 5;
         }
         break;
@@ -291,7 +354,7 @@ void EditorApp::SmokeTdSample(uint64_t frame) {
         break;
     case 7:
         if (idle) {
-            std::snprintf(st.wantPick, sizeof st.wantPick, "btn-slow");
+            std::snprintf(st.wantPickItem, sizeof st.wantPickItem, "slow");
             st.stage = 8;
         }
         break;
@@ -314,10 +377,11 @@ void EditorApp::SmokeTdSample(uint64_t frame) {
             st.stage = 11;
         }
         break;
-    case 11: // 验证：塔 +3（缓塔落成——三塔型全建）
+    case 11: // 验证：塔 +3（缓塔落成——三塔型全建）→ ⑧ 图鉴开合链（局内窗——
+             // End 后 ended 守卫拒点击，⑦b 双 Play 坑同款，图鉴必须在局内开）
         if (idle && CountShooters(ctx_) == st.towers0 + 3) {
             st.builtSlow = true;
-            st.stage = 12;
+            st.stage = 21;
         }
         break;
     case 12: // 波 3 起（首漏怪窗）：掐全部火力（interval→3600）
@@ -358,6 +422,36 @@ void EditorApp::SmokeTdSample(uint64_t frame) {
             st.stage = 15;
         }
         break;
+    case 21: // ⑧ 点「图鉴」按钮（顶栏静态件）——C# modal Show + RefillCodex
+        if (idle) {
+            std::snprintf(st.wantPick, sizeof st.wantPick, "btn-codex");
+            st.stage = 22;
+        }
+        break;
+    case 22: // ⑧ 图鉴 505 行（5 目录 + 500 env 合成）在场 = 08 判据真 DOM 面；
+             // 帧差双读数已采样（检测帧 = 重灌帧）
+        if (gameUi_->IsDocumentShown(kTdCodexDoc) &&
+            gameUi_->ContainerItemCount(kTdCodexDoc, "codex-list") ==
+                kCodexCatalog + kCodexStressRows) {
+            st.codexShown = true;
+            st.codexRows =
+                gameUi_->ContainerItemCount(kTdCodexDoc, "codex-list");
+            st.stage = 23;
+        }
+        break;
+    case 23: // ⑧ 点「关闭」（图鉴 doc 内静态件）——modal Hide 回局内
+        if (idle) {
+            std::snprintf(st.wantPick, sizeof st.wantPick, "btn-codex-close");
+            std::snprintf(st.wantPickDoc, sizeof st.wantPickDoc, "%s", kTdCodexDoc);
+            st.stage = 24;
+        }
+        break;
+    case 24: // ⑧ 图鉴已关（Hide 生效）→ 回波 3 掐火链
+        if (!gameUi_->IsDocumentShown(kTdCodexDoc)) {
+            st.codexClosedOk = true;
+            st.stage = 12;
+        }
+        break;
     default: break;
     }
 }
@@ -380,11 +474,24 @@ bool EditorApp::SmokeTdVerdict() {
     const bool replayOk = st.replayStopOk && st.replayEnterOk &&
                           st.secondReady && st.defeatShown;
     const bool towersOk = st.towersAtVictory == st.towers0 + 3;
-    const bool ok = buildOk && waveOk && baseOk && econOk && replayOk && towersOk;
+    // ⑧ 图鉴/收集：506 行真 DOM（env 压测，arena 超限 = 行数上不去）+ 横幅 +
+    // RtUi 回读对账（frac = 满收集类数；text = "m<击杀> t3 v1" 与 C# 单源同构）
+    const bool codexOk = st.codexShown && st.codexClosedOk &&
+                         st.codexRows == kCodexCatalog + kCodexStressRows;
+    char colExp[48];
+    std::snprintf(colExp, sizeof colExp, "m%d t3 v1", st.mobDeathsAtVictory);
+    const bool colOk = st.colFrac > (float)kCollectedTypes - 0.5f &&
+                       st.colFrac < (float)kCollectedTypes + 0.5f &&
+                       std::strcmp(st.colText, colExp) == 0;
+    const bool ui8Ok = st.bannerSeen && codexOk && colOk;
+    const bool ok = buildOk && waveOk && baseOk && econOk && replayOk && towersOk &&
+                    ui8Ok;
     std::printf("[lemon] smoke-td: build(pads=%s arrow=%s cannon=%s block=%s slow=%s)"
                 " waves(n=%d mobDeaths=%d) base(hp=%.0f/%.0f restored=%s)"
                 " econ(gold %u+%u == %u+%u = %s towers=%d/%d)"
-                " victory=%s replay(stop=%s enter=%s ready2=%s defeat=%s) => %s\n",
+                " victory=%s replay(stop=%s enter=%s ready2=%s defeat=%s)"
+                " ui8(banner=%s codex=%d/%d open=%s closed=%s col=%s/%s)"
+                " codexFrame=%.2fms base=%.2fms => %s\n",
                 st.padsSeen ? "YES" : "NO", st.builtArrow ? "YES" : "NO",
                 st.builtCannon ? "YES" : "NO", st.blockedSlow ? "YES" : "NO",
                 st.builtSlow ? "YES" : "NO", st.wavesAtVictory, st.mobDeathsAtVictory,
@@ -394,6 +501,11 @@ bool EditorApp::SmokeTdVerdict() {
                 st.victoryShown ? "YES" : "NO",
                 st.replayStopOk ? "YES" : "NO", st.replayEnterOk ? "YES" : "NO",
                 st.secondReady ? "YES" : "NO", st.defeatShown ? "YES" : "NO",
+                st.bannerSeen ? "YES" : "NO", st.codexRows,
+                kCodexCatalog + kCodexStressRows, st.codexShown ? "YES" : "NO",
+                st.codexClosedOk ? "YES" : "NO",
+                colOk ? "OK" : "FAIL", st.colText,
+                st.codexFrameMs, st.codexBaseMs,
                 ok ? "PASS" : "FAIL");
     return ok;
 }

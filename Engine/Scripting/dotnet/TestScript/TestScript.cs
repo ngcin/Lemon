@@ -111,6 +111,10 @@ public static class GameMain
         // M9 批②：Lemon.Tilemap 查询门面（typeId 34，表尾注册同上约定——script-tests
         // TestTilemapChannel 消费：有图全 API 面 / 无图降级口径）
         Lemon.Behaviours.Register<TilemapProbeBehaviour>();
+        // M9 批⑧：500 条 SetItems 预算探针（typeId 35，表尾注册同上约定——
+        // script-tests TestUiBulk 消费：arena 实耗 <64KiB 硬闸 ×5 帧 + 行块
+        // 首尾对拍 + 编码计时；08 随迁判据的通道机器面）
+        Lemon.Behaviours.Register<UiBulkProbeBehaviour>();
         // 批⑪（M8.5 评审 #23）：异常自动禁用→热重载复活系统（表尾注册——既有
         // 系统序/RNG 子流零扰动，BurstSpawnSystem 同款约定）。Custom 2250 =
         // C++ 注入的 Throw 开关（事件驱动，native 无法直写托管静态）。
@@ -1608,5 +1612,36 @@ public sealed class TilemapProbeBehaviour : Lemon.LemonBehaviour
             -1f);
         Lemon.Events.Push(Lemon.Interop.GameEvent.Custom, 1261, default, default);
         gameObject.Destroy();
+    }
+}
+
+/// <summary>M9 批⑧：500 条 SetItems 预算探针（typeId 35，表尾注册同上约定）。
+/// script-tests TestUiBulk 消费：帧 1–5 各一次全量重灌（CJK 富行形 ≈90B/行，
+/// 逼 M6b 审核余值的 77% 贴边口径），Stopwatch 计时打 [ui-bulk] stderr 行。
+/// doc 名任意——script-tests 走捕获钩子面，无真实文档。</summary>
+public sealed class UiBulkProbeBehaviour : Lemon.LemonBehaviour
+{
+    private int _tick;
+    protected override void Update()
+    {
+        if (++_tick > 5) return;
+        var items = new System.Collections.Generic.List<Lemon.UiItem>(500);
+        for (int i = 0; i < 500; i++)
+            items.Add(new Lemon.UiItem {
+                Key = "bulk-" + i,
+                Fields = {
+                    ["name"] = "条目" + i,
+                    ["desc"] = "描述文字十二字整测arena容量",
+                    ["state"] = i % 2 == 0 ? "locked" : "unlocked",
+                    ["count"] = (i * 7).ToString(),
+                },
+            });
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        Lemon.UI.SetItems("Assets/UI/bulk.rml", "rows", "bulkrow", items);
+        Lemon.UI.Apply();
+        sw.Stop();
+        System.Console.Error.WriteLine("[ui-bulk] frame=" + _tick +
+            " rows=500 enc_us=" +
+            (sw.Elapsed.TotalMilliseconds * 1000.0).ToString("F0"));
     }
 }

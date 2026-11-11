@@ -4,6 +4,8 @@
 // M3-1：布局一致性护栏——C# 镜像自报表 vs ComponentRegistry 逐项对照、整块 blit、
 //       typed roundtrip、PCG32 golden（位级）、EventPacket 布局。
 // ---------------------------------------------------------------------------
+#include <algorithm>
+#include <chrono>
 #include <cstddef>
 #include <cmath>
 #include <cstdio>
@@ -338,11 +340,11 @@ void TestDomainManager() {
         Expect(d2 == (double)0.1f, "hot-reload new domain fresh state");
         Expect(leaks >= 0 && leaksFn && leaksFn() == leaks, "leak count visible + consistent");
         Expect(reloadsFn && reloadsFn() >= 1, "reload count visible");
-        // 换装后新域 GameMain.Configure 已跑：behaviours 列表可拉（35 个类型）
+        // 换装后新域 GameMain.Configure 已跑：behaviours 列表可拉（36 个类型）
         auto listFn = (int (*)(char*, int))GetExport("lemon_behaviours_list");
         char buf[4096];
         int n = listFn ? listFn(buf, (int)sizeof buf) : -1;
-        Expect(n == 35, "behaviours list after hot reload (+M11/M15/F-08.2/T3/b1/b2/T3c/T3d/A档tween/T5存档档/b3c UI/M6c b2 audio/M7c b1 fx/M7c b7 scene/M7c b8 async/b11 H1 stale/b11 R-a1 multi-slot/M8 b1 light/M8 b13 aname/M8 b15c animfin/M8.5 b1 fieldmeta/M8.5 b4 assetref/M8.5 批⑪ sdkguard/async-retire/M8.5 批⑬ loading-apply/M9 批② tilemap probes)");
+        Expect(n == 36, "behaviours list after hot reload (+M11/M15/F-08.2/T3/b1/b2/T3c/T3d/A档tween/T5存档档/b3c UI/M6c b2 audio/M7c b1 fx/M7c b7 scene/M7c b8 async/b11 H1 stale/b11 R-a1 multi-slot/M8 b1 light/M8 b13 aname/M8 b15c animfin/M8.5 b1 fieldmeta/M8.5 b4 assetref/M8.5 批⑪ sdkguard/async-retire/M8.5 批⑬ loading-apply/M9 批② tilemap probes/M9 批⑧ uibulk probe)");
         // M4.6 回归（用户实测闪退根因）：相对路径进 dm_reload 曾抛 ArgumentException
         // 逃逸 UnmanagedCallersOnly → coreclr abort。拦截层必须转 0 返回且进程存活
         // （本断言能跑到 = 进程没死）。换装失败后旧域已弃——再换一次真路径恢复。
@@ -2353,6 +2355,138 @@ void TestUiSdk() {
     std::printf("script-tests: TestUiSdk OK（ops 6 条字节对拍（含通道 B dyn 2 条） + 事件反向 c1r0 + 去重 3写2过 + 重装载复位 6 op + 加载屏 Apply 语义阴/阳）\n");
 }
 
+// ---------------------------------------------------------------------------
+// M9 批⑧：500 条 SetItems 预算场（08 随迁判据，M6b 出口判据④口径）——
+// UiBulkProbeBehaviour（typeId 35 表尾）帧 1–5 各一次 500 富行全量重灌，
+// C++ 逐帧捕获断言：**每帧 ops arena 实耗 <64KiB 硬闸** + 行块自描述闭合
+// （恰 500 行走完 = arena 末位）+ 首尾行 key/字段值对拍（防 0 行假绿）+
+// tick 包络计时（min-of-5，stderr 与 C# [ui-bulk] 编码计时互证）。
+// 时间判读归 DevLog 不设门禁（CI 时间断言必 flaky；arena/行数是机器面）；
+// 真 RmlUi DOM 面 = --smoke-td 505 行（FIFO 帧差量子口径，批文件 D-f）。
+// ---------------------------------------------------------------------------
+void TestUiBulk() {
+    using namespace lemon::ecs;
+    auto timeResetFn = (void (*)())GetExport("lemon_time_reset");
+    Expect(timeResetFn, "ui-bulk: time reset export resolved");
+    timeResetFn(); // 探针按 FrameCount 播种——本测 = 新一局
+
+    lemon::scripting::UiHooks hooks{UiCapApplyOps, UiCapDrainEvents};
+    lemon::scripting::SetUiHooks(hooks);
+    s_uiInjectPending = false;
+
+    WorldDesc d;
+    d.threadCount = 1;
+    World w(d);
+    Scene& s = w.CreateScene("UiBulk");
+    w.SetActiveScene(&s);
+    w.SetScriptBackend(&g_sh);
+    w.Pipeline().AddSystem(std::make_unique<CSharpBatchSystem>());
+    w.Pipeline().AddSystem(std::make_unique<ScriptEventDispatchSystem>());
+    w.Pipeline().AddSystem(std::make_unique<DestroyCommitSystem>());
+    w.Pipeline().ResolveOrder();
+
+    Entity e = s.Create();
+    g_sh.AttachBehaviour(w, s, e, 35); // UiBulkProbe（表尾 typeId 35）
+
+    size_t peakArena = 0;
+    double minTickMs = 1e9;
+    for (int tick = 0; tick < 6; ++tick) {
+        s_uiCapOps.clear();
+        s_uiCapArena.clear();
+        const auto t0 = std::chrono::steady_clock::now();
+        w.Step(1.0f / 60.0f);
+        const double ms =
+            std::chrono::duration<double, std::milli>(
+                std::chrono::steady_clock::now() - t0)
+                .count();
+        if (tick == 0) {
+            // 排水帧：共享域里上一测（TestUiSdk 去重/重装载段）的残留 staging/
+            // 陈旧事件会经首个 Apply 全量冲刷——本帧不设断言
+            continue;
+        }
+        if (tick == 5) break; // 探针 _tick 1..5 = tick 0..4——第 6 帧已无 bulk op
+        minTickMs = std::min(minTickMs, ms);
+        // 断言按 bulk 文档过滤（对共享域任何残留串扰鲁棒）：本帧恰 1 条
+        // SetItems(500)，doc = Assets/UI/bulk.rml
+        const lemon::ui::UiOpC* bulk = nullptr;
+        int bulkN = 0;
+        for (const auto& op : s_uiCapOps)
+            if (op.type == (uint8_t)lemon::ui::UiOpType::SetItems &&
+                std::strcmp(CapStr(op.s0), "Assets/UI/bulk.rml") == 0) {
+                bulk = &op;
+                ++bulkN;
+            }
+        Expect(bulkN == 1, "ui-bulk: 每帧恰 1 条 bulk SetItems");
+        if (bulkN != 1) break;
+        Expect(bulk->i0 == 500, "ui-bulk: SetItems(500 行)");
+        peakArena = std::max(peakArena, s_uiCapArena.size());
+        // 08 随迁判据硬闸：单帧 ops arena 实耗 < 64KiB（kUiArenaBytesPerFrame
+        // 契约；超限 = PullOps -1 整批丢弃，此处直接量化余量）
+        Expect(s_uiCapArena.size() < 64u * 1024u,
+               "ui-bulk: arena 实耗 <64KiB（M6b 判据④）");
+        // 实编码下界：富行形 ≈90B/行，>40B/行 = 0 行/半行编码假绿防线
+        Expect(s_uiCapArena.size() > (size_t)500 * 40u,
+               "ui-bulk: 行块实编码下界（>40B/行）");
+        if (tick == 1) {
+            // 行块自描述漫步（UiBridge.h 契约：u8 keyLen|key|u16 fields|
+            // (u8 nlen|u16 vlen|val)*）——500 行聚合核验（越界即 fail-fast 计入），
+            // 台账口径 = 聚合断言不逐行 Expect（500 行循环不该放大 checks 计数）。
+            const uint8_t* rp = (const uint8_t*)s_uiCapArena.data() + bulk->s3;
+            const uint8_t* const end =
+                (const uint8_t*)s_uiCapArena.data() + s_uiCapArena.size();
+            int walkErrs = 0;
+            std::string firstKey, lastKey, firstName, firstCount, lastCount;
+            bool firstSet = false;
+            for (int r = 0; r < 500; ++r) {
+                if (rp + 1 > end) { ++walkErrs; break; }
+                const uint8_t keyLen = *rp++;
+                if (rp + keyLen + 2 > end) { ++walkErrs; break; }
+                std::string key((const char*)rp, keyLen);
+                rp += keyLen;
+                uint16_t fieldCount;
+                std::memcpy(&fieldCount, rp, 2);
+                rp += 2;
+                char expKey[16];
+                std::snprintf(expKey, sizeof expKey, "bulk-%d", r);
+                if (key != expKey || fieldCount != 4) ++walkErrs;
+                if (!firstSet) { firstKey = key; firstSet = true; }
+                lastKey = key;
+                for (int f = 0; f < fieldCount; ++f) {
+                    if (rp + 1 > end) { ++walkErrs; break; }
+                    const uint8_t nlen = *rp++;
+                    if (rp + nlen + 2 > end) { ++walkErrs; break; }
+                    std::string n((const char*)rp, nlen);
+                    rp += nlen;
+                    uint16_t vlen;
+                    std::memcpy(&vlen, rp, 2);
+                    rp += 2;
+                    if (rp + vlen > end) { ++walkErrs; break; }
+                    std::string v((const char*)rp, vlen);
+                    rp += vlen;
+                    if (n == "name") {
+                        if (r == 0) firstName = v;
+                    } else if (n == "count") {
+                        if (r == 0) firstCount = v;
+                        if (r == 499) lastCount = v;
+                    }
+                }
+            }
+            Expect(rp <= end && walkErrs == 0,
+                   "ui-bulk: 行块自描述闭合 + 500 行 key 序列/字段数全对");
+            Expect(firstKey == "bulk-0" && lastKey == "bulk-499" &&
+                       firstName == "条目0" && firstCount == "0" &&
+                       lastCount == "3493",
+                   "ui-bulk: 首尾行 key/name/count 对拍（CJK + 末行值）");
+        }
+    }
+    lemon::scripting::SetUiHooks({nullptr, nullptr}); // 后续测试零扰动
+    std::printf("script-tests: TestUiBulk OK（4×500 行 SetItems 纯净批：arena 实耗峰值 "
+                "%zuB <64KiB 硬闸 + 行块闭合/首尾对拍 + tick 包络 min %.3fms，"
+                "C# 编码计时见 [ui-bulk] stderr 行）\n",
+                peakArena, minTickMs);
+    g_sh.ResetPlayDomain();
+}
+
 // M8 批⑬：帧事件注册表桥端到端（进程级 AnimEventRegistry ← tab 夹具 → vtable
 // 尾加 animEventIdByName → C# AnimEvents.Define 对账红字面 + OnFrame 实例/静态
 // 双路径订阅 → AnimFrame 队列 u16 逐位比较：命中/错 id/错实体三分支 +
@@ -2551,13 +2685,14 @@ void TestScriptFields() {
            "M8.5 b4: AssetRef field with [Asset(Prefab)] in manifest");
     Expect(!Has("NotExposedField"), "opt-in (D1): unattributed field absent from manifest");
     const auto& names = g_sh.BehaviourTypeNames();
-    Expect(names.size() == 35 && names[29] == kCls &&
+    Expect(names.size() == 36 && names[29] == kCls &&
                names[30] == "AssetRefProbeBehaviour" &&
                names[31] == "SdkGuardProbeBehaviour" &&
                names[32] == "AsyncRetireProbeBehaviour" &&
                names[33] == "LoadingApplyProbeBehaviour" &&
-               names[34] == "TilemapProbeBehaviour",
-           "probe typeId 29 + assetRef 30 + 批⑪ guards 31/32 + 批⑬ loading-apply 33 + M9 批② tilemap 34 (tail registration)");
+               names[34] == "TilemapProbeBehaviour" &&
+               names[35] == "UiBulkProbeBehaviour",
+           "probe typeId 29 + assetRef 30 + 批⑪ guards 31/32 + 批⑬ loading-apply 33 + M9 批② tilemap 34 + M9 批⑧ uibulk 35 (tail registration)");
 
     // ---- 2) 世界 + 报值 sink（2100-2108 段；精确值断言）----
     WorldDesc d;
@@ -3493,6 +3628,7 @@ int main() {
     TestTweenSdk();     // A 档补间（2026-09-28 用户插入项）：Lemon.Tween 通道端到端
     TestSaveChannels(); // M6a 批② T5：Lemon.Save × Chan 分档通道端到端
     TestUiSdk();        // M6b 批③c：Lemon.UI 线格式对拍 + 事件反向直灌
+    TestUiBulk();       // M9 批⑧：500 条 SetItems 预算场（arena 硬闸 + 行块对拍）
     TestAudioSdk();     // M6c 批②：Lemon.Audio 全 API 面 + 哈希免疫反例
     TestFxSdk();        // M7c 批①：Lemon.Fx 表现升级面 + 哈希免疫反例
     TestSceneSdk();     // M7c 批⑦：SceneManager 全链（四跳/事件序/DDOL/红字拒）
