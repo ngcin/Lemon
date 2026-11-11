@@ -39,3 +39,7 @@ etest/
 # 手测散落场景（根级 Scenes/ 由手测以相对路径写出；正式示例工程在各自项目目录内）
 /Scenes/
 spike/04-rmlui/spike-screenshot.bmp
+
+# AI 工具本地存储 / Python 缓存
+.workbuddy-ai/
+__pycache__/
