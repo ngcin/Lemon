@@ -65,6 +65,14 @@ C# 镜像四处共用一份元数据——新组件对编辑器零代码可见�
 | `Light2D` | type / blend / color / intensity / range / angle / maskSprite | 2D 光源（详见 [2D 光照](08-lighting.md)） |
 | `BlobShadow2D` | radius / aspect / offsetY / opacity | 椭圆地贴阴影 |
 
+## 地形与导航（id 34–36）
+
+| 组件 | 关键字段 | 用途 |
+|---|---|---|
+| `FlowFollower` | speed | 沿场景流场移动（4 邻域 BFS 积分场，见 [地形与 tilemap](15-tilemap.md)） |
+| `NavGoal` | — | 流场目标标记（Transform2D 所在格；多目标 = 多源 BFS） |
+| `NavBlocker` | — | 动态阻挡标记（Transform2D 所在格；阻挡格不产场） |
+
 ## 使用注意
 
 - 带「运行时」提示的字段（如 Chase.target、Animator2D.nextClipId）是运行时态：

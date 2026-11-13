@@ -21,14 +21,14 @@ open build/manual/index.html     # 浏览器 file:// 直开
 
 站内死链 / 图片缺失 / 越子集语法 = 构建失败（exit 1）。
 
-## 页清单（v1 十四页；批⑦ 十三页 + 2026-10-16 批⑪ 后补动画页）
+## 页清单（v1 十六页；批⑦ 十三页 + 2026-10-16 批⑪ 后补动画页 + M9 批⑨ 补 tilemap/TD 两页）
 
 | 页 | 主题 | 状态 |
 |---|---|---|
 | 01-intro | 定位与快速跑起来 | ✅ |
 | 02-getting-started | 新建项目/模板/运行/出包 | ✅ |
 | 03-editor | 编辑器布局与工作流 | ✅ |
-| 04-components | 组件目录全表（id 0–33） | ✅ |
+| 04-components | 组件目录全表（id 0–36） | ✅ |
 | 05-scripting | C# 脚本模型与 SDK 总览 | ✅ |
 | 06-scenes | 场景与多场景 | ✅ |
 | 07-assets | 资产管线 | ✅ |
@@ -39,3 +39,5 @@ open build/manual/index.html     # 浏览器 file:// 直开
 | 12-packaging | 出包与独立运行时 | ✅ |
 | 13-debug | 调试旗标与常见坑 | ✅ |
 | 14-animation | 动画状态机操作指南（clip/ani/controller 三件套 + 画布 + Any 节点 + 脚本驱动；批⑪ 后补） | ✅ |
+| 15-tilemap | 地形与 tilemap（tileset 资产 / TilePalette 五工具 / 自动瓦片 / 碰撞 / 流场 / C# 查询） | ✅ |
+| 16-tower-defense | tower-defense 模板（摆塔 / 经济 / 10 波 / 图鉴收集 / 改造路径） | ✅ |
