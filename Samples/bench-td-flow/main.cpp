@@ -2,7 +2,8 @@
 // 1000 FlowFollower @ 64×64 带墙场，NavGoal 每 15 tick 在两格间交替移动（强制
 // 摊销上限 ≤4 次/秒）；测量窗口 = NavigationSystem 净时（采样+转向+摊销重建）。
 // 口径（ADR-021 D4 / M9.md 批⑤）：avg ≤2.0ms/帧 = PASS；重建单次峰值单独报数
-// （≤8ms 观察项，不进均值门禁）。--threads 1 = 单线程诊断档（确定性基线）。
+// （≤8ms 观察项，不进均值门禁）。批⑨ 增防假 PASS 闸：spawn 必须满员，且 ≥95%
+// follower 在测量窗内累计路径 >2 cell（窗内零工作直接 FAIL）。--threads 1 = 单线程诊断档（确定性基线）。
 // 用法：lemon-bench-td-flow [--followers N] [--frames N] [--threads N] [--no-gate]
 #include <algorithm>
 #include <chrono>
@@ -105,22 +106,31 @@ int main(int argc, char** argv) {
     s.Emplace<NavGoal>(goal);
 
     // 1000 跟随者：确定性网格散布（跳过墙格），速度 60..120 px/s
+    std::vector<Entity> followers;
     uint32_t spawned = 0;
     for (uint32_t y = 1; y < kMapH && spawned < cfg.followers; y += 2) {
         for (uint32_t x = 1; x < kMapW && spawned < cfg.followers; x += 2) {
             if (!tm->walkable[(size_t)y * kMapW + x]) continue;
-            SpawnFollower(s, cellCenter(y * kMapW + x),
-                          60.0f + (float)(spawned % 61));
+            const Vec2 pos = cellCenter(y * kMapW + x);
+            followers.push_back(SpawnFollower(s, pos, 60.0f + (float)(spawned % 61)));
             ++spawned;
         }
     }
-    if (spawned != cfg.followers) {
+    const bool spawnOk = spawned == cfg.followers;
+    if (!spawnOk) {
         std::printf("[lemon] bench-td-flow: spawn shortfall (%u/%u)\n", spawned,
                     cfg.followers);
     }
 
     for (uint32_t f = 0; f < kWarmupFrames; ++f) world.Step(kDt);
     world.Pipeline().ZeroProfiles(); // 测量窗口起点（预热剔除）
+
+    // 位移基线 = 测量窗起点（预热位移不计入）；窗内按**累计路径长度**统计（目标
+    // 每 15 tick 折返，净位移/最大偏移会被往返抵消，路径长度才是「真在动」判据）。
+    std::vector<Vec2> prevPos;
+    std::vector<float> pathLen(followers.size(), 0.0f);
+    prevPos.reserve(followers.size());
+    for (Entity e : followers) prevPos.push_back(s.Get<Transform2D>(e).pos);
 
     const auto t0 = std::chrono::steady_clock::now();
     for (uint32_t f = 0; f < cfg.frames; ++f) {
@@ -129,6 +139,13 @@ int main(int argc, char** argv) {
             s.Get<Transform2D>(goal).pos = cellCenter(a ? goalB : goalA);
         }
         world.Step(kDt);
+        if (f % 4 == 3) {
+            for (size_t i = 0; i < followers.size(); ++i) {
+                const Vec2 p = s.Get<Transform2D>(followers[i]).pos;
+                pathLen[i] += Length(p - prevPos[i]);
+                prevPos[i] = p;
+            }
+        }
     }
     const double wallMs = std::chrono::duration<double, std::milli>(
                               std::chrono::steady_clock::now() - t0)
@@ -139,19 +156,36 @@ int main(int argc, char** argv) {
     const double navMax = nav ? (double)nav->maxMs : -1.0;
     const uint32_t rebuilds = tm->nav.rebuilds;
     const double rebuildMax = tm->nav.maxBuildMs;
-    const bool gate = navAvg >= 0.0 && navAvg <= kNavBudgetMs;
+
+    // 防「零工作假 PASS」：跟随者必须在**测量窗内**真按流场移动。目标来回移动，
+    // 到场数是趋势观察项；门禁只收窗内位移覆盖率。
+    const Vec2 goalNow = s.Get<Transform2D>(goal).pos;
+    uint32_t moved = 0;
+    uint32_t arrived = 0;
+    for (size_t i = 0; i < followers.size(); ++i) {
+        if (pathLen[i] > 2.0f * (float)kCell) ++moved;
+        const Vec2 p = s.Get<Transform2D>(followers[i]).pos;
+        if (Length(p - goalNow) <= 4.0f * (float)kCell) ++arrived;
+    }
+    const bool navOk = navAvg >= 0.0 && navAvg <= kNavBudgetMs;
+    const bool movedRatioOk = spawned > 0 && moved * 100u >= spawned * 95u;
+    const bool gate = navOk && spawnOk && movedRatioOk;
 
     std::printf("[lemon] bench-td-flow: followers=%u map=%ux%u cell=%u frames=%u "
                 "threads=%d warmup=%u\n",
                 spawned, kMapW, kMapH, kCell, cfg.frames, world.Jobs().ThreadCount(),
                 kWarmupFrames);
     std::printf("RESULT td-flow nav_avg=%.3fms nav_max=%.3fms rebuilds=%u "
-                "rebuild_max=%.3fms wall=%.0fms followers=%u threads=%d\n",
-                navAvg, navMax, rebuilds, rebuildMax, wallMs, spawned,
+                "rebuild_max=%.3fms wall=%.0fms followers=%u moved=%u arrived=%u "
+                "threads=%d\n",
+                navAvg, navMax, rebuilds, rebuildMax, wallMs, spawned, moved, arrived,
                 world.Jobs().ThreadCount());
-    std::printf("=> %s (nav_avg %.3fms %s %.1fms; rebuild_max %.3fms observe<=%.1fms)\n",
-                gate ? "PASS" : "FAIL", navAvg, gate ? "<=" : ">", kNavBudgetMs,
-                rebuildMax, kRebuildSpikeObserveMs);
+    std::printf("=> %s (nav_avg %.3fms %s %.1fms; rebuild_max %.3fms observe<=%.1fms; "
+                "spawn %u/%u %s; moved %u/%u %s 95%%; arrived %u observe)\n",
+                gate ? "PASS" : "FAIL", navAvg, navOk ? "<=" : ">", kNavBudgetMs,
+                rebuildMax, kRebuildSpikeObserveMs, spawned, cfg.followers,
+                spawnOk ? "ok" : "SHORT", moved, spawned,
+                movedRatioOk ? ">=" : "<", arrived);
     if (cfg.noGate) return 0;
     return gate ? 0 : 1;
 }
