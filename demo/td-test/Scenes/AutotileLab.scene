@@ -1,0 +1,35 @@
+{
+  "entities": [
+    {
+      "components": {
+        "Meta": {
+          "guid": 9104308121706169345,
+          "layer": 0,
+          "prefabId": 0,
+          "tag": "Flow",
+          "team": 0
+        },
+        "Transform2D": {
+          "pos": [
+            0.0,
+            0.0
+          ],
+          "rot": 0.0,
+          "scale": [
+            1.0,
+            1.0
+          ]
+        }
+      }
+    }
+  ],
+  "name": "AutotileLab",
+  "schemaVersion": 2,
+  "tilemap": {
+    "cell": 32,
+    "h": 12,
+    "tileset": "7e59000000000102",
+    "w": 20,
+    "tiles": "240x0"
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "entities": [
+    {
+      "components": {
+        "Meta": {
+          "guid": 9104308121706169091,
+          "layer": 0,
+          "prefabId": 0,
+          "tag": "BossMob",
+          "team": 1
+        },
+        "Transform2D": {
+          "pos": [
+            0.0,
+            0.0
+          ],
+          "rot": 0.0,
+          "scale": [
+            1.93,
+            1.93
+          ]
+        },
+        "SpriteRenderer": {
+          "colorRGBA": 4294967295,
+          "flags": 4,
+          "sortOrder": 0,
+          "sortingLayer": 0,
+          "spriteGuid": 9104308121706168395,
+          "spriteId": 152
+        },
+        "FlowFollower": {
+          "speed": 70.0
+        },
+        "Velocity": {
+          "v": [
+            0.0,
+            0.0
+          ]
+        },
+        "Health": {
+          "cur": 800.0,
+          "iframeWindow": 0.1,
+          "max": 800.0
+        }
+      }
+    }
+  ],
+  "name": "prefab",
+  "schemaVersion": 2
+}

@@ -20,6 +20,7 @@
 | Noto Sans SC（Regular，SubsetOTF 8.3MB） | notofonts/noto-cjk main（2026-09-28 取） | SIL OFL 1.1 | `Engine/Ui/Fonts/NotoSansSC-Regular.otf` + 同目录 `OFL.txt`（随仓库版本管理） | 引擎 UI 正字（M6a 批③b，ADR-014：RmlUi 主/fallback 字体，系统字体链降级兜底） | M6a③b |
 | miniaudio（含 stb_vorbis v1.22） | 0.11.25 | 公有领域（Unlicense）或 MIT-0 双许可择一（全文 `Engine/Audio/thirdparty/LICENSE`；stb_vorbis 亦公有领域） | vendored 四件（`Engine/Audio/thirdparty/`：miniaudio.h 4.1MB + miniaudio.c + stb_vorbis.c（Vorbis 外供件，同包 extras）+ LICENSE；源自 GitHub mackron/miniaudio tag 0.11.25 zip——网络持续阻断 CPM 不可行，用户手备包，ADR-015 M1） | 音频后端：设备/混音/解码（WAV/MP3/FLAC 内建 + Vorbis 经外供 stb_vorbis；烤制期消费，运行时零解码） | M6c 批⓪ |
 | Kenney 音频包（impact-sounds / rpg-audio / digital-audio / music-jingles / ui-audio 各取一件） | 2026-10-01 直链下载 | **CC0**（无署名义务） | `Samples/Assets/cc0-audio/` 6 件 + `demo/svr-test/Assets/Audio/ui-click.ogg`（同源 click3）；逐件来源表见包内 README | vs-survivor 模板"全程有声"事件音/UI 音（M6c 批④；模板随引擎再分发走 CC0 零负担面） | M6c 批④ |
+| Kenney Tower Defense (top-down) Pack（美术） | 2026-11-16 本机已有 game-assets-main | **CC0**（无署名义务） | `demo/td-test/Assets/kenney/` 16 件（地形 4/塔 3/敌 4/弹 1/基地 1/奖章 1/岩石 1/镐 1），逐件来源 = PNG/Default size tile 号见 DevLog 2026-11-16 | td-test 真实素材面（M9 综合测试项目） | — |
 | 5 Action Chiptunes（Juhani Junkala） | 2018（OGA 发布） | **CC0** | `Samples/Assets/cc0-audio/bgm.ogg`（取单曲 ogg 循环段；opengameart.org/content/5-chiptunes-action） | 模板 BGM 循环（M6c 批④） | M6c 批④ |
 
 ## 保留的第三方版权声明

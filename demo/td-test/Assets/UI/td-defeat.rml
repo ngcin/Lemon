@@ -1,0 +1,13 @@
+<rml>
+<head><title>td-defeat</title>
+<link type="text/rcss" rel="stylesheet" href="theme.rcss"/>
+</head>
+<body>
+<div class="scrim">
+  <div class="panel">
+    <div class="title">基地陷落</div>
+    <div id="td-line" class="line">-</div>
+  </div>
+</div>
+</body>
+</rml>

@@ -1,0 +1,96 @@
+/* theme.rcss — TD 模板皮（M9 批⑦ ⑦b / 批⑧ 图示化）
+ * vs-survivor theme.rcss 同源裁剪：token 区 + 顶栏/浮标/横幅/图鉴组件。字号/
+ * 间距全 dp（720dp 设计基准，ratio = 画布高/720）；浮标坐标按 16:9 契约
+ * dp=world（批⑧ 批文件 D-a/D-b，pos-* 由生成器从 PadCells 发射）。
+ * 下方 .pos-* 追加段 = 浮标位次（48dp marker：left/top = 格心 − 24dp）。 */
+body {
+    --c-bg: #141a22;
+    --c-panel: #22303fdd;
+    --c-border: #5a7a9a;
+    --c-text: #e8e8e8;
+    --c-dim: #9aa3ad;
+    --c-accent: #ffcc44;
+    --c-good: #60e0a0;
+    --c-scrim: #000000a0;
+    --fs-huge: 40dp;
+    --fs-title: 26dp;
+    --fs-body: 18dp;
+    --fs-hint: 14dp;
+    --sp-1: 4dp;
+    --sp-2: 8dp;
+    --sp-3: 16dp;
+    font-family: Noto Sans SC;
+    color: var(--c-text);
+    position: relative; /* body = 定位包含块（scrim 百分比包含块坑，vs 教训） */
+    width: 100%;
+    height: 720dp;
+}
+.scrim { /* 全屏模态暗罩 + flex 居中（胜负/图鉴屏） */
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    left: 0; top: 0;
+    width: 100%; height: 100%;
+    background: var(--c-scrim);
+}
+.panel { display: block; background: var(--c-panel); border: 2dp var(--c-border);
+         padding: var(--sp-3); }
+.title { display: block; font-size: var(--fs-title); color: var(--c-accent);
+         text-align: center; margin: var(--sp-1) 0 var(--sp-2) 0; }
+.line  { display: block; font-size: var(--fs-body); color: var(--c-text);
+         text-align: center; margin-top: var(--sp-2); }
+/* 顶栏：波次/金币/漏怪 + 三塔型容器化选择（{{sel}} = 当前选中）+ 图鉴按钮 */
+.td-top { position: absolute; display: flex; align-items: center;
+          left: 0; top: 0; width: 100%; height: 44dp;
+          background: var(--c-panel); border-bottom: 2dp var(--c-border);
+          z-index: 2; }
+.td-stat { display: block; font-size: var(--fs-body); margin: 0 var(--sp-2); }
+.td-towers { display: flex; align-items: center; }
+.btn-td { display: flex; align-items: center; justify-content: center;
+          width: 96dp; height: 32dp; margin: 0 var(--sp-1);
+          background: var(--c-panel); border: 2dp var(--c-border);
+          color: var(--c-text); font-size: var(--fs-hint); text-align: center; }
+.btn-td img { width: 16dp; height: 16dp; margin-right: var(--sp-1); }
+.btn-td:hover  { border-color: var(--c-accent); }
+.btn-td:active { border-color: var(--c-accent); background: #35507add; }
+.btn-td.sel { border-color: var(--c-good); color: var(--c-good); }
+/* 建造台浮标层（全画布 z1；按钮绝对定位叠在地图建造台上——条目 key 仍是
+ * "gx,gy"，点击路径与 ⑦b 完全一致） */
+.td-stage { position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+            z-index: 1; overflow: hidden; }
+.pad-btn { position: absolute; display: flex; align-items: center;
+           justify-content: center; width: 48dp; height: 48dp;
+           background: var(--c-panel); border: 2dp var(--c-border); }
+.pad-btn img { width: 24dp; height: 24dp; }
+.pad-btn.free   { border-color: var(--c-accent); }
+.pad-btn.built  { border-color: var(--c-good); }
+.pad-btn:hover  { border-color: var(--c-good); }
+.pad-btn.free span   { color: var(--c-accent); font-size: var(--fs-body); }
+/* 波次横幅（D-g：class 显隐 + 120 帧自隐；静态元素零新文档） */
+.banner { position: absolute; display: none; left: 0; top: 56dp; width: 100%;
+          text-align: center; font-size: var(--fs-huge); color: var(--c-accent);
+          z-index: 3; }
+.banner.show { display: block; }
+/* 图鉴屏（D-d/D-f：目录行 + env 压测合成行；滚动列表） */
+.codex { width: 460dp; }
+.codex-list { display: block; height: 400dp; overflow-y: auto;
+              margin-top: var(--sp-2); }
+.crow { display: flex; align-items: center; height: 40dp; }
+.crow img { width: 24dp; height: 24dp; margin-right: var(--sp-2); }
+.crow span { display: block; font-size: var(--fs-body); }
+.crow .cnt { margin-left: auto; color: var(--c-good); }
+.crow.locked   { color: var(--c-dim); }
+.crow.unlocked { color: var(--c-text); }
+.pos-c5-3 { left: 152dp; top: 88dp; }
+.pos-c10-3 { left: 312dp; top: 88dp; }
+.pos-c16-3 { left: 504dp; top: 88dp; }
+.pos-c20-3 { left: 632dp; top: 88dp; }
+.pos-c22-3 { left: 696dp; top: 88dp; }
+.pos-c26-3 { left: 824dp; top: 88dp; }
+.pos-c28-3 { left: 888dp; top: 88dp; }
+.pos-c30-6 { left: 952dp; top: 184dp; }
+.pos-c1-12 { left: 24dp; top: 376dp; }
+.pos-c30-12 { left: 952dp; top: 376dp; }
+.pos-c10-18 { left: 312dp; top: 568dp; }
+.pos-c20-21 { left: 632dp; top: 664dp; }

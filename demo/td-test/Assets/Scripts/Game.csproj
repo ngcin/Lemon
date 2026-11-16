@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Lemon tower-defense 模板（M9 批⑦ ⑦a）；创建期由 ProjectWizard 重锚 -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>enable</Nullable>
+    <AssemblyName>Game</AssemblyName>
+    <RootNamespace>Game</RootNamespace>
+    <GenerateRuntimeConfigurationFiles>false</GenerateRuntimeConfigurationFiles>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Lemon.SDK">
+      <HintPath>../../../../build/mac/Scripting/dotnet/Lemon.SDK.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+</Project>

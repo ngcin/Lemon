@@ -1,0 +1,42 @@
+{
+  "entities": [
+    {
+      "components": {
+        "Meta": {
+          "guid": 9104026646729458432,
+          "layer": 0,
+          "prefabId": 0,
+          "tag": "Tower",
+          "team": 0
+        },
+        "Shooter": {
+          "interval": 0.3499999940395355,
+          "projectileId": 18,
+          "range": 210.0,
+          "targetTeam": 1
+        },
+        "SpriteRenderer": {
+          "colorRGBA": 4294967295,
+          "flags": 4,
+          "sortOrder": 0,
+          "sortingLayer": 0,
+          "spriteGuid": 9104308121706168389,
+          "spriteId": 164
+        },
+        "Transform2D": {
+          "pos": [
+            0.0,
+            0.0
+          ],
+          "rot": 0.0,
+          "scale": [
+            1.0,
+            1.0
+          ]
+        }
+      }
+    }
+  ],
+  "name": "prefab",
+  "schemaVersion": 2
+}

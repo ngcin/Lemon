@@ -1,0 +1,51 @@
+{
+  "entities": [
+    {
+      "components": {
+        "Meta": {
+          "guid": 9104026646729458434,
+          "layer": 0,
+          "prefabId": 0,
+          "tag": "Bullet",
+          "team": 0
+        },
+        "Projectile": {
+          "damage": 20.0,
+          "hitRadius": 12.0,
+          "homing": 0,
+          "knockback": 0.0,
+          "lifetime": 1.5,
+          "pierce": 0,
+          "speed": 420.0
+        },
+        "SpriteRenderer": {
+          "colorRGBA": 4294967295,
+          "flags": 4,
+          "sortOrder": 0,
+          "sortingLayer": 0,
+          "spriteGuid": 9104308121706168396,
+          "spriteId": 154
+        },
+        "Transform2D": {
+          "pos": [
+            0.0,
+            0.0
+          ],
+          "rot": 0.0,
+          "scale": [
+            0.75,
+            0.75
+          ]
+        },
+        "Velocity": {
+          "v": [
+            0.0,
+            0.0
+          ]
+        }
+      }
+    }
+  ],
+  "name": "prefab",
+  "schemaVersion": 2
+}

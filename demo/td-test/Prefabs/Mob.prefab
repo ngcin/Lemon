@@ -1,0 +1,50 @@
+{
+  "entities": [
+    {
+      "components": {
+        "FlowFollower": {
+          "speed": 160.0
+        },
+        "Health": {
+          "cur": 30.0,
+          "iframeWindow": 0.10000000149011612,
+          "max": 30.0
+        },
+        "Meta": {
+          "guid": 9104026646729458433,
+          "layer": 0,
+          "prefabId": 0,
+          "tag": "Mob",
+          "team": 1
+        },
+        "SpriteRenderer": {
+          "colorRGBA": 4294967295,
+          "flags": 4,
+          "sortOrder": 0,
+          "sortingLayer": 0,
+          "spriteGuid": 9104308121706168392,
+          "spriteId": 159
+        },
+        "Transform2D": {
+          "pos": [
+            0.0,
+            0.0
+          ],
+          "rot": 0.0,
+          "scale": [
+            0.93,
+            0.93
+          ]
+        },
+        "Velocity": {
+          "v": [
+            0.0,
+            0.0
+          ]
+        }
+      }
+    }
+  ],
+  "name": "prefab",
+  "schemaVersion": 2
+}
