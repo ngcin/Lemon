@@ -530,6 +530,30 @@ int main(int argc, char** argv) {
                     root.c_str());
         return 1;
     }
+    // 包形态启动全量校验（M7b 批②；ADR-022 D5）：manifest.pkg.json files[] 逐件
+    // FNV1a64 对账（意外损坏/坏拷贝/非恶意篡改检测——无签名边界见 D11）。清单
+    // 缺失/不可解析 = 包不完整（packager 自检关键件口径）红字拒启；任一失配件
+    // 逐行红字 + 拒启（不静默跳过）。插在存档根决策前 = 坏包最快路径退出，
+    // GPU/窗口零初始化（批① 同源纪律）。dev 形态不校验（回退扫描既有）。
+    if (packaged) {
+        const assets::PkgIntegrity v = assets::VerifyPkgIntegrity(root);
+        if (!v.present) {
+            LEMON_ERROR("lemon-game：包完整性清单缺失/不可解析（%s/.lemon/manifest.pkg.json"
+                        "——包不完整，重新出包）",
+                        root.c_str());
+            return 1;
+        }
+        if (!v.ok) {
+            for (const std::string& problem : v.problems)
+                LEMON_ERROR("lemon-game：包完整性：%s", problem.c_str());
+            LEMON_ERROR("lemon-game：包完整性校验失败：%u/%u 件异常——拒绝启动"
+                        "（意外损坏/坏拷贝：重新出包或重装）",
+                        v.failures, v.files);
+            return 1;
+        }
+        LEMON_LOG("lemon-game：包完整性校验过：%u 件 %.2f MiB %.1f ms", v.files,
+                  (double)v.bytes / 1048576.0, v.ms);
+    }
     // 存档根（D2 双根）：dev = <root>/.lemon/saves（demo/测试零迁移负担——显式
     // root 的既有口径逐位不变）；包形态 = OS 用户目录 <base>/<name>/saves——
     // 不可建/不可写 = 红字退出（不静默回退安装目录：本就不可写；entryScene

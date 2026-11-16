@@ -760,10 +760,6 @@ int main(int argc, char** argv) {
         Err("图集烤制失败（精灵 " + std::to_string(atlasStats.sprites) + "）");
         return 1;
     }
-    if (!index.ExportManifest((data / ".lemon" / "manifest.pkg.json").string()))
-        Err("manifest.pkg.json 导出失败");
-    else
-        Record(data / ".lemon" / "manifest.pkg.json");
 #ifndef LEMON_ENGINE_FONT_DIR
     Err("lemon-packager 未携带 LEMON_ENGINE_FONT_DIR（构建配置缺失）");
     return 1;
@@ -773,9 +769,35 @@ int main(int argc, char** argv) {
                data / "Fonts" / "NotoSansSC-Regular.otf");
     CopyFileTo(fs::path(LEMON_ENGINE_FONT_DIR) / "OFL.txt", data / "Fonts" / "OFL.txt"); // OFL 随包义务
 #endif
+    // ---- 5b. 包完整性清单（M7b 批②；ADR-022 D5）----
+    // data/ 全收件（g_written 记账，含直拷/.meta/baked/bin/Fonts）逐件 FNV1a64 →
+    // manifest.pkg.json files[]，运行时 VerifyPkgIntegrity 启动对账。清单自身不
+    // 入列（锚文件不自哈希）；g_written 与包内实件 ⊆/⊇ 由下方自检对账保证——
+    // files[] 覆盖 = data/ 全树。exe/dylib/runtime 闭包不进 v1 校验域（批文件 §0：
+    // 二进制闭包损坏 = 起不来（响亮自然失败），资产损坏 = 静默坏画面才是本批要抓的）。
+    const std::string dataRootStr = fs::absolute(data, ec).generic_string();
+    std::vector<lemon::assets::PkgFileHash> pkgFiles;
+    for (const std::string& p : g_written) {
+        if (p.rfind(dataRootStr + "/", 0) != 0) continue; // 只收 data/ 树
+        lemon::assets::PkgFileHash h;
+        h.relPath = p.substr(dataRootStr.size() + 1);
+        if (h.relPath == ".lemon/manifest.pkg.json") continue; // 锚不自哈希
+        if (!lemon::assets::HashFileFnv1a64(p.c_str(), h.fnv1a64, h.bytes)) {
+            Err("完整性哈希失败（不可读）：" + p);
+            continue;
+        }
+        pkgFiles.push_back(std::move(h));
+    }
+    if (!g_errors) {
+        const fs::path manifest = data / ".lemon" / "manifest.pkg.json";
+        if (!index.ExportManifest(manifest.string(), pkgFiles))
+            Err("manifest.pkg.json 导出失败（含完整性清单）");
+        else
+            Record(manifest); // 自检清单对账面（实走 ⊆ 记账——不记 = extra 假红）
+    }
     std::printf("[lemon-packager] data/：直拷 + Game.dll + 烤制 %u + 字体 %u + 图集 %u/%u"
-                "（页/精灵）+ manifest.pkg.json\n",
-                baked, fonts, atlasStats.pages, atlasStats.sprites);
+                "（页/精灵）+ manifest.pkg.json（完整性 %u 件）\n",
+                baked, fonts, atlasStats.pages, atlasStats.sprites, (unsigned)pkgFiles.size());
     if (g_errors) return 1;
 
     // ---- 6. 自检（依赖闭环 + 关键件 + 清单对账；mac=otool/rpath，win=PE import）----
@@ -876,10 +898,11 @@ int main(int argc, char** argv) {
     const bool ok = g_errors == 0;
     std::printf(
         "[lemon-packager] RESULT pkg-selfcheck: files=%llu bytes=%lluMiB dylibs=%u baked=%u "
-        "manifest=%u atlasPages=%u atlasSprites=%u closureMiss=%u essentialMiss=%u "
-        "inventoryMiss=%u extra=%u => %s\n",
+        "manifest=%u hashFiles=%u atlasPages=%u atlasSprites=%u closureMiss=%u "
+        "essentialMiss=%u inventoryMiss=%u extra=%u => %s\n",
         (unsigned long long)actual.size(), bytes >> 20, (unsigned)bundle.size(), baked,
-        (unsigned)index.Entries().size(), atlasStats.pages, atlasStats.sprites, closureMiss,
-        essentialMiss, inventoryMiss, extra, ok ? "OK" : "FAIL");
+        (unsigned)index.Entries().size(), (unsigned)pkgFiles.size(), atlasStats.pages,
+        atlasStats.sprites, closureMiss, essentialMiss, inventoryMiss, extra,
+        ok ? "OK" : "FAIL");
     return ok ? 0 : 1;
 }

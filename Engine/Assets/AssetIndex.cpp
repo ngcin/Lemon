@@ -4,12 +4,14 @@
 #include "Assets/AssetIndex.h"
 
 #include <algorithm>
+#include <chrono>
 #include <filesystem>
 #include <fstream>
 
 #include <nlohmann/json.hpp>
 
 #include "Audio/AudioEngine.h" // M7c 批②：kMaxVoices（voiceCap 钳域与引擎/编辑器同源）
+#include "Core/Fnv1a64.h"      // M7b 批②：files[] 哈希列写读单源
 #include "Core/Log.h"
 
 namespace lemon::assets {
@@ -399,7 +401,8 @@ bool AssetIndex::LoadFromManifest(const std::string& manifestPath) {
     return true;
 }
 
-bool AssetIndex::ExportManifest(const std::string& path) const {
+bool AssetIndex::ExportManifest(const std::string& path,
+                                const std::vector<PkgFileHash>& files) const {
     if (!opened_) return false;
     Json doc;
     doc["assets"] = Json::array();
@@ -417,6 +420,15 @@ bool AssetIndex::ExportManifest(const std::string& path) const {
             idCeiling = std::max<uint64_t>(idCeiling, uint64_t(e.sliceBase) + e.sliceCount);
     }
     doc["nextSpriteId"] = idCeiling; // 号域上界（回读侧块账校验的 ceiling 口径）
+    // M7b 批②（ADR-022 D5）：包完整性清单列——packager 对 data/ 全收件逐件哈希，
+    // 运行时 VerifyPkgIntegrity 消费。锚文件自身不入列（不可自哈希）。LoadFromManifest
+    // 不读此键（资产快路径行为与 files[] 正交），空 files = 既有形态（dev/单测调用点）。
+    if (!files.empty()) {
+        doc["files"] = Json::array();
+        for (const PkgFileHash& f : files)
+            doc["files"].push_back(
+                {{"path", f.relPath}, {"bytes", f.bytes}, {"fnv1a64", f.fnv1a64}});
+    }
     std::error_code ec;
     fs::create_directories(fs::path(path).parent_path(), ec);
     std::ofstream f(path, std::ios::binary | std::ios::trunc);
@@ -426,6 +438,92 @@ bool AssetIndex::ExportManifest(const std::string& path) const {
     }
     f << doc.dump(2);
     return f.good();
+}
+
+bool HashFileFnv1a64(const char* path, uint64_t& hash, uint64_t& bytes) {
+    std::ifstream f(path, std::ios::binary);
+    if (!f) return false;
+    Fnv1a64 fnv;
+    uint64_t total = 0;
+    char buf[65536];
+    while (f) {
+        f.read(buf, sizeof(buf));
+        const std::streamsize n = f.gcount();
+        if (n > 0) {
+            fnv.Mix(buf, (size_t)n);
+            total += (uint64_t)n;
+        }
+    }
+    if (f.bad()) return false; // 读短/IO 错 = 坏文件面（对账侧按不可读红字）
+    hash = fnv.Value();
+    bytes = total;
+    return true;
+}
+
+PkgIntegrity VerifyPkgIntegrity(const std::string& projectRoot) {
+    // M7b 批②（ADR-022 D5）：包形态启动全量校验。manifest.pkg.json 的 files[]
+    // 是 packager 写下的包内容账——本函数不发明事实，只逐件对账；清单自身也是
+    // 不可信输入（坏行/越层路径按行红字，不中断全扫——一次列全坏面归因给用户）。
+    PkgIntegrity r;
+    const auto t0 = std::chrono::steady_clock::now();
+    std::string text;
+    if (!ReadAll(projectRoot + "/.lemon/manifest.pkg.json", text) || text.empty())
+        return r; // present=false：清单缺失（packager 自检关键件口径——包不完整）
+    const Json doc = Json::parse(text, nullptr, false);
+    if (doc.is_discarded() || !doc.contains("files") || !doc.at("files").is_array())
+        return r; // 老包/坏 JSON/无哈希段：无锚可校 = 拒启面（v1 无真实用户包）
+    constexpr uint32_t kMaxProblems = 16;
+    for (const Json& row : doc.at("files")) {
+        ++r.files;
+        const auto bad = [&](const std::string& why) {
+            ++r.failures;
+            if (r.problems.size() < kMaxProblems) r.problems.push_back(why);
+        };
+        if (!row.is_object() || !row.contains("path") || !row.at("path").is_string() ||
+            !row.contains("bytes") || !row.at("bytes").is_number_unsigned() ||
+            !row.contains("fnv1a64") || !row.at("fnv1a64").is_number_unsigned()) {
+            bad("坏清单行（字段缺失/类型异常）");
+            continue;
+        }
+        const std::string rel = row.at("path").get<std::string>();
+        // 越层/绝对防线（UserDirs name 净化同源纪律）：清单被改坏也可能指到包外
+        if (rel.empty() || rel[0] == '/' || rel.find("..") != std::string::npos) {
+            bad(rel + "：路径非法（越层/绝对形）");
+            continue;
+        }
+        const uint64_t wantBytes = row.at("bytes").get<uint64_t>();
+        const uint64_t wantHash = row.at("fnv1a64").get<uint64_t>();
+        const fs::path abs = fs::path(projectRoot) / fs::path(rel);
+        std::error_code ec;
+        if (!fs::is_regular_file(abs, ec)) {
+            bad(rel + "：缺失");
+            continue;
+        }
+        uint64_t hash = 0, bytes = 0;
+        if (!HashFileFnv1a64(abs.string().c_str(), hash, bytes)) {
+            bad(rel + "：不可读");
+            continue;
+        }
+        if (bytes != wantBytes) {
+            bad(rel + "：长度不符（" + std::to_string(bytes) + "≠" +
+                     std::to_string(wantBytes) + "）");
+            continue;
+        }
+        if (hash != wantHash) {
+            bad(rel + "：哈希不符（意外损坏/被改动）");
+            continue;
+        }
+        r.bytes += bytes;
+    }
+    if (r.files == 0) return r; // files:[] 空账 = 无可用锚（packager 产物恒非空）
+    if (r.failures > kMaxProblems)
+        r.problems.push_back("（共 " + std::to_string(r.failures) + " 件异常，仅列前 " +
+                             std::to_string(kMaxProblems) + "）");
+    r.ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0)
+               .count();
+    r.present = true;
+    r.ok = r.failures == 0;
+    return r;
 }
 
 void AssetIndex::ScanFallback() {

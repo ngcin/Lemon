@@ -24,6 +24,36 @@
 
 namespace lemon::assets {
 
+/// 包完整性清单行（M7b 批②；ADR-022 D5）：relPath 相对项目根（= 包内 data/，
+/// '/' 分隔）、bytes/fnv1a64 十进制 u64 记账（guid 列同款口径）。写读两侧与
+/// 单测对拍共用 HashFileFnv1a64 单源。
+struct PkgFileHash {
+    std::string relPath;
+    uint64_t bytes = 0;
+    uint64_t fnv1a64 = 0;
+};
+
+/// 包形态启动校验结果（GameEntry 装配段消费；problems 逐行红字，上限截断）
+struct PkgIntegrity {
+    bool present = false;  // manifest.pkg.json 在场 ∧ 含合法 files[]（锚面可用）
+    bool ok = false;       // present ∧ 全件对账通过
+    uint32_t files = 0;    // files[] 行数
+    uint32_t failures = 0; // 异常行数（缺失/不可读/长度/哈希/坏行）
+    uint64_t bytes = 0;    // 对账通过件累计字节（预算门读数）
+    double ms = 0.0;
+    std::vector<std::string> problems; // 异常行描述（≤16 + 汇总行）
+};
+
+/// 流式 FNV1a64 文件哈希（64KiB 分块，零整读——vendored 大文件禁整读纪律同源）。
+/// 失败（不可开/读短）= false 且出参不动。
+bool HashFileFnv1a64(const char* path, uint64_t& hash, uint64_t& bytes);
+
+/// 包形态启动全量校验（M7b 批②）：读 `<root>/.lemon/manifest.pkg.json` files[]，
+/// 逐件「在场 ∧ 长度等 ∧ 哈希等」对账。清单缺失/不可解析/files[] 缺失 = present
+/// false（调用方红字拒启）；path 绝对形/含 `..` = 坏行（清单自身也是不可信输入）。
+/// dev 形态不调用本函数（回退扫描既有行为不动）。
+PkgIntegrity VerifyPkgIntegrity(const std::string& projectRoot);
+
 /// 只读条目（AssetEntry 的运行时子集：无 hash/missing/audio importer 等编辑器字段）
 struct IndexedEntry {
     uint64_t guid = 0;
@@ -98,7 +128,10 @@ public:
     /// 打包账导出（M7a 批⑤ packager 消费）：schema 与 LoadFromManifest 单源对齐
     ///（assets[{path,guid,type,spriteId,slice}] + nextSpriteId 号域上界）。写入
     /// `<root>/.lemon/manifest.pkg.json` 后，包形态运行时 Open 走 pkg 快路径。
-    bool ExportManifest(const std::string& path) const;
+    /// M7b 批②（ADR-022 D5）：files 非空 → 顶层加 files[]（包完整性清单——
+    /// packager 对 data/ 全收件逐件 FNV1a64，运行时 VerifyPkgIntegrity 对账）。
+    bool ExportManifest(const std::string& path,
+                        const std::vector<PkgFileHash>& files = {}) const;
 
 private:
     bool LoadFromManifest(const std::string& manifestPath);

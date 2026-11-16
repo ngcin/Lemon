@@ -290,6 +290,27 @@ if [ "${MODE}" = "full" ]; then
         }
         step "pkg-cwdtrap (cwd data/ trap ignored: exe-side judgment only; M7b-b1)" \
             pkg_cwdtrap_run
+        # M7b 批②（ADR-022 D5）：包完整性校验阴例——清单内文件（LAT1 图集）等长
+        # 翻转 1 字节 → 零参启动必须拒启（rc≠0）∧ 红字列坏文件（哈希不符）∧ 汇总
+        # 锚。原字节备份/还原：不污染包体（块外零 ${TMP}/pkg 消费 + 复跑安全双保险）。
+        # 等长翻转走"哈希不符"面——长度面/缺项面单测钉板，不在回归重复
+        pkg_corrupt_run() {
+            local out rc victim orig flip
+            victim="${TMP}/pkg/data/.lemon/baked/atlas/atlas.baked"
+            [ -f "${victim}" ] || return 1
+            orig="$(dd if="${victim}" bs=1 skip=64 count=1 2>/dev/null | od -An -tx1 | tr -d ' \n')"
+            [ -n "${orig}" ] || return 1
+            flip="00"; [ "${orig}" = "00" ] && flip="ff"
+            printf "\\x${flip}" | dd of="${victim}" bs=1 seek=64 conv=notrunc 2>/dev/null
+            out="$("${TMP}/pkg/lemon-game" --smoke --frames 60 2>&1)"; rc=$?
+            printf "\\x${orig}" | dd of="${victim}" bs=1 seek=64 conv=notrunc 2>/dev/null
+            [ ${rc} -ne 0 ] || return 1              # 拒启（rc=1）
+            echo "${out}" | grep -q "包完整性校验失败" || return 1 # 汇总红字锚
+            echo "${out}" | grep -q "哈希不符" || return 1        # 坏文件行锚
+            return 0
+        }
+        step "pkg-corrupt (flipped byte in packaged file -> refuse-to-start red anchor; M7b-b2)" \
+            pkg_corrupt_run
     else
         echo "  SKIP pkg-saves (missing ${GAME} 或 ${TMP}/pkg)"
     fi

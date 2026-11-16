@@ -35,6 +35,7 @@
 #include "Renderer/CameraFollow.h" // M7a 批③：相机跟随纯函数
 #include "Renderer/SceneExtractor.h" // M7a 批③：ECS→渲染提取下沉件
 #include "Core/Guid.h"
+#include "Core/Fnv1a64.h" // M7b 批②：FNV-1a 64 标准向量对拍（算法本体钉板）
 #include "Core/Math.h"
 #include "stb_image_write.h" // M7a 批⑥：LAT1 夹具播种 PNG（实现符号在引擎 StbImage.cpp 单 TU）
 #include "Components/AudioComponents.h" // M6c 批②：AudioSource
@@ -1279,6 +1280,125 @@ void TestAssetIndexPkgManifest() {
     fs::remove_all(root, ec);
 }
 
+// ---- M7b 批②：包完整性清单（FNV1a64 files[] 写读对账；ADR-022 D5）----
+
+void TestFnv1a64Vectors() {
+    // 标准向量对拍（FNV-1a 64 公开测试向量，draft-eastlake-fnv 同源）：写读两侧
+    // 共用 Core/Fnv1a64.h 单源，此处钉算法本体——常数/逐字节序被误改即红
+    using lemon::Fnv1a64Of;
+    Expect(Fnv1a64Of("", 0) == 0xcbf29ce484222325ull, "fnv1a64 empty offset basis");
+    Expect(Fnv1a64Of("a", 1) == 0xaf63dc4c8601ec8cull, "fnv1a64 'a'");
+    Expect(Fnv1a64Of("abc", 3) == 0xe71fa2190541574bull, "fnv1a64 'abc'");
+    Expect(Fnv1a64Of("foobar", 6) == 0x85944171f73967e8ull, "fnv1a64 'foobar'");
+    // 分块流式 = 整块一次（HashFileFnv1a64 的 64KiB 分块等价性钉板）
+    lemon::Fnv1a64 chunked;
+    chunked.Mix("foob", 4);
+    chunked.Mix("ar", 2);
+    Expect(chunked.Value() == 0x85944171f73967e8ull, "fnv1a64 chunked == whole");
+}
+
+void TestPkgIntegrityVerify() {
+    namespace fs = std::filesystem;
+    using lemon::assets::AssetIndex;
+    using lemon::assets::HashFileFnv1a64;
+    using lemon::assets::PkgFileHash;
+    using lemon::assets::VerifyPkgIntegrity;
+
+    const fs::path root = fs::temp_directory_path() /
+                          ("lemon-test-pkgintegrity-" + std::to_string(lemon::CurrentProcessId()));
+    std::error_code ec;
+    fs::remove_all(root, ec);
+    fs::create_directories(root / "Assets", ec);
+    fs::create_directories(root / "Prefabs", ec);
+    const uint64_t heroGuid = 0x3000000000000001ull, mobGuid = 0x3000000000000002ull;
+    const fs::path heroPng = root / "Assets" / "hero.png";
+    const fs::path heroMeta = root / "Assets" / "hero.png.meta";
+    const fs::path mobPrefab = root / "Prefabs" / "mob.prefab";
+    const fs::path mobMeta = root / "Prefabs" / "mob.prefab.meta";
+    auto writeBytes = [](const fs::path& p, const std::string& s) {
+        std::ofstream f(p, std::ios::binary | std::ios::trunc);
+        f << s;
+    };
+    writeBytes(heroPng, "png");
+    writeBytes(heroMeta, "{\"guid\":\"" + lemon::assets::GuidToHex(heroGuid) + "\"}");
+    writeBytes(mobPrefab, "{}");
+    writeBytes(mobMeta, "{\"guid\":\"" + lemon::assets::GuidToHex(mobGuid) + "\"}");
+
+    // files[] 构建（packager 同款：HashFileFnv1a64 单源 + manifest 自身不入列）
+    AssetIndex scan;
+    Expect(scan.Open(root.string(), 2) && !scan.FromManifest(), "open fallback for export");
+    const std::string rels[4] = {"Assets/hero.png", "Assets/hero.png.meta",
+                                 "Prefabs/mob.prefab", "Prefabs/mob.prefab.meta"};
+    std::vector<PkgFileHash> files;
+    uint64_t bytesSum = 0;
+    for (const std::string& rel : rels) {
+        PkgFileHash h;
+        h.relPath = rel;
+        Expect(HashFileFnv1a64((root / rel).string().c_str(), h.fnv1a64, h.bytes),
+               "hash fixture file");
+        bytesSum += h.bytes;
+        files.push_back(std::move(h));
+    }
+    const fs::path manifest = root / ".lemon" / "manifest.pkg.json";
+    Expect(scan.ExportManifest(manifest.string(), files), "export manifest with files[]");
+
+    // ① roundtrip：全件对账过（件数/字节累计/时长非负）
+    lemon::assets::PkgIntegrity v = VerifyPkgIntegrity(root.string());
+    Expect(v.present && v.ok, "roundtrip ok");
+    Expect(v.files == 4 && v.failures == 0, "roundtrip counts (4 files, 0 failures)");
+    Expect(v.bytes == bytesSum, "roundtrip bytes accumulated");
+    Expect(v.ms >= 0.0, "roundtrip duration recorded");
+
+    // ② 坏字节（等长翻转）→ 哈希不符（长度先行通过）
+    writeBytes(heroPng, "pnX");
+    v = VerifyPkgIntegrity(root.string());
+    Expect(v.present && !v.ok && v.failures == 1, "flipped byte: one failure");
+    Expect(v.problems.size() == 1 && v.problems[0].find("哈希不符") != std::string::npos &&
+               v.problems[0].find("Assets/hero.png") != std::string::npos,
+           "flipped byte: hash mismatch names file");
+
+    // ③ 长度不符（追加一字节）
+    writeBytes(heroPng, "png!");
+    v = VerifyPkgIntegrity(root.string());
+    Expect(!v.ok && v.failures == 1 &&
+               v.problems[0].find("长度不符") != std::string::npos,
+           "length mismatch detected");
+
+    // ④ 清单缺项（文件删除）→ 缺失
+    writeBytes(heroPng, "png");
+    fs::remove(mobPrefab, ec);
+    v = VerifyPkgIntegrity(root.string());
+    Expect(!v.ok && v.failures == 1 && v.problems[0].find("缺失") != std::string::npos &&
+               v.problems[0].find("Prefabs/mob.prefab") != std::string::npos,
+           "missing file detected");
+
+    // ⑤ files[] 剥离（老包/无哈希段）→ present=false（拒启面，非回退面）
+    writeBytes(mobPrefab, "{}");
+    Expect(scan.ExportManifest(manifest.string()), "re-export without files[]");
+    v = VerifyPkgIntegrity(root.string());
+    Expect(!v.present && !v.ok, "no files[] section: present=false");
+
+    // ⑥ 坏行族：越层路径 + 字段缺失（各计一坏行，不中断全扫）
+    {
+        std::ofstream f(manifest, std::ios::binary | std::ios::trunc);
+        f << "{\"assets\":[],\"files\":["
+          << "{\"path\":\"../evil.txt\",\"bytes\":1,\"fnv1a64\":1},"
+          << "{\"path\":\"Assets/hero.png\",\"bytes\":3},"
+          << "{\"path\":\"Assets/hero.png\",\"bytes\":3,\"fnv1a64\":"
+          << files[0].fnv1a64 << "}]}";
+    }
+    v = VerifyPkgIntegrity(root.string());
+    Expect(v.present && !v.ok && v.failures == 2, "bad rows: traversal + missing field");
+    Expect(v.problems[0].find("路径非法") != std::string::npos, "traversal path rejected");
+    Expect(v.problems[1].find("坏清单行") != std::string::npos, "missing field rejected");
+
+    // ⑦ 清单缺失 → present=false
+    fs::remove(manifest, ec);
+    v = VerifyPkgIntegrity(root.string());
+    Expect(!v.present && !v.ok, "manifest missing: present=false");
+    fs::remove_all(root, ec);
+}
+
 // ---- M7a 批⑥：LAT1 图集容器 v1（ADR-016 M5；writer/reader/装载登记核）----
 
 void TestAssetIndexSliceRebase() {
@@ -2318,6 +2438,12 @@ void RunAssetsTests() {
 #endif
 #ifdef LEMON_EDITOR_CORE
     TestAssetIndexPkgManifest();
+#endif
+#ifdef LEMON_EDITOR_CORE
+    TestFnv1a64Vectors();     // M7b 批②：FNV-1a 64 标准向量对拍（算法本体钉板）
+#endif
+#ifdef LEMON_EDITOR_CORE
+    TestPkgIntegrityVerify(); // M7b 批②：files[] 写读对账（roundtrip/坏字节/缺项/长度/坏行）
 #endif
 #ifdef LEMON_EDITOR_CORE
     TestAssetIndexSliceRebase();

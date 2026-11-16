@@ -632,6 +632,14 @@ lightRT 低分辨率档。
   Distinct>=3 判据下限，语义不变）；③ ~~`bench-sim` 录制模式 avg>8ms 混入
   退出码~~ ✅ 批⑧（`--no-gate` 纯诊断档；默认门禁与回放 hash 门禁不动）。
 
+- **包完整性校验预算门（M7b 批② 2026-11-16 落地；ADR-022 D5）**：包形态启动全量
+  校验（`manifest.pkg.json` files[] 逐件 FNV1a64 对账，`VerifyPkgIntegrity`）耗时进
+  `包完整性校验过：N 件 X MiB Y ms` 日志行（读数位即测量位）。**svr-test 实包实测
+  423–436ms**（530 件 / 273MiB，三跑冷热同读数——FNV-1a 字节链吞吐 ~640MB/s 为
+  bound，非 IO）。**观察门 = 500ms（≈1.6ms/MiB）**：超门 = 降采样/提速策略再议
+  （批⓪ §2.2 原文——不做静默跳过）；不设硬回归步（机器吞吐噪声面，硬门禁必 flake）。
+  小包（回归 fixture 数 MiB 级）毫秒级零感（pkg-smoke fps≥60 门禁内含实证）。
+
 ## 10. 更新约定
 
 - 新测试跑完：在 `docs/DevLog/` 新增条目 `YYYY-MM-DD-<slug>.md`；方法若可复用，写入本册对应节。
