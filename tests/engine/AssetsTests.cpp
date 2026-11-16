@@ -236,6 +236,70 @@ void TestSpriteRefsEngine() {
     Expect(st2.backfilled == 0 && st2.danglingGuid == 1, "resolve idempotent");
 }
 
+// ---- td-render-fix（2026-11-16）：ResolveTreeSpriteRefs 孵化子树域——生成器
+// authored prefab 形状（guid 真源、id=0 → 归一前恒不渲染）+ 深度遍历 + 树外
+// 不动（spawn 热路径与整场版的分界钉板）----
+
+void TestTreeSpriteRefsEngine() {
+    using namespace lemon::assets;
+    struct MockSource : SpriteRefSource {
+        std::vector<SpriteEntryView> views;
+        uint32_t base = 100;
+        const SpriteEntryView* SpriteByGuid(uint64_t g) const override {
+            for (const SpriteEntryView& v : views)
+                if (v.guid == g) return &v;
+            return nullptr;
+        }
+        const SpriteEntryView* SpriteByWholeId(uint32_t id) const override {
+            if (id == 0) return nullptr;
+            for (const SpriteEntryView& v : views)
+                if (v.spriteId == id) return &v;
+            return nullptr;
+        }
+        uint32_t SpriteIdBase() const override { return base; }
+    };
+
+    World w;
+    Scene& s = w.CreateScene("tree-refs");
+    MockSource src;
+    const SpriteEntryView whole{0x1111222233334444ull, 100, 0, 0, true}; // 整图：本体 100
+    src.views = {whole};
+
+    // 深度 2 的孵化树：root = 生成器形状（guid≠0/id=0），child = 跨进程漂移旧号，
+    // grandchild = 编辑器存档形状（guid=0/本体号 → 回填）
+    const Entity root = s.Create();
+    SpriteRenderer& r0 = s.Emplace<SpriteRenderer>(root);
+    r0.spriteGuid = whole.guid;
+    r0.spriteId = 0;
+    const Entity child = s.Create();
+    SpriteRenderer& r1 = s.Emplace<SpriteRenderer>(child);
+    r1.spriteGuid = whole.guid;
+    r1.spriteId = 777;
+    const Entity grand = s.Create();
+    SpriteRenderer& r2 = s.Emplace<SpriteRenderer>(grand);
+    r2.spriteId = 100;
+    Expect(SceneSetParent(s, child, root), "child attached");
+    Expect(SceneSetParent(s, grand, child), "grandchild attached");
+    // 树外对照：同形状实体必须原样保留（整场版才动它——spawn 热路径零扫全场）
+    const Entity outside = s.Create();
+    SpriteRenderer& rOut = s.Emplace<SpriteRenderer>(outside);
+    rOut.spriteGuid = whole.guid;
+    rOut.spriteId = 0;
+
+    const SpriteRefStats st = ResolveTreeSpriteRefs(s, src, root);
+    Expect(r0.spriteId == 100, "tree: generator-authored id=0 resolved (was never rendered)");
+    Expect(r1.spriteId == 100, "tree: drifted id re-normalized at depth 1");
+    Expect(r2.spriteGuid == whole.guid && r2.spriteId == 100,
+           "tree: legacy body id backfilled at depth 2");
+    Expect(st.backfilled == 1 && st.danglingGuid == 0, "tree: counts scoped to subtree");
+    Expect(rOut.spriteId == 0, "outside tree untouched (hot-path boundary)");
+    // 幂等 + Null root no-op 契约
+    const SpriteRefStats st2 = ResolveTreeSpriteRefs(s, src, root);
+    Expect(st2.backfilled == 0, "tree resolve idempotent");
+    ResolveTreeSpriteRefs(s, src, Entity::Null());
+    Expect(rOut.spriteId == 0, "null root no-op");
+}
+
 // ---- M4.4-a：Atlas 页热更新（AssetGpuCache 热重导入的登记侧语义）----
 
 #ifdef LEMON_EDITOR_CORE
@@ -2220,6 +2284,7 @@ void RunAssetsTests() {
     TestHexToGuidBoundary(); // mutation 体检钉板（2026-11-08）：HexToGuid 边界族直测
 #ifdef LEMON_EDITOR_CORE
     TestSpriteRefsEngine();
+    TestTreeSpriteRefsEngine(); // td-render-fix：孵化子树域归一（树外不动钉板）
 #endif
 #ifdef LEMON_EDITOR_CORE
     TestAtlasPageHotUpdate();

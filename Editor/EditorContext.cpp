@@ -557,9 +557,14 @@ ecs::Entity EditorContext::InstantiatePrefabAsset(uint64_t prefabGuid, Vec2 pos)
     // 引擎 PrefabCache::ResolveTreeScripts（编辑器/lemon-game 共用）
     if (Playing() && scripts_)
         assets::PrefabCache::ResolveTreeScripts(ActiveWorld(), s, root, *scripts_);
-    // M6a 批⓪ T2：编辑态落地才解析（prefab 档可能带跨进程/改名后漂移 id；
-    // Play 态 = 同进程 spawn，id 即真值，热路径零扫表）
-    if (!Playing()) ResolveSpriteRefs();
+    // M6a 批⓪ T2：编辑态落地才解析（prefab 档可能带跨进程/改名后漂移 id）→
+    // 整场归一（回填标 dirty）。Play 态 = 树域归一（td-render-fix 2026-11-16：
+    // 「同进程 id 即真值」对生成器 authored prefab（guid 真源 id=0）与跨进程
+    // 漂移档不成立——spawn 点子树归一，SetSpawnFn 桥同款）
+    if (Playing())
+        assets::ResolveTreeSpriteRefs(s, assets_, root);
+    else
+        ResolveSpriteRefs();
     dirty = !Playing(); // Play 中 = 落 Play World，不动编辑侧脏标记（决议 #5）
     LEMON_LOG("Prefab 实例化：%s（%u 实体）", entry->relPath.c_str(),
               s.AliveCount() - aliveBefore);
@@ -870,7 +875,12 @@ bool EditorContext::EnterPlay() {
         playPrefabs_.Build(src);
     }
     playWorld_->SetSpawnFn([this](ecs::Scene& s, uint32_t prefabId, Vec2 pos, uint32_t team) {
-        return playPrefabs_.Spawn(s, prefabId, pos, team);
+        const ecs::Entity e = playPrefabs_.Spawn(s, prefabId, pos, team);
+        // td-render-fix 2026-11-16：孵化子树 guid→id 归一（生成器 authored prefab
+        // id=0 恒不渲染 / 编辑器存档 prefab 跨进程 id 漂移自愈——lemon-game
+        // SetSpawnFn 桥同款）
+        if (!e.IsNull()) assets::ResolveTreeSpriteRefs(s, assets_, e);
+        return e;
     });
     // M5 批③：clip 表（.clip 资产 → 帧映射；AnimatorSystem #13 消费）
     BuildPlayClipCache();
@@ -1065,8 +1075,9 @@ void EditorContext::BackfillGuids() {
 // Engine/Assets/SpriteRefs.h；此处仅保留编辑器侧 dirty/日志位）----
 // .scene 双写 {spriteGuid（真源，.meta 随文件走）, spriteId（AtlasRegistry 进程内
 // 派生号）}。装载/恢复/Undo 重建/编辑态 Prefab 落地后调本函数归一。回填标
-// dirty——存量档下次保存即升级 guid 主键。Play 期 spawn 工厂
-//（InstantiatePrefabJson 高频路径）不走此函数：同进程 id 即真值，热路径零扫表。
+// dirty——存量档下次保存即升级 guid 主键。Play 期 spawn 工厂（InstantiateJson/
+// Spawn）走引擎 ResolveTreeSpriteRefs 树域归一（td-render-fix 2026-11-16：
+// 生成器 authored prefab id=0 / 跨进程 id 漂移档在 spawn 点归一）。
 SpriteRefStats EditorContext::ResolveSpriteRefs() {
     if (assets_.ProjectRoot().empty()) return {};
     const assets::SpriteRefStats st = assets::ResolveSpriteRefs(*scene_, assets_);

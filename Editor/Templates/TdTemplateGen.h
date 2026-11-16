@@ -69,6 +69,8 @@ constexpr int kMapW = 40;
 constexpr int kMapH = 24;
 constexpr int kCellPx = 32;
 constexpr int kWaveCount = 10;
+constexpr int kPreplacedTowers = 6; // ⑦a 预摆塔数（WriteScene towers 表行数单源；
+                                    // smoke-td 场景精灵断言下限 = 此值）
 
 } // namespace td_template
 

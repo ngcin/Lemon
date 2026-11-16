@@ -20,6 +20,7 @@
 #include "stb_image_write.h"
 
 #include "Assets/AssetDatabase.h"
+#include "Components/RenderComponents.h" // ecs::kSrEnabled（flags 单源）
 #include "Serialization/TilemapCodec.h"
 
 namespace lemon::editor {
@@ -86,9 +87,12 @@ Json Tf(float x, float y) {
 }
 
 Json Sprite(uint64_t pngGuid) {
-    // spriteGuid 权威、spriteId 由 SpriteRefs 装载期按 guid 重解析（写 0 即可）
-    return Json{{"colorRGBA", 4294967295u}, {"flags", 0}, {"sortOrder", 0},
-                {"sortingLayer", 0},        {"spriteGuid", pngGuid}, {"spriteId", 0}};
+    // spriteGuid 权威、spriteId 由 SpriteRefs 装载期按 guid 重解析（写 0 即可）。
+    // flags 必须 = kSrEnabled：SceneArchive 对 JSON 存在的键字面覆盖（默认构造的
+    // 启用位挡不住显式 0）——td-test 2026-11-16 实测 flags:0 = 实体精灵全不渲染
+    return Json{{"colorRGBA", 4294967295u}, {"flags", ecs::kSrEnabled},
+                {"sortOrder", 0},           {"sortingLayer", 0},
+                {"spriteGuid", pngGuid},    {"spriteId", 0}};
 }
 
 Json Entity(uint64_t guid, const char* tag, int team, float x, float y,

@@ -14,7 +14,10 @@
 //   * guid=0 且 spriteId 恰为资产本体号 → 回填 guid（FindBySpriteId 只匹配本体
 //     号：切片 cell 号/程序化页号查无 = 天然不回填）。回填计数归调用方（编辑器
 //     据此标 dirty——存量档下次保存即升级 guid 主键）
-// 高频 spawn 路径不走此函数：同进程 id 即真值，热路径零扫表。
+// prefab 孵化路径走 ResolveTreeSpriteRefs（树域同语义）：生成器 authored prefab
+//（guid 真源、id=0）与编辑器存档 prefab（跨进程 id 漂移）在 spawn 点归一——
+// 原「同进程 id 即真值」假设对这两类不成立（td-test 2026-11-16 实测：prefab
+// 孵化实体 spriteId=0 恒不渲染）。
 #pragma once
 
 #include <cstdint>
@@ -58,5 +61,12 @@ struct SpriteRefSource {
 /// 场景内全部 SpriteRenderer 的 guid/id 归一（语义见文件头；幂等——已归一场景
 /// 再跑零写入）。dirty 位归调用方（backfilled > 0 时编辑器侧标 dirty）。
 SpriteRefStats ResolveSpriteRefs(ecs::Scene& scene, const SpriteRefSource& src);
+
+/// root 子树内 SpriteRenderer 的 guid/id 归一（PrefabCache::ResolveTreeScripts
+/// 同款树遍历；单组件语义与整场版逐字相同——共享同一归一体）。prefab spawn 点
+/// 调用：树外实体不动（热路径 O(子树)，怪海 spawn 每发几十实体级）。树内
+/// guid=0 且 id 漂移 = 不可修（无锚），保留旧号照常渲染——存量档重存自愈。
+SpriteRefStats ResolveTreeSpriteRefs(ecs::Scene& scene, const SpriteRefSource& src,
+                                     ecs::Entity root);
 
 } // namespace lemon::assets

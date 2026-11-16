@@ -244,6 +244,35 @@ struct GameHost {
 };
 GameHost* g_host = nullptr;
 
+// AssetIndex → SpriteRefSource 适配器（装载期整场归一与 td-render-fix 孵化子树
+// 归一（HookInstantiate/SetSpawnFn 桥）共用；单槽 scratch——编辑器侧同口径）
+class IdxSpriteRefSource final : public assets::SpriteRefSource {
+public:
+    explicit IdxSpriteRefSource(const assets::AssetIndex& idx) : idx_(idx) {}
+    const assets::SpriteEntryView* SpriteByGuid(uint64_t guid) const override {
+        const assets::IndexedEntry* e = idx_.FindByGuid(guid);
+        if (!e || e->type != assets::AssetType::Sprite) return nullptr;
+        return Fill(*e);
+    }
+    const assets::SpriteEntryView* SpriteByWholeId(uint32_t spriteId) const override {
+        const assets::IndexedEntry* e = idx_.FindByWholeSpriteId(spriteId);
+        return e ? Fill(*e) : nullptr;
+    }
+    uint32_t SpriteIdBase() const override { return idx_.SpriteIdBase(); }
+
+private:
+    const assets::SpriteEntryView* Fill(const assets::IndexedEntry& e) const {
+        view_ = {};
+        view_.guid = e.guid;
+        view_.spriteId = e.spriteId;
+        view_.sliceBase = e.sliceBase;
+        view_.sliceCount = e.sliceCount;
+        return &view_;
+    }
+    const assets::AssetIndex& idx_;
+    mutable assets::SpriteEntryView view_; // 单槽 scratch（编辑器侧同口径）
+};
+
 uint32_t HookSpriteOf(const char* hex) {
     if (!g_host || !hex) return 0;
     const assets::IndexedEntry* e = g_host->index->FindByGuid(assets::HexToGuid(hex));
@@ -269,6 +298,12 @@ uint64_t HookInstantiate(const char* hex, float x, float y) {
     if (root.IsNull()) return 0;
     if (g_host->scripts)
         assets::PrefabCache::ResolveTreeScripts(*g_host->world, s, root, *g_host->scripts);
+    // td-render-fix 2026-11-16：孵化子树 guid→id 归一（SetSpawnFn 桥同款——
+    // C# Instantiate.Prefab 与原生工厂两条孵化路径同语义）
+    {
+        const IdxSpriteRefSource spriteSrc(*g_host->index);
+        assets::ResolveTreeSpriteRefs(s, spriteSrc, root);
+    }
     // 批⑦ 前置②兑现：子树打标 active（Instantiate 落点 = active 场景，ADR-017 D1；
     // World::SpawnPrefab 的 StampTreeMembership 同款责任边界）
     ecs::StampTreeMembership(s, root, g_host->world->ActiveSceneHandle());
@@ -400,33 +435,6 @@ public:
 
 private:
     const assets::AssetIndex& idx_;
-};
-
-class IdxSpriteRefSource final : public assets::SpriteRefSource {
-public:
-    explicit IdxSpriteRefSource(const assets::AssetIndex& idx) : idx_(idx) {}
-    const assets::SpriteEntryView* SpriteByGuid(uint64_t guid) const override {
-        const assets::IndexedEntry* e = idx_.FindByGuid(guid);
-        if (!e || e->type != assets::AssetType::Sprite) return nullptr;
-        return Fill(*e);
-    }
-    const assets::SpriteEntryView* SpriteByWholeId(uint32_t spriteId) const override {
-        const assets::IndexedEntry* e = idx_.FindByWholeSpriteId(spriteId);
-        return e ? Fill(*e) : nullptr;
-    }
-    uint32_t SpriteIdBase() const override { return idx_.SpriteIdBase(); }
-
-private:
-    const assets::SpriteEntryView* Fill(const assets::IndexedEntry& e) const {
-        view_ = {};
-        view_.guid = e.guid;
-        view_.spriteId = e.spriteId;
-        view_.sliceBase = e.sliceBase;
-        view_.sliceCount = e.sliceCount;
-        return &view_;
-    }
-    const assets::AssetIndex& idx_;
-    mutable assets::SpriteEntryView view_; // 单槽 scratch（编辑器侧同口径）
 };
 
 // ---- --smoke-scene 夹具（M7c 批⑥b 换场编排单跳）------------------------
@@ -918,8 +926,16 @@ int main(int argc, char** argv) {
         const IdxPrefabSource prefabSrc(index);
         prefabs.Build(prefabSrc);
     }
-    world.SetSpawnFn([&prefabs](ecs::Scene& s, uint32_t prefabId, Vec2 pos, uint32_t team) {
-        return prefabs.Spawn(s, prefabId, pos, team);
+    world.SetSpawnFn([&prefabs, &index](ecs::Scene& s, uint32_t prefabId, Vec2 pos,
+                                        uint32_t team) {
+        const ecs::Entity e = prefabs.Spawn(s, prefabId, pos, team);
+        // td-render-fix 2026-11-16：孵化子树 guid→id 归一（原生工厂路径；生成器
+        // authored prefab id=0 恒不渲染 / 编辑器存档 prefab 跨进程 id 漂移自愈）
+        if (!e.IsNull()) {
+            const IdxSpriteRefSource spriteSrc(index);
+            assets::ResolveTreeSpriteRefs(s, spriteSrc, e);
+        }
+        return e;
     });
     {
         const IdxPlayCacheSource cacheSrc(index);

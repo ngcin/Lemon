@@ -20,7 +20,7 @@
         },
         "SpriteRenderer": {
           "colorRGBA": 4294967295,
-          "flags": 0,
+          "flags": 4,
           "sortOrder": 0,
           "sortingLayer": 0,
           "spriteGuid": 9104026646729457669,

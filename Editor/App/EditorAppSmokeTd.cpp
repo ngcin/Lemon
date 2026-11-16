@@ -12,9 +12,11 @@
 // 在场 + 基地见血未破（漏怪路径实证）+ 金币守恒（kGold0+赏金×击杀 == 余+费，
 // 常量与生成器单源）+ 失败屏 + 火力恢复；⑧ = 波次横幅元素盒 + 图鉴 506 行
 //（5 目录 + 500 env 合成——08 随迁判据真 DOM 面）+ 第二局 RtUi "td-col" 跨局
-// 回读对账 + codex 帧耗帧差记录（DevLog 判读，非门禁）。
+// 回读对账 + codex 帧耗帧差记录（DevLog 判读，非门禁）；td-render-fix =
+// 实体精灵可见性双闸（场景基数 ≥ kPreplacedTowers + 漏怪窗 prefab 孵化峰值）。
 #include "App/EditorApp.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <cstring>
@@ -27,6 +29,7 @@
 #include "Components/BehaviorComponents.h"
 #include "Components/CoreComponents.h"
 #include "Components/GameplayComponents.h"
+#include "Components/RenderComponents.h" // ecs::kSrEnabled（启用精灵计数断言）
 #include "Core/Log.h"
 #include "Core/Process.h" // CurrentProcessId（tempdir 唯一名；Windows 阻断项①）
 #include "EditorContext.h"
@@ -89,6 +92,13 @@ struct TdSmokeState {
     float colFrac = -1;
     char colText[48] = "";
     std::chrono::steady_clock::time_point lastSample{};
+
+    // td-render-fix（2026-11-16 td-test 发现 1/3 防线）：实体精灵可见性双断言——
+    // sprites0 = 进 Play 场景面基数（flags 启用 + guid 归一；模板 flags:0 缺陷即
+    // 此处红）；maxSpritesLeak = 掐火漏怪窗峰值（怪/弹/摆塔皆 prefab 孵化，孵化
+    // 子树不归一 spriteId=0 恒不渲染即此处红——峰值采样对怪群波动鲁棒）
+    int sprites0 = -1;
+    int maxSpritesLeak = -1;
 };
 TdSmokeState g_tdSmoke;
 
@@ -100,6 +110,18 @@ static_assert(kCodexStressRows == 500,
 int CountShooters(EditorContext& ctx) {
     int n = 0;
     ctx.ActiveScene().View<ecs::Shooter>().each([&](auto, ecs::Shooter&) { ++n; });
+    return n;
+}
+
+/// 启用且已归一的实体精灵数（渲染提取双闸的可见性代理：SceneExtractor 只画
+/// flags&kSrEnabled 且 atlas.IsValidSprite 的 SpriteRenderer——id 0 恒无效，
+/// 故 id≠0 + 启用 = 会进提取；不去 atlas 查悬空是留量：悬空 = 体检红字另案）
+int CountEnabledSprites(EditorContext& ctx) {
+    int n = 0;
+    ctx.ActiveScene().View<ecs::SpriteRenderer>().each(
+        [&](auto, ecs::SpriteRenderer& sr) {
+            if ((sr.flags & ecs::kSrEnabled) && sr.spriteId != 0) ++n;
+        });
     return n;
 }
 
@@ -311,6 +333,7 @@ void EditorApp::SmokeTdSample(uint64_t frame) {
             st.towers0 = CountShooters(ctx_);
             st.gold0 = ReadGold(ctx_);
             st.baseHpFull = ReadBaseHp(ctx_);
+            st.sprites0 = CountEnabledSprites(ctx_); // 可见性断言基数（≥ 预摆塔数）
             st.stage = 1;
         }
         break;
@@ -396,6 +419,9 @@ void EditorApp::SmokeTdSample(uint64_t frame) {
         }
         break;
     case 13: // 基地见血（TdMobScan 漏怪扣血实证）→ 立即恢复火力
+        // 掐火漏怪窗逐帧峰值采样（怪/弹皆 prefab 孵化——窗内恒有活怪流向基地，
+        // 峰值对杀灭波动鲁棒；stage 12 采样不到 = 掐火前的正常火力量级，无意义）
+        st.maxSpritesLeak = std::max(st.maxSpritesLeak, CountEnabledSprites(ctx_));
         if (ReadBaseHp(ctx_) < st.baseHpFull) {
             for (auto& [ent, interval] : st.muted)
                 if (ctx_.ActiveScene().Alive(ent)) { // 防御面（塔不该死，纪律上安全）
@@ -484,13 +510,19 @@ bool EditorApp::SmokeTdVerdict() {
                        st.colFrac < (float)kCollectedTypes + 0.5f &&
                        std::strcmp(st.colText, colExp) == 0;
     const bool ui8Ok = st.bannerSeen && codexOk && colOk;
+    // td-render-fix 可见性双闸：场景面 ≥ 预摆塔数（模板 flags/spriteGuid 装载链）；
+    // 漏怪窗峰值 > 基数+3 摆塔（+3 之外必有可见怪/弹 = prefab 孵化归一链——
+    // 峰值采样窗 = 波 3 掐火全程，活怪恒在场，确定性不受杀灭波动影响）
+    const bool spritesOk = st.sprites0 >= kPreplacedTowers &&
+                           st.maxSpritesLeak > st.sprites0 + 3;
     const bool ok = buildOk && waveOk && baseOk && econOk && replayOk && towersOk &&
-                    ui8Ok;
+                    ui8Ok && spritesOk;
     std::printf("[lemon] smoke-td: build(pads=%s arrow=%s cannon=%s block=%s slow=%s)"
                 " waves(n=%d mobDeaths=%d) base(hp=%.0f/%.0f restored=%s)"
                 " econ(gold %u+%u == %u+%u = %s towers=%d/%d)"
                 " victory=%s replay(stop=%s enter=%s ready2=%s defeat=%s)"
                 " ui8(banner=%s codex=%d/%d open=%s closed=%s col=%s/%s)"
+                " sprites(base=%d/%d leakMax=%d = %s)"
                 " codexFrame=%.2fms base=%.2fms => %s\n",
                 st.padsSeen ? "YES" : "NO", st.builtArrow ? "YES" : "NO",
                 st.builtCannon ? "YES" : "NO", st.blockedSlow ? "YES" : "NO",
@@ -505,6 +537,8 @@ bool EditorApp::SmokeTdVerdict() {
                 kCodexCatalog + kCodexStressRows, st.codexShown ? "YES" : "NO",
                 st.codexClosedOk ? "YES" : "NO",
                 colOk ? "OK" : "FAIL", st.colText,
+                st.sprites0, kPreplacedTowers, st.maxSpritesLeak,
+                spritesOk ? "OK" : "FAIL",
                 st.codexFrameMs, st.codexBaseMs,
                 ok ? "PASS" : "FAIL");
     return ok;
