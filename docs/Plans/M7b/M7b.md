@@ -1,6 +1,6 @@
 # M7b 实施计划 —— 打包强化段（本地单机优先）：存档落位 / 资源校验 / zip·NSIS·.app / 干净机回归；Steam 发行后置挂起
 
-Status: 批⓪ done ✅ 2026-11-16（设计定形 + **D1–D12 全数拍板**：D1–D8/D10/D11 照案、D9/D12 修订——P1/P2 账号暂无、打包先行发行后置；[ADR-022](../../ADR/ADR-022-M7b-Packaging-Local-First-Steam-Deferred.md) 落账）——**执行链 = ①–⑥ + ⑨「打包强化段」**（本地单机版：出包 → 安装 → 干净机可玩）；**⑦⑧（Steam 底座/成就云档）挂起后置**（重排条件 = P1 账号到位 ∧ 真实可玩游戏达成）；**批① 待开工令**
+Status: 批⓪ ✅ + **批① ✅ 2026-11-16 机器面**（[批文件](./2026-11-16-b1-save-os-user-dir.md) · [DevLog](../../DevLog/2026-11-16-m7b-b1-save-os-user-dir.md)：SaveStore 双根参数化 + `Platform/UserDirs`（env 重定向 + SDL_GetPrefPath + 不可写红字）+ GameEntry 包形态判定（exe 旁 `data/project.lemon` 加严）+ 回归新步 pkg-saves/pkg-cwdtrap（full **34→36**）；门禁全绿 = 回归 36/36 / 单测 35,878 / 金回放三档零重录 / vtable 63 零新增；ADR-016 D5 修订注落账）——**批②（资源校验）待开工令**。段立项与 D1–D12 拍板见批⓪；**执行链 = ①✅ → ②–⑥ + ⑨**；**⑦⑧ 挂起后置**（重排条件 = P1 账号到位 ∧ 真实可玩游戏达成）
 
 > 总览页惯例（M8/M8.5/M9 同款）：每批一个文件（落 `Plans/M7b/`），开工前分解到文件/行级，完工后批文件内勾销；事件流水与实测数字记 [DevLog](../../DevLog/)。本页只做拆解与验收映射；设计定形物 = [批⓪ 提案](./2026-11-16-b0-design-and-kickoff.md) → [ADR-022](../../ADR/ADR-022-M7b-Packaging-Local-First-Steam-Deferred.md)（已落账）。
 >
@@ -32,7 +32,7 @@ Status: 批⓪ done ✅ 2026-11-16（设计定形 + **D1–D12 全数拍板**：
 | 批 | 文件 | 主题 | 预估 | 出口判据（要点） |
 |---|---|---|---|---|
 | ⓪ ✅ | [2026-11-16-b0-design-and-kickoff.md](./2026-11-16-b0-design-and-kickoff.md) | 设计定形 + D1–D12 拍板 + ADR-022 落账 + 08/06 修订注记 | 0.5 日（当日） | **done 2026-11-16**：文档互链无死链；零代码改动；D1–D12 全拍板（照案 + D9/D12 修订） |
-| ① | 开批建文件 | 存档落位迁移（安装器硬前置）：包形态（`--project` 缺省 + exe 旁 `data/project.lemon` 在场，ADR-016 同款判定加严）→ OS 用户目录（`%APPDATA%\<name>` / `~/Library/Application Support/<name>`）；dev 形态维持项目内；SaveStore 双根参数化 + 不可写红字 | 1–2 日 | 零参启动写 OS 目录实锚 + dev 形态逐位不变 + smoke 新步（env 重定向 tmp + cwd 误触阴例）+ 金回放零重录 |
+| ① ✅ | [2026-11-16-b1-save-os-user-dir.md](./2026-11-16-b1-save-os-user-dir.md) | 存档落位迁移（安装器硬前置）：包形态（`--project` 缺省 + exe 旁 `data/project.lemon` 在场，ADR-016 同款判定加严）→ OS 用户目录（`%APPDATA%\<name>` / `~/Library/Application Support/<name>`）；dev 形态维持项目内；SaveStore 双根参数化 + 不可写红字 | 1–2 日 | **done 2026-11-16**：回归 36/36（+pkg-saves/pkg-cwdtrap）+ 单测 35,878 + 金回放零重录 + vtable 63 零新增 |
 | ② | 开批建文件 | 资源校验：`manifest.pkg.json` 每文件哈希列（自有 FNV1a64，零新依赖）+ 运行时启动全量校验 + 预算门（svr-test 包实测 ≤定数 ms）+ 损坏红字拒启 + 坏数据单测族 | 1–2 日 | 坏字节注入 = 拒启红字列坏文件（回归新步）+ packager 写清单单源 + dev 形态不校验（回退扫描既有）|
 | ③ | 开批建文件 | 压缩与 zip 分发交底（轻批）：packager `--zip` + 压缩率实测表（LAT1/LBA1/JSON 面经 zip 实测，zstd 工具对照）落 06 §6.1 + 06 §4 挂起注记（二进制转换/加密，D4/D11）| 0.5–1 日 | zip 出包实测解压即跑 + 06 落账 + 引擎读侧零改动实证（回归全绿） |
 | ④ | 开批建文件 | 安装器与分发形态：NSIS 脚本（packager 模板化出 Win 安装包：Program Files/开始菜单/卸载器）+ mac `.app` bundle 结构（ad-hoc 签名；Developer ID 签名公证 = P2 账号窗口）+ zip 双形态定稿；#34 进程抽象开工定顺手消费；THIRD_PARTY/07 登记 NSIS 行 | 2 日（超限拆 ④a Win/④b mac） | Win 安装包本机 VM 首轮装卸即玩 + `.app` 结构双击即跑 + ③ 若未并则此批收 zip |
@@ -57,7 +57,7 @@ Status: 批⓪ done ✅ 2026-11-16（设计定形 + **D1–D12 全数拍板**：
 |---|---|---|
 | 干净机安装即玩 | ④⑤⑨ | NSIS 安装包 + Parallels 全新 Win VM 快照复位安装 → lemon-game 四屏全流程零 C++ 实录；物理机 W5/#M4 同场不阻塞；**⑨ 勾销** |
 | 出包上传 depot 成功 | ⑦（挂起） | **转后续段注记**（⑨ 落 08）；steamcmd + depot vdf 配方文本备查于批⓪；重排条件见 §3 |
-| 云档冲突策略生效 | ①⑧（⑧ 挂起） | ① OS 用户目录就位（机器面收口）；Auto-Cloud 冲突双端验证转后续段注记 |
+| 云档冲突策略生效 | ①⑧（⑧ 挂起） | ① OS 用户目录就位 ✅ 2026-11-16（机器面收口）；Auto-Cloud 冲突双端验证转后续段注记 |
 | （移交清单）压缩交底 | ③ | 压缩率实测表 + zip 出包解压即跑；06 §4/§6.1 落账 |
 | （移交清单）C# 保护评估 | ⑥ | 评估报告 + 拍板（D10，不预 commit） |
 

@@ -73,12 +73,13 @@ uint64_t HookInstantiate(const char* hex, float x, float y) {
 }
 // M5 批④：C# Save.Flush → 编辑器域落盘（项目 .lemon/saves/；无项目 = no-op）；
 // M6a 批② T5：三档全落（空档跳过语义保留——Count 0 不写文件）；M7a 批③ 起走
-// 引擎 SaveStore（ScriptHost 钩子宿主实现与 lemon-game 共用）
+// 引擎 SaveStore（ScriptHost 钩子宿主实现与 lemon-game 共用）；M7b 批① 起参数
+// = 存档目录（编辑器恒 dev 形态，ProjectSavesDir 单源）
 void HookSaveFlush(ecs::World& w) {
     if (!g_app) return;
     const std::string& root = g_app->Ctx().Assets().ProjectRoot();
     for (uint8_t ch = 0; ch < ecs::kSaveChannelCount; ++ch)
-        assets::SaveStore::Write(root, ch, w.Saves(ch));
+        assets::SaveStore::Write(assets::SaveStore::ProjectSavesDir(root), ch, w.Saves(ch));
 }
 // M6c 批②：音频播放路径退役四桥（HookAudio*）——C# 命令走 g_world->Audio()
 // staging + AudioSystem #20 提交（ADR-015 M3）；guid→clipId 解析壳在

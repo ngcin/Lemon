@@ -20,14 +20,17 @@ static const char* SaveFileName(uint8_t ch) {
     }
 }
 
-std::string SaveStore::FilePath(const std::string& projectRoot, uint8_t ch) {
-    return projectRoot.empty() ? std::string()
-                               : projectRoot + "/.lemon/saves/" + SaveFileName(ch);
+std::string SaveStore::ProjectSavesDir(const std::string& projectRoot) {
+    return projectRoot.empty() ? std::string() : projectRoot + "/.lemon/saves";
 }
 
-bool SaveStore::Write(const std::string& projectRoot, uint8_t ch,
+std::string SaveStore::FilePath(const std::string& savesDir, uint8_t ch) {
+    return savesDir.empty() ? std::string() : savesDir + "/" + SaveFileName(ch);
+}
+
+bool SaveStore::Write(const std::string& savesDir, uint8_t ch,
                       const ecs::SaveChannel& chn) {
-    const std::string path = FilePath(projectRoot, ch);
+    const std::string path = FilePath(savesDir, ch);
     if (path.empty() || chn.Count() == 0) return false;
     std::error_code ec;
     const fs::path p(path);
@@ -43,12 +46,12 @@ bool SaveStore::Write(const std::string& projectRoot, uint8_t ch,
     return true;
 }
 
-void SaveStore::Load(const std::string& projectRoot, uint8_t ch, ecs::SaveChannel& dst) {
+void SaveStore::Load(const std::string& savesDir, uint8_t ch, ecs::SaveChannel& dst) {
     // 坏档防线（2026-09-24 审查 F-03）：整档上限 16 MiB，超限不 slurp——
     // 现用途 KB 级；超大文件多为损坏/误指，Decode 侧另有条目/单值上限。
     constexpr uint64_t kMaxSaveFileBytes = 16ull << 20;
-    const std::string path = FilePath(projectRoot, ch);
-    if (path.empty()) return; // 无项目（bench/smoke tempdir 外的裸会话）= 空通道开局
+    const std::string path = FilePath(savesDir, ch);
+    if (path.empty()) return; // 无存档根（bench/smoke tempdir 外的裸会话）= 空通道开局
     auto tryDecode = [&](const std::string& p) {
         std::error_code ec;
         if (!fs::exists(p, ec)) return false;
@@ -68,9 +71,11 @@ void SaveStore::Load(const std::string& projectRoot, uint8_t ch, ecs::SaveChanne
     };
     if (tryDecode(path) || tryDecode(path + ".bak")) return; // 主档坏 → 备份兜底
     // 旧 game.sav 惰性迁移（M6a 批② T5，仅 slot 档）：新档不存在 → 读旧名，写恒
-    // 写新名（免 rename 竞态；旧文件保留，游戏侧无感）
+    // 写新名（免 rename 竞态；旧文件保留，游戏侧无感）。M7b 批① 起随参数迁移到
+    // savesDir 内（dev 形态 = 原 <root>/.lemon/saves/game.sav 逐位等价；包形态
+    // OS 目录无旧档 = 恒不触发）
     if (ch == ecs::kSaveSlot) {
-        const std::string legacy = projectRoot + "/.lemon/saves/game.sav";
+        const std::string legacy = savesDir + "/game.sav";
         if (!tryDecode(legacy)) tryDecode(legacy + ".bak");
     }
 }

@@ -26,7 +26,9 @@
 // CLI：lemon-game [--project <dir>] [--scene <rel>] [--frames N] [--smoke]
 //                 [--smoke-scene] [--smoke-light] [--smoke-fx] [--vsync]
 //                 [--validate] [--screenshot <png>]
-//   --project     项目根（含 project.lemon）；缺省 = exe 旁 data/（包形态零参启动）
+//   --project     项目根（含 project.lemon）；缺省 = exe 旁 data/（包形态零参
+//                 启动——存档走 OS 用户目录，M7b 批① D2；dev 形态存档恒项目内
+//                 .lemon/saves）
 //   --scene       相对路径覆盖入口场景（缺省 = entryScene → 回退链）
 //   --frames      跑 N 帧退出（自动化；smoke 族要求 N≥240——帧机在 f200 后收尾）
 //   --screenshot  末帧交换链存 PNG（调试判据；须配 --frames N——#62 补记，
@@ -72,6 +74,7 @@
 #include "ECS/SceneMembership.h" // MarkDontDestroyOnLoadTree/CountSceneGroup（smoke-scene）
 #include "ECS/StateHash.h"       // ComputeStateHash（批⑧ async 跳：staging 零可见性断言）
 #include "ECS/World.h"
+#include "Platform/UserDirs.h" // M7b 批①：包形态 OS 用户目录（D2）
 #include "Platform/Window.h"
 #include "Renderer/Atlas.h"
 #include "Renderer/BitmapFont.h"
@@ -240,6 +243,7 @@ struct GameHost {
     ecs::World* world = nullptr;
     ui::UiSubsystem* ui = nullptr;
     std::string projectRoot;
+    std::string saveDir; // M7b 批①：存档根双根决策后的落点（HookSaveFlush 消费）
     assets::ProjectFile pf; // 批⑦：HookResolveScene 的 entryScene 声明链
 };
 GameHost* g_host = nullptr;
@@ -315,7 +319,7 @@ uint64_t HookInstantiate(const char* hex, float x, float y) {
 void HookSaveFlush(ecs::World& w) {
     if (!g_host) return;
     for (uint8_t ch = 0; ch < kSaveChannelCount; ++ch)
-        assets::SaveStore::Write(g_host->projectRoot, ch, w.Saves(ch));
+        assets::SaveStore::Write(g_host->saveDir, ch, w.Saves(ch));
 }
 
 void HookUiApplyOps(const ui::UiOpC* ops, uint32_t n, const char* arena, uint32_t bytes) {
@@ -507,6 +511,14 @@ int main(int argc, char** argv) {
         frames == 0 && !smoke && !smokeScene && !smokeLight && !smokeFx;
 
     // ---- 项目根与入口场景（--project 缺省 = exe 旁 data/，包形态零参启动）----
+    // 形态判定（M7b 批①，ADR-022 D2 加严）：包形态 = --project 缺省 ∧ exe 旁
+    // data/project.lemon 在场（防 cwd 误触——判定只看 exe 布局，cwd 内同名目录
+    // 不认；build 树零参启动照旧 LoadProjectFile 红字退出）。包形态存档走 OS
+    // 用户目录（安装器硬前置：Program Files/包体不可写与便携式互斥）
+    std::error_code pkgEc;
+    const bool packaged =
+        projectArg.empty() &&
+        fs::is_regular_file(fs::path(exeDir) / "data" / "project.lemon", pkgEc);
     std::string root = projectArg.empty() ? (exeDir + "/data") : projectArg;
     {
         std::error_code ec;
@@ -517,6 +529,23 @@ int main(int argc, char** argv) {
         LEMON_ERROR("lemon-game：project.lemon 不可用（路径 %s——--project <dir> 指定项目根）",
                     root.c_str());
         return 1;
+    }
+    // 存档根（D2 双根）：dev = <root>/.lemon/saves（demo/测试零迁移负担——显式
+    // root 的既有口径逐位不变）；包形态 = OS 用户目录 <base>/<name>/saves——
+    // 不可建/不可写 = 红字退出（不静默回退安装目录：本就不可写；entryScene
+    // 红字纪律同源）。name 单段目录钉死（将来 Auto-Cloud 云档路径稳定性）
+    std::string savesDir;
+    if (packaged) {
+        const platform::UserSaveDir ud = platform::ResolveUserSaveDir(pf.name);
+        if (!ud.ok) {
+            LEMON_ERROR("lemon-game：包形态存档目录不可用（项目名 '%s'——详见上方红字）",
+                        pf.name.c_str());
+            return 1;
+        }
+        savesDir = ud.path + "/saves";
+        LEMON_LOG("lemon-game：包形态存档 → %s", savesDir.c_str());
+    } else {
+        savesDir = assets::SaveStore::ProjectSavesDir(root);
     }
     std::string entryScene = sceneArg.empty() ? assets::ResolveEntryScene(root, pf) : sceneArg;
     if (entryScene.empty()) {
@@ -725,6 +754,7 @@ int main(int argc, char** argv) {
     hostState.scripts = &host;
     hostState.ui = &ui;
     hostState.projectRoot = root;
+    hostState.saveDir = savesDir; // M7b 批①：双根决策落点（dev 项目内 / 包 OS 目录）
     hostState.pf = pf;
     scripting::SetEditorAssetHooks({HookSpriteOf, HookInstantiate});
     scripting::SetScriptIoHooks({HookSaveFlush});
@@ -944,7 +974,7 @@ int main(int argc, char** argv) {
         assets::BuildTableCache(world, cacheSrc);
     }
     for (uint8_t ch = 0; ch < kSaveChannelCount; ++ch)
-        assets::SaveStore::Load(root, ch, world.Saves(ch));
+        assets::SaveStore::Load(savesDir, ch, world.Saves(ch));
     world.SetScriptBackend(&host);
     host.ResetScriptTime();
     host.ResetPlayDomain();
@@ -1864,9 +1894,10 @@ int main(int argc, char** argv) {
         }
     }
 
-    // ---- 收尾：存档兜底落盘（脚本显式 Flush 之外的保险——编辑器 ExitPlay 同款）----
+    // ---- 收尾：存档兜底落盘（脚本显式 Flush 之外的保险——编辑器 ExitPlay 同款；
+    //      M7b 批① 起写位 = 双根决策的 savesDir：dev 项目内 / 包 OS 用户目录）----
     for (uint8_t ch = 0; ch < kSaveChannelCount; ++ch)
-        assets::SaveStore::Write(root, ch, world.Saves(ch));
+        assets::SaveStore::Write(savesDir, ch, world.Saves(ch));
     audio.StopAll();
 
     // --screenshot（M8 批⑤）：末帧交换链 PNG 落盘（走查调试判据——干净游戏画面）

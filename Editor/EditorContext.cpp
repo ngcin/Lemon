@@ -890,9 +890,11 @@ bool EditorContext::EnterPlay() {
     BuildPlayTableCache();
     // M5 批④：存档载入（进 Play 快照语义：上一局数据进通道，C# Save.Get 即读）；
     // M6a 批② T5：三档全载（slot 含旧 game.sav 惰性迁移）；M7a 批③ 起走引擎
-    // SaveStore（搬家非复制）
+    // SaveStore（搬家非复制）；M7b 批① 起参数 = 存档目录（编辑器恒 dev 形态
+    // = 项目内 .lemon/saves，ProjectSavesDir 单源）
     for (uint8_t ch = 0; ch < ecs::kSaveChannelCount; ++ch)
-        assets::SaveStore::Load(assets_.ProjectRoot(), ch, playWorld_->Saves(ch));
+        assets::SaveStore::Load(assets::SaveStore::ProjectSavesDir(assets_.ProjectRoot()),
+                                ch, playWorld_->Saves(ch));
     // M4.4 装配通路（#7）：脚本后端接入 + 场景 ScriptBox 按 className 解析挂载
     if (scripts_) {
         playWorld_->SetScriptBackend(scripts_);
@@ -922,9 +924,11 @@ bool EditorContext::ExitPlay() {
     const auto t0 = std::chrono::steady_clock::now();
     // M5 批④：存档兜底落盘（脚本显式 Flush 之外的保险——中断退 Play 不丢局）；
     // M6a 批② T5：三档逐档独立落盘（空档跳过；一档失败不断链）；M7a 批③ 起走
-    // 引擎 SaveStore
+    // 引擎 SaveStore；M7b 批① 起参数 = 存档目录（dev 形态 ProjectSavesDir 单源）
     for (uint8_t ch = 0; ch < ecs::kSaveChannelCount; ++ch)
-        assets::SaveStore::Write(assets_.ProjectRoot(), ch, playWorld_->Saves(ch));
+        assets::SaveStore::Write(
+            assets::SaveStore::ProjectSavesDir(assets_.ProjectRoot()), ch,
+            playWorld_->Saves(ch));
     // §3.4-1：弃 playWorld（两阶段销毁随 World 析构；renderable 由视口提取差集释放）
     playWorld_.reset();
     playScene_ = nullptr;

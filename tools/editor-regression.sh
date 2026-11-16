@@ -63,6 +63,10 @@ EDITOR="${BUILD}/Editor/lemon-editor"
 SDK="${BUILD}/Scripting/dotnet/TestScript.dll"
 TMP="$(mktemp -d /tmp/lemon-regress.XXXXXX)"
 trap 'rm -rf "${TMP}"' EXIT
+# M7b 批①（ADR-022 D2）：包形态存档 OS 用户目录重定向单源——全程挂到 tmp，
+# 防回归污染真机用户目录（~/Library/Application Support\<name>）。只有零参包
+# 形态的 lemon-game 消费；--project/编辑器步（dev 形态）不读此 env
+export LEMON_USERDATA_DIR="${TMP}/userdata"
 
 pass=0
 fail=0
@@ -245,6 +249,49 @@ if [ "${MODE}" = "full" ]; then
         fi
     else
         echo "  SKIP pkg-smoke (missing ${PKGR} 或夹具 ${TMP}/game)"
+    fi
+    # M7b 批①（ADR-022 D2）：包形态存档 OS 用户目录迁移锚——① 零参启动（判定 =
+    # --project 缺省 ∧ exe 旁 data/project.lemon）跑包 → RESULT OK ∧ 重定向目录
+    # <env>/<name>/saves/ 有 .sav 落盘（name 从夹具 project.lemon 解析）∧ 安装
+    # 目录 data/.lemon/saves 零写入（便携旧位不动）；② cwd 误触阴例：build 树
+    # lemon-game（exe 旁无 data/）在"cwd 摆好完整项目陷阱"下零参启动 → 红字
+    # 退出（rc≠0）∧ 重定向目录零写入（判定只看 exe 布局的机器证）
+    if [ -x "${GAME}" ] && [ -d "${TMP}/pkg" ]; then
+        pkg_saves_run() {
+            local out rc name
+            name="$(sed -n 's/.*"name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' \
+                "${TMP}/game/project.lemon" | head -1)"
+            [ -n "${name}" ] || return 1
+            out="$("${TMP}/pkg/lemon-game" --smoke --frames 900 2>&1)"; rc=$?
+            [ ${rc} -eq 0 ] || return 1
+            echo "${out}" | grep -q "game-smoke: .* => OK" || return 1
+            echo "${out}" | grep -q "包形态存档 → " || return 1
+            ls "${TMP}/userdata/${name}/saves/"*.sav >/dev/null 2>&1 || return 1
+            [ ! -e "${TMP}/pkg/data/.lemon/saves" ] || return 1
+            return 0
+        }
+        step "pkg-saves (package-form saves -> OS user dir; install dir untouched; M7b-b1)" \
+            pkg_saves_run
+        pkg_cwdtrap_run() {
+            local out rc game_abs
+            # GAME 可能相对（缺省 build/mac——脚本根相对），cd 进陷阱目录前先锚绝对
+            case "${GAME}" in
+                /*) game_abs="${GAME}" ;;
+                *) game_abs="${PWD}/${GAME}" ;;
+            esac
+            mkdir -p "${TMP}/cwdtrap/data"
+            cp -R "${TMP}/game/." "${TMP}/cwdtrap/data/" || return 1
+            out="$(cd "${TMP}/cwdtrap" && \
+                env LEMON_USERDATA_DIR="${TMP}/userdata-neg" \
+                "${game_abs}" --frames 30 2>&1)"; rc=$?
+            [ ${rc} -ne 0 ] || return 1                # 红字退出（exe 旁无 data/）
+            [ ! -e "${TMP}/userdata-neg" ] || return 1 # 且零 OS 目录写入
+            return 0
+        }
+        step "pkg-cwdtrap (cwd data/ trap ignored: exe-side judgment only; M7b-b1)" \
+            pkg_cwdtrap_run
+    else
+        echo "  SKIP pkg-saves (missing ${GAME} 或 ${TMP}/pkg)"
     fi
     grep_step "guid-chain smoke (insert+rename+manifest-wipe -> reopen per-entity resolve; M6a-b0)" \
         "smoke-guid: .* => OK" \

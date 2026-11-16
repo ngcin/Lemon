@@ -19,6 +19,9 @@
 #include <filesystem>
 #include <fstream>
 #include <thread>
+#ifndef _WIN32
+#include <unistd.h> // geteuid（批① 不可写阴例的 root 豁免判）
+#endif
 #include "Audio/AudioChannel.h" // M6c 批②：命令通道（World.h 链亦达，显式声明测试意图）
 #include "Audio/AudioEngine.h"
 #include "Audio/BakedClip.h"
@@ -27,6 +30,7 @@
 #include "Assets/AtlasBake.h" // M7a 批⑥：LAT1 容器/装箱/烤制
 #include "Assets/AtlasStore.h" // M7a 批⑥：LAT1 装载登记核
 #include "Assets/ProjectFile.h" // M7a 批②：project.lemon 只读解析
+#include "Platform/UserDirs.h" // M7b 批①：包形态存档 OS 用户目录解析
 #include "Assets/SpriteRefs.h" // M7a 批②：guid 归一引擎本体
 #include "Assets/PrefabCache.h" // M7a 批③：Play 世界 Prefab 工厂缓存
 #include "Renderer/CameraFollow.h" // M7a 批③：相机跟随纯函数
@@ -2439,15 +2443,23 @@ void TestSaveChannelSplits() {
     std::error_code ec;
     fs::remove_all(root, ec);
     const std::string rootStr = root.string();
+    // M7b 批① 起参数 = 存档目录（dev 形态单源 ProjectSavesDir——路径断言全部
+    // 不变，即 dev 形态逐位等价的单测面）
+    const std::string dirStr = SaveStore::ProjectSavesDir(rootStr);
 
     // ① 三档路径独立；越界 ch 钳 slot_0（防御面——装载循环只传常量不触发）；
-    //    空 root = 空串（无项目裸会话全链 no-op 口径）
-    Expect(SaveStore::FilePath(rootStr, kSaveSlot).ends_with("slot_0.sav") &&
-               SaveStore::FilePath(rootStr, kSaveSettings).ends_with("settings.sav") &&
-               SaveStore::FilePath(rootStr, kSaveMeta).ends_with("meta.sav"),
+    //    空目录 = 空串（无存档根裸会话全链 no-op 口径）；ProjectSavesDir 空 root
+    //    同样归空（编辑器无项目 = no-op 既有口径保留）
+    Expect(SaveStore::FilePath(dirStr, kSaveSlot).ends_with("slot_0.sav") &&
+               SaveStore::FilePath(dirStr, kSaveSettings).ends_with("settings.sav") &&
+               SaveStore::FilePath(dirStr, kSaveMeta).ends_with("meta.sav"),
            "three channel file paths");
-    Expect(SaveStore::FilePath(rootStr, 77).ends_with("slot_0.sav"), "oob ch clamps to slot_0");
-    Expect(SaveStore::FilePath("", kSaveSlot).empty(), "empty root -> empty path");
+    Expect(SaveStore::FilePath(dirStr, 77).ends_with("slot_0.sav"), "oob ch clamps to slot_0");
+    Expect(SaveStore::FilePath("", kSaveSlot).empty(), "empty dir -> empty path");
+    Expect(SaveStore::ProjectSavesDir("").empty(), "empty root -> empty project saves dir");
+    Expect(SaveStore::ProjectSavesDir(rootStr) ==
+               rootStr + "/.lemon/saves",
+           "project saves dir = <root>/.lemon/saves");
 
     // ② 三档落盘互不覆盖 + 空通道跳过 + 回读独立
     {
@@ -2455,15 +2467,15 @@ void TestSaveChannelSplits() {
         slot.Set("run.kills", "5", 1);
         SaveChannel meta;
         meta.Set("vs.best", "77", 2);
-        Expect(SaveStore::Write(rootStr, kSaveSlot, slot), "slot written");
-        Expect(SaveStore::Write(rootStr, kSaveMeta, meta), "meta written");
-        Expect(!SaveStore::Write(rootStr, kSaveSettings, SaveChannel{}), "empty channel skipped");
+        Expect(SaveStore::Write(dirStr, kSaveSlot, slot), "slot written");
+        Expect(SaveStore::Write(dirStr, kSaveMeta, meta), "meta written");
+        Expect(!SaveStore::Write(dirStr, kSaveSettings, SaveChannel{}), "empty channel skipped");
         Expect(!SaveStore::Write("", kSaveSlot, slot), "no project -> write no-op");
         Expect(fs::exists(root / ".lemon/saves/slot_0.sav", ec), "slot file exists");
         Expect(fs::exists(root / ".lemon/saves/meta.sav", ec), "meta file exists");
         Expect(!fs::exists(root / ".lemon/saves/settings.sav", ec), "settings not written");
         SaveChannel back;
-        SaveStore::Load(rootStr, kSaveMeta, back);
+        SaveStore::Load(dirStr, kSaveMeta, back);
         Expect(back.Count() == 1 && back.GetLen("vs.best") == 2, "meta roundtrip");
     }
 
@@ -2478,13 +2490,13 @@ void TestSaveChannelSplits() {
             f.write((const char*)b.data(), (std::streamsize)b.size());
         }
         SaveChannel back;
-        SaveStore::Load(rootStr, kSaveSlot, back);
+        SaveStore::Load(dirStr, kSaveSlot, back);
         Expect(back.Count() == 1 && back.GetLen("old.key") == 2, "legacy game.sav lazy-migrated");
-        Expect(SaveStore::Write(rootStr, kSaveSlot, back), "migrated slot written to new name");
+        Expect(SaveStore::Write(dirStr, kSaveSlot, back), "migrated slot written to new name");
         Expect(fs::exists(root / ".lemon/saves/slot_0.sav", ec), "new name file back");
         Expect(fs::exists(root / ".lemon/saves/game.sav", ec), "legacy file untouched");
         SaveChannel st; // settings 无旧名对应 → 不受迁移影响
-        SaveStore::Load(rootStr, kSaveSettings, st);
+        SaveStore::Load(dirStr, kSaveSettings, st);
         Expect(st.Count() == 0, "settings independent of legacy");
     }
 
@@ -2508,9 +2520,9 @@ void TestSaveChannelSplits() {
             f << "garbage-too";
         }
         SaveChannel st, mt, sl;
-        SaveStore::Load(rootStr, kSaveSettings, st);
-        SaveStore::Load(rootStr, kSaveMeta, mt);
-        SaveStore::Load(rootStr, kSaveSlot, sl);
+        SaveStore::Load(dirStr, kSaveSettings, st);
+        SaveStore::Load(dirStr, kSaveMeta, mt);
+        SaveStore::Load(dirStr, kSaveSlot, sl);
         Expect(st.Count() == 1 && st.GetLen("bak.key") == 1, "settings bad main -> bak fallback");
         Expect(mt.Count() == 0, "meta corrupt no bak -> empty start");
         Expect(sl.GetLen("old.key") == 2, "slot unaffected by other channels' corruption");
@@ -2525,11 +2537,113 @@ void TestSaveChannelSplits() {
             f.write(big.data(), (std::streamsize)big.size());
         }
         SaveChannel sl;
-        SaveStore::Load(rootStr, kSaveSlot, sl);
+        SaveStore::Load(dirStr, kSaveSlot, sl);
         Expect(sl.GetLen("old.key") == 2, "oversize slot skipped, legacy migration takes over");
     }
 
+    // ⑥ M7b 批① 双根（包形态目录）：无 .lemon 段的 OS 用户目录形（<base>/<name>/
+    //    saves）——路径三件套/落盘/回读/旧名迁移同语义（目录形状不改变行为）
+    {
+        const fs::path pkgBase = fs::temp_directory_path() / ("lemon-test-savepkg-" + tag);
+        fs::remove_all(pkgBase, ec);
+        const std::string pkgDir = (pkgBase / "SomeGame" / "saves").string();
+        Expect(SaveStore::FilePath(pkgDir, kSaveSlot) == pkgDir + "/slot_0.sav" &&
+                   SaveStore::FilePath(pkgDir, kSaveSettings) == pkgDir + "/settings.sav",
+               "package-form paths have no .lemon segment");
+        SaveChannel slot;
+        slot.Set("pkg.kills", "9", 1);
+        Expect(SaveStore::Write(pkgDir, kSaveSlot, slot), "package-form slot written");
+        Expect(fs::exists(pkgBase / "SomeGame" / "saves" / "slot_0.sav", ec),
+               "package-form file exists at OS-dir shape");
+        SaveChannel back;
+        SaveStore::Load(pkgDir, kSaveSlot, back);
+        Expect(back.Count() == 1 && back.GetLen("pkg.kills") == 1, "package-form roundtrip");
+        // 旧 game.sav 惰性迁移在包形态目录同样按目录内旧名接力（行为一致面）
+        fs::remove(pkgBase / "SomeGame" / "saves" / "slot_0.sav", ec);
+        SaveChannel legacy;
+        legacy.Set("pkg.old", "v0", 2);
+        {
+            std::ofstream f(pkgBase / "SomeGame" / "saves" / "game.sav",
+                            std::ios::binary | std::ios::trunc);
+            const std::vector<uint8_t> b = legacy.Encode();
+            f.write((const char*)b.data(), (std::streamsize)b.size());
+        }
+        SaveChannel back2;
+        SaveStore::Load(pkgDir, kSaveSlot, back2);
+        Expect(back2.GetLen("pkg.old") == 2, "legacy lazy-migration uniform in package dir");
+        fs::remove_all(pkgBase, ec);
+    }
+
     fs::remove_all(root, ec);
+}
+#endif // LEMON_EDITOR_CORE
+
+// ---- M7b 批①：OS 用户目录解析（ResolveUserSaveDir——env 重定向单源/不可写
+// 红字/name 净化与全点拒收；SDL 平台基目录路径不进单测 = 防污染真机用户目录）----
+#ifdef LEMON_EDITOR_CORE
+void TestUserSaveDirResolve() {
+    namespace fs = std::filesystem;
+    using lemon::platform::ResolveUserSaveDir;
+    const std::string tag = std::to_string(lemon::CurrentProcessId());
+    const fs::path base = fs::temp_directory_path() / ("lemon-test-userdir-" + tag);
+    std::error_code ec;
+    fs::remove_all(base, ec);
+    fs::create_directories(base, ec);
+    // env 助手（双平台；析构即清——防泄漏到后续测试）
+    struct EnvGuard {
+        ~EnvGuard() { Set(""); }
+        static void Set(const std::string& v) {
+#ifdef _WIN32
+            _putenv_s("LEMON_USERDATA_DIR", v.c_str());
+#else
+            if (v.empty()) unsetenv("LEMON_USERDATA_DIR");
+            else setenv("LEMON_USERDATA_DIR", v.c_str(), /*overwrite=*/1);
+#endif
+        }
+    } env;
+
+    // ① env 重定向：<env>/<name>（目录自建 + probe 可写 + 尾无斜杠 + probe 清场）
+    {
+        EnvGuard::Set((base / "ud1").string());
+        const auto r = ResolveUserSaveDir("vs-survivor");
+        Expect(r.ok, "env override resolves ok");
+        Expect(r.path == (base / "ud1" / "vs-survivor").string(), "path = <env>/<name>");
+        Expect(!r.path.empty() && r.path.back() != '/', "no trailing slash");
+        Expect(fs::is_directory(base / "ud1" / "vs-survivor", ec), "dir auto-created");
+        Expect(!fs::exists(base / "ud1" / "vs-survivor" / ".write-probe", ec),
+               "probe file cleaned up");
+    }
+
+    // ② name 净化：跨平台非法字符/分隔符 → '_'（单段目录）；全点（'.'/'..'）与
+    //    空名拒收（ok=false——'..' 越层防线）
+    {
+        EnvGuard::Set((base / "ud2").string());
+        const auto r = ResolveUserSaveDir("a/b\\c:d*e?f\"g<h>i|j");
+        Expect(r.ok, "sanitized name resolves ok");
+        Expect(r.path == (base / "ud2" / "a_b_c_d_e_f_g_h_i_j").string(),
+               "separators/reserved chars sanitized to single segment");
+        Expect(!ResolveUserSaveDir("..").ok, "all-dots name rejected");
+        Expect(!ResolveUserSaveDir(".").ok, "dot name rejected");
+        Expect(!ResolveUserSaveDir("").ok, "empty name rejected");
+    }
+
+    // ③ 不可写红字（D2 不回退）：目录在场但只读 → probe 写失败 = ok=false。
+    //    POSIX chmod 阴例（Windows ACL 面归批⑤ VM 载体；以 root 跑测试时 chmod
+    //    不拦写——按 euid 判空过，不为假绿硬凑）
+    {
+#ifndef _WIN32
+        if (geteuid() != 0) {
+            const fs::path ro = base / "ud3" / "locked";
+            fs::create_directories(ro, ec);
+            EnvGuard::Set(ro.string());
+            fs::permissions(ro, fs::perms::owner_read | fs::perms::owner_exec, ec);
+            Expect(!ResolveUserSaveDir("anygame").ok, "read-only dir -> ok=false (red exit)");
+            fs::permissions(ro, fs::perms::owner_all, ec); // 还原后再清场
+        }
+#endif
+    }
+
+    fs::remove_all(base, ec);
 }
 #endif // LEMON_EDITOR_CORE
 
@@ -2661,6 +2775,7 @@ void RunEcsTests() {
     TestVerifyFullChainFollowsAfterRoundtrip();
 #ifdef LEMON_EDITOR_CORE
     TestSaveChannelSplits();
+    TestUserSaveDirResolve(); // M7b 批①：包形态存档 OS 目录解析
     TestMetaTagUtf8Truncation();
 #endif
 #ifdef LEMON_EDITOR_CORE

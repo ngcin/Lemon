@@ -122,6 +122,8 @@ packager 用 `dotnet publish <Game.csproj> -r osx-x64/win-x64 --self-contained`�
 
 M7a = **便携式**：包内 `data/.lemon/saves/`，与开发态 `<root>/.lemon/saves/` 同相对路径——**零分支**（SaveStore 搬家即用）。OS 用户目录（%APPDATA%/~/Library/Application Support）归 M8（ScriptHost.h 既有注记口径）。writer 在编辑器 EditorContext 的现状随批③ SaveStore 下沉一并解决。
 
+> **修订注（M7b 批①，2026-11-16）**：本便携口径已按预案演进——OS 用户目录欠账在 [ADR-022 D2](./ADR-022-M7b-Packaging-Local-First-Steam-Deferred.md) 落定（安装器硬前置：Program Files 不可写与便携式互斥）并由 [M7b 批①](../Plans/M7b/2026-11-16-b1-save-os-user-dir.md) 兑现：包形态（`--project` 缺省 ∧ exe 旁 `data/project.lemon` 在场）存档 → `<base>/<name>/saves/`，dev 形态逐位不变；不可写红字退出不回退。本节 M7a 便携口径作为历史基线保留。
+
 ## 拍板项（2026-10-03 用户确认，D2–D8 均按建议）
 
 | # | 决策 | 结果 |

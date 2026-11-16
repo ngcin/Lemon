@@ -53,6 +53,7 @@ add_library(lemon-engine STATIC
   Scripting/ScriptFieldBag.cpp
   Scripting/ScriptFieldMeta.cpp
   Platform/Window.cpp
+  Platform/UserDirs.cpp
   Renderer/RHI.cpp
   Renderer/RmlUiBackend.cpp
   Renderer/Atlas.cpp
