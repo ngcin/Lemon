@@ -173,7 +173,7 @@ MyGame/                                   # 用户项目（升级永不触碰）
   > 结构化半边（场景/Prefab/clip/controller/tab/rml/rcss）= **JSON 直拷**（D3 拍板：
   > 解析器已在引擎，"目录拷贝"判据本义；"运行时 Instantiate 无 JSON 热路径"由
   > PrefabCache 装配期一次解析满足）。全类型二进制转换 + 资源校验归 M7b。
-  > **M7b 注记（2026-11-16，[ADR-022](../ADR/ADR-022-M7b-Packaging-Local-First-Steam-Deferred.md)）**：资源校验进打包强化段（批②——FNV1a64 清单挂 `manifest.pkg.json` + 启动全量 + 预算门，口径 = 意外损坏）；全类型二进制转换/轻度加密随 zstd 容器 B 案**挂起判据化**（直发渠道装后盘占用实测超标再启——分发层压缩先行收口，批③ 实测表落 §6.1）。
+  > **M7b 注记（2026-11-16，[ADR-022](../ADR/ADR-022-M7b-Packaging-Local-First-Steam-Deferred.md)）**：资源校验进打包强化段（批②——FNV1a64 清单挂 `manifest.pkg.json` + 启动全量 + 预算门，口径 = 意外损坏）；全类型二进制转换/轻度加密随 zstd 容器 B 案**挂起判据化**（直发渠道装后盘占用实测超标再启——分发层压缩先行收口，批③ 实测表已落 §6.1：整包 zip 25.7%、LAT1 8.1%）。
 
 ## 5. 图集打包
 
@@ -211,6 +211,21 @@ MyGame/                                   # 用户项目（升级永不触碰）
   > **2026-10-01 注记（用户拍板）**：目标平台集合不变（windows-x64 仍为发布 v1）；**M7a 内实现顺序 mac 先行**——运行时资产层/GameEntry/packager 判据先在开发机闭环，Windows 真机收口为 M7a 末批。拆解见 [Plans/M7a/M7a.md](../Plans/M7a/M7a.md) §0。
 - **Steam**：steamworks 动态加载薄封装（成就/云档/富存在），构建产物对齐 depot 上传布局（steamcmd）；成就/云档配置在 `project.lemon` 声明。
 - 产物清单对标 yami `Deployment`（三平台产物 + 加密资源 + 外壳），但外壳是我们自己的原生 runtime，非 Electron。
+
+> **M7b 批③ 压缩交底（2026-11-17，[ADR-022 D4-A](../ADR/ADR-022-M7b-Packaging-Local-First-Steam-Deferred.md)）**：`packager --zip` 落地——自检通过后外呼本机工具压 `<out>.zip`（内容根 = 包目录名单顶层，解压不散一地；mac = `/usr/bin/zip`（deflate 缺省、`-X` 剥 uid/gid）/ win = bsdtar `tar -a`（Win10 1803+ 系统件）），**零新依赖**（引擎读侧/打包侧均零——zip 只是分发容器，外呼先例 = dotnet/otool/codesign；zstd 引擎侧仍仅 B 案触发时进 THIRD_PARTY+CPM）；「解压即跑」机器证 = 回归 pkg-zip 步（full 38 步，exec 位随 zip 外部属性还原、ad-hoc 签名在 Mach-O 字节内容器不扰）。**压缩率实测表**（载体 = svr-test 实包 728 件/364MiB；zip 口径 = `--zip` 同款逐文件 deflate，zstd -19 = 工具级单流对照）：
+>
+> | 交底面 | 原始 | zip 后（比率） | zstd -19（比率） |
+> |---|---:|---:|---:|
+> | LAT1 图集（RAW RGBA） | 240.7MB | 19.4MB（8.1%） | 15.5MB（6.5%） |
+> | LBA1 音频（PCM16 解码域） | 23.8MB | 20.7MB（87.1%） | 20.7MB（86.9%） |
+> | 结构化直拷（JSON/.meta/rml） | 12.4MB | 10.1MB（81.8%） | 9.0MB（72.5%） |
+> | Fonts（OTF） | 8.3MB | 7.2MB（86.5%） | 6.4MB（77.3%） |
+> | .lemon/bin（Game.dll 族） | 0.16MB | 0.07MB（46.4%） | 0.07MB（41.5%） |
+> | runtime/（CoreCLR self-contained） | 80.0MB | 35.0MB（43.8%） | 28.2MB（35.2%） |
+> | 二进制闭包（lemon-game+dylib） | 15.7MB | 5.6MB（35.4%） | 4.5MB（28.4%） |
+> | **整包**（`--zip` 产物 93.7MiB） | 382.1MB | **98.2MB（25.7%）** | —（分桶和 84.4MB ≈ 整包 14% 增益推算） |
+>
+> 读数：① 批⑥「LAT1 RAW 2.6× 膨胀、压缩归 M7b」欠账**销账**——图集占包体原始 63%，zip 后仅占分发物 20%；② LBA1 PCM16 两工具均 ~87% = 无损压缩对解码域音频的硬边界（音频想小需回压缩容器存储，非 B 案单解）；③ **B 案（zstd 容器 LAT2/LBA2）判据数据面**：A 案装后盘占用 = 解压还原 364MiB（LAT1 241MiB + runtime 80MiB 为主）；zstd 容器若驻留压缩态 = 装后约 −225MiB、分发尺寸再省约一成——是否触发按用户口径裁决（D4 挂起判据化，本表即判据输入）。
 
 ## 7. 模板项目（开箱即用的核心交付）
 

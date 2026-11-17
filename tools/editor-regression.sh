@@ -231,7 +231,7 @@ if [ "${MODE}" = "full" ]; then
     PKGR="${BUILD}/Tools/packager/lemon-packager"
     if [ -x "${PKGR}" ] && [ -d "${TMP}/game" ]; then
         if "${PKGR}" --project "${TMP}/game" --runtime "${BUILD}" \
-                --out "${TMP}/pkg" --force >"${TMP}/pkg-build.log" 2>&1 &&
+                --out "${TMP}/pkg" --force --zip >"${TMP}/pkg-build.log" 2>&1 &&
            grep -q "pkg-selfcheck: .* => OK" "${TMP}/pkg-build.log"; then
             pkg_smoke_run() {
                 local out
@@ -311,6 +311,26 @@ if [ "${MODE}" = "full" ]; then
         }
         step "pkg-corrupt (flipped byte in packaged file -> refuse-to-start red anchor; M7b-b2)" \
             pkg_corrupt_run
+        # M7b 批③（ADR-022 D4-A）：zip 分发形态端到端——出包期产物 ${TMP}/pkg.zip
+        # （构建已带 --zip；zip 失败 = 出包失败在 pkg-smoke 构建位即红）解压到净
+        # 目录 → 零参 --smoke 跑通（顶层单目录 pkg/ + LAT1 链从解压副本装载）。
+        # 不钉 fps 门：分发容器不改性能面（pkg-smoke 已钉 ≥60），本步钉结构面
+        # （exec 位随 zip 外部属性还原 + ad-hoc 签名在 Mach-O 字节内容器不扰的
+        # 机器证——"解压即跑"）
+        pkg_zip_run() {
+            local out rc
+            [ -f "${TMP}/pkg.zip" ] || return 1
+            rm -rf "${TMP}/pkgx"
+            unzip -q "${TMP}/pkg.zip" -d "${TMP}/pkgx" || return 1
+            [ -x "${TMP}/pkgx/pkg/lemon-game" ] || return 1
+            out="$("${TMP}/pkgx/pkg/lemon-game" --smoke --frames 900 2>&1)"; rc=$?
+            [ ${rc} -eq 0 ] || return 1
+            echo "${out}" | grep -q "game-smoke: .* => OK" || return 1
+            echo "${out}" | grep -q "atlas=[1-9]" || return 1
+            return 0
+        }
+        step "pkg-zip (zip dist bundle: unzip -> zero-arg run OK; engine read-side unchanged; M7b-b3)" \
+            pkg_zip_run
     else
         echo "  SKIP pkg-saves (missing ${GAME} 或 ${TMP}/pkg)"
     fi

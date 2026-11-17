@@ -11,12 +11,15 @@
 //                          + .lemon/baked/audio/（现烤）+ .lemon/manifest.pkg.json
 //                          （AssetIndex 导出，运行时快路径首查）+ Fonts/（Noto 随包）
 //
-// CLI：lemon-packager --project <dir> --runtime <engine-build-dir> --out <pkg> [--force]
+// CLI：lemon-packager --project <dir> --runtime <engine-build-dir> --out <pkg> [--zip] [--force]
 //   --project  游戏项目根（含 project.lemon 与 Assets/Scripts/Game.csproj；顶层
 //              Game/Game.csproj 旧布局兜底，2026-10-14 布局归一）
 //   --runtime  引擎构建目录（build/mac——取 Engine/Entry/lemon-game 与 Scripting 托管件）
 //   --out      出包根（须不存在或空；--force = 先清）
-//   --force    出包根在场时整删重建
+//   --zip      自检通过后压 <out>.zip（分发层压缩，M7b 批③ ADR-022 D4-A：mac =
+//              /usr/bin/zip / win = bsdtar 外呼本机工具，零新依赖；引擎读侧零
+//              改动——zip 只是分发容器，解压即还原目录包；内容根 = out 目录名单顶层）
+//   --force    出包根在场时整删重建（zip 目标同理：在场先删再压）
 //
 // 自检（RESULT pkg-selfcheck 行，回归口径）：依赖闭环 + 关键件在场 +
 // 文件清单对账（组装期记账 ⊆ 实走；runtime/ publish 树外零多出）。
@@ -325,22 +328,23 @@ void CheckDanglingRefs(const fs::path& projectRoot, const lemon::assets::AssetIn
 
 int main(int argc, char** argv) {
     std::string projectArg, runtimeArg, outArg, ridArg;
-    bool force = false;
+    bool force = false, zipOut = false;
     for (int i = 1; i < argc; ++i) {
         if (!std::strcmp(argv[i], "--project") && i + 1 < argc) projectArg = argv[++i];
         else if (!std::strcmp(argv[i], "--runtime") && i + 1 < argc) runtimeArg = argv[++i];
         else if (!std::strcmp(argv[i], "--out") && i + 1 < argc) outArg = argv[++i];
         else if (!std::strcmp(argv[i], "--rid") && i + 1 < argc) ridArg = argv[++i];
         else if (!std::strcmp(argv[i], "--force")) force = true;
+        else if (!std::strcmp(argv[i], "--zip")) zipOut = true;
         else {
-            std::printf("lemon-packager：未知参数 %s（--project/--runtime/--out/--rid/--force）\n",
+            std::printf("lemon-packager：未知参数 %s（--project/--runtime/--out/--rid/--zip/--force）\n",
                         argv[i]);
             return 2;
         }
     }
     if (projectArg.empty() || runtimeArg.empty() || outArg.empty()) {
         std::printf("用法：lemon-packager --project <dir> --runtime <engine-build-dir> "
-                    "--out <pkg> [--rid win-x64|osx-x64] [--force]\n");
+                    "--out <pkg> [--rid win-x64|osx-x64] [--zip] [--force]\n");
         return 2;
     }
     // dotnet publish RID（批⑦）：缺省按打包宿主平台（mac 机出 mac 包 / win 机出 win 包）；
@@ -896,6 +900,44 @@ int main(int argc, char** argv) {
         }
     }
     const bool ok = g_errors == 0;
+    // ---- 7. zip 分发形态（M7b 批③；ADR-022 D4-A）----
+    // 只压过检的包（ok 才进）；失败走 Err 计入 g_errors → 下行 RESULT 同步 FAIL
+    // （单一结论行口径不破）。零新依赖：外呼本机工具（mac=zip / win=bsdtar，
+    // Win10 1803+ 系统件），缺席 = RunOk 红字 rc=1 响亮失败。zip 内容根 = out
+    // 目录名单顶层（解压不散一地）；mac exec 位随外部属性保真（unzip 还原 +x），
+    // ad-hoc 签名在 Mach-O 字节内容器不扰。
+    if (ok && zipOut) {
+        const std::string zipName = out.filename().string() + ".zip";
+        const fs::path zipPath = out.parent_path() / zipName;
+        std::error_code zec;
+        if (fs::exists(zipPath, zec)) {
+            if (!force) {
+                Err("--zip 目标已存在（zip update 模式会留陈旧条目——--force 先删再压）：" +
+                    zipPath.string());
+            } else {
+                fs::remove(zipPath, zec); // --force = 先删再压（与出包根整删同语义）
+            }
+        }
+        if (g_errors == 0) {
+#if defined(_WIN32)
+            // bsdtar：-a 按扩展名选容器（.zip → zip 格式）；cd /d = cmd.exe 跨盘符
+            const std::string cmd = "cd /d " + Quote(out.parent_path()) + " && tar -a -c -f " +
+                                    Quote(zipName) + " " + Quote(out.filename());
+#else
+            // -X 剥 uid/gid extra 字段（跨机分发卫生）；deflate 缺省级 = 分发常态
+            const std::string cmd = "cd " + Quote(out.parent_path()) + " && zip -r -q -X " +
+                                    Quote(zipName) + " " + Quote(out.filename());
+#endif
+            if (RunOk(cmd, "zip 打包") && fs::is_regular_file(zipPath, zec)) {
+                const uint64_t zbytes = (uint64_t)fs::file_size(zipPath, zec);
+                std::printf("[lemon-packager] zip: %s（%llu 件 %lluMiB 压缩后 => OK）\n",
+                            zipPath.string().c_str(), (unsigned long long)actual.size(),
+                            (unsigned long long)(zbytes >> 20));
+            } else {
+                Err("zip 产物缺失/不可读：" + zipPath.string());
+            }
+        }
+    }
     std::printf(
         "[lemon-packager] RESULT pkg-selfcheck: files=%llu bytes=%lluMiB dylibs=%u baked=%u "
         "manifest=%u hashFiles=%u atlasPages=%u atlasSprites=%u closureMiss=%u "
@@ -903,6 +945,6 @@ int main(int argc, char** argv) {
         (unsigned long long)actual.size(), bytes >> 20, (unsigned)bundle.size(), baked,
         (unsigned)index.Entries().size(), (unsigned)pkgFiles.size(), atlasStats.pages,
         atlasStats.sprites, closureMiss, essentialMiss, inventoryMiss, extra,
-        ok ? "OK" : "FAIL");
-    return ok ? 0 : 1;
+        g_errors == 0 ? "OK" : "FAIL"); // zip 步失败（Err 计入）也在此现形——单一结论行
+    return g_errors == 0 ? 0 : 1;
 }
