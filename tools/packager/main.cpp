@@ -11,7 +11,7 @@
 //                          + .lemon/baked/audio/（现烤）+ .lemon/manifest.pkg.json
 //                          （AssetIndex 导出，运行时快路径首查）+ Fonts/（Noto 随包）
 //
-// CLI：lemon-packager --project <dir> --runtime <engine-build-dir> --out <pkg> [--zip] [--force]
+// CLI：lemon-packager --project <dir> --runtime <engine-build-dir> --out <pkg> [--zip] [--app] [--force]
 //   --project  游戏项目根（含 project.lemon 与 Assets/Scripts/Game.csproj；顶层
 //              Game/Game.csproj 旧布局兜底，2026-10-14 布局归一）
 //   --runtime  引擎构建目录（build/mac——取 Engine/Entry/lemon-game 与 Scripting 托管件）
@@ -19,12 +19,24 @@
 //   --zip      自检通过后压 <out>.zip（分发层压缩，M7b 批③ ADR-022 D4-A：mac =
 //              /usr/bin/zip / win = bsdtar 外呼本机工具，零新依赖；引擎读侧零
 //              改动——zip 只是分发容器，解压即还原目录包；内容根 = out 目录名单顶层）
-//   --force    出包根在场时整删重建（zip 目标同理：在场先删再压）
+//   --app      自检通过后组装 <净名>.app（mac 分发形态，M7b 批④ ADR-022 D6：
+//              Info.plist + MacOS/{lemon-game,data,runtime,ICD} + Frameworks/
+//              dylib——GameEntry exe 旁三约束在 Contents/MacOS 内满足，引擎零
+//              改动；内签名 ad-hoc（bundle seal 与 MacOS 内 data/ 树不兼容，
+//              批④ 实抓——seal/公证归 P2 账号窗口）。win 侧拒收——win 安装面
+//              = --nsi）
+//   --nsi <pkgRoot>  独立模式（不与装配参数并用）：对已组装的 win 包根生成
+//              <pkgRoot>.nsi（NSIS 模板：MUI2 + Program Files/开始菜单/卸载器，
+//              名取 <pkgRoot>/data/project.lemon）→ makensis 外呼编译出
+//              <pkgRoot>-setup.exe（M7b 批④ ADR-022 D6；跨宿主可跑——mac 机
+//              亦可编译 win 安装器，模板机器证载体）。VM 实装 = M7b 批⑤
+//   --force    出包根在场时整删重建（zip/app/nsi 目标同理：在场先删再压/重出）
 //
 // 自检（RESULT pkg-selfcheck 行，回归口径）：依赖闭环 + 关键件在场 +
 // 文件清单对账（组装期记账 ⊆ 实走；runtime/ publish 树外零多出）。
 // 依赖本机工具：dotnet（win 侧闭包用内置 PE import 解析——dumpbin 要 vcvars
-// 环境，用户裸 shell 会哑火，批⑦ 决策 D-7b 弃外呼）。
+// 环境，用户裸 shell 会哑火，批⑦ 决策 D-7b 弃外呼）；zip/bsdtar（批③）；NSIS
+// makensis（批④ --nsi 安装器编译，THIRD_PARTY 构建期工具行）。
 #include <cctype>
 #include <cstdio>
 #include <cstdint>
@@ -70,6 +82,13 @@ constexpr uint32_t kSpriteIdBase = 2;
 // guid 形引用的下界（组件 id/team 等小整数域与 u64 随机 guid 的分界；GameFlow
 // 三同步后的 guid 十进制恒为全幅 u64——M7a 前置修复的实测口径）
 constexpr uint64_t kGuidLikeFloor = 1ull << 40;
+#if !defined(_WIN32)
+// .app 双形态 rpath（M7b 批④）：平铺装配期与 @loader_path 一并挂足（一次签名成
+// ——批④ 实抓：对 Contents/MacOS 内路径 codesign 会按 bundle 上下文记资源封印，
+// 拷入后 verify 报 resources present——exe 外科手术必须在包外做完）。平铺包内
+// 不命中（@loader_path 先中），.app 内命中 Contents/Frameworks。
+constexpr const char* kAppBundleRpath = "@executable_path/../Frameworks";
+#endif
 
 int g_errors = 0;
 
@@ -261,6 +280,295 @@ bool CopyTree(const fs::path& src, const fs::path& dst,
     return true;
 }
 
+// ---- 分发形态层（M7b 批④；ADR-022 D6）——目录包之上的容器，不触装配/自检对账域 ----
+
+// XML 元字符转义（Info.plist 值面单点——项目名含 &<>"' 时 plist 保真）
+std::string XMLEscape(const std::string& s) {
+    std::string out;
+    for (char c : s) {
+        switch (c) {
+            case '&': out += "&amp;"; break;
+            case '<': out += "&lt;"; break;
+            case '>': out += "&gt;"; break;
+            case '"': out += "&quot;"; break;
+            case '\'': out += "&apos;"; break;
+            default: out.push_back(c);
+        }
+    }
+    return out;
+}
+
+// 文件系统安全净名（.app 目录名 / NSIS 安装目录与注册键段）：保留 [A-Za-z0-9-_]，
+// 余字符折叠 '_'，首尾 '_' 剥除，空 = LemonGame。显示名不受限（CFBundleName /
+// NSIS Name 走转义/Unicode 原值——中文名只净文件系统落位面）。
+std::string SanitizeName(const std::string& name) {
+    std::string s;
+    for (char c : name) {
+        const bool ok = (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
+                        (c >= '0' && c <= '9') || c == '-' || c == '_';
+        s.push_back(ok ? c : '_');
+    }
+    const size_t b = s.find_first_not_of('_'), e = s.find_last_not_of('_');
+    if (b == std::string::npos) return "LemonGame";
+    return s.substr(b, e - b + 1);
+}
+
+// NSIS 串字面量转义（Name/快捷键等值面——引号是 NSIS 串定界符）
+std::string NsiEscape(const std::string& s) {
+    std::string out;
+    for (char c : s) {
+        if (c == '"') out += "$\\\""; // NSIS 转义形 $"
+        else out.push_back(c);
+    }
+    return out;
+}
+
+// ---- --nsi 独立模式（M7b 批④；ADR-022 D6；批⑤ VM 同链实装）----
+// 模板口径：MUI2 向导（目录/安装页）+ $PROGRAMFILES64\<净名> + admin 提权 +
+// SOLID lzma（分发压缩——批③ 实测口径同源）+ File 逐顶层收件 + 开始菜单快捷键
+// + 卸载器（ARP 登记六件）。**存档零接触**：批① 存档在 %APPDATA%\<name>\saves，
+// 卸载节只清 $INSTDIR + 快捷键 + ARP 键——用户数据保留（行业常态；⑨ 走查对表）。
+// 未签名 SmartScreen 警告 = ADR-022 已登记不阻塞；版本资源（VIProductVersion）=
+// 登记不阻塞（project.lemon 无 version 字段，v1 固定注释）。.nsi 编码 = UTF-8 +
+// BOM（makensis 按 BOM 识别 UTF-8——项目名/资产名含中文时 Unicode NSIS 保真，
+// 无 BOM 按 ANSI 解析会烂）。
+bool WriteWinNsi(const fs::path& pkgRoot, const std::string& name, const fs::path& nsiPath,
+                 const fs::path& setupPath) {
+    const std::string san = SanitizeName(name);
+    std::string files;
+    std::error_code ec;
+    for (fs::directory_iterator it(pkgRoot, ec), end; it != end; it.increment(ec)) {
+        if (ec) {
+            Err("包根遍历失败：" + pkgRoot.string() + "（" + ec.message() + "）");
+            return false;
+        }
+        // .nsi 内路径按 makensis 宿主平台格式化（.string() = win 反斜杠 / POSIX 斜杠
+        // ——File 指令引用编译机本地件，跨宿主编译 = makensis 自身能力）
+        const std::string p = it->path().string();
+        files += it->is_directory(ec) ? "  File /r \"" + p + "\"\n" : "  File \"" + p + "\"\n";
+    }
+    std::ofstream f(nsiPath, std::ios::binary | std::ios::trunc);
+    if (!f) {
+        Err(".nsi 写入失败：" + nsiPath.string());
+        return false;
+    }
+    const char bom[3] = {'\xEF', '\xBB', '\xBF'};
+    f.write(bom, 3);
+    const std::string arpKey =
+        "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\" + san;
+    f << "; lemon-packager 生成（M7b 批④；ADR-022 D6）——项目 " << name << "\n"
+      << "; 重生成勿手改；存档零接触（%APPDATA%\\" << name << " 不动——卸载只清安装目录与快捷键）\n"
+      << "Unicode true\n!include \"MUI2.nsh\"\n\n"
+      << "Name \"" << NsiEscape(name) << "\"\n"
+      << "OutFile \"" << setupPath.string() << "\"\n"
+      << "InstallDir \"$PROGRAMFILES64\\" << san << "\"\n"
+      << "RequestExecutionLevel admin\nSetCompressor /SOLID lzma\n\n"
+      << "!define MUI_ABORTWARNING\n"
+      << "!insertmacro MUI_PAGE_DIRECTORY\n!insertmacro MUI_PAGE_INSTFILES\n"
+      << "!insertmacro MUI_UNPAGE_CONFIRM\n!insertmacro MUI_UNPAGE_INSTFILES\n"
+      << "!insertmacro MUI_LANGUAGE \"English\"\n"
+      << "!insertmacro MUI_LANGUAGE \"SimpChinese\"\n\n"
+      << "Section \"Install\"\n"
+      << "  SetOutPath \"$INSTDIR\"\n" << files
+      << "  CreateDirectory \"$SMPROGRAMS\\" << NsiEscape(name) << "\"\n"
+      << "  CreateShortCut \"$SMPROGRAMS\\" << NsiEscape(name) << "\\" << NsiEscape(name)
+      << ".lnk\" \"$INSTDIR\\lemon-game.exe\"\n"
+      << "  WriteUninstaller \"$INSTDIR\\Uninstall.exe\"\n"
+      << "  WriteRegStr HKLM \"" << arpKey << "\" \"DisplayName\" \"" << NsiEscape(name)
+      << "\"\n"
+      << "  WriteRegStr HKLM \"" << arpKey << "\" \"UninstallString\" \"$INSTDIR\\Uninstall.exe\"\n"
+      << "  WriteRegStr HKLM \"" << arpKey << "\" \"DisplayIcon\" \"$INSTDIR\\lemon-game.exe\"\n"
+      << "  WriteRegDWORD HKLM \"" << arpKey << "\" \"NoModify\" 1\n"
+      << "  WriteRegDWORD HKLM \"" << arpKey << "\" \"NoRepair\" 1\n"
+      << "SectionEnd\n\n"
+      << "Section \"Uninstall\"\n"
+      << "  RMDir /r \"$INSTDIR\"\n"
+      << "  RMDir /r \"$SMPROGRAMS\\" << NsiEscape(name) << "\"\n"
+      << "  DeleteRegKey HKLM \"" << arpKey << "\"\n"
+      << "SectionEnd\n";
+    if (!f) {
+        Err(".nsi 写入不完整：" + nsiPath.string());
+        return false;
+    }
+    return true;
+}
+
+// makensis 探测（PATH → win 显式安装位；缺席 = 空串，响亮失败归调用方）
+std::string MakensisCmd() {
+#if defined(_WIN32)
+    if (Run("makensis -VERSION").rc == 0) return "makensis";
+    const char* pf = std::getenv("ProgramFiles");
+    const fs::path cand =
+        fs::path(pf && *pf ? pf : "C:\\Program Files") / "NSIS" / "makensis.exe";
+    std::error_code ec;
+    if (fs::is_regular_file(cand, ec) && Run(Quote(cand) + " -VERSION").rc == 0)
+        return Quote(cand);
+    return {};
+#else
+    return Run("makensis -VERSION").rc == 0 ? std::string("makensis") : std::string();
+#endif
+}
+
+bool BuildInstaller(const fs::path& nsiPath, const fs::path& setupPath, bool force) {
+    std::error_code ec;
+    if (fs::exists(setupPath, ec)) {
+        if (!force) {
+            Err("安装器目标已存在（--force 先删再出）：" + setupPath.string());
+            return false;
+        }
+        fs::remove(setupPath, ec);
+    }
+    const std::string makensis = MakensisCmd();
+    if (makensis.empty()) {
+        Err("makensis 不可用（PATH 无；win 兜底位 %ProgramFiles%\\NSIS\\makensis.exe 亦无）——"
+            "NSIS 安装器编译需本机安装 NSIS（mac = brew install makensis）");
+        return false;
+    }
+    if (!RunOk(makensis + " " + Quote(nsiPath), "makensis 编译 " + nsiPath.filename().string()))
+        return false;
+    if (!fs::is_regular_file(setupPath, ec)) {
+        Err("安装器产物缺失（OutFile 与预期不符）：" + setupPath.string());
+        return false;
+    }
+    return true;
+}
+
+// --nsi 独立模式主体（main 早分支调用；契约见头注）
+void RunNsiMode(const std::string& pkgRootArg, bool force) {
+    std::error_code ec;
+    const fs::path pkgRoot = fs::absolute(fs::path(pkgRootArg), ec);
+    if (!fs::is_regular_file(pkgRoot / "lemon-game.exe", ec) ||
+        !fs::is_regular_file(pkgRoot / "data" / "project.lemon", ec)) {
+        Err("--nsi 包根不是 win 包形态（须 lemon-game.exe ∧ data/project.lemon 在场——"
+            "先以 win 机 packager 装配出包根）：" + pkgRoot.string());
+        return;
+    }
+    const lemon::assets::ProjectFile pf = lemon::assets::LoadProjectFile((pkgRoot / "data").string());
+    if (!pf.ok) {
+        Err("包内 project.lemon 不可用：" + (pkgRoot / "data").string());
+        return;
+    }
+    const fs::path nsiPath = pkgRoot.parent_path() / (pkgRoot.filename().string() + ".nsi");
+    const fs::path setupPath =
+        pkgRoot.parent_path() / (pkgRoot.filename().string() + "-setup.exe");
+    if (!WriteWinNsi(pkgRoot, pf.name, nsiPath, setupPath)) return;
+    if (!BuildInstaller(nsiPath, setupPath, force)) return;
+    std::ifstream f(setupPath, std::ios::binary);
+    char mz[2] = {};
+    f.read(mz, 2);
+    if (!f || mz[0] != 'M' || mz[1] != 'Z') {
+        Err("安装器产物非 PE（M.Z 头缺失）：" + setupPath.string());
+        return;
+    }
+    std::printf("[lemon-packager] nsi: %s（PE %lluMiB => OK）\n", setupPath.string().c_str(),
+                (unsigned long long)((uint64_t)fs::file_size(setupPath, ec) >> 20));
+}
+
+#if !defined(_WIN32)
+// ---- mac .app bundle（--app；M7b 批④ ADR-022 D6）----
+// GameEntry exe 旁三约束（data/ 批①判定 + runtime/ 解析链 + MoltenVK_icd.json ICD
+// 自举——GameEntry.cpp ExeDir 派生三处）全在 Contents/MacOS 内满足——引擎零改动；
+// dylib 归 Frameworks/（批⓪ §2.4 规定结构；@rpath 引用经主 exe 的
+// kAppBundleRpath 解析——平铺装配期双 rpath 一次挂足，.app 内 exe 零手术）。ICD library_path 重写 ../Frameworks/（清单相对自身
+// 解析——ADR-016 口径）。产物 = 包外 sibling，自检对账域已闭（不记账；zip 同款）。
+// Resources/ 不建空目录（codesign 不需要；icon = P2 窗口登记项）。双击 = LaunchServices
+// 零参启动 → 包形态判定命中（批①）→ OS 用户目录存档。签名 = ad-hoc；Developer ID
+// 公证 = P2 账号窗口（ADR-022 前置三态）。
+void WriteAppBundle(const fs::path& out, const std::string& name, bool force,
+                    const std::unordered_map<std::string, fs::path>& bundle) {
+    std::error_code ec;
+    const std::string san = SanitizeName(name);
+    const fs::path app = out.parent_path() / (san + ".app");
+    if (fs::exists(app, ec)) {
+        if (!force) {
+            Err("--app 目标已存在（--force 整删重建）：" + app.string());
+            return;
+        }
+        fs::remove_all(app, ec);
+    }
+    const fs::path contents = app / "Contents";
+    const fs::path macOs = contents / "MacOS";
+    const fs::path fw = contents / "Frameworks";
+    fs::create_directories(macOs, ec);
+    fs::create_directories(fw, ec);
+    // 平面拷贝助手（不记账——.app 为包外容器，自检对账域已闭）
+    const auto CopyPlain = [](const fs::path& src, const fs::path& dst) {
+        std::error_code cec;
+        fs::create_directories(dst.parent_path(), cec);
+        if (!fs::copy_file(src, dst, fs::copy_options::overwrite_existing, cec)) {
+            Err("拷贝失败：" + src.string() + " -> " + dst.string() + "（" + cec.message() + "）");
+            return false;
+        }
+        return true;
+    };
+    const auto CopyTreePlain = [&CopyPlain](const fs::path& src, const fs::path& dst) {
+        std::error_code cec;
+        for (auto it = fs::recursive_directory_iterator(src, cec);
+             it != fs::recursive_directory_iterator(); it.increment(cec)) {
+            if (cec) {
+                Err("目录遍历失败：" + src.string() + "（" + cec.message() + "）");
+                return false;
+            }
+            if (!it->is_regular_file(cec)) continue;
+            const fs::path rel = fs::relative(it->path(), src, cec);
+            if (!CopyPlain(it->path(), dst / rel)) return false;
+        }
+        return true;
+    };
+    // 主执行件：原样拷贝——双形态 rpath 与签名在平铺装配期已挂足（kAppBundleRpath
+    // 注；批④ 实抓：对包内路径 codesign 手术会被 bundle 上下文污染，外科手术必须
+    // 在包外做完）。签名随拷贝逐位保真（Mach-O LC_CODE_SIGNATURE 在字节内）。
+    if (!CopyPlain(out / "lemon-game", macOs / "lemon-game")) return;
+    if (!CopyTreePlain(out / "data", macOs / "data")) return;
+    if (!CopyTreePlain(out / "runtime", macOs / "runtime")) return;
+    for (const auto& [dylib, real] : bundle)
+        if (!CopyPlain(out / dylib, fw / dylib)) return;
+    // ICD 清单：平铺包版解析后改 library_path 指向 ../Frameworks（结构不变）
+    if (fs::is_regular_file(out / "MoltenVK_icd.json", ec)) {
+        std::ifstream sj(out / "MoltenVK_icd.json", std::ios::binary);
+        std::string t((std::istreambuf_iterator<char>(sj)), std::istreambuf_iterator<char>());
+        const Json j = Json::parse(t, nullptr, /*allow_exceptions=*/false);
+        if (j.is_discarded() || !j.contains("ICD")) {
+            Err("MoltenVK_icd.json 解析失败（.app 形态不入）：" + (out / "MoltenVK_icd.json").string());
+            return;
+        }
+        Json patched = j;
+        patched["ICD"]["library_path"] = "../Frameworks/libMoltenVK.dylib";
+        std::ofstream dj(macOs / "MoltenVK_icd.json", std::ios::trunc);
+        dj << patched.dump(2) << "\n";
+    }
+    // Info.plist（值面 XML 转义单点；标识符 = io.lemon.<净名小写>；版本固定
+    // 0.1.0——project.lemon 无 version 字段，登记项）
+    std::string ident = san;
+    for (char& c : ident) c = (char)std::tolower((unsigned char)c);
+    std::ofstream pl(contents / "Info.plist", std::ios::trunc);
+    pl << "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+       << "<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" "
+          "\"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n"
+       << "<plist version=\"1.0\">\n<dict>\n"
+       << "  <key>CFBundleExecutable</key><string>lemon-game</string>\n"
+       << "  <key>CFBundleName</key><string>" << XMLEscape(name) << "</string>\n"
+       << "  <key>CFBundleIdentifier</key><string>io.lemon." << ident << "</string>\n"
+       << "  <key>CFBundleVersion</key><string>0.1.0</string>\n"
+       << "  <key>CFBundleShortVersionString</key><string>0.1.0</string>\n"
+       << "  <key>CFBundlePackageType</key><string>APPL</string>\n"
+       << "  <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>\n"
+       << "  <key>LSMinimumSystemVersion</key><string>11.0</string>\n"
+       << "  <key>NSHighResolutionCapable</key><true/>\n"
+       << "</dict>\n</plist>\n";
+    // 签名面 = **内签名形态**（批④ 实抓修订 2026-11-18）：exe 已重签（上）+
+    // Frameworks dylib 随拷贝携带装配期 ad-hoc 签（平铺包批⑤ 刚签完）。
+    // bundle seal 与本形态根本不兼容——Contents/MacOS 内的 data/ 任意树会被
+    // codesign 当"未签名子代码"拒（--deep 与非 deep 双实测，见批文件 §6）；
+    // seal + Developer ID 公证归 P2 账号窗口（ADR-022 前置三态）。x64 dyld
+    // 不硬性要求签名；arm64 干净机要求 = 主执行件已满足（与平铺包同口径）。
+    if (g_errors != 0) return;
+    std::printf("[lemon-packager] app: %s（双击即跑；内签名 ad-hoc，seal = P2 窗口）\n",
+                app.string().c_str());
+}
+#endif // !_WIN32（.app 组装）
+
+
 // ---- guid 形引用悬空扫描（.scene/.prefab/.clip/.ani/.controller 对索引）----
 void CheckDanglingRefs(const fs::path& projectRoot, const lemon::assets::AssetIndex& index) {
     std::unordered_set<uint64_t> known;
@@ -327,24 +635,49 @@ void CheckDanglingRefs(const fs::path& projectRoot, const lemon::assets::AssetIn
 } // namespace
 
 int main(int argc, char** argv) {
-    std::string projectArg, runtimeArg, outArg, ridArg;
-    bool force = false, zipOut = false;
+    std::string projectArg, runtimeArg, outArg, ridArg, nsiArg;
+    bool force = false, zipOut = false, appOut = false;
     for (int i = 1; i < argc; ++i) {
         if (!std::strcmp(argv[i], "--project") && i + 1 < argc) projectArg = argv[++i];
         else if (!std::strcmp(argv[i], "--runtime") && i + 1 < argc) runtimeArg = argv[++i];
         else if (!std::strcmp(argv[i], "--out") && i + 1 < argc) outArg = argv[++i];
         else if (!std::strcmp(argv[i], "--rid") && i + 1 < argc) ridArg = argv[++i];
+        else if (!std::strcmp(argv[i], "--nsi") && i + 1 < argc) nsiArg = argv[++i];
         else if (!std::strcmp(argv[i], "--force")) force = true;
         else if (!std::strcmp(argv[i], "--zip")) zipOut = true;
+        else if (!std::strcmp(argv[i], "--app")) appOut = true;
         else {
-            std::printf("lemon-packager：未知参数 %s（--project/--runtime/--out/--rid/--zip/--force）\n",
+            std::printf("lemon-packager：未知参数 %s（--project/--runtime/--out/--rid/"
+                        "--nsi/--zip/--app/--force）\n",
                         argv[i]);
             return 2;
         }
     }
+#if defined(_WIN32)
+    if (appOut) { // mac 分发形态 win 机无意义——响亮拒收（win 安装面 = --nsi）
+        std::printf("lemon-packager：--app 仅 mac 分发形态（win 安装面 = --nsi <pkgRoot>）\n");
+        return 1;
+    }
+#endif
+    // ---- --nsi 独立模式（M7b 批④；ADR-022 D6）----
+    // 对已组装的 win 包根二次调用：生成 .nsi + makensis 编译安装器。与装配参数
+    // 互斥（装配三件/--zip/--app 皆装配态面）；跨宿主可跑——File 指令路径按
+    // makensis 宿主平台格式化，mac 机亦可编译 win 安装器（模板机器证载体，
+    // 批⑤ VM 实装走同一条链）。
+    if (!nsiArg.empty()) {
+        if (!projectArg.empty() || !runtimeArg.empty() || !outArg.empty() || !ridArg.empty() ||
+            zipOut || appOut) {
+            std::printf("lemon-packager：--nsi 独立模式不与装配参数并用"
+                        "（--project/--runtime/--out/--rid/--zip/--app）\n");
+            return 2;
+        }
+        RunNsiMode(nsiArg, force);
+        return g_errors == 0 ? 0 : 1;
+    }
     if (projectArg.empty() || runtimeArg.empty() || outArg.empty()) {
         std::printf("用法：lemon-packager --project <dir> --runtime <engine-build-dir> "
-                    "--out <pkg> [--rid win-x64|osx-x64] [--zip] [--force]\n");
+                    "--out <pkg> [--rid win-x64|osx-x64] [--zip] [--app] [--force]\n"
+                    "      lemon-packager --nsi <win-pkg-root> [--force]（独立模式：出 NSIS 安装包）\n");
         return 2;
     }
     // dotnet publish RID（批⑦）：缺省按打包宿主平台（mac 机出 mac 包 / win 机出 win 包）；
@@ -605,16 +938,21 @@ int main(int argc, char** argv) {
     }
     Run("install_name_tool -add_rpath '@loader_path' " + Quote(out / "lemon-game")); // 已有则忽略失败
     // rpath 卫生：非 @loader_path 的 rpath 全清（构建机残留路径会按序遮蔽包内件——
-    // JDK rpath 遮蔽 freetype 的实抓事故；@rpath 依赖统一经 exe 的 @loader_path 命中）
+    // JDK rpath 遮蔽 freetype 的实抓事故；@rpath 依赖统一经 exe 的 @loader_path 命中）。
+    // 豁免面 = kAppBundleRpath（.app 双形态第二合法位，批④）
     for (const std::string& rp : RpathsOf(out / "lemon-game"))
-        if (rp != "@loader_path")
+        if (rp != "@loader_path" && rp != kAppBundleRpath)
             RunOk("install_name_tool -delete_rpath " + Quote(rp) + " " + Quote(out / "lemon-game"),
                   "删残留 rpath " + rp);
     for (const auto& [name, real] : bundle)
         for (const std::string& rp : RpathsOf(out / name))
-            if (rp != "@loader_path")
+            if (rp != "@loader_path" && rp != kAppBundleRpath)
                 RunOk("install_name_tool -delete_rpath " + Quote(rp) + " " + Quote(out / name),
                       "删残留 rpath " + rp + "（" + name + "）");
+    // .app 双形态 rpath 一次挂足（见 kAppBundleRpath 注；fresh 包根不可能重复挂）
+    RunOk(std::string("install_name_tool -add_rpath '") + kAppBundleRpath + "' " +
+              Quote(out / "lemon-game"),
+          "补 .app 双形态 rpath");
     // ad-hoc 重签（install_name_tool 改动即失效签名；arm64 干净机 dyld 硬性要求）
     RunOk("codesign -f -s - " + Quote(out / "lemon-game"), "签名 lemon-game");
     for (const auto& [name, real] : bundle)
@@ -836,9 +1174,10 @@ int main(int argc, char** argv) {
                 ++closureMiss;
             }
         }
-        // rpath 卫生自检：非 @loader_path 残留 = 构建机路径泄漏（遮蔽风险）
+        // rpath 卫生自检：非 @loader_path 残留 = 构建机路径泄漏（遮蔽风险）；
+        // 豁免 kAppBundleRpath（.app 双形态第二合法位，批④）
         for (const std::string& rp : RpathsOf(m))
-            if (rp != "@loader_path") {
+            if (rp != "@loader_path" && rp != kAppBundleRpath) {
                 Err("rpath 残留：" + m.filename().string() + " -> " + rp);
                 ++closureMiss;
             }
@@ -937,6 +1276,14 @@ int main(int argc, char** argv) {
                 Err("zip 产物缺失/不可读：" + zipPath.string());
             }
         }
+    }
+    // ---- 8. mac .app bundle（M7b 批④；ADR-022 D6）----
+    // 只对过检包组装（zip 同款口径）；失败走 Err 计入 g_errors → RESULT 同步 FAIL
+    // （单一结论行口径不破）。win 侧 --app 已在 CLI 段红字拒收（#if 双保险）。
+    if (ok && appOut) {
+#if !defined(_WIN32)
+        WriteAppBundle(out, pf.name, force, bundle);
+#endif
     }
     std::printf(
         "[lemon-packager] RESULT pkg-selfcheck: files=%llu bytes=%lluMiB dylibs=%u baked=%u "

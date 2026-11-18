@@ -51,6 +51,9 @@
   以示尊重（其内嵌 stb_vorbis 亦为公有领域，Sean Barrett）。
 - **Luma (MIT)**：JobSystem 队列/窃取结构移植自 `Event/JobSystem.{h,cpp}`，源文件头
   保留来源标注；发布物致谢页保留。
+- **NSIS（zlib 许可）**：Nullsoft——构建期工具（`makensis` 编译 lemon-packager `--nsi`
+  生成的 .nsi 出 Win 安装包，M7b 批④ ADR-022 D6；mac 侧 brew `makensis` 亦可跨编译），
+  **不进发布物**（其输出 = 安装器二进制本体，NSIS 代码零分发；CPM 构建期工具同款口径）。
 
 > 设计文档中规划、尚未引入：Tracy（视调优需要）、
 > steamworks（M7）。引入时在此追加行。（miniaudio 已于 M6c 批⓪ 转正式，见上表。）

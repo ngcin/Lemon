@@ -231,7 +231,7 @@ if [ "${MODE}" = "full" ]; then
     PKGR="${BUILD}/Tools/packager/lemon-packager"
     if [ -x "${PKGR}" ] && [ -d "${TMP}/game" ]; then
         if "${PKGR}" --project "${TMP}/game" --runtime "${BUILD}" \
-                --out "${TMP}/pkg" --force --zip >"${TMP}/pkg-build.log" 2>&1 &&
+                --out "${TMP}/pkg" --force --zip --app >"${TMP}/pkg-build.log" 2>&1 &&
            grep -q "pkg-selfcheck: .* => OK" "${TMP}/pkg-build.log"; then
             pkg_smoke_run() {
                 local out
@@ -331,6 +331,60 @@ if [ "${MODE}" = "full" ]; then
         }
         step "pkg-zip (zip dist bundle: unzip -> zero-arg run OK; engine read-side unchanged; M7b-b3)" \
             pkg_zip_run
+        # M7b 批④（ADR-022 D6）：mac .app bundle 分发形态端到端——出包期产物
+        # ${TMP}/<净名>.app（构建已带 --app；失败 = 出包失败在 pkg-smoke 构建位即红）
+        # 结构三件（Info.plist/MacOS exe/Frameworks）+ plutil -lint + exe 签名裸验
+        # （**bundle 外拷出验**：codesign --verify 对带 Info.plist 的 bundle 内路径
+        # 强制走封印校验——内签名形态（批④ 实抓修订：MacOS 内 data/ 树与 seal 不
+        # 兼容）必须脱离 bundle 上下文验）+ .app 内 exe 零参 --smoke 跑通（exe 旁
+        # data/ 判定 → OS 存档 → ICD → CoreCLR → LAT1 全链双击面机器证）。不钉
+        # fps 门（容器步钉结构面，pkg-zip 同款口径）。净名 = 夹具名（vs-survivor
+        # ASCII 恒等——SanitizeName 对非 ASCII 名会折叠，模板夹具名变更时同步）
+        pkg_app_run() {
+            local name out rc
+            name="$(sed -n 's/.*"name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' \
+                "${TMP}/game/project.lemon" | head -1)"
+            [ -n "${name}" ] || return 1
+            [ -f "${TMP}/${name}.app/Contents/Info.plist" ] || return 1
+            [ -x "${TMP}/${name}.app/Contents/MacOS/lemon-game" ] || return 1
+            [ -n "$(ls "${TMP}/${name}.app/Contents/Frameworks/" 2>/dev/null)" ] || return 1
+            plutil -lint "${TMP}/${name}.app/Contents/Info.plist" >/dev/null || return 1
+            cp "${TMP}/${name}.app/Contents/MacOS/lemon-game" "${TMP}/app-exe-bare" || return 1
+            codesign --verify "${TMP}/app-exe-bare" || return 1
+            rm -f "${TMP}/app-exe-bare"
+            out="$("${TMP}/${name}.app/Contents/MacOS/lemon-game" --smoke --frames 900 2>&1)"; rc=$?
+            [ ${rc} -eq 0 ] || return 1
+            echo "${out}" | grep -q "game-smoke: .* => OK" || return 1
+            echo "${out}" | grep -q "atlas=[1-9]" || return 1
+            return 0
+        }
+        step "pkg-app (mac .app bundle: structure+lint+sig bare-verify+in-app zero-arg smoke OK; M7b-b4)" \
+            pkg_app_run
+        # M7b 批④（ADR-022 D6）：NSIS 模板生成 + makensis 编译机器证（mac 侧）——
+        # stub win 包树（真 data/ 树 + MZ 头假 lemon-game.exe + 假 runtime 一件）→
+        # packager --nsi 独立模式 → .nsi 生成 + makensis 编译出真 Win 安装器 .exe
+        # （'MZ' 头）。VM 实装面（安装/卸载/开始菜单）= 批⑤；makensis 缺席 = SKIP
+        # （工具面缺席非代码回归——与 PKGR 缺席 SKIP 同先例；在场但失败 = 红响亮）
+        if command -v makensis >/dev/null 2>&1; then
+            pkg_nsi_run() {
+                local out rc
+                rm -rf "${TMP}/nsistub" "${TMP}/nsistub.nsi" "${TMP}/nsistub-setup.exe"
+                mkdir -p "${TMP}/nsistub/runtime"
+                cp -R "${TMP}/pkg/data" "${TMP}/nsistub/data" || return 1
+                printf 'MZ' > "${TMP}/nsistub/lemon-game.exe"
+                printf 'test' > "${TMP}/nsistub/runtime/Lemon.Entry.dll"
+                out="$("${PKGR}" --nsi "${TMP}/nsistub" 2>&1)"; rc=$?
+                [ ${rc} -eq 0 ] || { echo "${out}" | tail -5 | sed 's/^/       /'; return 1; }
+                echo "${out}" | grep -q "nsi: .* => OK" || return 1
+                [ -f "${TMP}/nsistub.nsi" ] || return 1
+                [ "$(head -c 2 "${TMP}/nsistub-setup.exe" 2>/dev/null)" = "MZ" ] || return 1
+                return 0
+            }
+            step "nsi-template (NSIS template gen + makensis compile -> real Win installer; M7b-b4)" \
+                pkg_nsi_run
+        else
+            echo "  SKIP nsi-template (makensis 缺席——brew install makensis 后重跑)"
+        fi
     else
         echo "  SKIP pkg-saves (missing ${GAME} 或 ${TMP}/pkg)"
     fi

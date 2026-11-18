@@ -164,6 +164,8 @@ M7a 出包线新增的**交付物**（非引擎源码件）及其平台状态—
 | `lemon-editor` | 编辑器（brew 工具链 + dotnet SDK 开发机形态） | ✅ 本机全量回归 20 步（批⑧ 起） | ✅ W1 VM 构建 + ctest 4/4 / W6 行为表（真机 GPU 待 W5 物理机） |
 | `lemon-game` | 独立运行时（`Engine/Entry/GameEntry`，不链 editor-core/ImGui） | ✅ 批④ 四屏零 C++ + 批⑤ 干净包 | ✅ W2 构建 / W3 lavapipe 冒烟 / W4 出包双击即玩 |
 | `lemon-packager` | 出包器（`Tools/packager`，链 lemon-engine） | ✅ 批⑤（dylib 闭包 + MoltenVK ICD 自举 + ad-hoc 签） | ✅ 批⑦/W4（PE 闭包白名单 + 静态 CRT + vulkan-1.dll） |
+| Win 安装包（NSIS） | `lemon-packager --nsi <pkgRoot>` 独立模式（M7b 批④）：模板 .nsi（MUI2 + Program Files/开始菜单/卸载器/ARP + SOLID lzma）→ makensis 外呼 | ✅ 模板机器证（stub 包 → 真 Win 安装器 .exe；跨宿主编译，批④） | 批⑤ VM 实装（安装/卸载/开始菜单对表） |
+| mac .app bundle | `lemon-packager --app`（M7b 批④）：Info.plist + MacOS/{lemon-game,data,runtime,ICD} + Frameworks/（双 rpath 平铺装配期挂足）+ 内签名 ad-hoc（bundle seal 与 MacOS 内 data/ 树不兼容——seal/公证 = P2 账号窗口） | ✅ 批④（结构/plutil/签名裸验/.app 内零参 smoke） | —（win 安装面 = NSIS 行） |
 | dotnet runtime 分发 | `dotnet publish -r <rid> --self-contained` → 包内 `runtime/`（干净机零 dotnet 安装） | ✅ 批⑤（CoreCLRHost 三修） | ✅ W4（hostfxr.dll 探测名热修 + ACP 宽化 W6） |
 | CI 门禁 | GitHub Actions win job（逻辑面）+ 本机 `Tools/ci-daily.sh`（mac 全量，09 §9）——**手动档**（2026-10-07 用户拍板：schedule/launchd 定时均撤，工具留档） | ✅ 手动一键（批⑧） | ✅ run #10 首绿 + 手动 dispatch（批⑧） |
 
