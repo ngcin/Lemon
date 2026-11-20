@@ -47,6 +47,12 @@
 - 批⑥ NativeAOT 若判可行将冲击 CoreCLR 主路径（热重载 / ADR-020 反射通道 / ALC 卸载）——评估报告先行，拍板才动代码。
 - B 案（zstd）触发时 THIRD_PARTY/CPM 登记随批（当前零新依赖）。
 
+## 追记（2026-11-20，用户拍板）：mac 分发 = 非目标；编辑器打包面 = 段后支持批 S2
+
+- **mac 分发 = 非目标**（用户："几乎没有用 mac 玩单机游戏的"；Windows 分发唯一）——D1 的"macos 开发可用级"口径不变（mac 仍为开发机 + 自测面，回归 pkg-app 步保留）；**P2（Apple Developer）从"暂无挂起"转"非目标"**——签名/公证/物理机 W5 窗口随 mac 分发一起不再等待；win→mac 出包方向关闭。
+- **编辑器打包入口立项 = 段后支持批 S2**（[S2 批①](../Plans/M7b/2026-11-20-s2-b1-vm-farm-package-cli.md)）：mac 开发机 → Windows 包走 **VM/CI 农场**（批⑤ prlctl 自动化底座编排化 = `tools/package-win.sh`），**不做 zig/mingw 交叉编译**（第三编译器方言 CI 账 > 收益；VM 农场零新工具链，Unreal UAT 同思路）。架构口径 = 编排 CLI 权威 + 编辑器薄壳（批② PackagePanel 零打包逻辑——Unity Build Settings 分层纪律平移）。v1 只出包（安装验证轮留批⑤ E2E 手动档）；引擎源 = 工作树拷贝（所见即所得）。
+- D12 执行序不受扰：本批为段后支持批（S1 先例），批⑥ C# 保护评估 + ⑨ 收官仍待开工。
+
 ## 范围边界（不做）
 
 Steam Input/Rich Presence/好友/创意工坊/服务器列表；RemoteStorage 显式 API；MSIX/微软商店；mac 公证商业证书采购；GPU 压缩纹理（BC/ASTC）；深度 DRM/自研加密；自研增量更新；Linux 平台；本地化分发（Steam 内建）；反作弊；Steam/其他分发平台集成主体（⑦⑧ 挂起批 + 后续平台届时另立项）。

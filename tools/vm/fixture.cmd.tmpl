@@ -1,0 +1,11 @@
+@echo off
+rem fixture: overwrite reanchored csproj (HintPath -> win build tree) + dotnet
+rem build warm-up (publish itself is done inside packager self-contained; this
+rem build surfaces dotnet compile errors early, same shape as b5 chain)
+call "%~dp0env.cmd"
+copy /y "%UNC%\vm\Game.csproj" "%RUN%\game\@CSREL@" >> "%UNC%\logs\fixture.log" 2>&1
+if errorlevel 1 (>> "%UNC%\logs\fixture.log" echo FIXTURE-COPY-FAIL & exit /b 1)
+cd /d "%RUN%\game\@CSDIR@"
+dotnet build Game.csproj -c Release -o "%RUN%\game\.lemon\bin" >> "%UNC%\logs\fixture.log" 2>&1
+if errorlevel 1 (>> "%UNC%\logs\fixture.log" echo FIXTURE-FAIL & exit /b 1)
+>> "%UNC%\logs\fixture.log" echo FIXTURE-OK %date% %time%

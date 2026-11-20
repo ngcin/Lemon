@@ -1,0 +1,21 @@
+@echo off
+rem win-share full build (source on \\Mac share, build tree C:\lemon-build\win,
+rem R1 style; rerun = incremental, cold build bounded by host --build-timeout)
+call "%~dp0env.cmd"
+cd /d "%RUN%\src"
+rem cache guard: CMakeCache records source dir; wipe when it mismatches this
+rem run's source path (first run after path change, then stable incremental)
+set "SRCSLASH=%RUN:\=/%"
+if exist "C:\lemon-build\win\CMakeCache.txt" findstr /c:"%SRCSLASH%/src" "C:\lemon-build\win\CMakeCache.txt" >nul 2>&1
+if errorlevel 1 (
+  >> "%UNC%\logs\build.log" echo [build] cache source mismatch - wipe cmake cache
+  del /q /f "C:\lemon-build\win\CMakeCache.txt" >nul 2>&1
+  rmdir /s /q "C:\lemon-build\win\CMakeFiles" >nul 2>&1
+)
+>> "%UNC%\logs\build.log" echo [build] configure start %date% %time%
+"%CMAKE_EXE%" --preset win-share >> "%UNC%\logs\build.log" 2>&1
+if errorlevel 1 (>> "%UNC%\logs\build.log" echo CONFIGURE-FAIL & exit /b 1)
+>> "%UNC%\logs\build.log" echo [build] build start %date% %time%
+"%CMAKE_EXE%" --build --preset win-share >> "%UNC%\logs\build.log" 2>&1
+if errorlevel 1 (>> "%UNC%\logs\build.log" echo BUILD-FAIL & exit /b 2)
+>> "%UNC%\logs\build.log" echo BUILD-OK %date% %time%

@@ -388,6 +388,17 @@ if [ "${MODE}" = "full" ]; then
     else
         echo "  SKIP pkg-saves (missing ${GAME} 或 ${TMP}/pkg)"
     fi
+    # M7b 段后支持批 S2 批①：VM 农场编排链入场检查（tools/package-win.sh
+    # --dry-run = 前置探测 + 计划行，不 tar、不动 VM 快照）。prlctl 缺席 = SKIP
+    # 工具面先例（makensis 同款）；VM 缺席不红——dry-run 口径 = 脚本功能可用性
+    # （探测行 + RESULT 单一结论行双判），环境完备性是事实报告非门禁；工程坏 = 红响亮
+    if command -v prlctl >/dev/null 2>&1; then
+        grep_step "package-win-dry (VM farm orchestrator probe+plan; M7b-s2-b1)" \
+            "RESULT package-win(dry-run): .* => OK" \
+            tools/package-win.sh --project demo/svr-test --dry-run
+    else
+        echo "  SKIP package-win-dry (prlctl 缺席——Parallels CLI 不在场，VM 链检查跳过)"
+    fi
     grep_step "guid-chain smoke (insert+rename+manifest-wipe -> reopen per-entity resolve; M6a-b0)" \
         "smoke-guid: .* => OK" \
         "${EDITOR}" --smoke-guid --no-reopen

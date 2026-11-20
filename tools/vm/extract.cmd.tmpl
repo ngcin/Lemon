@@ -1,0 +1,17 @@
+@echo off
+rem unpack engine src + game project (windows builtin bsdtar reads UNC).
+rem C:\pkg persists across runs (incremental build tree depends on it) - the
+rem extract targets MUST be wiped first or a different project's stale files
+rem pile into the tree (real bug caught: svr-test leftovers + template = guid
+rem conflicts in the packager fallback scan).
+call "%~dp0env.cmd"
+>> "%UNC%\logs\extract.log" echo [extract] start %date% %time%
+if exist "%RUN%\src" rmdir /s /q "%RUN%\src"
+if exist "%RUN%\game" rmdir /s /q "%RUN%\game"
+mkdir "%RUN%\src"
+tar -xf "%UNC%\engine-src.tar.gz" -C "%RUN%\src" >> "%UNC%\logs\extract.log" 2>&1
+if errorlevel 1 (>> "%UNC%\logs\extract.log" echo EXTRACT-ENGINE-FAIL & exit /b 1)
+mkdir "%RUN%\game"
+tar -xf "%UNC%\game.tar.gz" -C "%RUN%\game" >> "%UNC%\logs\extract.log" 2>&1
+if errorlevel 1 (>> "%UNC%\logs\extract.log" echo EXTRACT-GAME-FAIL & exit /b 1)
+>> "%UNC%\logs\extract.log" echo EXTRACT-OK %date% %time%

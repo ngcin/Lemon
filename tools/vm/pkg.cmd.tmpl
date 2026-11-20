@@ -1,0 +1,12 @@
+@echo off
+rem real package: lemon-packager --project --force (assembly only; zip lives on
+rem the mac host - cmd cannot cd /d to UNC paths, b3 win bsdtar zip needs a
+rem local cwd. host zips the pkg tree with zip -r -q -X, mac b3 same flags)
+rem self-proof: RESULT pkg-selfcheck ... => OK line (host re-checks via findstr)
+call "%~dp0env.cmd"
+cd /d "C:\lemon-build\win\Tools\packager\Release"
+lemon-packager.exe --project "%RUN%\game" --runtime C:\lemon-build\win --out "%UNC%\pkg" --force > "%UNC%\logs\pkg.log" 2>&1
+if errorlevel 1 (>> "%UNC%\logs\pkg.log" echo PKG-FAIL & exit /b 1)
+findstr /c:"=> OK" "%UNC%\logs\pkg.log" >nul
+if errorlevel 1 (>> "%UNC%\logs\pkg.log" echo PKG-NO-SELFCHECK-OK & exit /b 1)
+>> "%UNC%\logs\pkg.log" echo PKG-OK %date% %time%

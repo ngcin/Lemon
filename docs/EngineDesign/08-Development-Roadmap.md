@@ -170,6 +170,8 @@ Tilemap 数据 + chunk 烘焙渲染 → 碰撞层 → 自动瓦片 + TilePalette
 > **排序约束（2026-09-30 用户拍板）**：M6c 音频先于 M7a 开工。
 > **2026-10-07 重排（用户拍板）**：M7b 发行侧后移至 M9 之后（引擎与编辑器功能优先——出包能力已具备、发行未启动）；新增档位 M7c 接续 M7a 执行，新序 = M7c → M8 → M9 → M7b。见文首注记与 [DevLog](../DevLog/2026-10-07-roadmap-reorder-m7b-deferred.md)。
 > **2026-11-16 开工收窄（用户拍板，[ADR-022](../ADR/ADR-022-M7b-Packaging-Local-First-Steam-Deferred.md)）**：M7b 批⓪ 设计定形（[M7b.md](../Plans/M7b/M7b.md)）+ D1–D12 全数拍板——P1 Steam 账户 / P2 Apple Developer = 暂无，**段收窄 = 打包强化先行**（批①–⑥：存档 OS 用户目录 / 资源校验 / zip·NSIS·`.app` / 干净机 VM 安装回归 / C# 保护评估 → ⑨ 收官），**Steam 集成/云档/成就/depot（批⑦⑧）挂起后置**至"账号到位 ∧ 真实可玩游戏达成"再重排（本地单机优先——整套出包→安装→可玩流程先跑通；后续分发平台不返工：运行时 Steam 面隔离于 `Engine/Platform/Steam/` 动态加载，zip/安装器零 Steam 依赖）。判据三态落账：**"干净机安装即玩"= 打包强化段收口**；"depot 上传成功 / 云档冲突策略生效"= 转后续段注记（⑦⑧ 重排时勾销）。过程 [重排 DevLog](../DevLog/2026-11-16-m7b-b0-reorder-packaging-first.md) · [追认 DevLog](../DevLog/2026-11-16-m7b-b0-ratify-adr022.md)。
+>
+> **2026-11-20 段后支持批 S2 立项（用户拍板，ADR-022 追记）**：**mac 分发 = 非目标**（Windows 分发唯一；P2 转非目标、win→mac 出包方向关闭、`.app` = 开发自测面）；**编辑器打包入口 = S2**（批① = VM 农场编排 CLI `tools/package-win.sh` 入库——mac 开发机→Windows 包，批⑤ prlctl 自动化编目化，不做 zig/mingw 交叉编译；批② = 编辑器 PackagePanel 薄壳）——判据 = CLI 真包 E2E（svr-test zip+NSIS 双产物）+ 回归 package-win-dry 步 + 批② 面板冒烟步。
 
 ### M8 光照与打磨（4 周）
 
