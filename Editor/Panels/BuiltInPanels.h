@@ -876,4 +876,22 @@ private:
     int newW_ = 40, newH_ = 24, newCell_ = 32;
 };
 
+// ---- Package（S2 批②：Windows 打包薄壳——VM 农场编排链编辑器面）----
+// 打包逻辑零下沉（Unity Build Settings 分层纪律）：面板只收集参数（产物形态 +
+// 输出目录）驱动 S2 批① tools/package-win.sh，流式日志 + RESULT 单一结论行 +
+// 前置 chips（prlctl/VM/packager/makensis——开面板即发 dry-run 同链复用）。
+// 长任务面 = PackageRunner 文件轮询（非线程），取消 = SIGTERM。
+class PackagePanel final : public IEditorPanel {
+public:
+    const char* Name() const override { return "Package"; }
+    bool OpenByDefault() const override { return false; }
+    void OnGui(EditorApp& app) override;
+
+private:
+    bool zip_ = true, nsi_ = true;
+    char outDir_[512] = {};                // 产物目录（空 = 启动时填 <root>/.lemon/pkg）
+    bool outDirFilled_ = false;            // 默认值只填一次（切项目重开面板再评估）
+    FilePicker picker_;                    // 内置目录选择（无 OS 对话框，冒烟可测）
+};
+
 } // namespace lemon::editor

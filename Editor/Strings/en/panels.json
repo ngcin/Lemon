@@ -50,5 +50,6 @@
   "tilemap.create_disabled_play": "Cannot create/edit tilemap in Play",
   "tilemap.exists": "Scene already has a tilemap",
   "tilemap.show_flow": "Show flow arrows",
-  "tilemap.flow_hint": "Draws when a NavGoal exists (preview in Edit mode, live field in Play)"
+  "tilemap.flow_hint": "Draws when a NavGoal exists (preview in Edit mode, live field in Play)",
+  "panel.package": "Package"
 }

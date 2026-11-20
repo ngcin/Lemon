@@ -1,0 +1,17 @@
+{
+  "package.form_zip": "zip 分发（解压即跑）",
+  "package.form_nsi": "NSIS 安装器",
+  "package.out": "输出目录",
+  "package.pick_out": "选择…",
+  "package.pick_out_title": "选择输出目录",
+  "package.start": "开始打包（Windows）",
+  "package.cancel": "取消",
+  "package.idle": "就绪",
+  "package.running": "打包中…（VM 构建，日志见下方）",
+  "package.done_ok": "完成——产物已落输出目录",
+  "package.done_fail": "失败（rc=",
+  "package.cancelled": "已取消（VM 侧已在跑的段会自然结束）",
+  "package.proj_missing": "未打开项目",
+  "package.probe": "前置：",
+  "package.log_empty": "（暂无输出——点「开始打包」后此处流式显示编排日志）"
+}

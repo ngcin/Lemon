@@ -396,6 +396,11 @@ if [ "${MODE}" = "full" ]; then
         grep_step "package-win-dry (VM farm orchestrator probe+plan; M7b-s2-b1)" \
             "RESULT package-win(dry-run): .* => OK" \
             tools/package-win.sh --project demo/svr-test --dry-run
+        # S2 批②：打包面板冒烟（开面板 + dry-run 同链自证 + RESULT 行裁决）——
+        # 同 prlctl 门（VM 农场链面探测缺席 = SKIP 响亮；在场则脚本秒级跑完）
+        grep_step "package-panel (editor package panel dry-run chain; M7b-s2-b2)" \
+            "package-smoke: .* => OK" \
+            "${EDITOR}" --project demo/svr-test --smoke-package --frames 420 --no-reopen
     else
         echo "  SKIP package-win-dry (prlctl 缺席——Parallels CLI 不在场，VM 链检查跳过)"
     fi

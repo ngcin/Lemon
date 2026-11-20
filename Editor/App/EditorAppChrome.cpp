@@ -145,6 +145,10 @@ void EditorApp::BuildMenuBar() {
             ImGui::EndMenu();
         }
         ImGui::Separator();
+        // S2 批②：打包入口（Package 按需面板；Play 中禁——与面板启动按钮同门控）
+        if (ImGui::MenuItem(tr("menu.package"), nullptr, false, !ctx_.Playing())) {
+            if (PanelRegistry::Entry* pe = panels_.FindEntry("Package")) pe->open = true;
+        }
         if (ImGui::MenuItem(tr("menu.exit"), nullptr, false, true)) RequestExit();
         ImGui::EndMenu();
     }

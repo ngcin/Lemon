@@ -19,6 +19,7 @@
 #include "Assets/AssetGpuCache.h"
 #include "Renderer/CameraFollow.h" // gameCamFollow_（M7a 批③ 下沉引擎件）
 #include "Assets/FileWatcher.h"
+#include "Assets/PackageRunner.h" // pkgRunner_（S2 批② 打包编排轮询面）
 #include "EditorContext.h"
 #include "Panels/Panel.h"
 #include "Tooling/EditorLog.h"
@@ -108,6 +109,8 @@ struct EditorLaunch {
                                 // 色调/冲击波三断言 + 关链帧逐位同 + 档位切换）
     bool benchSurvivorLit = false; // --bench-survivor-lit：M8 批④ 压测 A 干跑（survivor
                                    // 全链 + 64 灯 + 8 blob + FX 链；fps≥60 门禁，终验归批⑥）
+    bool smokePackage = false;  // --smoke-package：S2 批② 打包面板冒烟（须配 --project；
+                                // 开面板 + dry-run 同链自证 + RESULT 行裁决）
 
     /// 任一注入/冒烟族模式（语言钉定等「回归可复现」口径；不含 bench——纯性能
     /// 测量无 UI 文案断言，M7c 批④ §4 登记项随收官批收口）
@@ -115,7 +118,7 @@ struct EditorLaunch {
         return smoke || smokeUi || smokeDrag || smokeAnim || smokeTemplate ||
                smokeGuid || smokeAudio || smokeUirml || smokeLight || smokeFx || playTest ||
                finalTest || smokeHidpi || smokeTilemap || smokeTile || smokeTd ||
-               !smokeClose.empty();
+               smokePackage || !smokeClose.empty();
     }
 };
 
@@ -160,6 +163,7 @@ public:
     /// M6c 批①：--smoke-audio 资产链冒烟（导入→meta→后台烤→Peek→试听；须 --project）
     bool RunSmokeAudioChain();
     EditorLogRing& Log() { return log_; }
+    PackageRunner& Pkg() { return pkgRunner_; } // S2 批②：打包编排（Package 面板/冒烟消费）
     ImGuiBackend& Ui() { return *ui_; }
     rhi::Device& Device() { return *device_; }
     ViewportRenderer& Viewport() { return *viewport_; }
@@ -417,6 +421,10 @@ private:
     void SmokeTileSample(uint64_t frame);
     bool SmokeTileVerdict();
     Vec2 SmokeTilePoint(Vec2 world); // 世界 → ImGui 窗口点（SceneView 矩形换算）
+    /// --smoke-package 两挂点（S2 批②；EditorAppSmokePackage.cpp）：面板开 +
+    /// dry-run 即发（面板 OnGui 每帧 Poll）/ 末帧裁决（RESULT 行 + 状态）
+    void SmokePackageSeed();
+    bool SmokePackageVerdict();
     /// --bench-survivor/--bench-scene 族三挂点（批③c-6 自 Run 外迁 EditorAppBench.cpp；
     /// 挂点原位逐位不变）：帧段累计（段界戳 Run 帧局部、十参数直传——结构体化
     /// 会跨帧残留）/ 停跑证据采集（返回 playAliveAtStop 等价增量）/ 末帧裁决
@@ -479,6 +487,7 @@ private:
     EditorLaunch* launch_ = nullptr;
     EditorContext ctx_;
     EditorLogRing log_;
+    PackageRunner pkgRunner_; // S2 批②：Windows 打包编排（Package 面板消费）
     FilePicker picker_;
     PickerMode pickerMode_ = PickerMode::Open;
     std::unique_ptr<Window> window_;

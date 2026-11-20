@@ -17,6 +17,7 @@
   "menu.open_project": "Open Project...",
   "menu.recent_projects": "Recent Projects",
   "menu.clear_list": "Clear List",
+  "menu.package": "Package (Windows)...",
   "menu.exit": "Exit",
   "menu.undo": "Undo",
   "menu.redo": "Redo",

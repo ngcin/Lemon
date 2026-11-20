@@ -1,0 +1,17 @@
+{
+  "package.form_zip": "zip distribution (unzip & run)",
+  "package.form_nsi": "NSIS installer",
+  "package.out": "Output dir",
+  "package.pick_out": "Pick...",
+  "package.pick_out_title": "Pick output directory",
+  "package.start": "Package (Windows)",
+  "package.cancel": "Cancel",
+  "package.idle": "Ready",
+  "package.running": "Packaging... (VM build, log below)",
+  "package.done_ok": "Done — artifacts are in the output dir",
+  "package.done_fail": "Failed (rc=",
+  "package.cancelled": "Cancelled (in-flight VM stages finish on their own)",
+  "package.proj_missing": "No project open",
+  "package.probe": "Prereqs:",
+  "package.log_empty": "(no output yet — click \"Package (Windows)\" to stream the orchestrator log here)"
+}

@@ -157,6 +157,9 @@ std::vector<std::unique_ptr<IEditorPanel>> CreateAllPanels() {
     // M9 批④：TilePalette（.tileset 作者面；05 §2 冻结名单解冻第二件——
     // AnimationEditor 先例。按需窗：双击 .tileset / Window 菜单进入）
     out.push_back(std::make_unique<TilePalettePanel>());
+    // S2 批②：Package（Windows 打包薄壳——VM 农场编排链；按需窗：File →
+    // 打包 / Window 菜单进入。OpenByDefault=false 不占默认布局）
+    out.push_back(std::make_unique<PackagePanel>());
     return out;
 }
 

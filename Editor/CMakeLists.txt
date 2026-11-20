@@ -23,6 +23,7 @@ add_library(lemon-editor-core STATIC
   Assets/AssetDatabase.cpp
   Assets/AssetGpuCache.cpp
   Assets/FileWatcher.cpp
+  Assets/PackageRunner.cpp
   Assets/ProjectWizard.cpp
   Interaction/TileBrush.cpp
   Tooling/ThumbCache.cpp
@@ -71,6 +72,7 @@ add_executable(lemon-editor
   App/EditorAppSmokeTilemap.cpp
   App/EditorAppSmokeTile.cpp
   App/EditorAppSmokeTd.cpp
+  App/EditorAppSmokePackage.cpp
   App/EditorAppBench.cpp
   App/EditorAppFinal.cpp
   App/EditorAppUiBridge.cpp
@@ -85,6 +87,7 @@ add_executable(lemon-editor
   Panels/AssetBrowserPanel.cpp
   Panels/HierarchyPanel.cpp
   Panels/InspectorPanel.cpp
+  Panels/PackagePanel.cpp
   Panels/ProfilerPanel.cpp
   Panels/TilePalettePanel.cpp
   Panels/ViewportPanels.cpp
@@ -116,6 +119,11 @@ target_compile_definitions(lemon-editor PRIVATE
 # M7c 批③：编辑器 UI 文案翻译源（Strings/<lang>/*.json；启动扫描装载，改动免编译）
 target_compile_definitions(lemon-editor PRIVATE
   LEMON_EDITOR_STRINGS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/Strings")
+
+# S2 批②：打包编排脚本绝对路径（PackageRunner/Package 面板/冒烟单源——
+# 编辑器构建树与引擎仓库同源假设与 LEMON_TEMPLATE_DIR 同口径）
+target_compile_definitions(lemon-editor PRIVATE
+  LEMON_PACKAGE_SCRIPT="${CMAKE_SOURCE_DIR}/tools/package-win.sh")
 
 # M6a 批③b（ADR-014）：引擎 UI 正字随仓库（Noto Sans SC，OFL——Engine/Ui/Fonts；
 # EditorApp 经此宏装载为 RmlUi fallback 字体；打包 runtime 的字体分发形态归 M8）

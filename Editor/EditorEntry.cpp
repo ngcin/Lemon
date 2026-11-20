@@ -30,7 +30,7 @@ int usageExit(const char* why) {
                 "[--smoke-template] [--smoke-guid] [--smoke-uirml] [--smoke-audio] "
                 "[--smoke-light] [--bench-lights] [--smoke-fx] [--bench-survivor-lit] "
                 "[--smoke-hidpi] [--smoke-lang zh-CN|en] [--smoke-tilemap] [--smoke-tile] "
-                "[--gen-td-template dir] [--smoke-td]\n");
+                "[--smoke-package] [--gen-td-template dir] [--smoke-td]\n");
     return 2;
 }
 
@@ -118,6 +118,9 @@ int main(int argc, char** argv) {
         else if (!std::strcmp(argv[i], "--smoke-tile"))
             launch.smokeTile = true; // M9 批④：编辑器瓦片链（五工具输入画图 +
                                      // Undo/Redo/存读逐字节 + Edit/Play 逐位同）
+        else if (!std::strcmp(argv[i], "--smoke-package"))
+            launch.smokePackage = true; // S2 批②：打包面板冒烟（须配 --project——
+                                        // 开面板 + dry-run 同链自证 + RESULT 裁决）
         else if (!std::strcmp(argv[i], "--smoke-td"))
             launch.smokeTd = launch.smoke = launch.playTest = true; // M9 批⑦ ⑦b：
                                                                     // TD 10 波自动通关

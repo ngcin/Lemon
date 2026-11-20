@@ -47,7 +47,7 @@ Status: 批⓪ ✅ + 批① ✅ 2026-11-16 机器面（[批文件](./2026-11-16-
 | 批 | 文件 | 主题 | 预估 | 出口判据（要点） |
 |---|---|---|---|---|
 | S2 批① ✅ | [2026-11-20-s2-b1-vm-farm-package-cli.md](./2026-11-20-s2-b1-vm-farm-package-cli.md) | VM 农场编排 CLI 入库（mac 宿主 → Windows 包；mac 分发非目标 + 交叉编译不做的评估结论随 ADR-022 追记）：`tools/package-win.sh` 单一编排器（探测/tar 工作树/csproj 重锚/VM 逐段 schtasks/日志流式跟随/zip·NSIS 归集）+ `tools/vm/*.cmd.tmpl` 参数化模板（批⑤ 链收编）+ 回归 package-win-dry 步 | 1 日（当日） | **done 2026-11-20**：真包 E2E svr-test `RESULT package-win: zip=OK nsi=OK elapsed=181s => OK`（92M zip + 66M 安装器；pkg-selfcheck 696 件 closureMiss=0）+ 增量构建跨运行实证（冷 699s → 增量 101s）+ dry-run 门禁绿；坑⑬–⑱ 记批文件 §6 |
-| S2 批② | 开批建文件 | 编辑器 PackagePanel 薄壳（Unity Build Settings 分层纪律：UI 零打包逻辑）：File → 打包入口 + 参数面（形态 ×2/输出目录）+ PackageRunner 文件轮询（非线程——长任务/真取消/绕 #34 popen 债）+ 流式日志 + 前置 chips + --smoke-package 冒烟步 | 1 日 | 回归 full 全绿（+package-panel 步）+ check_alignment 双语对齐 + 面板 dry-run 真包链冒烟 OK + `Engine/` 零 diff |
+| S2 批② ✅ | [2026-11-20-s2-b2-editor-package-panel.md](./2026-11-20-s2-b2-editor-package-panel.md) | 编辑器 PackagePanel 薄壳（Unity Build Settings 分层纪律：UI 零打包逻辑）：File → 打包入口 + 参数面（形态 ×2/输出目录）+ PackageRunner 文件轮询（非线程——长任务/真取消/绕 #34 popen 债）+ 流式日志 + 前置 chips + --smoke-package 冒烟步 | 1 日（当日） | **done 2026-11-20**：回归 full **42/42**（40→42，+package-win-dry/+package-panel；bench fps=88）+ quick 8/8 + check_alignment 双语对齐 + 面板 dry-run 真包链冒烟 OK + VM 全目标构建绿（实抓 strtok_r/if-init 两处平台面已修）+ `Engine/` 零 diff；坑⑳㉑㉒ 记批文件 §6 |
 
 > 估 **7 代码批 / 8–11 工作日**（+走查窗口缓冲；⑦⑧ 挂起不计）。批大小上限纪律（≤2k 行或 ≤3 天/批）：④ 超 3 天即拆 ④a/④b。**⑦⑧ 重排触发**（账号到位 ∧ 真实可玩游戏，其一先到可预研）= 届时用户拍板 + 08 重排注记。
 

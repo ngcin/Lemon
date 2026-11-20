@@ -17,6 +17,7 @@
   "menu.open_project": "打开项目...",
   "menu.recent_projects": "最近打开",
   "menu.clear_list": "清除列表",
+  "menu.package": "打包（Windows）…",
   "menu.exit": "退出",
   "menu.undo": "撤销",
   "menu.redo": "重做",
