@@ -263,7 +263,7 @@ int main(int argc, char** argv) {
         std::snprintf(hud[4], sizeof(hud[4]), "GPU %5.2fms  QUALITY %s  PP %s", ft.gpuMs,
                       TierName(quality.Current()), camera.pixelPerfect ? "ON" : "OFF");
         for (int line = 0; line < 5; ++line)
-            font.DrawText(hudPackets, hud[line], {12, 12 + (float)line * 10}, 1.4f,
+            font.DrawTextBuiltIn(hudPackets, hud[line], {12, 12 + (float)line * 10}, 1.4f,
                           math::PackRGBA(240, 255, 200, 255));
         double e1 = NowMs();
         batcher.Bake(atlas, spritePackets, particlePackets, hudPackets);

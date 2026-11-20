@@ -103,7 +103,7 @@ bool BitmapFont::Init(rhi::Device& device, AtlasRegistry& atlas, uint32_t bindle
     return true;
 }
 
-void BitmapFont::DrawText(std::vector<SpritePacket>& out, const char* text, Vec2 pos,
+void BitmapFont::DrawTextBuiltIn(std::vector<SpritePacket>& out, const char* text, Vec2 pos,
                           float charScale, uint32_t colorBits, uint8_t layer) const {
     SpriteBatchKey key = MakeBatchKey(atlasSlot_, BlendKind::Alpha, FilterKind::Point, layer);
     const uint64_t kh = (key.hash >> 45) & 0xFFFFull;
@@ -203,11 +203,11 @@ float BitmapFont::LineHeight(float scale) const {
     return (float)(bakedAscender_ - bakedDescender_) * scale;
 }
 
-void BitmapFont::DrawTextEx(std::vector<SpritePacket>& out, const char* utf8, Vec2 pos,
+void BitmapFont::DrawTextUtf8(std::vector<SpritePacket>& out, const char* utf8, Vec2 pos,
                             float scale, uint32_t colorBits, uint8_t layer) const {
     // 无外部页：整体走内置 ASCII 路径（现网行为，缺字 '?' 补位语义不变）
     if (!HasBaked()) {
-        DrawText(out, utf8, pos, scale, colorBits, layer);
+        DrawTextBuiltIn(out, utf8, pos, scale, colorBits, layer);
         return;
     }
     std::vector<uint32_t> cps;

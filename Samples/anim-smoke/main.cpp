@@ -346,11 +346,11 @@ int main(int argc, char** argv) {
         const uint32_t ink = math::PackRGBA(240, 255, 200, 255);
         const char* labelL = "C++ Animator+FrameMap";
         const char* labelR = script ? "C# FrameScript (NativeApi Write)" : "C# off (--no-script)";
-        font.DrawText(textPackets, labelL,
+        font.DrawTextBuiltIn(textPackets, labelL,
                       {384.0f - font.TextWidth(labelL, 1.6f) * 0.5f, 128.0f}, 1.6f, ink);
-        font.DrawText(textPackets, labelR,
+        font.DrawTextBuiltIn(textPackets, labelR,
                       {896.0f - font.TextWidth(labelR, 1.6f) * 0.5f, 128.0f}, 1.6f, ink);
-        font.DrawText(textPackets, "filmstrip f0..f15",
+        font.DrawTextBuiltIn(textPackets, "filmstrip f0..f15",
                       {640.0f - font.TextWidth("filmstrip f0..f15", 1.6f) * 0.5f, 552.0f}, 1.6f,
                       ink);
 

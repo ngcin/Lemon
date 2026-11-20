@@ -67,15 +67,17 @@ public:
     float LineHeight(float scale = 1.0f) const;
 
     /// 逐字符生成路径 A 实例包（ASCII 快路径——内置页语义不变）
-    void DrawText(std::vector<SpritePacket>& out, const char* text, Vec2 pos, float charScale,
-                  uint32_t colorBits, uint8_t layer = kDefaultLayer) const;
+    /// （批⑤ win 构建实抓：原 DrawText/DrawTextEx 与 Win32 winuser.h 宏同名
+    /// ——windows.h 一进来成员名即被 #define 改名 → LNK2019/C2039；改名避撞）
+    void DrawTextBuiltIn(std::vector<SpritePacket>& out, const char* text, Vec2 pos, float charScale,
+                         uint32_t colorBits, uint8_t layer = kDefaultLayer) const;
 
     /// 主入口（M7c 批①）：UTF-8 文本 = 外部烘焙页优先，缺字形回退内置页
     /// （warn 一次）。pos = 行框左上角（世界 Y 向下，baseline = pos.y +
     /// ascender×scale）；scale = 世界像素缩放。池化通道
     /// （FxChannel/GameFx）与未来 HUD 数字页共用此口。
-    void DrawTextEx(std::vector<SpritePacket>& out, const char* utf8, Vec2 pos, float scale,
-                    uint32_t colorBits, uint8_t layer) const;
+    void DrawTextUtf8(std::vector<SpritePacket>& out, const char* utf8, Vec2 pos, float scale,
+                      uint32_t colorBits, uint8_t layer) const;
 
     float TextWidth(const char* text, float charScale) const;
     /// UTF-8 版测宽（外部页 advance 累计；缺字按内置 cell 计）
@@ -83,7 +85,7 @@ public:
     uint32_t AtlasSlot() const { return atlasSlot_; }
 
     /// 测试口（M7c 批①）：仅装载度量与页几何（不建纹理、不登记图集）——
-    /// DrawTextEx 的 UV 寻址与缺字回退分支 headless 直测；生产路径走 LoadBaked
+    /// DrawTextUtf8 的 UV 寻址与缺字回退分支 headless 直测；生产路径走 LoadBaked
     bool LoadBakedMetricsForTest(const char* bakedPath) {
         assets::BakedFontInfo info;
         std::vector<assets::FontGlyph> glyphs;

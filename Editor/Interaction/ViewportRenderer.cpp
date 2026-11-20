@@ -529,7 +529,7 @@ void ViewportRenderer::RenderViewport(rhi::CommandList& cl, uint32_t idx, Sprite
                                          : ProceduralAtlas::kCellPx;
             Vec2 anchor{wt.pos.x - assets_.Font().TextWidth(label, labelScale) * 0.5f,
                         wt.pos.y + wt.scale.y * spriteH * 0.5f + 4.0f / cam.zoom};
-            assets_.Font().DrawText(textPackets, label, anchor, labelScale, ink);
+            assets_.Font().DrawTextBuiltIn(textPackets, label, anchor, labelScale, ink);
             ++labels;
         }
     }

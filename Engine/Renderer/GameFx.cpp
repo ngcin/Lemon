@@ -91,7 +91,7 @@ void AppendGameFx(ecs::FxChannel& fx, ecs::Scene& scene, const Rect& view,
         if (drawY < view.min.y) drawY = view.min.y;
         const uint32_t color = (t.color & 0x00FFFFFFu) |
                                ((uint32_t)(uint8_t)(alpha * 255.0f) << 24);
-        font.DrawTextEx(texts, t.text, Vec2{t.x + dx, drawY}, scale, color,
+        font.DrawTextUtf8(texts, t.text, Vec2{t.x + dx, drawY}, scale, color,
                         (uint8_t)kFxTextLayer);
     }
 }

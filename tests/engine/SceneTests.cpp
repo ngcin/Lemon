@@ -924,7 +924,11 @@ void TestSceneAsyncPressure() {
     // 实测 4.0-5.7ms，超 12ms = 机制性回归而非噪声）。sanitizer 构建豁免：ASAN/
     // UBSAN 插桩 2-4x 减速会把墙钟推过任何固定天花板（b11b ASAN 门实跑 20k 场
     // 稳态翻倍超标而 abort——插桩成本非机制回归）；终端性/孤儿/计数断言不受影响
-#if !defined(__SANITIZE_ADDRESS__) && !(defined(__has_feature) && \
+#if defined(_MSC_VER)
+    // MSVC：传统预处理器在 #if 展开 __has_feature(...) 报 C1012（批⑤ VM 构建实抓）
+    // ——win 构建树无 sanitizer 插桩面，天花板断言照跑；豁免判据仅 gcc/clang 族需要
+    Expect(maxStagedMs <= 12.0f, "staged frames respect budget (sanity ceiling 3x)");
+#elif !defined(__SANITIZE_ADDRESS__) && !(defined(__has_feature) && \
     (__has_feature(address_sanitizer) || __has_feature(undefined_behavior_sanitizer)))
     Expect(maxStagedMs <= 12.0f, "staged frames respect budget (sanity ceiling 3x)");
 #endif

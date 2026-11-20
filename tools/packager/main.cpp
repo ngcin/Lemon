@@ -369,6 +369,12 @@ bool WriteWinNsi(const fs::path& pkgRoot, const std::string& name, const fs::pat
       << "!insertmacro MUI_LANGUAGE \"English\"\n"
       << "!insertmacro MUI_LANGUAGE \"SimpChinese\"\n\n"
       << "Section \"Install\"\n"
+      << "  ; 批⑤ win VM 实装修订：NSIS x86 stub 在 WOW64 下注册表写 HKLM\\SOFTWARE\n"
+      << "  ; 会被重定向到 WOW6432Node（ARP 键原生视图查询 MISS）→ 固定 64 视图；\n"
+      << "  ; 快捷键落全用户 Start Menu（SYSTEM/提权上下文 $SMPROGRAMS 默认指当前\n"
+      << "  ; 用户 profile——机器级安装按行业口径落 ProgramData）\n"
+      << "  SetRegView 64\n"
+      << "  SetShellVarContext all\n"
       << "  SetOutPath \"$INSTDIR\"\n" << files
       << "  CreateDirectory \"$SMPROGRAMS\\" << NsiEscape(name) << "\"\n"
       << "  CreateShortCut \"$SMPROGRAMS\\" << NsiEscape(name) << "\\" << NsiEscape(name)
@@ -382,6 +388,8 @@ bool WriteWinNsi(const fs::path& pkgRoot, const std::string& name, const fs::pat
       << "  WriteRegDWORD HKLM \"" << arpKey << "\" \"NoRepair\" 1\n"
       << "SectionEnd\n\n"
       << "Section \"Uninstall\"\n"
+      << "  SetRegView 64\n"
+      << "  SetShellVarContext all\n"
       << "  RMDir /r \"$INSTDIR\"\n"
       << "  RMDir /r \"$SMPROGRAMS\\" << NsiEscape(name) << "\"\n"
       << "  DeleteRegKey HKLM \"" << arpKey << "\"\n"

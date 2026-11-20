@@ -609,14 +609,15 @@ void TestFontBakeGolden() {
     fs::create_directories(dir, ec);
     const std::string a = (dir / "a.baked").string();
     const std::string b = (dir / "b.baked").string();
+    const std::string srcS = src.string(); // win: fs::path::c_str() = 宽字符，BakeFont* 收窄字符（批⑤ VM 构建实抓）
 
     FontBakeParams p;
     p.fontSizePx = 24;
     p.charset = "0123456789暴击闪避格挡MISS";
     p.outlinePx = 1;
     p.outlineColor = 0xFF101010u;
-    Expect(BakeFontFile(src.c_str(), a.c_str(), p), "bake #1 ok");
-    Expect(BakeFontFile(src.c_str(), b.c_str(), p), "bake #2 ok");
+    Expect(BakeFontFile(srcS.c_str(), a.c_str(), p), "bake #1 ok");
+    Expect(BakeFontFile(srcS.c_str(), b.c_str(), p), "bake #2 ok");
     // golden：同 TTF 同参数两次烘焙字节一致（装箱序稳定 + FreeType 光栅确定）
     {
         std::vector<uint8_t> va, vb;
@@ -680,19 +681,19 @@ void TestFontBakeGolden() {
     }
     // 增量重烘判定（S1 验收）：同参数 = 不陈旧；参数变（字符集增减/字号/描边）=
     // 陈旧；产物删 = 陈旧
-    Expect(!BakeFontStale(src.c_str(), a.c_str(), p.Hash()), "same params not stale");
+    Expect(!BakeFontStale(srcS.c_str(), a.c_str(), p.Hash()), "same params not stale");
     FontBakeParams p2 = p;
     p2.charset += "+/%";
-    Expect(BakeFontStale(src.c_str(), a.c_str(), p2.Hash()),
+    Expect(BakeFontStale(srcS.c_str(), a.c_str(), p2.Hash()),
            "charset change detected stale");
     p2 = p;
     p2.fontSizePx = 32;
-    Expect(BakeFontStale(src.c_str(), a.c_str(), p2.Hash()), "size change stale");
+    Expect(BakeFontStale(srcS.c_str(), a.c_str(), p2.Hash()), "size change stale");
     p2 = p;
     p2.outlinePx = 2;
-    Expect(BakeFontStale(src.c_str(), a.c_str(), p2.Hash()), "outline change stale");
+    Expect(BakeFontStale(srcS.c_str(), a.c_str(), p2.Hash()), "outline change stale");
     fs::remove(b, ec);
-    Expect(BakeFontStale(src.c_str(), b.c_str(), p.Hash()), "missing product stale");
+    Expect(BakeFontStale(srcS.c_str(), b.c_str(), p.Hash()), "missing product stale");
     // M14（review 2026-10-09 b11b）：LBF1 头域检——pageW/pageH 零值或巨值时
     // (size_t)w*h*4 可 2^64 回绕（0x80000000² 积 ≡ 0），仅含头+字形表的小文件
     // 即过字节对账，随后 BitmapFont 以 2^31 量级 CreateTexture → abort/驱动 UB。
@@ -745,16 +746,17 @@ void TestBitmapFontBakedAddressing() {
     std::error_code ec;
     fs::create_directories(dir, ec);
     const std::string baked = (dir / "f.baked").string();
+    const std::string srcS = src.string(); // win: 同上（批⑤ VM 构建实抓）
     FontBakeParams p;
     p.fontSizePx = 24;
     p.charset = "0123456789"; // 只含数字——字母 = 缺字形回退路径
-    Expect(BakeFontFile(src.c_str(), baked.c_str(), p), "bake digits-only");
+    Expect(BakeFontFile(srcS.c_str(), baked.c_str(), p), "bake digits-only");
 
     BitmapFont font;
-    // 无外部页：DrawTextEx 整体走内置 ASCII（现网行为）——产包即内置语义
+    // 无外部页：DrawTextUtf8 整体走内置 ASCII（现网行为）——产包即内置语义
     {
         std::vector<SpritePacket> out;
-        font.DrawTextEx(out, "12", Vec2{0, 0}, 1.0f, 0xFFFFFFFFu, 252);
+        font.DrawTextUtf8(out, "12", Vec2{0, 0}, 1.0f, 0xFFFFFFFFu, 252);
         Expect(out.size() == 2, "no baked page -> builtin path quads");
     }
     Expect(font.LoadBakedMetricsForTest(baked.c_str()), "load metrics");
@@ -762,7 +764,7 @@ void TestBitmapFontBakedAddressing() {
     // 外部页命中：UV 覆盖通道产包（批键挂烘焙槽、flags 覆盖位、UV 单调区间）
     {
         std::vector<SpritePacket> out;
-        font.DrawTextEx(out, "10", Vec2{0, 0}, 1.0f, 0xFFFFFFFFu, 252);
+        font.DrawTextUtf8(out, "10", Vec2{0, 0}, 1.0f, 0xFFFFFFFFu, 252);
         Expect(out.size() == 2, "digits on baked page");
         for (const SpritePacket& q : out) {
             Expect(q.key.textureAtlas == BitmapFont::kDefaultBakedSlot, "batch key on baked slot");
@@ -777,7 +779,7 @@ void TestBitmapFontBakedAddressing() {
     // 缺字形回退：字母不在字符集 → 内置 5×7 页（批键回内置槽、无覆盖位）
     {
         std::vector<SpritePacket> out;
-        font.DrawTextEx(out, "A5", Vec2{0, 0}, 1.0f, 0xFFFFFFFFu, 252);
+        font.DrawTextUtf8(out, "A5", Vec2{0, 0}, 1.0f, 0xFFFFFFFFu, 252);
         Expect(out.size() == 2, "fallback + hit mix");
         Expect(out[0].key.textureAtlas != BitmapFont::kDefaultBakedSlot,
                "missing glyph falls back to builtin page");
