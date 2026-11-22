@@ -1,6 +1,6 @@
 # M10 批⓪ —— UiDx 设计定形与开工（预览 / 声明式绑定 / UiKit / 本地化）
 
-Status: planned（设计先行落稿，2026-11-22；**未开工**——开工令后进入评审轮，D1–D10 追认 → ADR-023 落账）
+Status: done（**2026-11-22 当日收官**——设计先行落稿 + 同日开工令：D1–D10 按 [ADR-023](../../ADR/ADR-023-M10-UiDx-Binding-Preview-Localization.md) 落账（整批按本页提案默认；D8 推荐案标注、用户保留否决权）；**T1 ✅ 成立**——`data-lemon-*` 属性保留性 RmlUi 6.3 源码三链实证（通用 handler 全量透传 / DataModel 附着唯一入口 = `data-model` 属性 / 花括号文本 `data-text` 标签 inert），D2 钉板 `data-lemon-bind` 系、fallback 不触发，顺手坐实批④ 装载后 DOM walk 替换可行；**T2 → 批②**（建表耗时/内存随 smoke 实测钉 09）、**T3 → 批①**（预览隔离属批① 范围）——微验证清单§4 按此归批销账；[落账 DevLog](../../DevLog/2026-11-22-m10-b0-ratify-and-b2-go.md)）
 
 ## 1. 目标与范围
 

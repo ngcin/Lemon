@@ -1,7 +1,7 @@
 # ADR-014：游戏 GUI 层正式接入 RmlUi——L1 机制契约（M1–M8）与三波实现
 
 - 日期：2026-09-28
-- 状态：已采纳（原 M6a 批③ 开工执行；**2026-09-29 UI 线独立为 M6b 游戏UI产品壳**，子批 ③a–③e 与批文件随迁 `Plans/M6b/`，编号沿用；ADR-008 D2 回退条件三项原文沿用，持续有效）
+- 状态：已采纳（原 M6a 批③ 开工执行；**2026-09-29 UI 线独立为 M6b 游戏UI产品壳**，子批 ③a–③e 与批文件随迁 `Plans/M6b/`，编号沿用；ADR-008 D2 回退条件三项原文沿用，持续有效；**2026-11-22 M10 UiDx 扩展——绑定/预览/本地化的 op·事件尾加与 D5 悬案执行拍板，见 [ADR-023](./ADR-023-M10-UiDx-Binding-Preview-Localization.md)**）
 - 影响：[ADR-008](./ADR-008-Runtime-UI-Strategy.md)（D2 转正式执行、D3 重写——状态行已注记）、[08-Development-Roadmap](../EngineDesign/08-Development-Roadmap.md)（§2 M6b 行 + 文首重排注记、§4 砍单 #4 注记）、[06-Asset-Pipeline](../EngineDesign/06-Asset-Pipeline-Out-of-Box.md) §8（v1.x 触发注记）、`THIRD_PARTY.md`（RmlUi spike 期 → 正式，批③a 开工时落）、[M6b.md](../Plans/M6b/M6b.md)（原 M6a.md 批③ 行，2026-09-29 迁）
 
 ## 背景
