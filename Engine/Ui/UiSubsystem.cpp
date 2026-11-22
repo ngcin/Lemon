@@ -211,6 +211,10 @@ struct UiSubsystem::Impl {
     std::deque<UiEventC> events;      // 事件出队（Update 期由文档监听器产入）
     uint32_t contractErrors = 0;      // 响亮失败计数（smoke 断言零）
     bool pointerInside = false;
+    // M10 批②（ADR-023 D1）：绑定 op 累计（应用数 / 未命中数——分离计数，
+    // 稳态 Δop=0 与"未命中恰 N 例"两断言源）
+    uint32_t bindOps = 0;
+    uint32_t bindMisses = 0;
 
     // 模板容器状态（key = docName + "/" + containerId）。Doc 重载/卸载时整体失效。
     struct ContainerState {
@@ -235,6 +239,16 @@ struct UiSubsystem::Impl {
                                         // ResetDynamicDocuments/HideNonEditDocuments
                                         // 判据；装载时定，重载不变）
         uint32_t showSeq = 0;           // D1 层序序号（最近 Show 序；0 = 未 Show 过）
+        // M10 批②（ADR-023 D3）：装载期绑定表（bindKey → 目标集）。生命周期 =
+        // 装载/重载重建（BuildBinds）+ 卸载随 Doc 条目 + #H3 同构前置失效
+        // （InvalidateBindingsUnder——绑定目标被破坏性 op 杀死前摘除，防悬挂 UAF）。
+        // 目标 = 裸元素指针（RmlUi 句柄），attr 仅属性目标持有。
+        struct BindTarget {
+            Rml::Element* el = nullptr;
+            bool text = false;          // true = data-lemon-bind 文本目标
+            std::string attr;           // 属性目标的 DOM 属性名（文档侧声明）
+        };
+        std::unordered_map<std::string, std::vector<BindTarget>> binds;
     };
     std::unordered_map<std::string, Doc> docs;
     uint32_t showSeqNext = 0;           // D1 层序发号器（Show 时 ++）
@@ -470,6 +484,9 @@ struct UiSubsystem::Impl {
                   uint32_t arenaBytes) {
         ContainerState* cs = ResolveContainer(d, docName, containerId, templateName);
         if (!cs) return;
+        // M10 批②：行清空 = DOM 破坏性 op——容器直接子内若有绑定目标（非模板原型，
+        // 作者误绑容器直子）同构失效防悬挂（原型子树本就不入表，D4）
+        InvalidateBindingsUnder(docName, cs->container);
         // 全量语义：清旧克隆行（template 元素保留）
         for (int i = cs->container->GetNumChildren() - 1; i >= 0; --i) {
             Rml::Element* c = cs->container->GetChild(i);
@@ -589,6 +606,101 @@ struct UiSubsystem::Impl {
         }
     }
 
+    // ---- M10 批②：绑定表（ADR-023 D2/D3/D4）----
+
+    // 绑定表条目登记（建表期；同 (key,kind,attr) 重复 = 响亮失败、全部目标仍生效）
+    void AddBind(Doc& d, const std::string& name, std::string_view key, Rml::Element* el,
+                 bool text, std::string_view attr) {
+        if (key.empty()) {
+            ContractFail("bind key 空（data-lemon-bind(-attr) 值坏）@'%s'", name.c_str());
+            return;
+        }
+        auto& vec = d.binds[std::string(key)];
+        for (const auto& t : vec)
+            if (t.text == text && t.attr == attr) {
+                ContractFail("bind key '%.*s' 重复声明（%s）@'%s'——全部目标仍生效",
+                             (int)key.size(), key.data(),
+                             text ? "text" : attr.data(), name.c_str());
+                break;
+            }
+        vec.push_back({el, text, std::string(attr)});
+    }
+
+    // 装载期建表：DOM 单遍走查（T2 预算：<1ms/<64KiB @500 元素级——批② smoke 实测
+    // 钉 09）。`<ui-template>` 子树跳过（D4：原型/克隆行是 data-field 管辖面，克隆
+    // 携带的 bind 属性 = inert）。属性语法 "attr|key[, attr|key]*"（同元素多对 =
+    // 逗号分隔——进度条 value/max 双绑同元素；attr/key 不含逗号），坏段响亮。
+    void BuildBinds(Doc& d, const std::string& name) {
+        d.binds.clear();
+        if (!d.doc) return;
+        auto trim = [](std::string_view s) {
+            while (!s.empty() && (s.front() == ' ' || s.front() == '\t'))
+                s.remove_prefix(1);
+            while (!s.empty() && (s.back() == ' ' || s.back() == '\t'))
+                s.remove_suffix(1);
+            return s;
+        };
+        std::vector<Rml::Element*> stack{d.doc};
+        while (!stack.empty()) {
+            Rml::Element* el = stack.back();
+            stack.pop_back();
+            if (el->GetTagName() == "ui-template") continue; // D4
+            const Rml::String tb = el->GetAttribute<Rml::String>("data-lemon-bind", "");
+            if (!trim(tb).empty()) AddBind(d, name, trim(tb), el, true, {});
+            const Rml::String ta =
+                el->GetAttribute<Rml::String>("data-lemon-bind-attr", "");
+            if (!ta.empty()) {
+                // 多对拆段（无逗号 = 单对；空段/缺 '|' 响亮；段内空白 trim——
+                // "value|hpv, max|hpmax" 逗号后空格不进 attr/key 名）
+                size_t seg = 0;
+                while (seg < ta.size()) {
+                    const size_t comma = ta.find(',', seg);
+                    const size_t segEnd =
+                        comma == Rml::String::npos ? ta.size() : comma;
+                    const std::string_view pair =
+                        trim(std::string_view(ta.data() + seg, segEnd - seg));
+                    const size_t bar = pair.find('|');
+                    if (bar == std::string_view::npos || bar == 0 ||
+                        bar + 1 >= pair.size())
+                        ContractFail("data-lemon-bind-attr 语法坏（需 \"attr|key\"）：%.*s"
+                                     " @'%s'", (int)pair.size(), pair.data(),
+                                     name.c_str());
+                    else
+                        AddBind(d, name, trim(pair.substr(bar + 1)), el, false,
+                                trim(pair.substr(0, bar)));
+                    seg = segEnd + 1;
+                }
+            }
+            for (int i = 0; i < el->GetNumChildren(); ++i)
+                stack.push_back(el->GetChild(i));
+        }
+    }
+
+    // #H3 同构（b11a H3 容器表同款纪律）：绑定目标被破坏性 op 杀死前摘除——
+    // 只摘**严格后代**（entry.el == el 本尊在 SetInnerRML 下存活：SetInnerRML
+    // 替换子元素不替换元素自身）。判据 = entry.el 沿父链上行命中 el。空键回收
+    // （防稳态 binds 表慢性膨胀 + ApplyOps 快路径 miss 语义正确）。
+    void InvalidateBindingsUnder(const std::string& docName, Rml::Element* el) {
+        auto it = docs.find(docName);
+        if (it == docs.end()) return;
+        for (auto& [key, vec] : it->second.binds) {
+            vec.erase(std::remove_if(vec.begin(), vec.end(),
+                                     [&](const Doc::BindTarget& t) {
+                                         for (Rml::Element* p = t.el
+                                                                  ? t.el->GetParentNode()
+                                                                  : nullptr;
+                                              p; p = p->GetParentNode())
+                                             if (p == el) return true;
+                                         return false;
+                                     }),
+                      vec.end());
+        }
+        for (auto b = it->second.binds.begin(); b != it->second.binds.end();) {
+            if (b->second.empty()) b = it->second.binds.erase(b);
+            else ++b;
+        }
+    }
+
     void PushReloadedEvent(const std::string& docName) {
         UiEventC ev{};
         ev.kind = (uint8_t)UiEventKind::DocumentReloaded;
@@ -596,7 +708,24 @@ struct UiSubsystem::Impl {
         if (events.size() < 256) events.push_back(ev);
     }
 
-    void UnloadDoc(Doc& d) {
+    // M10 批②（ADR-023 D3）：装载/卸载信号（C# 绑定注册表 park/resume 驱动）。
+    // Loaded = resume + 绑定缓存作废；Unloaded = park（停推送防卸载后逐帧响亮噪声）。
+    // Hide 不发（隐藏文档照常推送，Show 即现值）。
+    void PushLoadedEvent(const std::string& docName) {
+        UiEventC ev{};
+        ev.kind = (uint8_t)UiEventKind::DocumentLoaded;
+        std::snprintf(ev.doc, sizeof(ev.doc), "%s", docName.c_str());
+        if (events.size() < 256) events.push_back(ev);
+    }
+    void PushUnloadedEvent(const std::string& docName) {
+        UiEventC ev{};
+        ev.kind = (uint8_t)UiEventKind::DocumentUnloaded;
+        std::snprintf(ev.doc, sizeof(ev.doc), "%s", docName.c_str());
+        if (events.size() < 256) events.push_back(ev);
+    }
+
+    void UnloadDoc(Doc& d, const std::string& name) {
+        PushUnloadedEvent(name); // 咽喉：单卸/全卸/装载替换/重载前置统一发（C# park）
         if (d.doc) {
             DetachListener(d);
             d.doc->Close(); // 从 context 移除并销毁（几何随后走 ReleaseGeometry 延迟回收）
@@ -607,12 +736,16 @@ struct UiSubsystem::Impl {
     // 底稿 → 文档实例（file 优先；均空 = 坏条目防御返回 nullptr）。设备丢失与
     // 热重载共用的唯一重载路径——shown/modal 态由调用方恢复，监听器重挂。
     Rml::ElementDocument* ReloadDoc(Doc& d, const std::string& name) {
-        UnloadDoc(d);
+        UnloadDoc(d, name);
         Rml::ElementDocument* doc = nullptr;
         if (!d.sourcePath.empty()) doc = ctx->LoadDocument(Rml::String(d.sourcePath));
         else doc = ctx->LoadDocumentFromMemory(Rml::String(d.sourceText), Rml::String(name));
         d.doc = doc;
-        if (doc) AttachListener(d);
+        if (doc) {
+            AttachListener(d);
+            BuildBinds(d, name);      // M10 批②：重载 = 绑定表重建（D3）
+            PushLoadedEvent(name);    // C# park→resume（调用方随后发 Reloaded 作废缓存）
+        }
         InvalidateContainers(name);
         return doc;
     }
@@ -725,7 +858,7 @@ bool UiSubsystem::LoadDocumentFromMemory(const char* name, const char* rmlText,
     if (!impl_ || !impl_->ctx) return false;
     Impl& i = *impl_;
     auto it = i.docs.find(name);
-    if (it != i.docs.end()) i.UnloadDoc(it->second);
+    if (it != i.docs.end()) i.UnloadDoc(it->second, name);
     Rml::ElementDocument* doc = i.ctx->LoadDocumentFromMemory(Rml::String(rmlText),
                                                               Rml::String(name));
     if (!doc) {
@@ -748,7 +881,9 @@ bool UiSubsystem::LoadDocumentFromMemory(const char* name, const char* rmlText,
     entry.origin = (uint8_t)origin;
     entry.showSeq = 0;             // D1：层序从装载序起步
     i.AttachListener(entry);
+    i.BuildBinds(entry, name);     // M10 批②：装载期建表（D3）
     i.InvalidateContainers(name);
+    i.PushLoadedEvent(name);       // C# 绑定注册表 resume + 缓存作废
     ++i.docLoads;
     return true;
 }
@@ -758,7 +893,7 @@ bool UiSubsystem::LoadDocumentFromFile(const char* name, const char* absPath,
     if (!impl_ || !impl_->ctx) return false;
     Impl& i = *impl_;
     auto it = i.docs.find(name);
-    if (it != i.docs.end()) i.UnloadDoc(it->second);
+    if (it != i.docs.end()) i.UnloadDoc(it->second, name);
     // RmlUi 默认 FileInterface（fopen 绝对路径）；文档 source URL = absPath →
     // 相对 href/src 经 JoinPath 按文档目录解析（打包期自定义 IO 归 M8）
     Rml::ElementDocument* doc = i.ctx->LoadDocument(Rml::String(absPath));
@@ -781,7 +916,9 @@ bool UiSubsystem::LoadDocumentFromFile(const char* name, const char* absPath,
     entry.origin = (uint8_t)origin;
     entry.showSeq = 0;             // D1：层序从装载序起步
     i.AttachListener(entry);
+    i.BuildBinds(entry, name);     // M10 批②：装载期建表（D3）
     i.InvalidateContainers(name);
+    i.PushLoadedEvent(name);       // C# 绑定注册表 resume + 缓存作废
     ++i.docLoads;
     return true;
 }
@@ -850,15 +987,15 @@ bool UiSubsystem::UnloadDocument(const char* name) {
     if (!impl_) return false;
     auto it = impl_->docs.find(name);
     if (it == impl_->docs.end()) return false;
-    impl_->UnloadDoc(it->second);
+    impl_->UnloadDoc(it->second, name);
     impl_->InvalidateContainers(name);
-    impl_->docs.erase(it);
+    impl_->docs.erase(it); // 绑定表随 Doc 条目销毁（D3）
     return true;
 }
 
 void UiSubsystem::UnloadAllDocuments() {
     if (!impl_) return;
-    for (auto& [name, d] : impl_->docs) impl_->UnloadDoc(d);
+    for (auto& [name, d] : impl_->docs) impl_->UnloadDoc(d, name);
     impl_->docs.clear();
     impl_->containers.clear();
 }
@@ -990,6 +1127,7 @@ void UiSubsystem::ApplyOps(const UiOpC* ops, uint32_t count, const char* arena,
             if (Rml::Element* el = i.ResolveKey(*d, docName,
                     i.ArenaStr(arena, arenaBytes, op.s1, "key"))) {
                 i.InvalidateContainersUnder(docName, el); // #H3：子树含追踪容器即先失效
+                i.InvalidateBindingsUnder(docName, el);   // M10 批②：绑定目标同构失效
                 el->SetInnerRML(Rml::String(EscapeText(
                     i.ArenaStr(arena, arenaBytes, op.s2, "text"))));
             }
@@ -1020,9 +1158,72 @@ void UiSubsystem::ApplyOps(const UiOpC* ops, uint32_t count, const char* arena,
             if (Rml::Element* el = i.ResolveKey(*d, docName,
                     i.ArenaStr(arena, arenaBytes, op.s1, "key"))) {
                 i.InvalidateContainersUnder(docName, el); // #H3：子树含追踪容器即先失效
+                i.InvalidateBindingsUnder(docName, el);   // M10 批②：绑定目标同构失效
                 el->SetInnerRML(Rml::String(i.ArenaStr(arena, arenaBytes, op.s2, "rml")));
             }
             break;
+        // M10 批②（ADR-023 D1/D3）：声明式绑定施加。attr 名在文档侧声明——引擎按
+        // 绑定表 key→目标集施加；未命中/无该 kind 目标 = 响亮失败（bindMisses 计数）。
+        // 施加次序铁律：先对全部同 kind 目标预失效（祖先目标的 SetInnerRML 会杀
+        // 后代目标——预失效后幸存目标间无祖先关系，施加循环零悬挂）。
+        case UiOpType::BindText: {
+            const char* key = i.ArenaStr(arena, arenaBytes, op.s1, "key");
+            const std::string val = i.ArenaStr(arena, arenaBytes, op.s2, "value");
+            auto bit = d->binds.find(key);
+            if (bit == d->binds.end()) {
+                ++i.bindMisses;
+                i.ContractFail("bind key '%s' 未在 '%s' 声明（data-lemon-bind 缺？）",
+                               key, docName.c_str());
+                break;
+            }
+            // 快照后预失效（同 key 目标间可能存在祖先关系——失效会改本容器，
+            // 边遍历边改 = UB；预失效后幸存目标间无祖先关系，施加循环零悬挂）
+            std::vector<Rml::Element*> els;
+            for (const auto& t : bit->second)
+                if (t.text) els.push_back(t.el);
+            for (Rml::Element* el : els) i.InvalidateBindingsUnder(docName, el);
+            bit = d->binds.find(key); // 预失效可能整键回收——重查
+            bool hit = false;
+            if (bit != d->binds.end())
+                for (auto& t : bit->second) {
+                    if (!t.text) continue;
+                    i.InvalidateContainersUnder(docName, t.el); // 目标子树可含容器（#H3）
+                    t.el->SetInnerRML(Rml::String(EscapeText(val)));
+                    hit = true;
+                }
+            if (!hit) {
+                ++i.bindMisses;
+                i.ContractFail("bind key '%s' 无文本目标 @'%s'", key, docName.c_str());
+            } else
+                ++i.bindOps;
+            break;
+        }
+        case UiOpType::BindAttr: {
+            const char* key = i.ArenaStr(arena, arenaBytes, op.s1, "key");
+            const std::string val = i.ArenaStr(arena, arenaBytes, op.s2, "value");
+            auto bit = d->binds.find(key);
+            if (bit == d->binds.end()) {
+                ++i.bindMisses;
+                i.ContractFail("bind key '%s' 未在 '%s' 声明（data-lemon-bind-attr 缺？）",
+                               key, docName.c_str());
+                break;
+            }
+            bool hit = false;
+            for (auto& t : bit->second) {
+                if (t.text) continue;
+                // src 的 GUID 直引协议随 M6（SetAttr/SetItems 同族）
+                t.el->SetAttribute(Rml::String(t.attr),
+                                   Rml::String(t.attr == "src" && IsHex16(val)
+                                                   ? "guid:" + val : val));
+                hit = true;
+            }
+            if (!hit) {
+                ++i.bindMisses;
+                i.ContractFail("bind key '%s' 无属性目标 @'%s'", key, docName.c_str());
+            } else
+                ++i.bindOps;
+            break;
+        }
         case UiOpType::SetItems: {
             const uint32_t off = op.s3;
             if (off >= arenaBytes) {
@@ -1222,6 +1423,24 @@ bool UiSubsystem::TryGetElementAttrF(const char* docName, const char* elementId,
     if (std::isnan(v)) return false;
     *out = v;
     return true;
+}
+
+// ------------------------------------------------- 批②：绑定探针（ADR-023）----
+uint32_t UiSubsystem::BindOpCount() const {
+    return impl_ ? impl_->bindOps : 0;
+}
+
+uint32_t UiSubsystem::BindMissCount() const {
+    return impl_ ? impl_->bindMisses : 0;
+}
+
+int UiSubsystem::BindingTargetCount(const char* docName) const {
+    if (!impl_) return -1;
+    auto it = impl_->docs.find(docName);
+    if (it == impl_->docs.end()) return -1;
+    int n = 0;
+    for (const auto& [key, vec] : it->second.binds) n += (int)vec.size();
+    return n;
 }
 
 void UiSubsystem::SetDpReferenceHeight(uint32_t refH) {

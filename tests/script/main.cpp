@@ -340,11 +340,11 @@ void TestDomainManager() {
         Expect(d2 == (double)0.1f, "hot-reload new domain fresh state");
         Expect(leaks >= 0 && leaksFn && leaksFn() == leaks, "leak count visible + consistent");
         Expect(reloadsFn && reloadsFn() >= 1, "reload count visible");
-        // 换装后新域 GameMain.Configure 已跑：behaviours 列表可拉（36 个类型）
+        // 换装后新域 GameMain.Configure 已跑：behaviours 列表可拉（37 个类型）
         auto listFn = (int (*)(char*, int))GetExport("lemon_behaviours_list");
         char buf[4096];
         int n = listFn ? listFn(buf, (int)sizeof buf) : -1;
-        Expect(n == 36, "behaviours list after hot reload (+M11/M15/F-08.2/T3/b1/b2/T3c/T3d/A档tween/T5存档档/b3c UI/M6c b2 audio/M7c b1 fx/M7c b7 scene/M7c b8 async/b11 H1 stale/b11 R-a1 multi-slot/M8 b1 light/M8 b13 aname/M8 b15c animfin/M8.5 b1 fieldmeta/M8.5 b4 assetref/M8.5 批⑪ sdkguard/async-retire/M8.5 批⑬ loading-apply/M9 批② tilemap probes/M9 批⑧ uibulk probe)");
+        Expect(n == 37, "behaviours list after hot reload (+M11/M15/F-08.2/T3/b1/b2/T3c/T3d/A档tween/T5存档档/b3c UI/M6c b2 audio/M7c b1 fx/M7c b7 scene/M7c b8 async/b11 H1 stale/b11 R-a1 multi-slot/M8 b1 light/M8 b13 aname/M8 b15c animfin/M8.5 b1 fieldmeta/M8.5 b4 assetref/M8.5 批⑪ sdkguard/async-retire/M8.5 批⑬ loading-apply/M9 批② tilemap probes/M9 批⑧ uibulk probe/M10 批② uibind probe)");
         // M4.6 回归（用户实测闪退根因）：相对路径进 dm_reload 曾抛 ArgumentException
         // 逃逸 UnmanagedCallersOnly → coreclr abort。拦截层必须转 0 返回且进程存活
         // （本断言能跑到 = 进程没死）。换装失败后旧域已弃——再换一次真路径恢复。
@@ -2487,6 +2487,137 @@ void TestUiBulk() {
     g_sh.ResetPlayDomain();
 }
 
+// M10 批②：声明式绑定注册表端到端（ADR-023 D1/D3）——BindText/BindAttr op 走
+// staging arena（捕获面按 doc 过滤解码）+ 模型级逐 key 去重（同值零 op）+
+// park/resume/Reloaded 缓存作废（drain 注入引擎事件驱动——注意事件派发 = #17 帧末，
+// 晚于 #15 C# 批量：注入信号下一帧 Apply 才生效，相位按此排）+ Unbind/重绑全量
+// 重推。UiBindProbeBehaviour typeId 36 表尾注册（0 基——第 37 个注册）。
+// 未命中响亮（bindMisses）属引擎 UiSubsystem 面 = smoke-uibind 判定，本测不设
+// （捕获钩子无真实文档）。
+void TestUiBind() {
+    using namespace lemon::ecs;
+    auto timeResetFn = (void (*)())GetExport("lemon_time_reset");
+    Expect(timeResetFn, "ui-bind: time reset export resolved");
+    timeResetFn(); // 探针按 FrameCount 相位播报——本测试 = 新一局
+
+    lemon::scripting::UiHooks hooks{UiCapApplyOps, UiCapDrainEvents};
+    lemon::scripting::SetUiHooks(hooks);
+    s_uiInjectPending = false;
+
+    WorldDesc d;
+    d.threadCount = 1;
+    World w(d);
+    Scene& s = w.CreateScene("UiBind");
+    w.SetActiveScene(&s);
+    w.SetScriptBackend(&g_sh);
+    w.Pipeline().AddSystem(std::make_unique<CSharpBatchSystem>());
+    w.Pipeline().AddSystem(std::make_unique<ScriptEventDispatchSystem>());
+    w.Pipeline().AddSystem(std::make_unique<DestroyCommitSystem>());
+    w.Pipeline().ResolveOrder();
+
+    Entity e = s.Create();
+    g_sh.AttachBehaviour(w, s, e, 36); // UiBindProbe（表尾 typeId 36）
+
+    const char* kDoc = "Assets/UI/bind.rml";
+    // 按文档过滤的 bind op 计数（对共享域任何残留串扰鲁棒——批⑧(85) 坑口径）
+    auto countBind = [&](int* text, int* attr) {
+        *text = 0;
+        *attr = 0;
+        for (const auto& op : s_uiCapOps) {
+            if (std::strcmp(CapStr(op.s0), kDoc) != 0) continue;
+            if (op.type == (uint8_t)lemon::ui::UiOpType::BindText) ++*text;
+            else if (op.type == (uint8_t)lemon::ui::UiOpType::BindAttr) ++*attr;
+        }
+    };
+    auto findBind = [&](lemon::ui::UiOpType type) -> const lemon::ui::UiOpC* {
+        for (const auto& op : s_uiCapOps)
+            if (op.type == (uint8_t)type && std::strcmp(CapStr(op.s0), kDoc) == 0)
+                return &op;
+        return nullptr;
+    };
+    auto inject = [&](lemon::ui::UiEventKind kind) {
+        s_uiInjectEvent = {};
+        s_uiInjectEvent.kind = (uint8_t)kind;
+        std::snprintf(s_uiInjectEvent.doc, sizeof(s_uiInjectEvent.doc), "%s", kDoc);
+        s_uiInjectPending = true; // 帧首 #16 窗口派发（TestUiSdk 注入同款）
+    };
+
+    // 相位与事件派发时序对齐（C# 批量 #15 先于 #17 帧末派发——注入事件下一帧
+    // Apply 生效）：Unloaded 在 f4 变值后 park（f5 起变值被压 = park 真证）、
+    // Loaded f5 末 resume（f6 全量重推）、Reloaded f6 末作废（f7 重推）。
+    for (int f = 1; f <= 9; ++f) {
+        if (f == 4) inject(lemon::ui::UiEventKind::DocumentUnloaded);
+        if (f == 5) inject(lemon::ui::UiEventKind::DocumentLoaded);
+        if (f == 6) inject(lemon::ui::UiEventKind::DocumentReloaded);
+        s_uiCapOps.clear();
+        s_uiCapArena.clear();
+        w.Step(1.0f / 60.0f);
+        int text = 0, attr = 0;
+        countBind(&text, &attr);
+        switch (f) {
+        case 1:
+            Expect(text == 1 && attr == 1, "ui-bind: f1 首推 text+attr 2 op");
+            if (text == 1 && attr == 1) {
+                const auto* t = findBind(lemon::ui::UiOpType::BindText);
+                const auto* a = findBind(lemon::ui::UiOpType::BindAttr);
+                Expect(t && std::strcmp(CapStr(t->s1), "hp") == 0 &&
+                           std::strcmp(CapStr(t->s2), "hello") == 0,
+                       "ui-bind: f1 text op key=value = hp=hello");
+                Expect(a && std::strcmp(CapStr(a->s1), "hpv") == 0 &&
+                           std::strcmp(CapStr(a->s2), "10") == 0,
+                       "ui-bind: f1 attr op key=value = hpv=10");
+            }
+            break;
+        case 2:
+            Expect(text == 0 && attr == 0,
+                   "ui-bind: f2 同值零 op（模型级逐 key 去重生效）");
+            break;
+        case 3: {
+            Expect(text == 1 && attr == 0,
+                   "ui-bind: f3 变值恰 1 op（仅 text；attr 同值早退）");
+            const auto* t = findBind(lemon::ui::UiOpType::BindText);
+            Expect(t && std::strcmp(CapStr(t->s2), "world") == 0,
+                   "ui-bind: f3 text op 值 = world");
+            break;
+        }
+        case 4: {
+            // Unloaded 本帧 #17 才派发——变值先达（下一帧起被压）
+            Expect(text == 1 && attr == 0,
+                   "ui-bind: f4 变值 1 op（Unloaded 帧末才 park——派发时序对齐）");
+            const auto* t = findBind(lemon::ui::UiOpType::BindText);
+            Expect(t && std::strcmp(CapStr(t->s2), "parked-check") == 0,
+                   "ui-bind: f4 text op 值 = parked-check");
+            break;
+        }
+        case 5:
+            Expect(text == 0 && attr == 0,
+                   "ui-bind: f5 park 真证（变值被压零推送——换场防响亮噪声语义）");
+            break;
+        case 6:
+            Expect(text == 1 && attr == 1,
+                   "ui-bind: f6 resume（Loaded + 缓存作废）→ 全量 2 op 重推");
+            break;
+        case 7:
+            Expect(text == 1 && attr == 1,
+                   "ui-bind: f7 Reloaded 缓存作废 → 2 op 重灌写可达");
+            break;
+        case 8:
+            Expect(text == 0 && attr == 0, "ui-bind: f8 Unbind → 零 op");
+            break;
+        case 9:
+            Expect(text == 1 && attr == 1,
+                   "ui-bind: f9 重绑（Bind 作废缓存）→ 全量 2 op 重推");
+            break;
+        }
+    }
+
+    lemon::scripting::SetUiHooks({nullptr, nullptr}); // 后续测试零扰动
+    std::printf("script-tests: TestUiBind OK（九相位：首推2/同值0/变值1/末帧派发1/"
+                "park真证0/resume2/Reloaded2/Unbind0/重绑2——模型级逐 key 去重 + "
+                "park/resume/Reloaded 事件语义全链）\n");
+    g_sh.ResetPlayDomain();
+}
+
 // M8 批⑬：帧事件注册表桥端到端（进程级 AnimEventRegistry ← tab 夹具 → vtable
 // 尾加 animEventIdByName → C# AnimEvents.Define 对账红字面 + OnFrame 实例/静态
 // 双路径订阅 → AnimFrame 队列 u16 逐位比较：命中/错 id/错实体三分支 +
@@ -2685,14 +2816,15 @@ void TestScriptFields() {
            "M8.5 b4: AssetRef field with [Asset(Prefab)] in manifest");
     Expect(!Has("NotExposedField"), "opt-in (D1): unattributed field absent from manifest");
     const auto& names = g_sh.BehaviourTypeNames();
-    Expect(names.size() == 36 && names[29] == kCls &&
+    Expect(names.size() == 37 && names[29] == kCls &&
                names[30] == "AssetRefProbeBehaviour" &&
                names[31] == "SdkGuardProbeBehaviour" &&
                names[32] == "AsyncRetireProbeBehaviour" &&
                names[33] == "LoadingApplyProbeBehaviour" &&
                names[34] == "TilemapProbeBehaviour" &&
-               names[35] == "UiBulkProbeBehaviour",
-           "probe typeId 29 + assetRef 30 + 批⑪ guards 31/32 + 批⑬ loading-apply 33 + M9 批② tilemap 34 + M9 批⑧ uibulk 35 (tail registration)");
+               names[35] == "UiBulkProbeBehaviour" &&
+               names[36] == "UiBindProbeBehaviour",
+           "probe typeId 29 + assetRef 30 + 批⑪ guards 31/32 + 批⑬ loading-apply 33 + M9 批② tilemap 34 + M9 批⑧ uibulk 35 + M10 批② uibind 36 (tail registration)");
 
     // ---- 2) 世界 + 报值 sink（2100-2108 段；精确值断言）----
     WorldDesc d;
@@ -3629,6 +3761,7 @@ int main() {
     TestSaveChannels(); // M6a 批② T5：Lemon.Save × Chan 分档通道端到端
     TestUiSdk();        // M6b 批③c：Lemon.UI 线格式对拍 + 事件反向直灌
     TestUiBulk();       // M9 批⑧：500 条 SetItems 预算场（arena 硬闸 + 行块对拍）
+    TestUiBind();       // M10 批②：绑定注册表八相位（去重/park/resume/Reloaded/重绑）
     TestAudioSdk();     // M6c 批②：Lemon.Audio 全 API 面 + 哈希免疫反例
     TestFxSdk();        // M7c 批①：Lemon.Fx 表现升级面 + 哈希免疫反例
     TestSceneSdk();     // M7c 批⑦：SceneManager 全链（四跳/事件序/DDOL/红字拒）

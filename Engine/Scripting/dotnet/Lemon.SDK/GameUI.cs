@@ -22,11 +22,17 @@ namespace Lemon;
 public enum UiOpType : byte
 {
     Show = 0, Hide, SetText, SetAttr, SetClass, SetStyle, SetInnerRml, SetItems,
+    // M10 批②（ADR-023 D1）：声明式绑定 push op——attr 名在文档侧声明，
+    // 引擎按绑定表施加；未命中 = 响亮失败。与 Engine/Ui/UiBridge.h 尾加同步。
+    BindText, BindAttr,
 }
 
 public enum UiEventKind : byte
 {
     Click = 0, Change, Submit, Hover, DocumentReloaded,
+    // M10 批②（ADR-023 D3）：绑定注册表 park/resume 信号（Unloaded = 停推送防
+    // 卸载后逐帧响亮；Loaded = resume + 缓存作废；Hide 不解绑）。
+    DocumentUnloaded, DocumentLoaded,
 }
 
 /// <summary>UiEventC 镜像（172B，与 Engine/Ui/UiBridge.h 逐字节一致）。</summary>
@@ -96,6 +102,20 @@ public static unsafe class UI
     // SetItems 全量替换非幂等）。失效五处 = 各 s_lastSent.Clear() 点——漏一处
     // = 静默丢写。
     private static readonly Dictionary<string, string> s_lastSent = new();
+
+    // ---- 绑定注册表（M10 批②，ADR-023 D3）----
+    // UI.Bind(doc, model) 注册 → 每次 Apply() 先对未 park 模型 OnFill（C# 内部
+    // fill，无跨界回调）→ 模型级逐 key 去重后产 BindText/BindAttr op 入 staging。
+    // park/resume 由引擎 DocumentUnloaded/Loaded 事件驱动（Hide 不解绑）；换域
+    // Reset 清表（模型随域死亡）；弃批/换局路径全量缓存作废。
+    private sealed class BindReg
+    {
+        public string Doc = "";
+        public UiModel Model = null!;
+        public bool Parked;
+    }
+    private static readonly List<BindReg> s_binds = new();
+    private static readonly UiBindBuffer s_buffer = new();
 
     /// <summary>同值跳过判定（调用方须持 s_lock）：与上次实际入列载荷相同 → true
     /// （跳过本次入列）；否则记新值返回 false。缓存记的是"已入列"而非"已应用"——
@@ -205,11 +225,69 @@ public static unsafe class UI
     }
     private static bool s_warnedNullItems;
 
-    /// <summary>提交（M2 单一批量口）：staging → ready（UTF-8 arena + 行块编码）。
-    /// 不 Apply = 不生效（引擎拉取的是 ready）。</summary>
+    // ------------------------------------------------------------ 绑定注册 ----
+    /// <summary>绑定模型（M10 批②，ADR-023）：模型 OnFill 产 BindText/BindAttr op
+    /// （attr 名在文档侧 data-lemon-bind(-attr) 声明）。doc 须已装载（Show/声明装载
+    /// 先于首 Apply——绑定 op 不触发通道 B 兜底装载）；同模型重复 Bind = 换绑替换；
+    /// 卸载自动 park / 重装载自动 resume + 缓存作废（Hide 不解绑）。</summary>
+    public static void Bind(string? doc, UiModel model)
+    {
+        if (model == null) return; // #31 归一口径：null = 无操作
+        lock (s_lock) {
+            s_binds.RemoveAll(r => ReferenceEquals(r.Model, model));
+            s_binds.Add(new BindReg { Doc = doc ?? "", Model = model });
+            model.InvalidateCache(); // 换绑/首绑作废（防旧 doc 缓存串味）
+        }
+    }
+
+    /// <summary>解绑（行为体 OnDestroy 可选调用；不调 = 卸载 park 兜底）。</summary>
+    public static void Unbind(UiModel model)
+    {
+        if (model == null) return;
+        lock (s_lock) {
+            s_binds.RemoveAll(r => ReferenceEquals(r.Model, model));
+            model.InvalidateCache();
+        }
+    }
+
+    /// <summary>全模型缓存作废（载荷可能未达引擎的路径——PullOps 丢弃/换局/弃批；
+    /// 与 s_lastSent 五处失效点位对齐，漏一处 = 静默丢写）。</summary>
+    private static void InvalidateAllBindCaches()
+    {
+        foreach (var reg in s_binds) reg.Model.InvalidateCache();
+    }
+
+    /// <summary>Apply 期 fill（持 s_lock 调用）：未 park 模型逐个 OnFill → 逐 key
+    /// 去重 → Bind* op 入 staging。异常隔离同事件派发（红字一次、本模型本帧跳过）。</summary>
+    private static void FillBindsLocked()
+    {
+        if (s_binds.Count == 0) return;
+        foreach (var reg in s_binds) {
+            if (reg.Parked) continue;
+            s_buffer.Clear();
+            try {
+                reg.Model.OnFill(s_buffer);
+            } catch (Exception ex) {
+                Console.Error.WriteLine($"[lemon][error] ui bind fill: {ex.Message}");
+                continue;
+            }
+            foreach (var kv in s_buffer.TextOps)
+                if (reg.Model.Take("t|" + kv.Key, kv.Value))
+                    s_staging.Add(new RawOp { Type = UiOpType.BindText, A = reg.Doc,
+                                              B = kv.Key, C = kv.Value });
+            foreach (var kv in s_buffer.AttrOps)
+                if (reg.Model.Take("a|" + kv.Key, kv.Value))
+                    s_staging.Add(new RawOp { Type = UiOpType.BindAttr, A = reg.Doc,
+                                              B = kv.Key, C = kv.Value });
+        }
+    }
+
+    /// <summary>提交（M2 单一批量口）：绑定模型 fill → staging → ready（UTF-8 arena
+    /// + 行块编码）。不 Apply = 不生效（引擎拉取的是 ready）。</summary>
     public static void Apply()
     {
         lock (s_lock) {
+            FillBindsLocked();
             if (s_staging.Count == 0) return;
             EnsureArena(s_arenaLen + EstimateBytes());
             foreach (var op in s_staging) {
@@ -232,7 +310,9 @@ public static unsafe class UI
                     o.StrCount = op.Type switch {
                         UiOpType.Show => 1, UiOpType.Hide => 1, UiOpType.SetText => 3,
                         UiOpType.SetAttr => 4, UiOpType.SetClass => 3, UiOpType.SetStyle => 4,
-                        UiOpType.SetInnerRml => 3, _ => 0,
+                        UiOpType.SetInnerRml => 3,
+                        UiOpType.BindText => 3, UiOpType.BindAttr => 3, // M10 批②
+                        _ => 0,
                     };
                 }
                 s_ready.Add(o);
@@ -374,6 +454,7 @@ public static unsafe class UI
                 s_ready.Clear();
                 s_arenaLen = 0;
                 s_lastSent.Clear(); // 载荷未达引擎（无钩子宿主）——"已入列"全数作废
+                InvalidateAllBindCaches(); // M10 批②：模型缓存同口径作废
                 if (arenaBytes != null) *arenaBytes = 0;
                 return dropped;
             }
@@ -381,6 +462,7 @@ public static unsafe class UI
                 s_ready.Clear();
                 s_arenaLen = 0;
                 s_lastSent.Clear(); // 整批丢弃（-1 契约路径）——同上，缓存不得记谎言
+                InvalidateAllBindCaches();
                 if (arenaBytes != null) *arenaBytes = 0;
                 return -1;
             }
@@ -411,9 +493,25 @@ public static unsafe class UI
             var e = src[i];
             // 批③c-2：DOM 已重灌（热重载）——同值缓存全数作废，重灌写必须可达
             // （整表清：热重载为开发期低频事件，宁多送一拍；清在 handler 前，
-            // 使 OnUiEvent → Refill 序列通过）
-            if (e.Kind == (byte)UiEventKind.DocumentReloaded)
-                lock (s_lock) s_lastSent.Clear();
+            // 使 OnUiEvent → Refill 序列通过）。M10 批②：绑定模型按文档精确作废；
+            // Unloaded = park（停推送）/ Loaded = resume + 作废（ADR-023 D3）
+            lock (s_lock) {
+                string bindDoc = e.DocStr;
+                if (e.Kind == (byte)UiEventKind.DocumentReloaded) {
+                    s_lastSent.Clear();
+                    foreach (var reg in s_binds)
+                        if (reg.Doc == bindDoc) reg.Model.InvalidateCache();
+                } else if (e.Kind == (byte)UiEventKind.DocumentUnloaded) {
+                    foreach (var reg in s_binds)
+                        if (reg.Doc == bindDoc) reg.Parked = true;
+                } else if (e.Kind == (byte)UiEventKind.DocumentLoaded) {
+                    foreach (var reg in s_binds)
+                        if (reg.Doc == bindDoc) {
+                            reg.Parked = false;
+                            reg.Model.InvalidateCache();
+                        }
+                }
+            }
             foreach (var h in handlers) {
                 try { h(e); }
                 catch (Exception ex) {
@@ -423,11 +521,12 @@ public static unsafe class UI
         }
     }
 
-    /// <summary>换域清空（DomainManager 调，与 Events.Reset 同点位）。</summary>
+    /// <summary>换域清空（DomainManager 调，与 Events.Reset 同点位）。绑定注册表
+    /// 一并清——模型随旧域死亡（新域须重新 Bind）。</summary>
     internal static void Reset()
     {
         lock (s_lock) { s_staging.Clear(); s_ready.Clear(); s_arenaLen = 0;
-                        s_lastSent.Clear(); }
+                        s_lastSent.Clear(); s_binds.Clear(); }
         lock (s_evLock) { s_handlers.Clear(); ReceivedCount = 0; }
     }
 
@@ -436,15 +535,18 @@ public static unsafe class UI
     internal static void DiscardPending()
     {
         lock (s_lock) { s_ready.Clear(); s_arenaLen = 0;
-                        s_lastSent.Clear(); } // 载荷未达引擎，缓存作废
+                        s_lastSent.Clear();
+                        InvalidateAllBindCaches(); } // 载荷未达引擎，缓存作废
     }
 
-    /// <summary>进 Play 域复位（lemon_play_reset）：清待发与计数，保留订阅表
-    /// （静态订阅跨局存活——Events.PlayReset 同语义）。</summary>
+    /// <summary>进 Play 域复位（lemon_play_reset）：清待发与计数，保留订阅表与绑定
+    /// 注册表（静态注册跨局存活——Events.PlayReset 同语义），模型缓存作废
+    /// （新局重灌从零）。</summary>
     internal static void PlayReset()
     {
         lock (s_lock) { s_staging.Clear(); s_ready.Clear(); s_arenaLen = 0;
-                        s_lastSent.Clear(); } // 新局重灌从零（帧计数归零场景）
+                        s_lastSent.Clear();
+                        InvalidateAllBindCaches(); }
         lock (s_evLock) ReceivedCount = 0;
     }
 }

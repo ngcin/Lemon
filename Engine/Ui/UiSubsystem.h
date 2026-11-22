@@ -190,6 +190,16 @@ public:
     bool TryGetElementAttrF(const char* docName, const char* elementId,
                             const char* attr, float* out) const;
 
+    // ------------------------------------------- 批②：绑定表探针（ADR-023）----
+    /// Bind* op 累计应用数（含未命中失败 op——未命中不计数，见 BindingMissCount）。
+    /// 稳态 op=0 断言源：warmup 后逐帧增量 0 = 模型级去重生效（M10 批②）。
+    uint32_t BindOpCount() const;
+    /// Bind* op 未命中累计（key 无声明 / kind 不匹配——响亮失败族，smoke 恰 N 例断言源）
+    uint32_t BindMissCount() const;
+    /// 绑定表目标总数（文档级；查无文档 = -1）——建表断言源（ui-template 子树
+    /// 不入表 = D4 反例断言：含模板容器文档的目标数 = 手数非模板数）
+    int BindingTargetCount(const char* docName) const;
+
 private:
     struct Impl;
     std::unique_ptr<Impl> impl_;

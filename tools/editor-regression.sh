@@ -425,6 +425,14 @@ if [ "${MODE}" = "full" ]; then
     grep_step "uirml-noscript smoke (entity-delete evict3 pixel guard; M6b-b3d)" \
         "smoke-uirml: .* => OK" \
         "${EDITOR}" --smoke-uirml --frames 470 --validate --no-reopen
+    # M10 批②（ADR-023 D2/D3/D4）：绑定引擎面冒烟——内存夹具（绑定声明 +
+    # ui-template 反例 + 重复 key 反例）→ C++ 直驱 ApplyOps → DOM 探针断言
+    # （建表目标数/施加/未命中恰 3/#H3 摘除/克隆 inert/热重载重建/装载卸载事件）。
+    # 无 Play 无像素——DOM 探针即断言源；C# 注册表面（去重/park/resume）=
+    # script-tests TestUiBind 捕获钩子全链（两层拼合 = 批② 全链机器证）
+    grep_step "uibind smoke (binding engine-side: build/apply/miss3/H3-invalidate/clone-inert/reload-rebuild/load-unload-events; M10-b2)" \
+        "smoke-uibind: .* => OK" \
+        "${EDITOR}" --smoke-uibind --frames 12 --no-reopen
     if [ -f "${SDK}" ]; then
         # 批⑮ 顺手收（批⑭ 候选登记）：overlay-visible 采样帧与 smoke-drag/ui 同
         # 抖动谱系（M8.5 批⑭ 门禁实报：GPU 争用下 grid/sel/handle 三计数归 0），

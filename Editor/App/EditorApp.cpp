@@ -133,6 +133,12 @@ int EditorApp::Run(const EditorLaunch& launch) {
                     "终局画面稳定余量）");
         return 2;
     }
+    // M10 批②：绑定引擎面冒烟帧号门（f5 单帧全阶段 + 收尾余量）
+    if (launchCopy_.smokeUibind && launch.frames < 12) {
+        LEMON_ERROR("--smoke-uibind 需要 --frames N（N>=12：f5 装载 + 阶段链 + "
+                    "裁决余量）");
+        return 2;
+    }
     const auto tStart = std::chrono::steady_clock::now();
 
     // M7c 批③ i18n：翻译表装载 + 语言偏好（editor-settings.json；缺省 zh-CN。
@@ -669,6 +675,8 @@ int EditorApp::Run(const EditorLaunch& launch) {
         // 二次重扫 hash 未变 = no-op）。终态像素断言见 Run 尾裁决段
         // --smoke-uirml 帧链——外迁 EditorAppSmokeUirml.cpp（批③c-5：挂点原位）
         SmokeUirmlFrame(frame);
+        // --smoke-uibind 帧链（M10 批②：f5 单帧全阶段，DOM 探针即断言源）
+        if (launchCopy_.smokeUibind) SmokeUibindFrame(frame);
         // 终验（§6 #1/#2/#6/#7）：Play 中热重载——改 .cs 落盘 → 编译换装 → 新逻辑 +
         // StateBag 续跑（刷怪窗口 40→70；续跑总刷怪 66 = 换装前 16 + 换装后 50）
         // --final Play 中热重载播种——外迁 EditorAppFinal.cpp（批③c-6：挂点原位）
@@ -1231,6 +1239,9 @@ int EditorApp::Run(const EditorLaunch& launch) {
     // 绿标题 + 蓝正文，旧色残留 < 5 证明确实重载）。独立裁决链（读 gameRT）
     // --smoke-uirml 裁决——外迁 EditorAppSmokeUirml.cpp（批③c-5）
     if (launchCopy_.smokeUirml && !SmokeUirmlVerdict()) exitCode = 1;
+
+    // --smoke-uibind 裁决（M10 批②：只读聚合——fail 串 + 阶段计数）
+    if (launchCopy_.smokeUibind && !SmokeUibindVerdict()) exitCode = 1;
 
     // #28：重副作用裁决压轴——第二项目检查（ProjectWizard::Create + OpenProjectPipeline
     // 会换走整个会话：停双 watcher/复位图集注册表/UnloadAllDocuments/重编译 dotnet）。

@@ -89,6 +89,8 @@ struct EditorLaunch {
                                 // ExitPlay 兜底回写 .lemon/saves/ 三档）
     bool smokeUirml = false;    // --smoke-uirml：M6b 批③a RmlUi 呈现地基冒烟（隐含
                                 // --play；gameRT 像素断言 + 独立裁决链，不并 editor-smoke 门）
+    bool smokeUibind = false;   // --smoke-uibind：M10 批② 绑定引擎面冒烟（ADR-023；
+                                // 内存夹具 + C++ 直驱 ApplyOps + DOM 探针，无 Play 无像素）
     bool smokeLight = false;    // --smoke-light：M8 批② 光贴图冒烟（隐含 --smoke：
                                 // 三段式开灯帧 + 关灯帧逐位同 + SceneView gizmo + 三档 lightRT）
     bool smokeHidpi = false;    // --smoke-hidpi：HiDPI 密度路径冒烟（review 2026-11-02
@@ -116,7 +118,8 @@ struct EditorLaunch {
     /// 测量无 UI 文案断言，M7c 批④ §4 登记项随收官批收口）
     bool AnySmokeMode() const {
         return smoke || smokeUi || smokeDrag || smokeAnim || smokeTemplate ||
-               smokeGuid || smokeAudio || smokeUirml || smokeLight || smokeFx || playTest ||
+               smokeGuid || smokeAudio || smokeUirml || smokeUibind || smokeLight ||
+               smokeFx || playTest ||
                finalTest || smokeHidpi || smokeTilemap || smokeTile || smokeTd ||
                smokePackage || !smokeClose.empty();
     }
@@ -380,6 +383,10 @@ private:
     bool SmokeUirmlEnterPlay();
     void SmokeUirmlFrame(uint64_t frame);
     bool SmokeUirmlVerdict();
+    /// --smoke-uibind 两挂点（M10 批② EditorAppSmokeUibind.cpp）：帧链（f5 单帧
+    /// 全阶段）/ 末帧裁决（DOM 探针只读聚合）
+    void SmokeUibindFrame(uint64_t frame);
+    bool SmokeUibindVerdict();
     /// --smoke-light 族五挂点（M8 批② 自 Run 外迁 EditorAppSmokeLight.cpp；挂点
     /// 原位）：预循环播种（灯实体 flags=0 基线态）/ 帧链状态机 / 渲染段捕获请求
     /// / present 后采样断言 / 末帧裁决

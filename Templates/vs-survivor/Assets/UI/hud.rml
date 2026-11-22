@@ -13,13 +13,16 @@
 </style>
 </head>
 <body>
+<!-- M10 批②（ADR-023 D2）：声明式绑定——key 声明在此，值由 PlayerHud.HudModel
+     push（BindText/BindAttr）；attr 名在声明侧（进度条 value/max 双绑 = 逗号分隔）。
+     id 保留供冒烟探针寻址（TryGetElementText/AttrF），绑定寻址不走 id -->
 <div id="hud">
-  <div id="hp" class="hud-row"><span id="hp-text"/><progress id="hp-bar" class="bar hp" max="100"/></div>
-  <div id="xp" class="hud-row"><span id="xp-text"/><progress id="xp-bar" class="bar xp" max="60"/></div>
-  <div id="time" class="hud-row"/>
-  <div id="kills" class="hud-row"/>
-  <div id="best" class="hud-row"/>
-  <div id="wave" class="hud-row"/>
+  <div id="hp" class="hud-row"><span id="hp-text" data-lemon-bind="hp"/><progress id="hp-bar" class="bar hp" max="100" data-lemon-bind-attr="value|hpv, max|hpmax"/></div>
+  <div id="xp" class="hud-row"><span id="xp-text" data-lemon-bind="xp"/><progress id="xp-bar" class="bar xp" max="60" data-lemon-bind-attr="value|xpv, max|xpmax"/></div>
+  <div id="time" class="hud-row" data-lemon-bind="time"/>
+  <div id="kills" class="hud-row" data-lemon-bind="kills"/>
+  <div id="best" class="hud-row" data-lemon-bind="best"/>
+  <div id="wave" class="hud-row" data-lemon-bind="wave"/>
 </div>
 </body>
 </rml>

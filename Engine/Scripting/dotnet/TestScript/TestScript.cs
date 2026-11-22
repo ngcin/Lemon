@@ -115,6 +115,10 @@ public static class GameMain
         // script-tests TestUiBulk 消费：arena 实耗 <64KiB 硬闸 ×5 帧 + 行块
         // 首尾对拍 + 编码计时；08 随迁判据的通道机器面）
         Lemon.Behaviours.Register<UiBulkProbeBehaviour>();
+        // M10 批②：声明式绑定注册表探针（typeId 36，表尾注册同上约定——
+        // script-tests TestUiBind 消费：首推/同值零 op/变值/park/resume/Reloaded
+        // 作废重推/Unbind/重绑 八相位，park 面由 C++ drain 注入引擎事件驱动）
+        Lemon.Behaviours.Register<UiBindProbeBehaviour>();
         // 批⑪（M8.5 评审 #23）：异常自动禁用→热重载复活系统（表尾注册——既有
         // 系统序/RNG 子流零扰动，BurstSpawnSystem 同款约定）。Custom 2250 =
         // C++ 注入的 Throw 开关（事件驱动，native 无法直写托管静态）。
@@ -1643,5 +1647,49 @@ public sealed class UiBulkProbeBehaviour : Lemon.LemonBehaviour
         System.Console.Error.WriteLine("[ui-bulk] frame=" + _tick +
             " rows=500 enc_us=" +
             (sw.Elapsed.TotalMilliseconds * 1000.0).ToString("F0"));
+    }
+}
+
+/// <summary>M10 批②：声明式绑定注册表探针（typeId 36，表尾注册同上约定）。
+/// script-tests TestUiBind 消费八相位：帧 1 首推（text+attr 2 op）/ 2 同值（0，
+/// 模型级逐 key 去重）/ 3 变值（恰 1 text）/ 4 park（Unloaded 注入 → 0）/
+/// 5 resume（Loaded 注入 + 缓存作废 → 全量 2）/ 6 Reloaded 作废重推（2）/
+/// 7 Unbind（0）/ 8 重绑（全量 2）。doc 名任意——script-tests 走捕获钩子面，
+/// 无真实文档（未命中响亮在引擎侧，归 smoke-uibind）。</summary>
+public sealed class UiBindProbeBehaviour : Lemon.LemonBehaviour
+{
+    internal sealed class BindModel : Lemon.UiModel
+    {
+        public string TextVal = "";
+        public string AttrVal = "";
+        // 跨程序集覆写规则：protected internal 成员在声明程序集外只能 protected 覆写
+        protected override void OnFill(Lemon.UiBindBuffer b)
+        {
+            if (TextVal != "") b.Text("hp", TextVal);
+            if (AttrVal != "") b.Attr("hpv", AttrVal);
+        }
+    }
+
+    private readonly BindModel _m = new();
+
+    public UiBindProbeBehaviour() => Lemon.UI.Bind("Assets/UI/bind.rml", _m);
+
+    // 事件派发 = #17 帧末（C# 批量 #15 之后）——注入事件下一帧 Apply 才生效：
+    // f4 变值后 Unloaded 才 park（f4 仍推 1 op）、f5 变值被压 = park 真证、
+    // f6 resume 全量重推、f7 Reloaded 重推。
+    protected override void Update()
+    {
+        switch (Lemon.Time.FrameCount) {
+        case 1: _m.TextVal = "hello"; _m.AttrVal = "10"; Lemon.UI.Apply(); break;
+        case 2: Lemon.UI.Apply(); break;                       // 同值 → 零 bind op
+        case 3: _m.TextVal = "world"; Lemon.UI.Apply(); break; // 恰 1 BindText
+        case 4: _m.TextVal = "parked-check"; Lemon.UI.Apply(); break; // 1 op（Unloaded 本帧 #17 才 park）
+        case 5: Lemon.UI.Apply(); break;                       // 已 park → 变值被压 = 零 op（park 真证）
+        case 6: Lemon.UI.Apply(); break;                       // resume（缓存作废）→ 全量 2
+        case 7: Lemon.UI.Apply(); break;                       // Reloaded 作废 → 2
+        case 8: Lemon.UI.Unbind(_m); Lemon.UI.Apply(); break;  // 解绑 → 零 op
+        case 9: Lemon.UI.Bind("Assets/UI/bind.rml", _m);
+                Lemon.UI.Apply(); break;                       // 重绑 → 全量 2
+        }
     }
 }

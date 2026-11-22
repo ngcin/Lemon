@@ -20,6 +20,10 @@ enum class UiOpType : uint8_t {
     SetStyle,     // s0=doc s1=key s2=prop s3=value
     SetInnerRml,  // s0=doc s1=key s2=rml
     SetItems,     // s0=doc s1=容器id s2=模板名 s3=行块；i0=行数（见行块格式）
+    // M10 批②（ADR-023 D1）：声明式绑定 push op——attr 名在文档侧声明
+    // （data-lemon-bind(-attr)），引擎按绑定表（key→目标集）施加；未命中 = 响亮失败。
+    BindText,     // s0=doc s1=bindKey s2=text（= 文档 data-lemon-bind="key" 全部文本目标）
+    BindAttr,     // s0=doc s1=bindKey s2=value（= 该 key 全部属性目标；src 走 GUID 协议）
 };
 
 /// 单条提交命令（32B）。文本字符串（doc/key/attr/class/prop/value/字段名值）一律
@@ -48,6 +52,11 @@ enum class UiEventKind : uint8_t {
     Submit,             // form 原生提交（ev="submit"）
     Hover,              // 留位不派发（M5 波2 tooltip 归属）
     DocumentReloaded,   // 热重载后（M2 契约：C# 重灌数据；key 空）
+    // M10 批②（ADR-023 D3）：绑定注册表 park/resume 信号（doc 定位，key 空）。
+    // Unloaded = 绑定模型停推送（防卸载后逐帧响亮噪声——换场场景链依赖此语义）；
+    // Loaded = 自动 resume + 绑定缓存作废。Hide 不解绑（隐藏照常推送，Show 即现值）。
+    DocumentUnloaded,   // 文档卸载（UnloadDoc 咽喉；重载序列 = Unloaded→Loaded→Reloaded）
+    DocumentLoaded,     // 文档装载成功（Load* 成功 + ReloadDoc 成功）
 };
 
 /// UI 事件（172B 固定，低频点击级）。doc/key/ev/payload 截到容量-1（snprintf 静默——

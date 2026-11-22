@@ -640,6 +640,17 @@ lightRT 低分辨率档。
   （批⓪ §2.2 原文——不做静默跳过）；不设硬回归步（机器吞吐噪声面，硬门禁必 flake）。
   小包（回归 fixture 数 MiB 级）毫秒级零感（pkg-smoke fps≥60 门禁内含实证）。
 
+- **M10 批② 绑定门禁（2026-11-23 落账；ADR-023 D10）**：回归 full **42→43**（+uibind
+  步：`--smoke-uibind` 内存夹具 → C++ 直驱 ApplyOps → DOM 探针——建表目标数/施加/
+  未命中恰 3/#H3 摘除后 re-bind 响亮/克隆 inert/热重载重建/装载卸载事件，31 断言）；
+  script-tests TestUiBind 九相位（模型级逐 key 去重同值零 op / park 真证 = 变值被压 /
+  resume·Reloaded 全量重推 / Unbind / 重绑，+18 checks）。**T2 建表预算实测**：500
+  元素级同构两文档（带/不带绑定声明）装载计时 Δ = **0.284ms < 1ms 判据**（上界口径
+  ——属性解析增量在 Δ 内；读数位 = `[t2]` stdout 行）；表内存算术面 = 500 键 ×（键串
+  + 单目标）≈ 数十 KB < 64KiB 硬闸。**vtable 63 零新增实证**（NativeApi/导出族零触碰
+  ——绑定走 M2 op arena 尾加 + C# 内部注册表）；金回放三档零重录（m7b-p1-sim-st/mt +
+  m8b1-script mismatches=0，UI 不入 StateHash 不变量续用）。
+
 ## 10. 更新约定
 
 - 新测试跑完：在 `docs/DevLog/` 新增条目 `YYYY-MM-DD-<slug>.md`；方法若可复用，写入本册对应节。
