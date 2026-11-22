@@ -6,6 +6,7 @@
 #include <cstring>
 
 #include "Components/CoreComponents.h"
+#include "Core/JobSystem.h"
 #include "ECS/Scene.h"
 
 namespace lemon::physics2d {
@@ -32,29 +33,105 @@ bool CellOf(float v, float invCell, int32_t& out) {
 
 } // namespace
 
-void SpatialHash::Rebuild(Scene& scene) {
+void SpatialHash::Rebuild(Scene& scene, JobSystem* jobs) {
     items_.clear();
 
     // 收集（Transform2D 池遍历；push_back 均摊零分配——容量只增）。
     // 内联过滤位同遍快照自 Meta（方案 A）：查询拒绝路径免逐候选 Meta 取
-    auto view = scene.View<Transform2D>();
-    items_.reserve(scene.Pool<Transform2D>().size());
-    for (auto [ent, tf] : view.each()) {
-        // L11（review 2026-10-09，#19 同款）+#8：非有限/超幅坐标静默剪除
-        //（不收录 = 不命中，坏数据只丢功能不炸）
-        int32_t cx = 0, cy = 0;
-        if (!CellOf(tf.pos.x, invCell_, cx) || !CellOf(tf.pos.y, invCell_, cy))
-            continue;
-        uint16_t bits = 0;
-        if (const ecs::Meta* m = scene.Registry().try_get<ecs::Meta>(ent)) {
-            if (m->team >= 32) bits |= kBitsBadTeam;         // 数据错误 → 恒不命中
-            else bits |= (uint16_t)(m->team & kTeamField);
-            if (m->layer >= 16) bits |= kBitsBadLayer;       // 同上（旧 PassFilter 语义）
-            else bits |= (uint16_t)((m->layer << 5) & kLayerField);
-        } else {
-            bits = kBitsNoMeta;                              // 无 Meta → 恒放行
+    auto& pool = scene.Pool<Transform2D>();
+    entt::registry& reg = scene.Registry();
+    const uint32_t n = (uint32_t)pool.size();
+    items_.reserve(n);
+
+    constexpr uint64_t kSkipKey = ~uint64_t{0}; // 坏坐标哨兵（排序沉底后剥离）
+
+    // 并行路径（2026-11-22 五万场 profile 触发，原注释预留位兑现）：收集/分块
+    // 排序并行 + 串行成对归并。确定性论证：排序键 (cellKey, ent) 全唯一 → 最终
+    // 序由比较器全序唯一决定，与分块边界/归并趟数无关；cell 内 ent 升序命中序
+    // 与串行版逐位同构（金回放零漂移）。池密序（data()）= view 迭代序，收集免
+    // 主线程预扫。
+    if (jobs && jobs->ThreadCount() > 1 && n >= kParallelMin) {
+        const entt::entity* ents = pool.data();
+        items_.resize(n);
+        auto collectFn = [&](uint32_t b, uint32_t e) { // 具名局部：FunctionRef 限左值
+            for (uint32_t i = b; i < e; ++i) {
+                const Transform2D& tf = reg.get<Transform2D>(ents[i]);
+                int32_t cx = 0, cy = 0;
+                uint16_t bits = kBitsNoMeta;
+                if (CellOf(tf.pos.x, invCell_, cx) && CellOf(tf.pos.y, invCell_, cy)) {
+                    bits = 0;
+                    if (const ecs::Meta* m = reg.try_get<ecs::Meta>(ents[i])) {
+                        if (m->team >= 32) bits |= kBitsBadTeam;
+                        else bits |= (uint16_t)(m->team & kTeamField);
+                        if (m->layer >= 16) bits |= kBitsBadLayer;
+                        else bits |= (uint16_t)((m->layer << 5) & kLayerField);
+                    } else {
+                        bits = kBitsNoMeta;
+                    }
+                    items_[i] = {CellKey(cx, cy), (uint32_t)ents[i], bits, 0};
+                } else {
+                    // L11/#8 坏坐标：串行版 = 跳过不收录；并行版哨兵沉底后剥离
+                    //（同帧同集合，语义等价）
+                    items_[i] = {kSkipKey, (uint32_t)ents[i], kBitsNoMeta, 0};
+                }
+            }
+        };
+        jobs->ParallelFor(n, 2048, collectFn);
+        // 分块排序（静态 K 块）+ 成对归并（宽倍增；scratch_ 往返）
+        uint32_t K = std::min<uint32_t>((uint32_t)jobs->ThreadCount(), 16u);
+        if (K == 0) K = 1;
+        const uint32_t per = (n + K - 1) / K;
+        auto sortFn = [&](uint32_t t, uint32_t) { // 具名局部：FunctionRef 限左值
+            const uint32_t b = t * per;
+            const uint32_t e = std::min(b + per, n);
+            if (b < e) std::sort(items_.begin() + b, items_.begin() + e,
+                                 [](const Item& a, const Item& c) {
+                                     return a.key != c.key ? a.key < c.key
+                                                           : a.ent < c.ent;
+                                 });
+        };
+        jobs->ParallelFor(K, 1, sortFn);
+        std::vector<Item>* src = &items_;
+        std::vector<Item>* dst = &scratch_;
+        for (uint32_t width = per; width < n; width *= 2) {
+            dst->clear();
+            for (uint32_t b = 0; b < n; b += 2 * width) {
+                const uint32_t mid = std::min(b + width, n);
+                const uint32_t e = std::min(b + 2 * width, n);
+                std::merge(src->begin() + b, src->begin() + mid,
+                           src->begin() + mid, src->begin() + e,
+                           std::back_inserter(*dst),
+                           [](const Item& a, const Item& c) {
+                               return a.key != c.key ? a.key < c.key
+                                                     : a.ent < c.ent;
+                           });
+            }
+            std::swap(src, dst);
         }
-        items_.push_back({CellKey(cx, cy), (uint32_t)ent, bits, 0});
+        if (src != &items_) items_.swap(scratch_); // 结果偶发落在 scratch_：搬回
+        if (items_.size() != n) // 有哨兵（坏坐标）：排序后必沉底，尾部剥离即等价
+            items_.erase(
+                std::remove_if(items_.begin(), items_.end(),
+                               [](const Item& it) { return it.key == kSkipKey; }),
+                items_.end());
+    } else {
+        for (auto [ent, tf] : scene.View<Transform2D>().each()) {
+            // L11（review 2026-10-09，#19 同款）+#8：非有限/超幅坐标静默剪除
+            //（不收录 = 不命中，坏数据只丢功能不炸）
+            int32_t cx = 0, cy = 0;
+            if (!CellOf(tf.pos.x, invCell_, cx) || !CellOf(tf.pos.y, invCell_, cy))
+                continue;
+            uint16_t bits = 0;
+            if (const ecs::Meta* m = scene.Registry().try_get<ecs::Meta>(ent)) {
+                if (m->team >= 32) bits |= kBitsBadTeam;         // 数据错误 → 恒不命中
+                else bits |= (uint16_t)(m->team & kTeamField);
+                if (m->layer >= 16) bits |= kBitsBadLayer;       // 同上（旧 PassFilter 语义）
+                else bits |= (uint16_t)((m->layer << 5) & kLayerField);
+            } else {
+                bits = kBitsNoMeta;                              // 无 Meta → 恒放行
+            }
+            items_.push_back({CellKey(cx, cy), (uint32_t)ent, bits, 0});
+        }
     }
 
     // 双关键字排序：cellKey → entityId（cell 内 id 升序 = 确定性命中序）

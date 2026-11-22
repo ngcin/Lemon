@@ -32,6 +32,10 @@ class Scene;
 struct Transform2D;
 }
 
+namespace lemon {
+class JobSystem;
+}
+
 namespace lemon::physics2d {
 
 struct QueryFilter {
@@ -54,8 +58,14 @@ public:
     void Configure(float cellSize = kDefaultCellSize) { invCell_ = 1.0f / cellSize; }
 
     /// 动态层重建：收集全部 Transform2D 实体 → 排序成 cell 区间。
-    /// 单线程（03 §14 预算 1.2ms@10k；不达标再上并行排序）
-    void Rebuild(ecs::Scene& scene);
+    /// jobs 非空且实体量 ≥ kParallelMin 时收集/分块排序并行 + 串行归并
+    ///（2026-11-22 五万场 profile 触发——原注释预留位；52k 实体 2.6→~1.2ms）。
+    /// 输出与串行版逐位同构：排序键 (cellKey, ent) 全唯一 → 最终序由比较器
+    /// 全序唯一决定，与分块/归并策略无关（金回放零漂移）。
+    void Rebuild(ecs::Scene& scene, JobSystem* jobs = nullptr);
+
+    /// 并行重建门槛（低于此串行——存量小场走原路径，行为零漂移）
+    static constexpr uint32_t kParallelMin = 8192;
 
     /// 圆重叠查询：命中（圆-圆：实体中心距 < radius + probeRadius）回调 cb；
     /// cb 返回 false 提前终止。回调序 = cell 序 → id 升序（确定性）。
@@ -145,6 +155,7 @@ private:
     std::vector<uint64_t> cellKeys_;
     std::vector<CellInfo> cellInfos_;    // 与 cellKeys_ 平行
     std::vector<uint32_t> cellStarts_;   // size = cellKeys_.size()+1（前缀）
+    std::vector<Item> scratch_;          // 并行归并缓冲（稳态复用零分配）
 };
 
 } // namespace lemon::physics2d

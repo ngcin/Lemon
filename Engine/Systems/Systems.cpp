@@ -904,8 +904,8 @@ void MovementSystem::Tick(World& world, Scene& scene, float dt) {
 
 // ----------------------------------------------------------- #8 哈希重建 --
 void SpatialHashRebuildSystem::Tick(World& world, Scene& scene, float dt) {
-    (void)world; (void)dt;
-    scene.Spatial().Rebuild(scene); // 单线程（03 §14 预算内；profile 触发再并行化）
+    (void)dt;
+    scene.Spatial().Rebuild(scene, &world.Jobs()); // 五万场 profile 触发并行化（2026-11-22；小场自动回串行零漂移）
 }
 
 // --------------------------------------------------------------- #9 拾取 ----
