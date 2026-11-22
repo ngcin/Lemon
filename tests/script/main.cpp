@@ -1197,9 +1197,11 @@ void TestWaveStartToUi() {
 }
 
 // M5 批④：存档通道（SaveChannel 编解码/边界 + C# Save API 往返/Flush no-op）
-// + HUD 完整版（着色槽/Clear/卡片/CardPick 消费语义）+ Input.Confirm 位。
-// SaveCardsProbeBehaviour typeId 6 表尾注册；Custom 编码见 TestScript.cs 注释。
-void TestSaveChannelAndUiCards() {
+// + HUD 着色槽/Clear + Input.Confirm 位。M10 批⑤ D8：卡片/CardPick 断言随
+// RtUiCards 通道退役（更名自 TestSaveChannelAndUiCards——卡片/对话框呈现归
+// RmlUi 文档线）。SaveUiProbeBehaviour typeId 6 表尾注册；Custom 编码见
+// TestScript.cs 注释。
+void TestSaveChannelAndUi() {
     using namespace lemon::ecs;
     // ---- 引擎侧单元：Encode/Decode 往返 + 边界（坏档拒绝/键长上限/cap 不足）----
     {
@@ -1236,17 +1238,15 @@ void TestSaveChannelAndUiCards() {
     w.Pipeline().AddSystem(std::make_unique<ScriptEventDispatchSystem>());
     w.Pipeline().ResolveOrder();
 
-    int saw700 = 0, saw800 = 0, saw900 = 0, saw960 = 0, saw980 = 0;
+    int saw700 = 0, saw800 = 0, saw960 = 0;
     w.SetEventSink([&](World&, const EventPacket& p) {
         if (p.type != GameEvent::Custom) return;
         if (p.user == 700) ++saw700;
         else if (p.user == 801) ++saw800;
-        else if (p.user == 910) ++saw900;
         else if (p.user == 965) ++saw960;
-        else if (p.user == 980) ++saw980;
     });
 
-    opsSubmit(0, 0, 0x8000000000000006ull); // Create + Attach SaveCardsProbe（typeId 6 表尾）
+    opsSubmit(0, 0, 0x8000000000000006ull); // Create + Attach SaveUiProbe（typeId 6 表尾）
     opsSubmit(4, 6, 0x8000000000000006ull);
 
     w.Step(0.25f); // 帧1：写档 + 着色槽 + Clear 删行
@@ -1261,27 +1261,14 @@ void TestSaveChannelAndUiCards() {
     }
     Expect(slotOk, "colored ui slot (key/color/frac); tmp row cleared");
 
-    w.Step(0.25f); // 帧2：读回 + ShowCards
+    w.Step(0.25f); // 帧2：读回
     Expect(saw800 == 1, "frame2 readback ok (Custom 801: string+bytes+HasKey)");
-    Expect(w.Cards().active && std::strcmp(w.Cards().labels[1], "磁力 +25%") == 0,
-           "ui cards shown (title/labels)");
-    w.Cards().pick = 1; // 模拟 GameView 按钮/数字键选择（帧间回写；Show 已清旧值）
     InputState in{};
     in.buttons = 1ull << 5; // bit5 confirm（R 键语义）
     w.ApplyInput(in);
 
-    w.Step(0.25f); // 帧3：CardPick 消费 + Confirm + Hide + Flush(no-op)
-    Expect(saw900 == 1, "card pick consumed once (Custom 910: pick=1,again=-1)");
+    w.Step(0.25f); // 帧3：Confirm + Flush(no-op) + 自毁
     Expect(saw960 == 1, "Input.Confirm bit5 reached C# (Custom 965)");
-    Expect(!w.Cards().active, "cards hidden after pick");
-    w.Step(0.25f); // 帧4：ShowDialog（批④后修④单按钮对话框——B/C 留空）
-    Expect(w.Cards().active && std::strcmp(w.Cards().labels[0], "复活") == 0 &&
-               w.Cards().labels[1][0] == '\0' && w.Cards().labels[2][0] == '\0',
-           "ui dialog shown (single button; B/C empty)");
-    w.Cards().pick = 0; // 对话框唯一按钮（点击/数字键 1 同通道）
-    w.Step(0.25f); // 帧5：对话框 pick 消费 + Hide + 自毁
-    Expect(saw980 == 1, "dialog pick consumed (Custom 980: pick=0)");
-    Expect(!w.Cards().active, "dialog hidden after pick");
     w.Step(0.25f); // 销毁提交
 }
 
@@ -1352,6 +1339,10 @@ void TestPlayDomainReset() {
         w.Step(0.25f); // #15 拉取入队 → sink 收 42
         Expect(saw42 == 1, "static subscription survives play reset (Custom 42 x1)");
     }
+    // M10 批⑤（SaveUiProbe 帧3 自毁）：销毁命令走**域级** SceneOps staging——本测试
+    // 无后续帧冲刷，残留 destroy op 会混入下测首个 ApplyStructural（实体验证：AWN
+    // 首实体 id 撞上 = 静默误销）。收尾先冲刷再清域。
+    w.Step(0.25f);
 
     g_sh.ResetPlayDomain(); // 收尾自清：不让本测试实例泄给后续（进程内域共享）
     Expect(attachedFn() == 0, "post-test domain clean");
@@ -3747,7 +3738,7 @@ int main() {
     TestBehaviourAndStructuralOps();
     TestTimeScaleAndUiChannel();
     TestWaveStartToUi();
-    TestSaveChannelAndUiCards();
+    TestSaveChannelAndUi();
     TestPlayDomainReset();
     TestAwakeWindowAndDoubleAdd();
     TestSubscribeAutoUnsubscribe();

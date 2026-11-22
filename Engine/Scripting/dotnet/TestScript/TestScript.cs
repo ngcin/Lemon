@@ -28,8 +28,9 @@ public static class GameMain
         Lemon.Behaviours.Register<ScaleUiProbeBehaviour>();
         // M5 批②：WaveStart 订阅 → Ui.Set 波次行（typeId 5，表尾注册同上约定）
         Lemon.Behaviours.Register<WaveBannerBehaviour>();
-        // M5 批④：存档 + HUD 完整版 + Confirm 位（typeId 6，表尾注册同上约定）
-        Lemon.Behaviours.Register<SaveCardsProbeBehaviour>();
+        // M5 批④：存档 + HUD 完整版 + Confirm 位（typeId 6，表尾注册同上约定；
+        // M10 批⑤ D8：卡片面退役——更名 SaveUiProbe，注册序/typeId 不变）
+        Lemon.Behaviours.Register<SaveUiProbeBehaviour>();
         // M11：Awake/OnDestroy 内 native 调用（typeId 7，表尾注册同上约定）
         Lemon.Behaviours.Register<AwakeUiProbeBehaviour>();
         // M15：Subscribe 助手 + Detach 自动退订（typeId 8，表尾注册同上约定）
@@ -404,13 +405,12 @@ public sealed class WaveBannerBehaviour : Lemon.LemonBehaviour
     }
 }
 
-/// <summary>M5 批④：存档通道 + HUD 完整版（着色槽/Clear/卡片/CardPick 消费语义）
-/// + InputButton.Confirm 验收（typeId 6，表尾注册同上约定）。
+/// <summary>M5 批④：存档通道 + HUD 着色槽/Clear + InputButton.Confirm 验收
+/// （typeId 6，表尾注册同上约定；M10 批⑤ D8 更名——卡片/CardPick 消费语义随
+/// RtUiCards 通道退役，卡片/对话框呈现归 RmlUi 文档线）。
 /// 帧1 Save.SetString + Ui.Set 着色 + Ui.Set/Clear；帧2 读回（含原始字节档与
-/// HasKey）+ ShowCards；帧3 CardPick 消费 ×2（C++ 帧间置 pick=1）+ HideCards +
-/// Input.Confirm + Save.Flush（无钩子宿主 = 安全 no-op）；帧4 ShowDialog（批④后
-/// 修④单按钮对话框，B/C 留空）；帧5 对话框 pick=0 消费 + Hide 后自毁。</summary>
-public sealed class SaveCardsProbeBehaviour : Lemon.LemonBehaviour
+/// HasKey）；帧3 Input.Confirm + Save.Flush（无钩子宿主 = 安全 no-op）+ 自毁。</summary>
+public sealed class SaveUiProbeBehaviour : Lemon.LemonBehaviour
 {
     protected override void Update()
     {
@@ -429,23 +429,10 @@ public sealed class SaveCardsProbeBehaviour : Lemon.LemonBehaviour
                       !Lemon.Save.HasKey("nope") && b != null && b.Length == 4 && b[3] == 255;
             Lemon.Events.Push(Lemon.Interop.GameEvent.Custom,
                               (ushort)(800 + (ok ? 1 : 0)), default, default);
-            Lemon.Ui.ShowCards("升级三选一", "移速 +10%", "磁力 +25%", "射速 +20%");
         } else if (fc == 3) {
-            int pick = Lemon.Ui.CardPick();  // C++ 帧间置 1（模拟按钮/数字键）
-            int again = Lemon.Ui.CardPick(); // 消费语义：同选择只回报一次
-            Lemon.Events.Push(Lemon.Interop.GameEvent.Custom,
-                              (ushort)(900 + pick * 10 + (again + 1)), default, default);
             Lemon.Events.Push(Lemon.Interop.GameEvent.Custom,
                               (ushort)(960 + (Lemon.Input.Confirm ? 5 : 0)), default, default);
-            Lemon.Ui.HideCards();
             Lemon.Save.Flush(); // 无 IO 钩子宿主：红字一次后 no-op（不炸即验收）
-        } else if (fc == 4) {
-            Lemon.Ui.ShowDialog("阵亡了，再战一局？", "复活"); // 批④后修④：对话框复活
-        } else if (fc == 5) {
-            int pick = Lemon.Ui.CardPick(); // C++ 帧间置 0（对话框唯一按钮）
-            Lemon.Events.Push(Lemon.Interop.GameEvent.Custom,
-                              (ushort)(980 + (pick < 0 ? 9 : pick)), default, default);
-            Lemon.Ui.HideCards();
             gameObject.Destroy();
         }
     }

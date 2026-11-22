@@ -247,7 +247,9 @@ RESULT 行判读：`sim avg ≤ 8ms`（08 §3 判据）；`alive` 稳定在 n �
 > RtUiCards 三选一卡片 / RtUi 槽着色）+ vtable 尾追 8 项——零新组件、零布局改动，
 > 且新通道**不入 StateHash**（呈现与用户数据段）→ m5b2 三档原样 replay
 > mismatches=0。即：**凡"World 持有 + 非 ECS"机制一律零重录**，与批②推论合并：
-> schema 一字不动 = 旧档即证。
+> schema 一字不动 = 旧档即证。（M10 批⑤ 2026-11-23 D8 执行注记：RtUiCards 卡片
+> 通道**删除**同族零哈希影响——基准场零调用，三档金回放零重录照跑实证；
+> RtUiChannel 数据桥保留。）
 >
 > **零重录先例三（M6a 批⓪，2026-09-24）**：**给既有组件加字段**（SpriteRenderer
 > 12→24B 尾加 spriteGuid + 字段表登记）在**基准场零实例**前提下零重录——空组件名

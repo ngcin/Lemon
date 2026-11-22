@@ -81,9 +81,9 @@ struct NativeApiVtable {
     void (*rtUiClear)(const char* key);                                  // Lemon.Ui.Clear → RtUi 删单行
     void (*rtUiSetEx)(const char* key, const char* text, float frac,
                       uint32_t color);                                   // Lemon.Ui.Set 着色版（0 = 默认）
-    void (*uiCards)(int32_t show, const char* title, const char* a,
-                    const char* b, const char* c);                       // 三选一卡片显隐/内容
-    int32_t (*uiCardPick)();                                             // 消费式：返回已选索引后置 -1
+    // （uiCards/uiCardPick 两槽已退役——M10 批⑤ ADR-023 D8：RtUiCards 卡片通道
+    // 全退役，呈现归 RmlUi 文档线；中段删槽 = vtable 63→61，NativeApi.cs 镜像
+    // 同批同步）
     // ---- M6a 批①（世界空间表现通道：飘字/血条 → World.Fx；表尾追加同上约定）----
     void (*fxPopup)(const char* text, float x, float y, uint32_t color);
     void (*fxBar)(uint64_t entity, float frac, uint32_t color, float width);

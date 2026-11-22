@@ -29,11 +29,12 @@
 
 namespace lemon::ecs {
 
-// ---- Game RT UI 最小通道（M5 批① D6；M7a 出包 HUD 复用同通道）------------------
-// World 级定长槽（8 × key/text/frac）：C# Lemon.Ui.Set 写入，编辑器 GameView /
-// 打包 HUD 读出。命中 key 即覆写、空槽即占、满槽忽略；text 截断 47 字符。
+// ---- Game RT UI 数据桥兼容层（M5 批① D6 建；M10 批⑤ ADR-023 D8 收口定位）------
+// World 级定长槽（8 × key/text/frac）：C# Lemon.Ui.Set 写入，编辑器 GameView
+// 叠画（过渡呈现面）。命中 key 即覆写、空槽即占、满槽忽略；text 截断 47 字符。
 // 呈现层专用——不入 StateHash（ComputeStateHash 只哈希 Scene），EnterPlay 新建
-// World 自清零。
+// World 自清零。呈现正道 = RmlUi 文档线（ADR-014 M1/M2）；同批 RtUiCards 卡片
+// 通道已退役（卡片/对话框归文档线）。
 struct RtUiSlot {
     char key[16] = {};
     char text[48] = {};
@@ -56,25 +57,6 @@ public:
 private:
     RtUiSlot slots_[kMaxSlots]{};
     uint32_t count_ = 0;
-};
-
-// ---- HUD 三选一卡片（M5 批④ D3；升级选择/死亡重开的交互回读通道）----------------
-// C# Ui.ShowCards 写入、GameView 呈现按钮并回写 pick、C# Ui.CardPick 消费式读。
-// 选择属用户 IO 不入输入快照（金档场景通道空转 = 回放零漂移；依赖卡片选择的
-// 场景不进金回放口径——09 §7 分类）。不入 StateHash。
-struct RtUiCards {
-    bool active = false;
-    char title[48] = {};
-    char labels[3][48] = {};
-    int32_t pick = -1; // 已选索引（呈现层写；ConsumePick 读后置 -1）
-
-    void Show(const char* title, const char* a, const char* b, const char* c);
-    void Hide() { active = false; pick = -1; }
-    int32_t ConsumePick() {
-        const int32_t p = pick;
-        pick = -1;
-        return p;
-    }
 };
 
 /// 脚本桥后端（M3：Scripting/ScriptHost 实现；由宿主构造并注入 World，World 不拥有）
@@ -228,10 +210,6 @@ public:
     void SetAudioListener(const audio::AudioListener& l) { audioListener_ = l; }
     const audio::AudioListener& AudioListener() const { return audioListener_; }
 
-    // ---- HUD 三选一卡片（上方 RtUiCards 说明）----
-    RtUiCards& Cards() { return cards_; }
-    const RtUiCards& Cards() const { return cards_; }
-
     // ---- 游戏存档通道（M5 批④ D1；M6a 批② T5 分档三通道——SaveChannel 头说明）----
     // C# Lemon.Save 写读（Chan 参数 → Saves(ch)）；IO 归宿主（编辑器钩子/打包
     // 运行时 M7a；OS 用户目录位 M8）。不入 StateHash。默认无参 = slot（既有调用点零改兼容）。
@@ -306,7 +284,6 @@ private:
     EventSink eventSink_;
     IScriptBackend* scriptBackend_ = nullptr;
     RtUiChannel rtUi_;
-    RtUiCards cards_;
     ClipTable clips_;
     ControllerTable controllers_; // T3d：.controller 状态机（Controllers()；非 ECS 通道，零重录）
     FxChannel fx_;

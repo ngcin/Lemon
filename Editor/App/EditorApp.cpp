@@ -711,6 +711,14 @@ int EditorApp::Run(const EditorLaunch& launch) {
         if (launchCopy_.smokeUibind) SmokeUibindFrame(frame);
         // --smoke-uiloc 帧链（M10 批④：f5 单帧全阶段——表装载/替换/重灌/恰一次）
         if (launchCopy_.smokeUiloc) SmokeUilocFrame(frame);
+        // --ui-dump 调试观察口（M10 批⑤：f40 Edit 面 / f140 Play 面——文档装载
+        // 相位覆盖两拍；DumpDocument + 绑定诊断汇总进引擎日志 Console。verdict
+        // 无关；未装载 = warn 响亮）
+        if (!launchCopy_.uiDumpDoc.empty() && gameUi_ &&
+            (frame == 40 || (frame == 140 && ctx_.Playing()))) {
+            gameUi_->DumpDocument(launchCopy_.uiDumpDoc.c_str());
+            gameUi_->DumpBindingDiagnostics();
+        }
         // --smoke-uipreview 帧相位机（M10 批①：预览截帧/改盘热重载/Play 往返调度——
         // glue 相位，挂点原位对齐 tilemap 族；捕获请求经渲染段 SmokeUipreviewCapture）
         SmokeUipreviewFrame(frame);

@@ -1,6 +1,6 @@
 // Lemon 引擎 — 世界空间表现通道（M6a 批①；06 §8 恒定原则：血条/飘字恒走 sprite
 // 管线、不进 UI 框架；03 §10 池化纪律——"飘血数字"预列项落账）
-// World 级第三呈现通道（RtUi/Cards 同款）：C# Lemon.Fx / C++ harness 写入，
+// World 级第三呈现通道（RtUi 数据桥同款）：C# Lemon.Fx / C++ harness 写入，
 // 视图侧（编辑器 GameView / M8 打包 HUD 同通道）读出产 sprite 包。
 // 呈现层语义：Simulate 按渲染帧 dt（粒子先例——非确定可接受，不入 03 §12 确定性
 // 回放）；不入 StateHash（ComputeStateHash 只读 Scene）；EnterPlay 新建 World 自清零。

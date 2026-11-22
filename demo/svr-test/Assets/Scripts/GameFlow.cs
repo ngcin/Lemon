@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Lemon;
 
 /// <summary>流程状态机（M7c 批⑨ 多场景形态；前身 = M6b 批③d-2 档1 单场景版——
@@ -10,7 +11,8 @@ using Lemon;
 /// 批⑧ 样例消费）；回菜单 = 同步 LoadScene("MainMenu")。
 /// 键盘位（批⑨ D3，批⑦ 敞口② 修法）：菜单 R=草地 / 空格=火山；结算 R=重开 /
 /// Esc=回菜单——语义位入 InputState = 可回放；鼠标点击路径为人用（非回放口径）。
-/// 死亡策略归游戏侧（PlayerBehaviour.Die 首死复活对话（RtUi）/二死结算）不变。
+/// 死亡策略归游戏侧（PlayerBehaviour.Die 首死复活对话（cards.rml 文档——M10 批⑤
+/// D8：RtUi 卡片直画退役）/二死结算）不变。
 /// 战斗场自含 Player/Director（批⑨ D2）——装载即开局，无 spawn 握手。</summary>
 public sealed class GameFlow : LemonBehaviour
 {
@@ -162,9 +164,48 @@ public sealed class GameFlow : LemonBehaviour
         St = State.Results;
     }
 
-    /// <summary>回主菜单：同步换场（D5：小场景无屏闪）+ 静场 + RtUi HUD 行收屏
-    ///（本游戏战斗 HUD 走 RtUi 兼容层——ADR-014 D5；玩家已销毁无人再写，残留行
-    /// 在此清；换场 Fx 整场清为双保险）。激活帧 sceneLoaded(MainMenu) 显菜单。</summary>
+    // ---- 卡片/对话框文档（M10 批⑤ D8：RtUi 卡片直画退役——升级三选一/复活
+    //      对话迁 cards.rml；模板 GameMain.ShowCardsDoc 同构 idiom）----
+
+    private static string cardsTitle = "";
+    private static List<UiItem>? cardItems; // 最近一次条目集（热重载重灌用）
+
+    /// <summary>显卡片/对话框（覆盖式；Show 先行——同批后续 op 可达，③c 顺序
+    /// 契约）。条目 key 惯例 "cards/&lt;列表序&gt;" / "cards/ok"，经 GameMain.
+    /// CardPickPending 回执（消费式读后即清）。</summary>
+    internal static void ShowCardsDoc(string title, List<UiItem> items)
+    {
+        cardsTitle = title;
+        cardItems = items;
+        GameMain.CardsShown = true;
+        UI.Show(GameMain.CardsDoc, modal: true);
+        UI.SetText(GameMain.CardsDoc, "cards-title", title);
+        UI.SetItems(GameMain.CardsDoc, "cards", "card", items);
+        UI.Apply();
+    }
+
+    /// <summary>隐卡片/对话框（选完/复活/收屏）。未显过屏 = 未装载（通道 B 只在
+    /// Show 现载）——Hide 对未装载文档 = 契约红，guard 先行（模板同款）。</summary>
+    internal static void HideCardsDoc()
+    {
+        if (!GameMain.CardsShown) return;
+        GameMain.CardsShown = false;
+        GameMain.CardPickPending = null;
+        UI.Hide(GameMain.CardsDoc);
+        UI.Apply();
+    }
+
+    private static void ReplayCards() // 热重载重灌（title + 条目；shown 态保持）
+    {
+        UI.SetText(GameMain.CardsDoc, "cards-title", cardsTitle);
+        if (cardItems != null) UI.SetItems(GameMain.CardsDoc, "cards", "card", cardItems);
+        UI.Apply();
+    }
+
+    /// <summary>回主菜单：同步换场（D5：小场景无屏闪）+ 静场 + 在途动态屏一并收
+    ///（cards 文档，模板同款）+ RtUi HUD 行收屏（本游戏战斗 HUD 走 RtUi 兼容层
+    /// ——ADR-023 D8 数据桥；玩家已销毁无人再写，残留行在此清；换场 Fx 整场清
+    /// 为双保险）。激活帧 sceneLoaded(MainMenu) 显菜单。</summary>
     internal static void ReturnToMenu()
     {
         // review 2026-10-02 #2：暂停中回菜单必须解挂——Audio.Paused 残留会使下局
@@ -172,6 +213,7 @@ public sealed class GameFlow : LemonBehaviour
         Audio.Paused = false;
         Audio.StopBgm(0.5f); // M6c 批④：回菜单静场（0.5s 淡出）
         Time.Scale = 0f;
+        HideCardsDoc();
         UI.Hide(GameMain.PauseDoc);
         UI.Hide(GameMain.SettingsDoc);
         UI.Hide(GameMain.ResultsDoc);
@@ -239,6 +281,8 @@ public sealed class GameFlow : LemonBehaviour
             // M8.5 #91：结算文案串不入包（string 白名单外）——重载后为空串 = 无可
             // 重灌，原样灌会把结算屏刷成空白（标题/分数/时间/击杀/纪录全空）
             if (resTitle.Length > 0) ShowResults(resTitle, resScore, resTime, resKills, resBest);
+        } else if (doc == GameMain.CardsDoc && GameMain.CardsShown) {
+            ReplayCards(); // 卡片文档热重载重灌（模板 GameMain.ReplayCards 同构）
         }
     }
 

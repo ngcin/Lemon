@@ -1203,7 +1203,8 @@ int main(int argc, char** argv) {
     bool hudShown = false; // 进局观察位（smoke 点击驱动 → HUD 文档显示）
     bool cardsShown = false; // 动态文档观察位（升级三选一/死亡对话 = cards.rml：
                              // C# UI.Show 动态弹卡链——2026-10-04 真人验收发现回归
-                             // 只断言 hud 后补；demo/svr-test 的 RtUi 卡不在此链）
+                             // 只断言 hud 后补；断言面 = 本 smoke 夹具（模板）——
+                             // demo 卡片 2026-11-23 起同为文档线（M10 批⑤ D8））
     // --smoke 流程驱动（smoke-template 引擎直灌三帧机同款）：菜单就绪后点
     // 「开始游戏」→ 进局——UI 点击→UiEvent→C# 流程→prefab spawn→渲染提取的
     // 机器面端到端。150 定位（盒中心保持指针，Update 建悬停）→151 down→152 up
@@ -1968,8 +1969,8 @@ int main(int argc, char** argv) {
         // （点击驱动 hudShown + 动态弹卡 cardsShown）+ 场景活体 + 可见精灵 + 零
         // UI 契约错误 => OK。纯 UI 入口场景（无 SpriteRenderer）跑 --frames 不带
         // 点击驱动的诊断形态会 FAIL visible——回归夹具恒用模板（点击进局后有
-        // gameplay 精灵）；cards 断言限定模板（demo 的卡走 RtUi 编辑器叠层，
-        // lemon-game 无呈现面——批④ §5 登记边界）
+        // gameplay 精灵）；cards 断言限定本 smoke 夹具（模板）——demo 卡片
+        // 2026-11-23 起同为 cards.rml 文档线（M10 批⑤ D8：RtUi 卡片直画退役）
         const bool ok = scene.AliveCount() > 0 && rm.LastStats().visible > 0 &&
                         batcher.LastBatchCount() > 0 && ui.ContractErrorCount() == 0 &&
                         ui.DocumentLoadCount() >= 4 && mountedAudio > 0 && // 批⑨：code-mount 装载链（四屏预装起）

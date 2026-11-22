@@ -66,6 +66,8 @@
 
 `RtUiChannel`/`RtUiCards` 短期保留（回归防线不破，`--smoke-template` 断言继续有效）；③d 模板迁移后降级为兼容层/数据绑定糖（C# `Ui.Set` 可继续写、引擎绑到文档元素）；**M8 前定去留**。
 
+> **2026-11-23 勾销（M10 批⑤ 执行 [ADR-023](./ADR-023-M10-UiDx-Binding-Preview-Localization.md) D8 推荐案，用户拍板）**：RtUiCards 卡片通道**全退役**（ImGui 直画面 + 数据通道 + C# `Ui.ShowCards/ShowDialog/HideCards/CardPick` + vtable 两槽 63→61；demo/svr-test 卡片流同批迁 cards.rml 文档线）；RtUiChannel 降级为 `Lemon.Ui.Set` **数据桥兼容层保留**（槽 + 编辑器叠画过渡呈现面；呈现正道 = RmlUi 文档线）。执行后 `--smoke-template` 等既有断言零迁移全绿。本 ADR M1–M8 机制契约零改动（退役/保留均为消费面与通道层动作）。
+
 ### D6 三波实现（设计一次冻结、实现随消费者）
 
 | 波 | 时机 | 机制 | 验收消费者 |

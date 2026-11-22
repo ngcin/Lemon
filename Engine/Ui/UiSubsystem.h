@@ -218,6 +218,23 @@ public:
     /// 表重装载重置重评估）。回退链：当前 locale 列 → 原文（{{tr:}} token 保留）。
     uint32_t TrMissCount() const;
 
+    // --------------------------------- 批⑤：调试走查探针（b0 §3.5）----
+    /// 文档元素树文本走查（Console/日志 Info 行输出；TryGetElementText 同族——
+    /// 零渲染依赖、零 vtable：C++ 探针非 SDK 导出非 op）。输出格式：头行
+    /// `[ui-dump] doc='<name>' elements=<N>` + 每元素一行 `[ui-dump] <2×depth
+    /// 空格><tag>[#id][.class…]`，元素携直接 #text 子节点时尾附 ` text='<拼接>'`
+    /// （叶子级——子树文本不重复展开）。返回元素总数；查无文档/名空 = 0 + warn
+    /// （响亮面）。一致性口径：带 id 且纯文本元素的行内 text == TryGetElementText
+    /// 读回（GetInnerRML 序列化态对纯文本 == 原文——批④ 先例）。消费 = 编辑器
+    /// --ui-dump <doc> / smoke-uibind S9；不做编辑器面板（ADR-014 砍单面规避）。
+    uint32_t DumpDocument(const char* docName) const;
+    /// 绑定诊断汇总（批② stats 聚合一次输出）：逐在册文档行
+    /// `[ui-binddiag] doc='<n>' targets=<N>` + 全局行 `[ui-binddiag] ops=<BindOpCount>
+    /// miss=<BindMissCount> contract=<ContractErrorCount> trMiss=<TrMissCount>
+    /// pending=<PendingEventCount> loads=<DocumentLoadCount>`。返回在册文档数。
+    /// 行内数字 = 探针直读值（机器断言双源一致——smoke-uibind S9）。
+    uint32_t DumpBindingDiagnostics() const;
+
 private:
     struct Impl;
     std::unique_ptr<Impl> impl_;

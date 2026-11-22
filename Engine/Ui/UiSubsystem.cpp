@@ -1626,6 +1626,78 @@ uint32_t UiSubsystem::TrMissCount() const {
     return impl_ ? impl_->trMisses : 0;
 }
 
+// --------------------------------------------- 批⑤：调试走查探针（b0 §3.5）----
+uint32_t UiSubsystem::DumpDocument(const char* docName) const {
+    if (!impl_ || !docName || !docName[0]) {
+        LEMON_WARN("ui-dump: 文档名空——走查拒绝");
+        return 0;
+    }
+    auto it = impl_->docs.find(docName);
+    if (it == impl_->docs.end() || !it->second.doc) {
+        LEMON_WARN("ui-dump: 文档 '%s' 未装载——走查拒绝（响亮面）", docName);
+        return 0;
+    }
+    // 深度优先走查（BuildBinds 同 idiom + 深度随行）。每元素一行 Info——
+    // Console = 引擎日志（终端 + 编辑器 Console 面板双达；零渲染依赖）。
+    std::vector<std::pair<Rml::Element*, int>> stack{{it->second.doc, 0}};
+    uint32_t count = 0;
+    std::string line, text;
+    while (!stack.empty()) {
+        auto [el, depth] = stack.back();
+        stack.pop_back();
+        ++count;
+        line = "[ui-dump] ";
+        line.append(static_cast<size_t>(depth) * 2, ' ');
+        line += el->GetTagName().c_str();
+        const Rml::String& id = el->GetId();
+        if (!id.empty()) {
+            line += "#";
+            line += id.c_str();
+        }
+        const Rml::String classes = el->GetClassNames();
+        if (!classes.empty()) {
+            line += ".";
+            line += classes.c_str();
+        }
+        text.clear();
+        for (int ci = 0; ci < el->GetNumChildren(); ++ci) {
+            Rml::Element* c = el->GetChild(ci);
+            if (c->GetTagName() != "#text") continue;
+            if (const auto* t = rmlui_dynamic_cast<Rml::ElementText*>(c))
+                text += t->GetText().c_str();
+        }
+        if (!text.empty()) {
+            line += " text='";
+            line += text;
+            line += "'";
+        }
+        LEMON_LOG("%s", line.c_str());
+        for (int ci = 0; ci < el->GetNumChildren(); ++ci)
+            if (el->GetChild(ci)->GetTagName() != "#text")
+                stack.emplace_back(el->GetChild(ci), depth + 1);
+    }
+    LEMON_LOG("[ui-dump] doc='%s' elements=%u", docName, count);
+    return count;
+}
+
+uint32_t UiSubsystem::DumpBindingDiagnostics() const {
+    if (!impl_) return 0;
+    // 逐在册文档行 + 全局计数行（数字 = 探针直读值——汇总与探针双源一致是
+    // smoke-uibind S9 的机器断言口径）。
+    uint32_t docs = 0;
+    for (const auto& [name, d] : impl_->docs) {
+        if (!d.doc) continue;
+        ++docs;
+        int n = 0;
+        for (const auto& [key, vec] : d.binds) n += (int)vec.size();
+        LEMON_LOG("[ui-binddiag] doc='%s' targets=%d", name.c_str(), n);
+    }
+    LEMON_LOG("[ui-binddiag] ops=%u miss=%u contract=%u trMiss=%u pending=%u loads=%u",
+              impl_->bindOps, impl_->bindMisses, impl_->contractErrors,
+              impl_->trMisses, (uint32_t)impl_->events.size(), impl_->docLoads);
+    return docs;
+}
+
 void UiSubsystem::SetDpReferenceHeight(uint32_t refH) {
     if (!impl_) return;
     impl_->dpRefH = refH;

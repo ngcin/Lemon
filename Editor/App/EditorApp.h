@@ -80,6 +80,10 @@ struct EditorLaunch {
                                 // vs-survivor 模板项目文件后退出（不开窗；跑一次入库）
     std::string genTdTemplate;  // --gen-td-template <dir>：M9 批⑦ 开发工具——生成
                                 // tower-defense 模板（纯文件生成器，零运行时依赖）
+    std::string uiDumpDoc;      // --ui-dump <doc>：M10 批⑤ 调试观察口（b0 §3.5）——
+                                // f40/f140 两拍 DumpDocument + 绑定诊断汇总进引擎
+                                // 日志（Console 面板/终端）；verdict 无关（未装载
+                                // = warn 响亮；不做编辑器面板——ADR-014 砍单规避）
     bool smokeTemplate = false; // --smoke-template：M5 批④ 模板链冒烟（向导复制 →
                                 // build → Play → HUD/波次/击杀/升级/卡片断言）
     bool smokeUikit = false;    // --smoke-uikit：M10 批③ UiKit 零手写冒烟（向导 blank+

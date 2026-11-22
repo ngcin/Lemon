@@ -5,7 +5,8 @@ using Lemon.Interop;
 
 /// <summary>vs-survivor 模板玩家（M5 批④）：8 向移动 + HUD 四要素 + 升级三选一
 /// （固定序，零 RNG）+ 环绕刃自愈 + 队友英雄跟班（AllyBehaviour：跟随/飞剑/拖尾）
-/// + 击杀掉宝石 + 死亡结算/复活（死亡对话框点击；批④后修④）+ 空格冲刺残影
+/// + 击杀掉宝石 + 死亡结算/复活（死亡对话框点击——cards.rml 文档线，M10 批⑤ D8
+/// 起；原 RtUi 卡片直画已退役）+ 空格冲刺残影
 /// （Input.Attack bit4；编辑器已映射 Space，玩家自动索敌开火故该位无既有语义）
 /// + 受击表现（M6a 批①）：Hit 订阅——怪受击 = monster-hit 段 Play+Queue 回
 /// 行走 + 伤害飘字 + 世界血条；玩家受击 = hero-hit 段同款 + 受伤黄字 + 绿条
@@ -378,9 +379,12 @@ public sealed class PlayerBehaviour : LemonBehaviour
     {
         bool attack = Input.Attack; // 空格（InputState bit4）
         if (_dead) {
-            // 死亡对话框：点击/数字键 1 → CardPick()==0 复活（消费式回读，与升级
-            // 卡片同通道；批④后修④——R 键路径废弃，交互不依赖键盘焦点路由）
-            if (Ui.CardPick() == 0) Revive();
+            // 死亡对话框：点击"复活"卡 → UI.Click 事件（key = "cards/ok"）复活
+            //（消费式回读，与升级卡同文档；M10 批⑤ D8——RtUi 卡片直画退役，
+            // 卡片/对话框呈现归 cards.rml 文档线）
+            string? pending = GameMain.CardPickPending;
+            GameMain.CardPickPending = null;
+            if (pending == "cards/ok") Revive();
             _attackPrev = attack; // 死亡期间按住不放 → 复活后不误触发冲刺
             return;
         }
@@ -585,13 +589,16 @@ public sealed class PlayerBehaviour : LemonBehaviour
     private void UpdateCards()
     {
         if (_cardsShown) {
-            int pick = Ui.CardPick();
-            if (pick < 0) return;
-            int n = _pickRotation - 1; // ShowCards 时已自增
-            ApplyOption((n + pick * 2) % _upgrades.Count);
+            string? pick = GameMain.CardPickPending; // "cards/<升级 id>"（UI.Click）
+            GameMain.CardPickPending = null;         // 消费式：同一选择只报一次
+            if (pick == null) return;
+            if (pick.StartsWith("cards/")) pick = pick.Substring("cards/".Length);
+            int idx = _upgrades.FindIndex(u => u.Id == pick); // 条目 key = 升级行 id
+            if (idx < 0) return; // 非本池 key（对话框在途等）——忽略，不误吞升级轮次
+            ApplyOption(idx);
             --_pendingLevels;
             _cardsShown = false;
-            Ui.HideCards();
+            GameFlow.HideCardsDoc();
             if (_pendingLevels <= 0) Time.Scale = 1f; // 选完恢复（多级连选继续冻结）
             return;
         }
@@ -599,8 +606,11 @@ public sealed class PlayerBehaviour : LemonBehaviour
             Time.Scale = 0f; // 卡片期间冻结（RNG 不消耗，批① D5 语义）
             int n = _pickRotation++;
             int m = _upgrades.Count;
-            Ui.ShowCards("升级！三选一", _upgrades[n % m].Label,
-                         _upgrades[(n + 2) % m].Label, _upgrades[(n + 4) % m].Label);
+            GameFlow.ShowCardsDoc("升级！三选一", new List<UiItem> { // M10 批⑤ D8：文档卡
+                new() { Key = _upgrades[n % m].Id,       Fields = { ["label"] = _upgrades[n % m].Label } },
+                new() { Key = _upgrades[(n + 2) % m].Id, Fields = { ["label"] = _upgrades[(n + 2) % m].Label } },
+                new() { Key = _upgrades[(n + 4) % m].Id, Fields = { ["label"] = _upgrades[(n + 4) % m].Label } },
+            });
             _cardsShown = true;
         }
     }
@@ -682,8 +692,12 @@ public sealed class PlayerBehaviour : LemonBehaviour
         // 归零；热重载不重开——_reviveUsed 经 StateBag 迁移，M8.5 #88）
         if (!_reviveUsed) {
             _reviveUsed = true;
-            Ui.Set("over", title, -1f, 0xFF5080FFu);
-            Ui.ShowDialog(title, "复活");
+            Ui.Set("over", title, -1f, 0xFF5080FFu); // 叠画行（数据桥过渡面，M10 D8 保留）
+            // 死亡对话框 = 卡片文档单条形态（key "ok" → "cards/ok" 事件回传）——
+            // M10 批⑤ D8：RtUi 卡片直画退役，模板 PlayerCombat 同构
+            GameFlow.ShowCardsDoc(title, new List<UiItem> {
+                new() { Key = "ok", Fields = { ["label"] = "复活" } },
+            });
         } else {
             int sec = (int)_runTime;
             GameFlow.ShowResults(newBest ? $"★ 新纪录 {score} 分！" : "本局结束",
@@ -700,7 +714,7 @@ public sealed class PlayerBehaviour : LemonBehaviour
         hp.IFrames = 2f; // 复活无敌 2s（StatSystem 递减）
         gameObject.SetComponent(hp);
         Time.Scale = 1f;
-        Ui.HideCards();
+        GameFlow.HideCardsDoc();
         Ui.Clear("over");
     }
 

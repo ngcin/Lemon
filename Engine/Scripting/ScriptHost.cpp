@@ -319,13 +319,8 @@ void NativeRtUiClear(const char* key) {
 void NativeRtUiSetEx(const char* key, const char* text, float frac, uint32_t color) {
     if (g_world) g_world->RtUi().Set(key, text, frac, color);
 }
-void NativeUiCards(int32_t show, const char* title, const char* a, const char* b,
-                   const char* c) {
-    if (!g_world) return;
-    if (show) g_world->Cards().Show(title, a, b, c);
-    else g_world->Cards().Hide();
-}
-int32_t NativeUiCardPick() { return g_world ? g_world->Cards().ConsumePick() : -1; }
+// （NativeUiCards/NativeUiCardPick 已退役——M10 批⑤ ADR-023 D8：RtUiCards 卡片
+// 通道全退役，卡片/对话框呈现归 RmlUi 文档线）
 
 // M6a 批①（世界空间表现：Lemon.Fx → World.Fx；呈现层专用不入 StateHash）
 void NativeFxPopup(const char* text, float x, float y, uint32_t color) {
@@ -678,8 +673,6 @@ const NativeApiVtable kNativeApi{NativeIsAlive,
                                  NativeSaveFlush,
                                  NativeRtUiClear,
                                  NativeRtUiSetEx,
-                                 NativeUiCards,
-                                 NativeUiCardPick,
                                  NativeFxPopup,
                                  NativeFxBar,
                                  NativeSetSeparation,

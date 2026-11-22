@@ -20,11 +20,18 @@ public static class GameMain
     private const string kSfxUi = "6a6d100000000009";
 
     /// <summary>流程屏文档名（批③d-2；Assets/UI/ 下四屏 + theme，与用户既有
-    /// main.rml（UiTest 观测面）不冲突）。UI 资产建后不挪不改名。</summary>
+    /// main.rml（UiTest 观测面）不冲突）。UI 资产建后不挪不改名。
+    /// M10 批⑤ D8：升级三选一/复活对话迁 cards.rml 文档（RtUi 卡片直画退役）。</summary>
     internal const string MainDoc = "Assets/UI/menu.rml";
     internal const string PauseDoc = "Assets/UI/pause.rml";
     internal const string SettingsDoc = "Assets/UI/settings.rml";
     internal const string ResultsDoc = "Assets/UI/results.rml";
+    internal const string CardsDoc = "Assets/UI/cards.rml";
+
+    /// <summary>待选卡片 key（"cards/&lt;列表序&gt;"/"cards/ok"；读后即清 = 消费式
+    /// ——模板 GameMain.CardPickPending 同构）。</summary>
+    internal static string? CardPickPending;
+    internal static bool CardsShown;
 
     public static void Configure()
     {
@@ -68,6 +75,10 @@ public static class GameMain
         }
         if (e.Kind == (byte)Lemon.UiEventKind.Click) {
             Audio.PlayOneShot(kSfxUi, 0.5f, AudioGroup.Ui); // 批④：UI 组按钮音
+            if (e.DocStr == CardsDoc && e.EvStr == "pick") {
+                CardPickPending = e.KeyStr; // 升级卡/复活对话回执（消费式读后即清）
+                return;
+            }
             GameFlow.HandleUiEvent(e);
         }
         // 其余事件（UiEcho 的 Submit 等）由 UiEcho 自身订阅面消费

@@ -6,14 +6,20 @@
 // C# 注册表面（逐 key 去重/park/resume/重绑）= script-tests TestUiBind 捕获钩子
 // 全链（九相位）——两层拼合 = 批② 全链机器证；"稳态帧 op=0"判据在 C# 模型级
 // （引擎不设 Bind 去重——push 语义去重归产出者），TestUiBind f2 已证。
+// 批⑤ 扩 S9：Dump 走查探针一致性（DumpDocument vs TryGetElementText 双源逐字节）
+// + 绑定诊断汇总（DumpBindingDiagnostics 行内数字 vs stats 探针直读双源）——
+// M10.md §2 ⑤ 行出口判据机器面（b0 §3.5）。
 #include "App/EditorApp.h"
 
 #include <chrono>
 #include <cstdio>
 #include <cstring>
 #include <string>
+#include <utility>
+#include <vector>
 
 #include "Core/Log.h"
+#include "Tooling/EditorLog.h"
 #include "Ui/UiBridge.h"
 #include "Ui/UiSubsystem.h"
 
@@ -286,6 +292,108 @@ void EditorApp::SmokeUibindFrame(uint64_t frame) {
                 delta, msOn, msOff);
     UIBIND_EXPECT(ui.UnloadDocument(kOn) && ui.UnloadDocument(kOff),
                   "S8 重型夹具清场");
+
+    // ---- S9 Dump 一致性 + 绑定诊断汇总（批⑤ b0 §3.5——出口判据机器面）----
+    // Dump 走查探针与 TryGetElementText 族双源对账（纯文本域 GetInnerRML 序列化态
+    // == 原文，批④ 先例）；诊断汇总行与 stats 探针直读双源对账。
+    constexpr const char* kDumpDoc = "Assets/UI/dump-fixture.rml";
+    constexpr const char* kDumpRml =
+        "<rml><head><style>#root { display: block; } .row { display: block; }"
+        "</style></head><body>"
+        "<div id=\"root\" class=\"treeroot\">"
+        "<span id=\"a\">hp 42</span>"
+        "<div id=\"b\" class=\"row\"><span id=\"c\">sub text</span></div>"
+        "<span id=\"d\" data-lemon-bind=\"d1\"/>"
+        "</div></body></rml>";
+    UIBIND_EXPECT(ui.LoadDocumentFromMemory(kDumpDoc, kDumpRml), "S9 dump 夹具装载");
+    // 捕获 sink（原装配 = EditorLogRing::SinkThunk + log_，EditorApp.cpp Init 期；
+    // 还原漏 = 日志环哑火——先存参后还参，硬编码还原非读取还原：Log.h 无 getter）
+    std::vector<std::pair<int, std::string>> capLines;
+    constexpr LogSink kCapture = [](LogLevel lv, const char* msg, void* ud) {
+        static_cast<std::vector<std::pair<int, std::string>>*>(ud)->emplace_back(
+            (int)lv, msg);
+    };
+    auto findLine = [&](const char* needle) -> const std::string* {
+        for (const auto& [lv, s] : capLines)
+            if (s.find(needle) != std::string::npos) return &s;
+        return nullptr;
+    };
+    auto textField = [&](const std::string& line) -> std::string {
+        const size_t p = line.find(" text='");
+        if (p == std::string::npos) return {};
+        const size_t e = line.find('\'', p + 7);
+        return e == std::string::npos ? std::string{} : line.substr(p + 7, e - p - 7);
+    };
+
+    SetLogSink(kCapture, &capLines);
+    const uint32_t dumped = ui.DumpDocument(kDumpDoc);
+    SetLogSink(&EditorLogRing::SinkThunk, &log_); // 还原（EditorApp 装配原参）
+    // 元素计 6 = body（RmlUi 文档包裹层）+ root/a/b/c/d；#text 节点不入计数不入行
+    UIBIND_EXPECT(dumped == 6, "S9.1 元素总数 6（body 包裹层 + root/a/b/c/d——#text 不计）");
+    if (const std::string* h = findLine("doc='Assets/UI/dump-fixture.rml' elements=6"))
+        UIBIND_EXPECT(h->rfind("[ui-dump] doc=", 0) == 0, "S9.1 头行计数与返回一致");
+    else
+        UIBIND_EXPECT(false, "S9.1 头行 elements=6 在输出中");
+    // 9.2 逐 id 一致性（行内 text 字段 == 探针读回——出口判据本体；行串含缩进
+    // = 深度断言合一：body 0 / root 2 / a·b·d 4 / c 6 空格）
+    char probe[64] = {};
+    const bool aOk = ui.TryGetElementText(kDumpDoc, "a", probe, sizeof probe);
+    if (const std::string* la = findLine("span#a"))
+        UIBIND_EXPECT(aOk && *la == "[ui-dump]     span#a text='hp 42'" &&
+                          textField(*la) == probe,
+                      "S9.2 #a 行 text == TryGetElementText 读回（逐字节）");
+    else
+        UIBIND_EXPECT(false, "S9.2 #a 行在输出中");
+    const bool cOk = ui.TryGetElementText(kDumpDoc, "c", probe, sizeof probe);
+    if (const std::string* lc = findLine("span#c"))
+        UIBIND_EXPECT(cOk && *lc == "[ui-dump]       span#c text='sub text'" &&
+                          textField(*lc) == probe,
+                      "S9.2 #c 行 text == 探针读回 + 深度缩进 6 空格（嵌套面）");
+    else
+        UIBIND_EXPECT(false, "S9.2 #c 行在输出中");
+    UIBIND_EXPECT(findLine("span#d") != nullptr && findLine("span#d")->find(" text=") ==
+                                                   std::string::npos,
+                  "S9.3 无文本元素行无 text 字段（#d 绑定声明行）");
+    UIBIND_EXPECT(findLine("div#b.row") != nullptr, "S9.3 class 面入行（.row）");
+    // 9.4 阴例：未装载文档 = 0 + warn（响亮面）
+    capLines.clear();
+    SetLogSink(kCapture, &capLines);
+    const uint32_t missDump = ui.DumpDocument("no-such-doc");
+    SetLogSink(&EditorLogRing::SinkThunk, &log_);
+    UIBIND_EXPECT(missDump == 0 && findLine("ui-dump: 文档 'no-such-doc' 未装载") !=
+                                       nullptr,
+                  "S9.4 查无文档 = 0 + warn 响亮");
+
+    // 9.5/9.6 诊断汇总（行内数字 == stats 探针直读——双源一致）
+    const int targetsProbe = ui.BindingTargetCount(kDumpDoc);
+    const uint32_t oProbe = ui.BindOpCount(), mProbe = ui.BindMissCount(),
+                   cProbe = ui.ContractErrorCount(), tProbe = ui.TrMissCount(),
+                   pProbe = ui.PendingEventCount(), lProbe = ui.DocumentLoadCount();
+    capLines.clear();
+    SetLogSink(kCapture, &capLines);
+    const uint32_t docsDumped = ui.DumpBindingDiagnostics();
+    SetLogSink(&EditorLogRing::SinkThunk, &log_);
+    UIBIND_EXPECT(docsDumped >= 1, "S9.5 诊断汇总覆盖在册文档（≥1）");
+    if (const std::string* dl = findLine("doc='Assets/UI/dump-fixture.rml' targets="))
+        UIBIND_EXPECT(dl->find("targets=" + std::to_string(targetsProbe)) !=
+                          std::string::npos &&
+                          targetsProbe == 1,
+                      "S9.5 逐文档 targets= == BindingTargetCount 直读（1）");
+    else
+        UIBIND_EXPECT(false, "S9.5 dump 夹具文档行在输出中");
+    {
+        unsigned o = 0, m = 0, c = 0, t = 0, p = 0, l = 0;
+        const std::string* gl = findLine("[ui-binddiag] ops=");
+        const bool parsed = gl && std::sscanf(gl->c_str(),
+                                              "[ui-binddiag] ops=%u miss=%u contract=%u "
+                                              "trMiss=%u pending=%u loads=%u",
+                                              &o, &m, &c, &t, &p, &l) == 6;
+        UIBIND_EXPECT(parsed && o == oProbe && m == mProbe && c == cProbe &&
+                          t == tProbe && p == pProbe && l == lProbe,
+                      "S9.6 全局行六计数 == 探针直读（ops/miss/contract/trMiss/"
+                      "pending/loads）");
+    }
+    UIBIND_EXPECT(ui.UnloadDocument(kDumpDoc), "S9 dump 夹具清场");
 }
 
 // ---- 裁决（Run 尾只读聚合）----
@@ -301,8 +409,8 @@ bool EditorApp::SmokeUibindVerdict() {
         return false;
     }
     std::printf("smoke-uibind: %d assertions => OK（建表/施加/未命中3/#H3摘除/"
-                "克隆inert/热重载重建/装载卸载事件——引擎面全链；C# 注册表面 = "
-                "script-tests TestUiBind）\n",
+                "克隆inert/热重载重建/装载卸载事件/Dump一致性/诊断汇总——引擎面全链；"
+                "C# 注册表面 = script-tests TestUiBind）\n",
                 g_uibind.stage);
     return true;
 }

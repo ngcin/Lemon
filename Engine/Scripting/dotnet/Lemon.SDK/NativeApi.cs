@@ -30,8 +30,8 @@ public unsafe struct NativeApi
     public delegate* unmanaged<void> SaveFlush;                                // M5 批④：ScriptIoHooks 落盘
     public delegate* unmanaged<byte*, void> RtUiClear;                         // M5 批④：Lemon.Ui.Clear → RtUi 删单行
     public delegate* unmanaged<byte*, byte*, float, uint, void> RtUiSetEx;     // M5 批④：Ui.Set 着色版（0 = 默认）
-    public delegate* unmanaged<int, byte*, byte*, byte*, byte*, void> UiCards; // M5 批④：三选一卡片显隐/内容
-    public delegate* unmanaged<int> UiCardPick;                                // M5 批④：消费式：返回后置 -1
+    // （UiCards/UiCardPick 两槽已退役——M10 批⑤ ADR-023 D8：RtUiCards 卡片通道全
+    // 退役，卡片/对话框呈现归 RmlUi 文档线；中段删槽 = vtable 63→61，两侧同批同步）
     public delegate* unmanaged<byte*, float, float, uint, void> FxPopup;       // M6a 批①：飘字 → World.Fx
     public delegate* unmanaged<ulong, float, uint, float, void> FxBar;         // M6a 批①：世界血条 → World.Fx
     public delegate* unmanaged<float, float, int, int, void> SetSeparation;    // 调参下放批：Lemon.Physics.Separation（<0 = 保持）
@@ -237,21 +237,8 @@ internal static unsafe class Native
         Api.RtUiSetEx(k, t, frac, color);
     }
 
-    internal static unsafe void UiCards(bool show, string title, string a, string b, string c)
-    {
-        if (Api.UiCards == null) return;
-        byte* pTitle = stackalloc byte[48];
-        byte* pa = stackalloc byte[48];
-        byte* pb = stackalloc byte[48];
-        byte* pc = stackalloc byte[48];
-        CopyUtf8(title, pTitle, 47);
-        CopyUtf8(a, pa, 47);
-        CopyUtf8(b, pb, 47);
-        CopyUtf8(c, pc, 47);
-        Api.UiCards(show ? 1 : 0, pTitle, pa, pb, pc);
-    }
-
-    internal static int UiCardPick() => Api.UiCardPick != null ? Api.UiCardPick() : -1;
+    // （UiCards/UiCardPick 包装已退役——M10 批⑤ ADR-023 D8：RtUiCards 卡片通道全
+    // 退役，卡片/对话框呈现归 RmlUi 文档线）
 
     // ---- M6a 批①（世界空间表现通道；旧宿主未注册时安全降级丢弃）----
 

@@ -1,0 +1,24 @@
+<rml>
+<head><title>cards</title>
+<link type="text/rcss" rel="stylesheet" href="theme.rcss"/>
+<style>
+/* 屏幕几何（L3 层）。scrim 全屏暗罩 = 模态标准形态；
+     死亡对话框 = 同文档 SetItems 单条（模板 cards.rml 同构——M10 批⑤ D8：
+     RtUi 卡片直画退役，升级三选一/复活对话迁文档线） */
+#cards-modal { z-index: 2; }
+</style>
+</head>
+<body>
+<div id="cards-modal" class="scrim">
+  <div id="cards-panel" class="panel">
+    <div id="cards-title" class="title"/>
+    <div id="cards" data-template="card">
+      <ui-template data-name="card">
+        <button class="card" data-event="pick"><span data-field="label"/></button>
+      </ui-template>
+    </div>
+    <div id="cards-hint" class="hint">点击选择（对话框 = 复活）</div>
+  </div>
+</div>
+</body>
+</rml>

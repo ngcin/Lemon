@@ -76,6 +76,13 @@ v1 面板清单：
 > 提交制文本输入属 Play）。机器证 = `--smoke-uipreview`（回归 full 45 步）：
 > 预览截帧→改盘热重载→二次截帧 diff 正向双闸 + 非 Play 点击事件队列 + Play 往返
 > T3 逐位同（渲染无分叉实证）+ ExitPlay 逐字节 + 归位恢复逐位同。
+> **M10 批⑤（2026-11-23，[ADR-023 D8](../ADR/ADR-023-M10-UiDx-Binding-Preview-Localization.md)）**：GameView **RtUi 卡片直画退役**（三选一
+> 面板 + 数字键 pick 面板块删除；卡片/对话框呈现归 RmlUi 文档线——模板 cards.rml
+> ③d-1 已迁，demo/svr-test 同批迁）——`vp.cards_hint` 键双 locale 退役、
+> `vp.input_routed` 文案去对话框子句。`World.RtUi` 槽叠画**保留** = `Lemon.Ui.Set`
+> 数据桥兼容层的过渡呈现面（ADR-014 D5 勾销注记）。调试走查观察口 = `--ui-dump
+> <doc>`（f40/f140 两拍 DumpDocument + 绑定诊断汇总进引擎日志 Console——b0 §3.5，
+> 不做编辑器面板）。
 > M6a 批②（2026-09-26）**面板集解冻一件**：AnimationEditor 最小版（T3）+
 > T3b/T3c/T3-UX/T3-UX2 四轮交互迭代成 v3.1 动画工作台（Godot SpriteFrames 式
 > 主从布局；.ani 集容器 + 段文件，ADR-013）。TilePalette 仍归 M6c、

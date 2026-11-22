@@ -42,16 +42,6 @@ bool RtUiChannel::Clear(const char* key) {
     return false;
 }
 
-void RtUiCards::Show(const char* title, const char* a, const char* b, const char* c) {
-    if (!title || !a || !b || !c) return;
-    std::snprintf(this->title, sizeof this->title, "%s", title);
-    std::snprintf(labels[0], sizeof labels[0], "%s", a); // 截断 47 字符 ×4
-    std::snprintf(labels[1], sizeof labels[1], "%s", b);
-    std::snprintf(labels[2], sizeof labels[2], "%s", c);
-    pick = -1; // 新卡片清旧选择
-    active = true;
-}
-
 World::World(const WorldDesc& desc)
     : desc_(desc),
       jobs_(std::make_unique<JobSystem>(desc.threadCount)),
