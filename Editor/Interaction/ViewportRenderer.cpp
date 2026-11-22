@@ -606,8 +606,11 @@ void ViewportRenderer::RenderViewport(rhi::CommandList& cl, uint32_t idx, Sprite
         batcher.Bake(assets_.Registry(), {}, {}, textPackets,
                      std::span<const SpritePacket>(fxBarPackets), /*append=*/true);
         batcher.RecordRange(cl, vp, headBatches, batcher.LastBatchCount() - headBatches);
-        // 批③a（ADR-014）：RmlUi 叠画于豁免段之上——同一 gameRT 块内、EndPass 之前
-        if (gameUi_ && ctx.Playing()) gameUi_(cl, rt.w, rt.h);
+        // 批③a（ADR-014）：RmlUi 叠画于豁免段之上——同一 gameRT 块内、EndPass 之前。
+        // M10 批①（ADR-023 D5）：门控扩"Ui 预览卡片态"——非 Play 也走同一 gameUi_ 钩
+        // （同一 RenderInterface，T3 无分叉红线）；Edit 态 shown 集只含 origin=Edit 文档
+        // （StopPlay 清场豁免链保证，D-2），预览渲 context 即渲 Edit 文档
+        if (gameUi_ && (ctx.Playing() || uiPreview_)) gameUi_(cl, rt.w, rt.h);
         cl.EndPass();
         return;
     }
@@ -631,7 +634,8 @@ void ViewportRenderer::RenderViewport(rhi::CommandList& cl, uint32_t idx, Sprite
         batcher.Bake(assets_.Registry(), {}, {}, textPackets,
                      std::span<const SpritePacket>(fxBarPackets), /*append=*/true);
         batcher.RecordRange(cl, vp, headBatches, batcher.LastBatchCount() - headBatches);
-        if (gameUi_ && ctx.Playing()) gameUi_(cl, rt.w, rt.h);
+        // M10 批①：Ui 预览卡片态同门控扩展（与上方开灯帧同注——同一 gameUi_ 钩）
+        if (gameUi_ && (ctx.Playing() || uiPreview_)) gameUi_(cl, rt.w, rt.h);
         cl.EndPass();
         return;
     }
@@ -644,8 +648,11 @@ void ViewportRenderer::RenderViewport(rhi::CommandList& cl, uint32_t idx, Sprite
     cl.SetViewportScissor(rt.w, rt.h);
     batcher.Record(cl, cam.ViewProj(aspect));
     // 批③a（ADR-014）：游戏 UI（RmlUi）叠画于 sprite 之上——同一动态渲染块内、
-    // EndPass 之前（离屏块 loadOp 恒 CLEAR，块后另开块会清内容；此为唯一合法插入点）
-    if (idx == 1 && gameUi_ && ctx.Playing()) gameUi_(cl, rt.w, rt.h);
+    // EndPass 之前（离屏块 loadOp 恒 CLEAR，块后另开块会清内容；此为唯一合法插入点）。
+    // M10 批①（ADR-023 D5）：门控扩"Ui 预览卡片态"（仅 GameView 视口）——非 Play
+    // 预览与 Play 同一 gameUi_ 钩（T3 无分叉红线）；"GameView = Play 时即游戏画面"
+    // 语义不动：ctx.Playing() 恒先真
+    if (idx == 1 && gameUi_ && (ctx.Playing() || uiPreview_)) gameUi_(cl, rt.w, rt.h);
     cl.EndPass();
 }
 

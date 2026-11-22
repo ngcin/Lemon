@@ -1,5 +1,6 @@
 // Lemon 编辑器 — EditorApp 游戏 UI 桥（ADR-014 RmlUi 资产通道：双击装载 /
-// 贴图与文档解析器 / 项目字体 / Play 输入喂入 + IME 锚点 / 场景声明装载与对账）。
+// 贴图与文档解析器 / 项目字体 / Play·预览输入喂入 + IME 锚点 / 场景声明装载与对账；
+// M10 批① 起输入喂入也被非 Play 预览分支消费——键盘仍 Play 专属）。
 // 批④ 2026-09-30 机械外迁：前五函数自 EditorApp.cpp 尾部、MountSceneUiDocuments/
 // ReconcileUiDocuments 自 EditorAppScripts.cpp（成员函数跨 TU 定义，类定义零改动，
 // 代码逐行原样）。唯一等值变换：FeedGameUiInput 的 g_tplSmoke.pointerHold 直读改
@@ -26,8 +27,9 @@
 namespace lemon::editor {
 
 // 批③b（ADR-014）：双击 .rml → 装载到游戏 UI。文档名 = relPath（RescanAssets
-// 热重载对账键）；Show 无条件置位（渲染层只在 Play 中被调用——非 Play 装载即
-// 备好，进 Play 即显）。③c C# 装载通道落地前的手动通道。
+// 热重载对账键）；Show 无条件置位（M6b ③b 语义：非 Play 装载即"备好"；M10 批①
+// 起预览卡片态非 Play 即渲——装载语义未变，可见性由渲染门控扩展承接）。
+// ③c C# 装载通道落地前的手动通道。
 void EditorApp::LoadUiDocument(uint64_t guid) {
     if (!gameUi_) {
         LEMON_WARN("UI 装载失败：游戏 UI 层不可用（初始化失败/字体缺失，见启动红字）");
@@ -63,8 +65,10 @@ void EditorApp::FeedGameUiInput() {
     }
     // 批③d-1：模板卡片直灌点击窗——指针保持（Update 建悬停、down/up 两帧间不被
     // 真实鼠标复位覆盖；证据块状态机置位，见 smoke-template 段注记）；
-    // M9 批⑦ ⑦b：--smoke-td 建造台/塔型按钮直灌点击同款让位
-    if (!SmokeTplPointerHold() && !SmokeTdPointerHold() && !SmokeUikitPointerHold())
+    // M9 批⑦ ⑦b：--smoke-td 建造台/塔型按钮直灌点击同款让位；
+    // M10 批①：--smoke-uipreview 直灌点击 + 捕获钉角同款让位
+    if (!SmokeTplPointerHold() && !SmokeTdPointerHold() && !SmokeUikitPointerHold() &&
+        !SmokeUipreviewPointerHold())
         gameUi_->SetPointer((int)px, (int)py, inside);
     // review P2：画布无效（GameView 关闭/未上报）时 W/H 与 RT 均为残 0——0/0 = NaN
     // 会灌进 SDL_SetTextInputArea。守卫 + 恒等中性（锚点 = 光标本位）。
@@ -78,7 +82,10 @@ void EditorApp::FeedGameUiInput() {
         if (ImGui::IsMouseReleased(ImGuiMouseButton_Left))
             gameUi_->ProcessMouseButton(0, false);
     }
-    if (gameViewFocused_) {
+    // M10 批①（D-5）：键盘只进 Play（预览卡片态非 Play 只喂指针——提交制文本输入
+    // 属 Play；本函数现也被非 Play 预览分支调用，键盘段必须挡住）。Play 态行为
+    // 逐位不变（调用点本就在 Play 分支，Playing() 恒真）
+    if (ctx_.Playing() && gameViewFocused_) {
         // ImGuiKey → UiKey（波1 集合：字母/数字/方向/编辑键；差分出边沿）
         using UK = ::lemon::ui::UiKey;
         static const struct { int ik; UK uk; } kMap[] = {

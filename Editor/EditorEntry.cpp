@@ -31,7 +31,7 @@ int usageExit(const char* why) {
                 "[--smoke-light] [--bench-lights] [--smoke-fx] [--bench-survivor-lit] "
                 "[--smoke-hidpi] [--smoke-lang zh-CN|en] [--smoke-tilemap] [--smoke-tile] "
                 "[--smoke-package] [--gen-td-template dir] [--smoke-td] "
-                "[--smoke-uibind] [--smoke-uikit]\n");
+                "[--smoke-uibind] [--smoke-uikit] [--smoke-uipreview]\n");
     return 2;
 }
 
@@ -132,6 +132,9 @@ int main(int argc, char** argv) {
             launch.smokeUikit = launch.smoke = launch.playTest = true; // M10 批③：
                                                                        // UiKit 零手写冒烟
                                                                        //（向导 blank+勾选闭环）
+        else if (!std::strcmp(argv[i], "--smoke-uipreview"))
+            launch.smokeUipreview = true; // M10 批①：非 Play Ui 预览冒烟（uirml 夹具
+                                          // 复用；独立裁决链——不隐含 smoke/playTest）
         else if (!std::strcmp(argv[i], "--bench-survivor-lit"))
             launch.benchSurvivorLit = true; // M8 批④：压测 A 干跑（survivor 全链 +
                                             // 64 灯 + 8 blob + FX；fps≥60 门禁，终验批⑥）

@@ -66,6 +66,16 @@ v1 面板清单：
 > csproj HintPath 重锚，06 §7）；**Inspector Play 横幅**（"改动随 Stop 丢弃"，
 > ADR-011）；**存档 IO**（EnterPlay 载入 / ExitPlay 兜底落盘 `.lemon/saves/`，
 > C# `Save.Flush` 走 ScriptIoHooks）。
+> **M10 批①（2026-11-23，[ADR-023 D5](../ADR/ADR-023-M10-UiDx-Binding-Preview-Localization.md)）**：GameView 工具栏新增 **Ui 预览**
+> 开关——选中时非 Play 也渲染 gameRT 动态块中的 RmlUi（Edit 态 shown 集只含
+> origin=Edit 文档，由既有清场链保证），与 Play 通路**同一 gameUi_ 钩同一
+> RenderInterface**（渲染期 per-doc 过滤必 = 双路径实现，禁止）。**Ui 预览为编辑器
+> 特权视图，独立于 GameView Play 语义**："GameView = Play 时即游戏画面"不动（Play 中
+> 本开关挂起、退出即恢复）；预览装载 = Edit 期双击装载同一路径（`LoadUiDocument`，
+> 零新增装载语义）；输入注入复用 Play 通路解门控（指针/点击进预览，键盘不注入——
+> 提交制文本输入属 Play）。机器证 = `--smoke-uipreview`（回归 full 45 步）：
+> 预览截帧→改盘热重载→二次截帧 diff 正向双闸 + 非 Play 点击事件队列 + Play 往返
+> T3 逐位同（渲染无分叉实证）+ ExitPlay 逐字节 + 归位恢复逐位同。
 > M6a 批②（2026-09-26）**面板集解冻一件**：AnimationEditor 最小版（T3）+
 > T3b/T3c/T3-UX/T3-UX2 四轮交互迭代成 v3.1 动画工作台（Godot SpriteFrames 式
 > 主从布局；.ani 集容器 + 段文件，ADR-013）。TilePalette 仍归 M6c、

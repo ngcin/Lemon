@@ -3,6 +3,9 @@
   "vp.aspect_tooltip": "Game view aspect ratio (letterbox)",
   "vp.aspect_label": "Aspect",
 
+  "vp.ui_preview": "Ui preview",
+  "vp.ui_preview_tooltip": "Live preview of Ui documents without Play (double-click .rml to load; file edits hot-reload; no keyboard). Independent of Play semantics — suspended while playing",
+
   "vp.status_fmt": "zoom {0}x  center ({1}, {2})  visible {3}",
   "vp.offscreen_hint": "Selected object is off-screen — press F to focus",
 

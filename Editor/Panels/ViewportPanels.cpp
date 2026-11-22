@@ -1065,6 +1065,17 @@ void GameViewPanel::OnGui(EditorApp& app) {
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("vp.aspect_tooltip"));
     ImGui::SameLine();
     ImGui::TextDisabled("%s", tr("vp.aspect_label"));
+    // M10 批①（ADR-023 D5）：Ui 预览卡片——非 Play 也渲 origin=Edit 文档的编辑器
+    // 特权视图（双击 .rml 装载 / 改盘热重载即见效）。独立于 GameView Play 语义：
+    // Play 中本开关挂起（画面恒游戏帧，05 §2 修订注记），退出 Play 后即恢复生效。
+    // 状态存 EditorApp（冒烟程序化置位同一路径），###uipreview 锚定语言切换 ID 稳定
+    {
+        bool uiPrev = app.GameViewUiPreview();
+        const std::string lbl = std::string(tr("vp.ui_preview")) + "###uipreview";
+        if (ImGui::Checkbox(lbl.c_str(), &uiPrev)) app.SetGameViewUiPreview(uiPrev);
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("%s", tr("vp.ui_preview_tooltip"));
+    }
     ImGui::BeginChild("gv", ImVec2(0, 0), ImGuiChildFlags_None,
                       ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
     const ImVec2 avail = ImGui::GetContentRegionAvail();

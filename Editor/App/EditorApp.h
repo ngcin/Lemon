@@ -94,6 +94,10 @@ struct EditorLaunch {
                                 // --play；gameRT 像素断言 + 独立裁决链，不并 editor-smoke 门）
     bool smokeUibind = false;   // --smoke-uibind：M10 批② 绑定引擎面冒烟（ADR-023；
                                 // 内存夹具 + C++ 直驱 ApplyOps + DOM 探针，无 Play 无像素）
+    bool smokeUipreview = false; // --smoke-uipreview：M10 批① 非 Play Ui 预览冒烟
+                                 //（ADR-023 D5：uirml 夹具复用 + 预览截帧→改盘热重载→
+                                 // diff→非 Play 点击事件队列→Play 往返 T3 逐位同+归位；
+                                 // 独立裁决链，不隐含 smoke/playTest）
     bool smokeLight = false;    // --smoke-light：M8 批② 光贴图冒烟（隐含 --smoke：
                                 // 三段式开灯帧 + 关灯帧逐位同 + SceneView gizmo + 三档 lightRT）
     bool smokeHidpi = false;    // --smoke-hidpi：HiDPI 密度路径冒烟（review 2026-11-02
@@ -121,7 +125,8 @@ struct EditorLaunch {
     /// 测量无 UI 文案断言，M7c 批④ §4 登记项随收官批收口）
     bool AnySmokeMode() const {
         return smoke || smokeUi || smokeDrag || smokeAnim || smokeTemplate ||
-               smokeGuid || smokeAudio || smokeUirml || smokeUibind || smokeLight ||
+               smokeGuid || smokeAudio || smokeUirml || smokeUibind || smokeUipreview ||
+               smokeLight ||
                smokeFx || playTest ||
                finalTest || smokeHidpi || smokeTilemap || smokeTile || smokeTd ||
                smokePackage || !smokeClose.empty();
@@ -189,6 +194,10 @@ public:
     bool SnapEnabled() const { return snapEnabled_; } // 拖拽吸附（默认关；Ctrl 临时取反）
     void RequestExit() { exitRequested_ = true; }
     void SetGameViewFocused(bool f) { gameViewFocused_ = f; }
+    /// M10 批①（ADR-023 D5）：GameView "Ui 预览"卡片态（工具栏开关读写 + 冒烟程序化
+    /// 置位同一路径；Run 每帧渲染前推给 ViewportRenderer::SetUiPreviewMode）
+    void SetGameViewUiPreview(bool on) { gvUiPreview_ = on; }
+    bool GameViewUiPreview() const { return gvUiPreview_; }
     /// 批③c（M7）：GameView 画布矩形上报（GameViewPanel 每帧；ImGui 屏幕点 + RT
     /// 像素——鼠标→画布坐标换算与 IME 候选窗锚点换算的底座）
     void SetGameViewCanvas(float x, float y, float w, float h, uint32_t rtW, uint32_t rtH,
@@ -399,6 +408,15 @@ private:
     /// 全阶段）/ 末帧裁决（DOM 探针只读聚合）
     void SmokeUibindFrame(uint64_t frame);
     bool SmokeUibindVerdict();
+    /// --smoke-uipreview 族五挂点（M10 批① EditorAppSmokeUipreview.cpp）：uirml 夹具
+    /// 复用播种门控 / 帧相位机（改盘+捕获请求+Play 往返）/ 渲染段捕获请求 / present 后
+    /// 采样（点击机+像素断言）/ 末帧裁决 + 指针保持窗读点
+    void SmokeUipreviewSeedProject();
+    void SmokeUipreviewFrame(uint64_t frame);
+    void SmokeUipreviewCapture(rhi::CommandList& cl, uint64_t frame);
+    void SmokeUipreviewSample(uint64_t frame);
+    bool SmokeUipreviewVerdict();
+    bool SmokeUipreviewPointerHold() const;
     /// --smoke-light 族五挂点（M8 批② 自 Run 外迁 EditorAppSmokeLight.cpp；挂点
     /// 原位）：预循环播种（灯实体 flags=0 基线态）/ 帧链状态机 / 渲染段捕获请求
     /// / present 后采样断言 / 末帧裁决
@@ -600,6 +618,8 @@ private:
     bool gvCanvasValid_ = false;
     bool gvCanvasHovered_ = false; // 画布悬停（面板内 IsItemHovered——浮窗遮挡为假）
     bool gvKeyWasDown_[64] = {}; // UiKey 差分（边沿转发 RmlUi；枚举值 < 64）
+    bool gvUiPreview_ = false;   // M10 批①：Ui 预览卡片态（GameView 工具栏开关/冒烟
+                                 // 置位；Run 渲染前推 viewport->SetUiPreviewMode）
     char smokeUiEvText_[48] = {}; // 批③c：uiev 回读快照（Play 中的 RtUi 槽——退 Play
                                   // 后 play world 即毁，终帧前捕获）
     // #27 目标缓存 + 吸附位已随 renderer::CameraFollowState 下沉引擎（M7a 批③）

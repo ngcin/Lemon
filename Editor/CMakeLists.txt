@@ -68,6 +68,7 @@ add_executable(lemon-editor
   App/EditorAppSmokeUirml.cpp
   App/EditorAppSmokeUibind.cpp
   App/EditorAppSmokeUikit.cpp
+  App/EditorAppSmokeUipreview.cpp
   App/EditorAppSmokeAudio.cpp
   App/EditorAppSmokeLight.cpp
   App/EditorAppSmokeFx.cpp

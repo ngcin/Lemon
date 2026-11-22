@@ -179,6 +179,10 @@ public:
     renderer::PostFx& PostFx() { return postFx_; }
     /// 游戏 UI 层挂接（批③a：null = 无 UI；EditorApp 在 UiSubsystem Init 成功后挂入）
     void SetGameUiLayer(GameUiLayerFn fn) { gameUi_ = std::move(fn); }
+    /// M10 批①（ADR-023 D5）：Ui 预览卡片态——非 Play 也叠画 gameUi_（只渲 origin=Edit
+    /// 文档——Edit 态 shown 集由既有清场链保证）。EditorApp::Run 每帧渲染前推送。
+    /// 红线（T3）：渲染本体与 Play 通路同一 gameUi_ 钩同一 RenderInterface，禁双路径。
+    void SetUiPreviewMode(bool on) { uiPreview_ = on; }
     /// 调色板页的 ImGui 纹理（AssetBrowser 非资产图标：色块 uv 子区）。null = 未注册
     void* PaletteIconTex() const { return paletteIconTex_; }
     /// 图标形状页的 ImGui 纹理（M4.7b 工具栏/Hierarchy/AssetBrowser 图标源）
@@ -212,6 +216,7 @@ private:
     std::vector<SpritePacket> textBuf_, fxBarBuf_; // 视口包复用缓冲（提取段零分配；
                                                    // Bake 消费完即弃，串行双视口单缓冲）
     GameUiLayerFn gameUi_; // 游戏 UI 层（批③a；Play 中 gameRT 块内调用）
+    bool uiPreview_ = false; // M10 批①：Ui 预览卡片态（非 Play 叠画门控；Run 每帧推送）
 
     struct RT {
         uint32_t w = 0, h = 0;

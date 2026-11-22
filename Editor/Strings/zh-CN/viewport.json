@@ -3,6 +3,9 @@
   "vp.aspect_tooltip": "游戏视野宽高比（letterbox）",
   "vp.aspect_label": "宽高比",
 
+  "vp.ui_preview": "Ui 预览",
+  "vp.ui_preview_tooltip": "非 Play 实时预览 Ui 文档（双击 .rml 装载；改盘即热重载；键盘不注入）。独立于 Play 语义——Play 中本开关挂起",
+
   "vp.status_fmt": "缩放 {0}x  中心 ({1}, {2})  可见 {3}",
   "vp.offscreen_hint": "选中对象在视野外 —— 按 F 聚焦",
 

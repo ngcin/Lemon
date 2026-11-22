@@ -475,6 +475,12 @@ if [ "${MODE}" = "full" ]; then
     grep_step "smoke-uikit (wizard blank+uikit zero-handwrite: menu/pause/hud loop + steady bind zero-op + kit assets direct-drive; M10-b3)" \
         "smoke-uikit: .* => OK" \
         "${EDITOR}" --smoke-uikit --frames 600 --no-reopen
+    # M10 批①（ADR-023 D5）：非 Play Ui 实时预览——uirml 夹具复用 → 预览截帧（正向像素闸）
+    # → 改盘热重载二次截帧 diff（正向双闸）→ 非 Play 点击事件队列 → Play 往返（T3 逐位同 +
+    # ExitPlay 逐字节 + Edit 装载保持）→ 归位恢复帧逐位同。--validate = 渲染分支改动纪律
+    grep_step "smoke-uipreview (non-Play ui preview: load->frame->hot-reload pixel-diff->click event queue->play roundtrip T3 bit-identical + exit byte-exact; M10-b1)" \
+        "smoke-uipreview: .* => OK" \
+        "${EDITOR}" --smoke-uipreview --frames 150 --validate --no-reopen
     # M9 批⑦ ⑦a：TD 模板重生成逐字节同源（生成器 = 真源，产物 Templates/ 入库；
     # 生成器无 RNG/时间戳/绝对路径，diff -r 全等即证「改产物不改生成器」会被抓）
     td_gen="${TMP}/td-gen"

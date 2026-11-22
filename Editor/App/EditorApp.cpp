@@ -145,6 +145,12 @@ int EditorApp::Run(const EditorLaunch& launch) {
                     "HUD 相位机 + 稳态采样 + kit 资产直驱 + 裁决余量）");
         return 2;
     }
+    // M10 批①：Ui 预览冒烟帧号门（预览两拍 + 热重载 + 点击机 + Play 往返 + 归位拍）
+    if (launchCopy_.smokeUipreview && launch.frames < 130) {
+        LEMON_ERROR("--smoke-uipreview 需要 --frames N（N>=130：预览截帧两拍 + 热重载 + "
+                    "点击机 + Play 往返 T3 + 归位拍 + 裁决余量）");
+        return 2;
+    }
     const auto tStart = std::chrono::steady_clock::now();
 
     // M7c 批③ i18n：翻译表装载 + 语言偏好（editor-settings.json；缺省 zh-CN。
@@ -184,7 +190,8 @@ int EditorApp::Run(const EditorLaunch& launch) {
     // 间歇失败的根因）；正常会话布局持久化照旧
     const bool persistLayout = !(launch.smoke || launch.smokeUi || launch.smokeDrag ||
                                  launch.smokeAnim || launch.playTest || launch.finalTest ||
-                                 launch.smokeTile || !launch.smokeClose.empty());
+                                 launch.smokeTile || launch.smokeUipreview ||
+                                 !launch.smokeClose.empty());
     if (!ui_->Init(*window_, *device_, ".lemon/editor", persistLayout)) return 1;
     // ImGui 程序员错误（ID 冲突等）进编辑器日志 + 冒烟清零断言（见 anon-ns 注记）
     ImGui::GetCurrentContext()->ErrorCallback = ImGuiErrorSink;
@@ -324,8 +331,12 @@ int EditorApp::Run(const EditorLaunch& launch) {
     // --smoke-td 向导复制播种（M9 批⑦ ⑦b：tower-defense 模板 → tempdir）
     if (!SmokeTdSeedProject()) return 1;
     // 批③b：--smoke-uirml 资产夹具（temp 项目：.rml + .rcss + 贴图，标准管线打开）
-    // ——文档/样式/贴图/热重载四通道全走真实资产路径（③a 的内存文档退役）
-    if (launch.smokeUirml) SeedSmokeUiRmlProject();
+    // ——文档/样式/贴图/热重载四通道全走真实资产路径（③a 的内存文档退役）。
+    // M10 批①：--smoke-uipreview 复用同源夹具（D-6：uirml 播种 + editprev 预览代表）
+    if (launch.smokeUirml || launch.smokeUipreview) {
+        SeedSmokeUiRmlProject();
+        if (launch.smokeUipreview) SmokeUipreviewSeedProject();
+    }
     // M6c 批③ review 修：--smoke-audio 须显式 --project，裸跑 fail-fast。两个
     // hazard：①自动重开上次项目并在其上跑链（真项目副作用面——Game/ 脚本装配
     // 运行 + EnterPlay 载入/ExitPlay 兜底回写 .lemon/saves/ 三档）；②无最近项目
@@ -357,8 +368,9 @@ int EditorApp::Run(const EditorLaunch& launch) {
     }
     if (!launch_->projectDir.empty()) {
         if (!OpenProjectPipeline(launch_->projectDir)) return 1;
-        // 批③b：夹具文档装载（项目已开 → 贴图桥 resolver/字体已就位）
-        if (launch.smokeUirml && gameUi_) SeedSmokeUiDocument();
+        // 批③b：夹具文档装载（项目已开 → 贴图桥 resolver/字体已就位）。
+        // M10 批①：--smoke-uipreview 同门（editprev.rml = Edit-origin 预览代表）
+        if ((launch.smokeUirml || launch.smokeUipreview) && gameUi_) SeedSmokeUiDocument();
         // 批①：音频导入期预热（后台烤制——EnterPlay 命中缓存，消除 230ms 同步顿）
         WarmAudioBakes();
         // M7c 批①：字体导入期预热（同款；装载侧 Read fxFont → .baked 命中缓存）
@@ -691,6 +703,9 @@ int EditorApp::Run(const EditorLaunch& launch) {
         SmokeUirmlFrame(frame);
         // --smoke-uibind 帧链（M10 批②：f5 单帧全阶段，DOM 探针即断言源）
         if (launchCopy_.smokeUibind) SmokeUibindFrame(frame);
+        // --smoke-uipreview 帧相位机（M10 批①：预览截帧/改盘热重载/Play 往返调度——
+        // glue 相位，挂点原位对齐 tilemap 族；捕获请求经渲染段 SmokeUipreviewCapture）
+        SmokeUipreviewFrame(frame);
         // 终验（§6 #1/#2/#6/#7）：Play 中热重载——改 .cs 落盘 → 编译换装 → 新逻辑 +
         // StateBag 续跑（刷怪窗口 40→70；续跑总刷怪 66 = 换装前 16 + 换装后 50）
         // --final Play 中热重载播种——外迁 EditorAppFinal.cpp（批③c-6：挂点原位）
@@ -820,6 +835,17 @@ int EditorApp::Run(const EditorLaunch& launch) {
             // done 声部回收 + 静音降级模式游标推进（同 clip 重触发节流窗的过期也靠它）
             ctx_.TickEditor(1.0f / 60.0f); // Essential（销毁提交）+ 空 FixedTick
             UpdateGameCameraFollow();  // 非 Play：退出跟随时回默认位
+            // M10 批①（ADR-023 D5）：Ui 预览卡片态 → 非 Play 喂指针（卡片态门控，
+            // 键盘不注入——提交制文本输入属 Play，D-5）+ UI 帧逻辑（布局/悬停——
+            // 预览渲染前置；Edit 态从不调 Update，首次布局在此成立）。卡片关 =
+            // Edit 态零成本（基准护栏：bench 族不走此分支）
+            if (gvUiPreview_ && gameUi_) {
+                FeedGameUiInput();
+                gameUi_->Update();
+                // 消费后失效（Play 分支同款纪律——面板关闭残值防喂错位）
+                gvCanvasValid_ = false;
+                gvCanvasHovered_ = false;
+            }
         }
 
         // 冒烟悬停扫掠（M4.5）：逐帧走窗口网格 → 会话内所有可见控件至少被悬停
@@ -928,6 +954,7 @@ int EditorApp::Run(const EditorLaunch& launch) {
         rhi::CommandList& cl = device_->BeginFrame();
         bAcq = BenchClock::now(); // 段界：acquire+BeginFrame 结束 = 场景渲染开始
         const uint32_t w = device_->SwapchainWidth(), h = device_->SwapchainHeight();
+        viewport_->SetUiPreviewMode(gvUiPreview_); // M10 批①：卡片态 → 非 Play 叠画门控
         viewport_->Render(cl, ctx_, playAlpha_); // 双视口离屏（BuildUI 已定 RT 尺寸/注入 overlay；alpha = 复审 2b 插值系数）
         bScene = BenchClock::now(); // 段界：场景 RT（ExtractScene + 双视口绘制）结束
 
@@ -984,6 +1011,9 @@ int EditorApp::Run(const EditorLaunch& launch) {
         SmokeTilemapCapture(cl, frame);
         // --smoke-tile 捕获请求（M9 批④：Edit 基线/Play/复原 gameRT）
         SmokeTileCapture(cl, frame);
+        // --smoke-uipreview 捕获请求（M10 批①：预览 A/B + Play T3 + 归位帧 gameRT；
+        // 同款仅 capFrame 帧录制）
+        SmokeUipreviewCapture(cl, frame);
 
         bool needRe = false, lost = false;
         device_->EndFrameAndPresent(needRe, lost);
@@ -1016,6 +1046,8 @@ int EditorApp::Run(const EditorLaunch& launch) {
         SmokeTilemapSample(frame);
         // --smoke-tile 帧采样（M9 批④：捕获取回 + 像素/逐位断言）
         SmokeTileSample(frame);
+        // --smoke-uipreview 帧采样（M10 批①：捕获取回 + 热重载 diff + 点击机 + 队列探针）
+        SmokeUipreviewSample(frame);
         // --smoke-hidpi 稳态帧采样（review 2026-11-02 F12：像素/逻辑/密度 + 字号）
         SmokeHidpiSample(frame);
         if (firstFrameMs < 0.0)
@@ -1034,7 +1066,8 @@ int EditorApp::Run(const EditorLaunch& launch) {
         if (launch.frames > 0 && !launch.benchSurvivor && !launch.benchScene &&
             (launch.smoke || launch.smokeUi || launch.smokeTemplate ||
              launch.smokeUirml || launch.smokeAnim || launch.smokeAudio ||
-             launch.smokeTilemap || launch.smokeTile || launch.smokePackage)) {
+             launch.smokeTilemap || launch.smokeTile || launch.smokePackage ||
+             launch.smokeUipreview)) {
             const auto frameDur = BenchClock::now() - benchT0;
             const auto floor60 = std::chrono::milliseconds(18); // 55.6fps：比 60Hz
             // 标定略慢——帧数窗（≈50 帧 @60Hz > 500ms 轮询）取得宽裕而非贴边
@@ -1263,6 +1296,9 @@ int EditorApp::Run(const EditorLaunch& launch) {
 
     // --smoke-uibind 裁决（M10 批②：只读聚合——fail 串 + 阶段计数）
     if (launchCopy_.smokeUibind && !SmokeUibindVerdict()) exitCode = 1;
+
+    // --smoke-uipreview 裁决（M10 批①：预览截帧 diff + 点击队列 + T3 逐位同 + 归位）
+    if (launchCopy_.smokeUipreview && !SmokeUipreviewVerdict()) exitCode = 1;
 
     // #28：重副作用裁决压轴——第二项目检查（ProjectWizard::Create + OpenProjectPipeline
     // 会换走整个会话：停双 watcher/复位图集注册表/UnloadAllDocuments/重编译 dotnet）。
