@@ -97,6 +97,8 @@
   "wizard.tpl_vs_desc": "vs-survivor：玩家/波次导演/三选一/HUD/存档全套\n（yami 素材随行，MIT——见模板 README）",
   "wizard.tpl_td": "tower-defense（塔防骨架 10 波）",
   "wizard.tpl_td_desc": "tower-defense：S 形通道 tilemap + 10 波波次 + 三塔型摆塔/经济/胜负\n+ 建造浮标/图鉴收集（玩法见 Manual 16）",
+  "wizard.uikit": "安装 UiKit 组件库（零代码主菜单/暂停/HUD）",
+  "wizard.uikit_note": "blank = 拷入 kit 资产并注册控制器 + Main.scene 挂 Menu/Pause/Hud；vs/TD 模板已内置",
   "wizard.name_label": "项目名",
   "wizard.parent_label": "父目录（绝对路径）",
   "wizard.pick_parent_title": "选择父目录",

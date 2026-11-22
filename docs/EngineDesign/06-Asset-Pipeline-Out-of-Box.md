@@ -255,6 +255,29 @@ MyGame/                                   # 用户项目（升级永不触碰）
 > `Samples/Assets/autotile-ground/`（程序化 47 变体 32×32 + 批④ 空瓦 + `.tileset` + README；
 > first-party 生成、无第三方授权义务，THIRD_PARTY 无需登记）。地面 2 风格等
 > 其余清单项仍待 CC0/⑦ 批。
+>
+> **UiKit 组件库入库（M10 批③，2026-11-23，[ADR-023](../ADR/ADR-023-M10-UiDx-Binding-Preview-Localization.md) D7）**：
+> `Templates/Shared/UiKit/`——**零代码组件库资产族**（ADR-014"机制之外默认答案 =
+> 资产"的正向示范件，L2 层：零 L1、零引擎 C++，控制器只消费 Lemon.SDK）：
+>
+> | 件 | 资产 | 控制器 | 绑定约定 |
+> |---|---|---|---|
+> | MainMenu | `uikit-main.rml` | `UiKitMenu.cs`（事件 start/continue/settings/quit → OnStart/OnContinue/OnSettings/OnQuit 虚钩） | data-event 通路（M3） |
+> | PauseMenu | `uikit-pause.rml` | `UiKitPause.cs`（Esc/P 边沿 + resume/settings/tomenu） | data-event + Input.Pause |
+> | PlayerHud | `uikit-hud.rml` | `UiKitHud.cs`（UiModel 推值，游戏覆写 OnFillHud） | `data-lemon-bind(-attr)`：hp/hpv/hpmax/xp/xpv/xpmax/time/kills/best/wave（批② 通路） |
+> | DialogBox | `uikit-dialog.rml` | `UiKitDialog.cs`（选项档 ShowOptions / 提交制输入档 ShowInput） | dlg-title/dlg-body 绑定键 + SetItems 选项行 + Change/Submit 通路 |
+> | ItemGrid | `uikit-items.rml` | `UiKitItems.cs`（SetItems 全量重灌 = D4 口径） | grid-title/grid-count 绑定键 + grid-list 行克隆（icon/label/desc 字段） |
+>
+> `uikit.rcss` = **主题 token 单源**（色板/字号/间距 var()，换肤 = 只改 token 区；
+> 模板专属类在各模板 theme.rcss overlay 内、零 token 零裸值）。分发三径：
+> ① 向导勾选（blank = 拷 kit + GameMain 注册五件 + Main.scene 种子实体挂
+> Menu/Pause/Hud 三控制器——**零手写得菜单/暂停/HUD**，机器证 = `--smoke-uikit`
+> 回归步）；② vs-survivor 模板换用（hud/pause 文档逐字节 = kit 件改名落地，
+> PlayerHud = UiKitHud 子类）；③ tower-defense 模板换用（token 单源 + TD overlay）。
+> 实现期坑（防回归）：RmlUi 样式表解析对**多行块头注释后的首个规则**存在断链面
+>（token 全失——头注释压到单行规避）；**后装载文档置顶且命中测试按盒判定不看
+> 装饰**——纯展示文档（HUD）必须 `pointer-events: none`（文档级 style），否则
+> 透明 body 吞全画布点击。
 > **vs-survivor 模板已交付（M5 批④，2026-09-23）**：`Templates/vs-survivor/`——完整
 > 项目（yami 5 表 + 3 clip 拷贝 + 程序化 gem/bullet/pierce/blade + 6 prefab 固定
 > guid + Main.scene 玩家/导演 16 波含 Boss + Game/PlayerBehaviour 单脚本全家桶）。

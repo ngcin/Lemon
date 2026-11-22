@@ -220,6 +220,7 @@ bool WriteAssets(const fs::path& root) {
     // 路径，静态 guid: img 无模板先例不引入）；点击路径不变（pads/<gx,gy>）。
     if (!WriteText(ui / "td-build.rml",
                    "<rml>\n<head><title>td-build</title>\n"
+                   "<link type=\"text/rcss\" rel=\"stylesheet\" href=\"uikit.rcss\"/>\n"
                    "<link type=\"text/rcss\" rel=\"stylesheet\" href=\"theme.rcss\"/>\n"
                    "</head>\n<body>\n"
                    "<div id=\"td-stage\" class=\"td-stage\" data-template=\"padbtn\">\n"
@@ -253,6 +254,7 @@ bool WriteAssets(const fs::path& root) {
     // lock class 占位 = 收集状态置灰；img 字段 = 图标；行块由 C# RefillCodex 灌。
     if (!WriteText(ui / "td-codex.rml",
                    "<rml>\n<head><title>td-codex</title>\n"
+                   "<link type=\"text/rcss\" rel=\"stylesheet\" href=\"uikit.rcss\"/>\n"
                    "<link type=\"text/rcss\" rel=\"stylesheet\" href=\"theme.rcss\"/>\n"
                    "</head>\n<body>\n<div class=\"scrim\">\n"
                    "  <div class=\"panel codex\">\n"
@@ -276,7 +278,8 @@ bool WriteAssets(const fs::path& root) {
     // 胜利/失败屏：scrim + 面板 + 标题 + 统计行（td-line 由 C# SetText 回填）
     const char* const kEndShell =
         "<rml>\n<head><title>%s</title>\n"
-        "<link type=\"text/rcss\" rel=\"stylesheet\" href=\"theme.rcss\"/>\n"
+        "<link type=\"text/rcss\" rel=\"stylesheet\" href=\"uikit.rcss\"/>\n"
+                   "<link type=\"text/rcss\" rel=\"stylesheet\" href=\"theme.rcss\"/>\n"
         "</head>\n<body>\n<div class=\"scrim\">\n  <div class=\"panel\">\n"
         "    <div class=\"title\">%s</div>\n"
         "    <div id=\"td-line\" class=\"line\">-</div>\n"
@@ -289,49 +292,16 @@ bool WriteAssets(const fs::path& root) {
         if (!WriteText(ui / "td-defeat.rml", buf)) return false;
     }
 
-    // 最小皮（vs-survivor theme 同源裁剪：token 区 + 顶栏/浮标/横幅/图鉴组件；
-    // ⑧ 底栏格号按钮退役，浮标层/横幅/图鉴接位）。层序 = 浮标 z1 < 顶栏 z2 <
-    // 横幅 z3（D-h：全画布浮标层不得吞顶栏点击）。
-    std::string css = std::string(R"RCSS(/* theme.rcss — TD 模板皮（M9 批⑦ ⑦b / 批⑧ 图示化）
- * vs-survivor theme.rcss 同源裁剪：token 区 + 顶栏/浮标/横幅/图鉴组件。字号/
- * 间距全 dp（720dp 设计基准，ratio = 画布高/720）；浮标坐标按 16:9 契约
- * dp=world（批⑧ 批文件 D-a/D-b，pos-* 由生成器从 PadCells 发射）。
+    // 最小皮（M10 批③换用 UiKit：token 区 + 通用组件单源迁 uikit.rcss——
+    // 本文件降为 TD 专属 overlay：.line + 顶栏/浮标/横幅/图鉴，全 var() 引
+    // uikit token；⑧ 底栏格号按钮退役，浮标层/横幅/图鉴接位）。层序 = 浮标 z1 <
+    // 顶栏 z2 < 横幅 z3（D-h：全画布浮标层不得吞顶栏点击）。
+    std::string css = std::string(R"RCSS(/* theme.rcss — TD 专属 overlay（M10 批③：token 单源迁 uikit.rcss）
+ * 本文件只留 TD 专属类（.line/td-*/pad-btn/banner/codex），零 token 定义零裸值
+ *（全 var() 引 uikit.rcss token 区——换肤 = 改 uikit.rcss）；.scrim/.panel/.title
+ * 由 uikit.rcss 提供。文档引用顺序：uikit.rcss 在前，本文件在后。浮标坐标按
+ * 16:9 契约 dp=world（批⑧ 批文件 D-a/D-b，pos-* 由生成器从 PadCells 发射）。
  * 下方 .pos-* 追加段 = 浮标位次（48dp marker：left/top = 格心 − 24dp）。 */
-body {
-    --c-bg: #141a22;
-    --c-panel: #22303fdd;
-    --c-border: #5a7a9a;
-    --c-text: #e8e8e8;
-    --c-dim: #9aa3ad;
-    --c-accent: #ffcc44;
-    --c-good: #60e0a0;
-    --c-scrim: #000000a0;
-    --fs-huge: 40dp;
-    --fs-title: 26dp;
-    --fs-body: 18dp;
-    --fs-hint: 14dp;
-    --sp-1: 4dp;
-    --sp-2: 8dp;
-    --sp-3: 16dp;
-    font-family: Noto Sans SC;
-    color: var(--c-text);
-    position: relative; /* body = 定位包含块（scrim 百分比包含块坑，vs 教训） */
-    width: 100%;
-    height: 720dp;
-}
-.scrim { /* 全屏模态暗罩 + flex 居中（胜负/图鉴屏） */
-    position: absolute;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    left: 0; top: 0;
-    width: 100%; height: 100%;
-    background: var(--c-scrim);
-}
-.panel { display: block; background: var(--c-panel); border: 2dp var(--c-border);
-         padding: var(--sp-3); }
-.title { display: block; font-size: var(--fs-title); color: var(--c-accent);
-         text-align: center; margin: var(--sp-1) 0 var(--sp-2) 0; }
 .line  { display: block; font-size: var(--fs-body); color: var(--c-text);
          text-align: center; margin-top: var(--sp-2); }
 /* 顶栏：波次/金币/漏怪 + 三塔型容器化选择（{{sel}} = 当前选中）+ 图鉴按钮 */
@@ -392,6 +362,21 @@ body {
         !WriteMeta(ui / "td-codex.rml.meta", kCodexRml, "rml") ||
         !WriteMeta(ui / "theme.rcss.meta", kThemeRcss, "rcss"))
         return false;
+    // M10 批③：UiKit token 单源拷入（TD overlay 的 var() 依赖；.meta 随行 =
+    // kit guid——与 Shared/UiKit 真源一致；缺件 = 红字断生成，不产出缺件模板）
+    {
+        const fs::path kit = fs::path(LEMON_TEMPLATE_DIR) / "Shared" / "UiKit";
+        std::error_code e2;
+        fs::copy(kit / "uikit.rcss", ui / "uikit.rcss",
+                 fs::copy_options::overwrite_existing, e2);
+        fs::copy(kit / "uikit.rcss.meta", ui / "uikit.rcss.meta",
+                 fs::copy_options::overwrite_existing, e2);
+        if (e2 || !fs::is_regular_file(ui / "uikit.rcss", e2)) {
+            std::fprintf(stderr, "[gen-td-template] UiKit source missing: %s\n",
+                         kit.string().c_str());
+            return false;
+        }
+    }
     return true;
 }
 

@@ -17,9 +17,11 @@
 #include "stb_image_write.h"
 
 #include "Assets/AssetDatabase.h"
+#include "Components/CoreComponents.h"
 #include "Core/Guid.h"
 #include "Core/Log.h"
 #include "ECS/Scene.h"
+#include "Scripting/ScriptBox.h"
 #include "Serialization/SceneArchive.h"
 #include <nlohmann/json.hpp>
 
@@ -28,6 +30,67 @@ namespace fs = std::filesystem;
 using ecs::SceneArchive;
 
 namespace {
+
+// M10 批③（ADR-023 D7）：UiKit 组件库安装（blank 分支勾选消费）。源根 =
+// LEMON_TEMPLATE_DIR/Shared/UiKit（rcss+五 rml+meta 于顶层，控制器于 Scripts/）——
+// 逐文件拷入项目（rcss/rml → Assets/UI/，控制器 .cs → Assets/Scripts/，.meta 随行
+// = guid 稳定引用锚）。kit 缺失 = 告警不阻断（项目照常创建，UI 组件留手装）。
+// 零引擎改动语义：控制器只消费 Lemon.SDK 面（与用户脚本同层编译）。
+void InstallUiKit(const fs::path& root) {
+    std::error_code ec;
+    const fs::path kit =
+        fs::path(LEMON_TEMPLATE_DIR) / "Shared" / "UiKit";
+    if (!fs::is_directory(kit, ec)) {
+        LEMON_WARN("UiKit 组件库缺失（%s）——项目照常创建（组件留手装）",
+                   kit.string().c_str());
+        return;
+    }
+    fs::create_directories(root / "Assets" / "UI", ec);
+    fs::create_directories(root / "Assets" / "Scripts", ec);
+    int copied = 0;
+    for (auto it = fs::directory_iterator(kit, ec); it != fs::directory_iterator();
+         it.increment(ec)) {
+        if (ec || !it->is_regular_file(ec)) continue;
+        fs::copy(it->path(), root / "Assets" / "UI" / it->path().filename(),
+                 fs::copy_options::overwrite_existing, ec);
+        if (ec) {
+            LEMON_WARN("UiKit 拷贝失败：%s（%s）", it->path().filename().string().c_str(),
+                       ec.message().c_str());
+            continue;
+        }
+        ++copied;
+    }
+    const fs::path scripts = kit / "Scripts";
+    for (auto it = fs::directory_iterator(scripts, ec); it != fs::directory_iterator();
+         it.increment(ec)) {
+        if (ec || !it->is_regular_file(ec)) continue;
+        fs::copy(it->path(), root / "Assets" / "Scripts" / it->path().filename(),
+                 fs::copy_options::overwrite_existing, ec);
+        if (ec) {
+            LEMON_WARN("UiKit 控制器拷贝失败：%s（%s）",
+                       it->path().filename().string().c_str(), ec.message().c_str());
+            continue;
+        }
+        ++copied;
+    }
+    LEMON_LOG("UiKit 组件库已安装：%d 文件（Assets/UI + Assets/Scripts）", copied);
+}
+
+// Main.scene 种子实体（M10 批③）：UiKit = Meta+Transform2D+ScriptBox 三槽
+// （Menu/Pause/Hud——零手写闭环的最小挂载面；Dialog/Items 按需在 Inspector 手挂）。
+// scriptGuid=0（模板 GameFlow 同款——className 是持久键，.meta 挂链由首扫自动补）。
+void AddUiKitSeedEntity(ecs::Scene& scene) {
+    auto e = scene.Create();
+    scene.Emplace<ecs::Transform2D>(e);
+    ecs::Meta& m = scene.Emplace<ecs::Meta>(e);
+    m.guid = GenerateGuid();
+    ecs::CopyTag24(m.tag, "UiKit");
+    auto& sb = scene.Emplace<scripting::ScriptBox>(e);
+    scripting::AppendSlot(sb, 0, "UiKitMenu");
+    scripting::AppendSlot(sb, 0, "UiKitPause");
+    scripting::AppendSlot(sb, 0, "UiKitHud");
+}
+
 // Game/*.csproj 的 Lemon.SDK HintPath 重锚（M5 批④ 模板分支）：正则不动，
 // 逐 .csproj 找 <HintPath>...</HintPath>（Lemon.SDK.dll 结尾）整行替换。
 // 无 csproj/无锚点 = 告警一次不阻断（模板仍可手改）。
@@ -198,10 +261,14 @@ std::string ProjectWizard::Create(const ProjectDesc& d, uint64_t* outSpawnGuid) 
     }
 
     if (!WriteGameProject(d, spawnGuid)) return {};
+    if (d.uikit) InstallUiKit(root); // M10 批③：勾选 = 拷 kit +（WriteGameProject 内）注册
 
-    // Scenes/Main.scene：空场景起步（EditorContext::OpenScene 同一解码器）
+    // Scenes/Main.scene：空场景起步（EditorContext::OpenScene 同一解码器）。
+    // M10 批③：勾选 UiKit 时预置种子实体（挂 Menu/Pause/Hud 三控制器——
+    // 零手写闭环的挂载面；场景实体 guid 生成期固定）
     {
         ecs::Scene scene("Main");
+        if (d.uikit) AddUiKitSeedEntity(scene);
         std::ofstream f(root / "Scenes" / "Main.scene", std::ios::trunc);
         f << SceneArchive::Save(scene);
     }
@@ -243,8 +310,18 @@ bool ProjectWizard::WriteGameProject(const ProjectDesc& d, uint64_t spawnGuid) {
           << "    public static void Configure()\n"
           << "    {\n"
           << "        Lemon.Behaviours.Register<InputMoverBehaviour>();\n"
-          << "        Lemon.Behaviours.Register<SpawnerBehaviour>();\n"
-          << "    }\n"
+          << "        Lemon.Behaviours.Register<SpawnerBehaviour>();\n";
+        // M10 批③：UiKit 控制器注册（勾选安装时随 kit 控制器 .cs 同批落位）——
+        // 尾插语义 = typeId 注册序稳定契约（AddBehaviourScript 同款；用户后建
+        // 脚本继续尾插在 kit 行之后，序不漂移）
+        if (d.uikit) {
+            f << "        Lemon.Behaviours.Register<UiKitMenu>();\n"
+              << "        Lemon.Behaviours.Register<UiKitPause>();\n"
+              << "        Lemon.Behaviours.Register<UiKitHud>();\n"
+              << "        Lemon.Behaviours.Register<UiKitDialog>();\n"
+              << "        Lemon.Behaviours.Register<UiKitItems>();\n";
+        }
+        f << "    }\n"
           << "}\n";
     }
     {

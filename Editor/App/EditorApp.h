@@ -82,6 +82,9 @@ struct EditorLaunch {
                                 // tower-defense 模板（纯文件生成器，零运行时依赖）
     bool smokeTemplate = false; // --smoke-template：M5 批④ 模板链冒烟（向导复制 →
                                 // build → Play → HUD/波次/击杀/升级/卡片断言）
+    bool smokeUikit = false;    // --smoke-uikit：M10 批③ UiKit 零手写冒烟（向导 blank+
+                                // UiKit 勾选 → Play → 菜单/暂停/HUD 闭环 + 绑定稳态
+                                // 零 op + kit 资产直驱；ADR-023 D7 出口判据机器面）
     bool smokeGuid = false;     // --smoke-guid：M6a 批⓪ T5 sprite 引用稳定性链冒烟
     bool smokeAudio = false;    // --smoke-audio：M6c 音频全链冒烟（批① 资产链 +
                                 // 批③ playOnStart 逻辑声部断言；须配 --project——
@@ -361,6 +364,15 @@ private:
     void SmokeTplSteer(uint64_t frame, ecs::InputState& in);
     void SmokeTplSample(uint64_t frame);
     bool SmokeTplVerdict();
+    /// --smoke-uikit 族四挂点（M10 批③，EditorAppSmokeUikit.cpp）：向导 blank+UiKit
+    /// 勾选播种 / 入口场播种 / Esc 转向注入 / 帧相位机 + 末帧裁决 + 指针保持窗
+    bool SmokeUikitSeedProject();
+    bool SmokeUikitSeedScene();
+    void SmokeUikitPlaySetup();
+    void SmokeUikitSteer(uint64_t frame, ecs::InputState& in);
+    void SmokeUikitFrame(uint64_t frame);
+    bool SmokeUikitVerdict();
+    bool SmokeUikitPointerHold() const;
     /// #28：第二项目检查（重副作用——OpenProjectPipeline 切走会话），压轴在
     /// 全部只读裁决（FinalVerdict/overlay/SmokeUirmlVerdict）之后调
     bool SmokeTplSecondProjectCheck();

@@ -1,0 +1,31 @@
+<rml>
+<head><title>uikit-items</title>
+<link type="text/rcss" rel="stylesheet" href="uikit.rcss"/>
+<style>
+/* 屏幕几何：网格面板（图鉴/背包双用法；滚动走 grid-list overflow） */
+#grid-panel { width: 520dp; }
+</style>
+</head>
+<body>
+<!-- UiKit 组件⑤ ItemGrid（通用条目网格）——绑定约定：
+     文本键（data-lemon-bind）：grid-title / grid-count（标题与计数行）；
+     条目集：grid-list 容器 + ui-template "grid-row"（SetItems 全量重灌 = D4 口径
+     ——SetItems 模板克隆，行内绑定 v1 不做）；行字段（data-field）：icon（img，
+     值 = 16 位 GUID hex → "guid:" 资产协议）/ label / desc；
+     行点击 data-event="grid-pick"，key = "grid-list/<行key>"（M2 稳定 key 契约）。
+     控制器 = UiKitItems.cs（Show(title, items)/Hide/OnPick(key)）。
+     稳定 key 建议 = 资产 guid hex 或业务 id 串——增删重灌后 key 不漂移。 -->
+<div id="grid-modal" class="scrim">
+  <div id="grid-panel" class="panel">
+    <div id="grid-title" class="title" data-lemon-bind="grid-title"/>
+    <div id="grid-count" class="hint" data-lemon-bind="grid-count"/>
+    <div id="grid-list" class="grid-list" data-template="grid-row">
+      <ui-template data-name="grid-row">
+        <button class="card grid-row" data-event="grid-pick"><img data-field="icon"/><span class="grid-lbl" data-field="label"/><span class="grid-desc" data-field="desc"/></button>
+      </ui-template>
+    </div>
+    <div id="grid-hint" class="hint">点击条目选择 · Esc 关闭</div>
+  </div>
+</div>
+</body>
+</rml>

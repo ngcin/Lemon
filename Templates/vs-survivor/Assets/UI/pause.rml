@@ -1,12 +1,17 @@
 <rml>
-<head><title>pause</title>
-<link type="text/rcss" rel="stylesheet" href="theme.rcss"/>
+<head><title>uikit-pause</title>
+<link type="text/rcss" rel="stylesheet" href="uikit.rcss"/>
 <style>
-/* 暂停 = 半透 scrim 叠加（HUD 在下保留 = 战况可视）。Esc 与「继续」同义 */
+/* 屏幕几何：暂停 = 半透 scrim 叠加（HUD 在下保留 = 战况可视）。Esc 与「继续」同义 */
 #pause-panel { width: 300dp; }
 </style>
 </head>
 <body>
+<!-- UiKit 组件② PauseMenu（通用暂停模态）——绑定约定：
+     开 = Esc 边沿（UiKitPause 消费 Input.Pause，Time.Scale=0 + Show 本档；
+     M7 让出面语义）；事件：resume（继续）/ settings（转设置，虚方法缺省日志）/
+     tomenu（回主菜单：显主菜单 + 隐 HUD）。
+     id/event 与 vs-survivor 现役契约一致——模板逐字节换用零探针漂移。 -->
 <div id="pause-modal" class="scrim">
   <div id="pause-panel" class="panel">
     <div id="pause-title" class="title">暂停</div>

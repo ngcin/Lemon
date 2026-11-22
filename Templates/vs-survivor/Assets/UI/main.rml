@@ -1,6 +1,6 @@
 <rml>
 <head><title>main</title>
-<link type="text/rcss" rel="stylesheet" href="theme.rcss"/>
+<link type="text/rcss" rel="stylesheet" href="uikit.rcss"/>
 <style>
 /* 主菜单 = 实心底全屏（menu-bg；覆盖 HUD——菜单态非叠加态）。按钮 id 供
      smoke 点击定位（TryGetElementBox 中心直灌） */

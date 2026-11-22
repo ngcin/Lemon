@@ -1,5 +1,6 @@
 <rml>
 <head><title>results</title>
+<link type="text/rcss" rel="stylesheet" href="uikit.rcss"/>
 <link type="text/rcss" rel="stylesheet" href="theme.rcss"/>
 <style>
 /* 结算 = 半透 scrim（末帧 HUD 在下 = 战况定格可视）。统计行 SetText 四路 */

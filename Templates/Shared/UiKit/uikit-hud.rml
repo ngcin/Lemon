@@ -1,0 +1,34 @@
+<rml>
+<head><title>uikit-hud</title>
+<link type="text/rcss" rel="stylesheet" href="uikit.rcss"/>
+<style>
+/* 屏幕几何（L3 层——组件与配色在 uikit.rcss）。pointer-events: none = HUD 纯
+   展示面不截点击（RmlUi 命中测试按盒判定不看装饰——后装载的文档置顶，透明
+   body 会吞全画布点击，实现期实证；菜单/暂停/对话框等交互文档不加此规则） */
+body { pointer-events: none; }
+#hud { position: absolute; display: block; left: 12dp; top: 10dp; }
+#hp  { color: var(--c-hp); }
+#xp  { color: var(--c-xp); }
+#time   { color: var(--c-time); }
+#kills  { color: var(--c-kill); }
+#best   { color: var(--c-dim); }
+#wave   { color: var(--c-wave); }
+</style>
+</head>
+<body>
+<!-- UiKit 组件③ PlayerHud（通用 HUD，绑定式）——绑定约定（M10 批② ADR-023 D2）：
+     文本键（data-lemon-bind）：hp / xp / time / kills / best / wave；
+     属性键（data-lemon-bind-attr）：hpv|hpmax（血条 value/max）、xpv|xpmax（资源条）。
+     控制器 = UiKitHud.cs（内嵌 UiModel 推值——模型级逐 key 去重，稳态帧零 op）；
+     游戏覆写 OnFillHud(UiBindBuffer) 推自有格式；缺省推 HP 100/100 / LV 0 0/60 /
+     0:00 / 击杀 0 / 最高纪录 0。id 保留供冒烟探针寻址，绑定寻址不走 id -->
+<div id="hud">
+  <div id="hp" class="hud-row"><span id="hp-text" data-lemon-bind="hp"/><progress id="hp-bar" class="bar hp" max="100" data-lemon-bind-attr="value|hpv, max|hpmax"/></div>
+  <div id="xp" class="hud-row"><span id="xp-text" data-lemon-bind="xp"/><progress id="xp-bar" class="bar xp" max="60" data-lemon-bind-attr="value|xpv, max|xpmax"/></div>
+  <div id="time" class="hud-row" data-lemon-bind="time"/>
+  <div id="kills" class="hud-row" data-lemon-bind="kills"/>
+  <div id="best" class="hud-row" data-lemon-bind="best"/>
+  <div id="wave" class="hud-row" data-lemon-bind="wave"/>
+</div>
+</body>
+</rml>

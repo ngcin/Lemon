@@ -470,6 +470,11 @@ if [ "${MODE}" = "full" ]; then
     grep_step "smoke-tile (editor tile palette: brush/rect/flood/pick/erase input injection + undo/redo/save-reopen byte-exact + edit-vs-play bit-identical + solid toggle; M9-b4)" \
         "smoke-tile: .* => PASS" \
         "${EDITOR}" --project "${TMP}/tile" --smoke-tile --frames 140 --validate --no-reopen
+    # M10 批③：UiKit 零手写冒烟（向导 blank+UiKit 勾选 → 标准管线 → Play → 菜单/
+    # 暂停/HUD 闭环 + 绑定稳态零 op + kit 资产直驱——ADR-023 D7 出口判据机器面）
+    grep_step "smoke-uikit (wizard blank+uikit zero-handwrite: menu/pause/hud loop + steady bind zero-op + kit assets direct-drive; M10-b3)" \
+        "smoke-uikit: .* => OK" \
+        "${EDITOR}" --smoke-uikit --frames 600 --no-reopen
     # M9 批⑦ ⑦a：TD 模板重生成逐字节同源（生成器 = 真源，产物 Templates/ 入库；
     # 生成器无 RNG/时间戳/绝对路径，diff -r 全等即证「改产物不改生成器」会被抓）
     td_gen="${TMP}/td-gen"

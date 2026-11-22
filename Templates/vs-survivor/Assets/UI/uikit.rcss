@@ -1,0 +1,200 @@
+/* uikit.rcss — L2 组件库单源皮 · 主题 token 表（M10 批③，ADR-023 D7）
+ */
+
+body {
+    /* 色板（vs/TD token 并集） */
+    --c-bg:     #141a22;    /* 屏底 */
+    --c-panel:  #22303fdd;  /* 面板底（半透明） */
+    --c-border: #5a7a9a;    /* 面板描边 */
+    --c-text:   #e8e8e8;    /* 正文 */
+    --c-dim:    #9aa3ad;    /* 次要文字（hint） */
+    --c-accent: #ffcc44;    /* 强调（标题/hover） */
+    --c-good:   #60e0a0;    /* 成功/建成绿（TD 消费） */
+    --c-hp:     #e05a56;    /* 血条红 */
+    --c-xp:     #f0c040;    /* 经验金 */
+    --c-time:   #f0f0f0;    /* 计时白 */
+    --c-kill:   #f09840;    /* 击杀橙 */
+    --c-wave:   #60e0a0;    /* 波次绿 */
+    --c-bar-bg: #000000aa;  /* 进度条底 */
+    --c-scrim:  #000000a0;  /* 模态暗罩 */
+    --c-slider: #ffcc44;    /* 滑条拖点（= 强调色系；hover 亮阶见组件区） */
+
+    /* 品级色（.card.rare/.epic 等 class 消费；图鉴/背包规模化用） */
+    --rarity-common: #9aa3ad;
+    --rarity-rare:   #4d9fff;
+    --rarity-epic:   #b04dff;
+
+    /* 字号（720dp 基准；464px 烟测画布 ×0.644 —— 20dp ≈ 12.9px） */
+    --fs-huge: 40dp;
+    --fs-title: 26dp;
+    --fs-hud:   20dp;
+    --fs-body:  18dp;
+    --fs-hint:  14dp;
+
+    /* 间距 */
+    --sp-1: 4dp;
+    --sp-2: 8dp;
+    --sp-3: 16dp;
+
+    font-family: Noto Sans SC;
+    color: var(--c-text);
+
+    /* 画布约定：body = 定位包含块 + 满画布。RmlUi 偏差——静态 body 下的
+       absolute/fixed 子元素百分比尺寸解析到 RootBox（非盒）= 零包含块（实现期
+       实证 scrim 0×0）；relative 后以 body 盒为包含块。高 720dp × dp 比率
+       （= 画布高/720）恒等于画布全高——全屏覆盖元的标准形态 */
+    position: relative;
+    width: 100%;
+    height: 720dp;
+}
+
+/* ---- 面板壳族 ---- */
+
+.panel {                       /* 居中面板壳（对话框/暂停/网格） */
+    display: block;            /* L2 组件显式 display：RmlUi 默认 inline（flex 子项
+                                  虽被块化，显式声明意图 + 防挪出 flex 场景复现
+                                  bar-fill 教训） */
+    background: var(--c-panel);
+    border: 2dp var(--c-border);
+    padding: var(--sp-3);
+}
+.scrim {                       /* 全屏模态暗罩 + flex 居中（尺寸百分比吃 body 盒——
+                                   见 body 画布约定注记；right/bottom 拉伸 RmlUi 不支持） */
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    left: 0; top: 0;
+    width: 100%; height: 100%;
+    background: var(--c-scrim);
+}
+.title {
+    display: block;            /* inline 上 text-align 无效（bar-fill 同源教训） */
+    font-size: var(--fs-title);
+    color: var(--c-accent);
+    text-align: center;
+    margin: var(--sp-1) 0 var(--sp-2) 0;
+}
+.hint {
+    display: block;
+    font-size: var(--fs-hint);
+    color: var(--c-dim);
+    text-align: center;
+    margin-top: var(--sp-2);
+}
+
+/* ---- 菜单族（主菜单/暂停/结算共用）---- */
+
+.menu-bg {                     /* 主菜单实心底全屏（覆盖 HUD——菜单态非叠加态） */
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    left: 0; top: 0;
+    width: 100%; height: 100%;
+    background: var(--c-bg);
+}
+.menu-title {                  /* 主菜单大标题 */
+    display: block;
+    font-size: var(--fs-huge);
+    color: var(--c-accent);
+    margin-bottom: var(--sp-3);
+}
+.menu-list {                   /* 按钮列容器 */
+    display: block;
+}
+.btn-lg {                      /* 流程大按钮 */
+    display: block;
+    width: 240dp;
+    height: 52dp;
+    margin: var(--sp-2) 0;
+    background: var(--c-panel);
+    border: 2dp var(--c-border);
+    color: var(--c-text);
+    font-size: var(--fs-body);
+    text-align: center;
+}
+.btn-lg:hover  { border-color: var(--c-accent); background: #2d4056dd; }
+.btn-lg:active { border-color: var(--c-accent); background: #35507add; }
+
+/* ---- HUD 族（血条/资源条/横幅——绑定式，key 面见 uikit-hud.rml）---- */
+
+.hud-row {
+    font-size: var(--fs-hud);
+    margin-bottom: var(--sp-1);
+    display: block;
+}
+.bar {                         /* 进度条 = 原生 <progress>（批② value/max 走属性绑定；
+                                  fill 为引擎定位的非 DOM 子元素——display 布局坑天然
+                                  免疫；direction/fill-image 留作表盘/竖条演进） */
+    display: inline-block;
+    width: 120dp;
+    height: 10dp;
+    margin-left: var(--sp-2);
+    background: var(--c-bar-bg);
+}
+.bar.hp fill { background-color: var(--c-hp); }
+.bar.xp fill { background-color: var(--c-xp); }
+
+/* ---- 条目卡（升级三选一/对话框选项/网格行通用）---- */
+
+.card {
+    display: block;
+    width: 220dp;
+    height: 64dp;
+    margin: var(--sp-2) 0;
+    padding: var(--sp-2);
+    background: var(--c-panel);
+    border: 2dp var(--rarity-common);
+    color: var(--c-text);
+    font-size: var(--fs-body);
+    text-align: center;
+}
+.card:hover  { border-color: var(--c-accent); background: #2d4056dd; }
+.card:active { border-color: var(--c-accent); background: #35507add; }
+.card.rare { border-color: var(--rarity-rare); }
+.card.epic { border-color: var(--rarity-epic); }
+.card img  { width: 40dp; height: 40dp; }
+
+/* ---- 对话框（提交制文本输入档 + 选项列表；见 uikit-dialog.rml）---- */
+
+.dlg-body {                    /* 正文（bind dlg-body 推值） */
+    display: block;
+    width: 340dp;
+    font-size: var(--fs-body);
+    color: var(--c-text);
+    margin: var(--sp-2) 0;
+}
+.dlg-input {                   /* 提交制文本输入（input type=text） */
+    display: block;
+    width: 340dp;
+    height: 36dp;
+    padding: var(--sp-1) var(--sp-2);
+    background: var(--c-bar-bg);
+    border: 2dp var(--c-border);
+    color: var(--c-text);
+    font-size: var(--fs-body);
+}
+.dlg-input:focus { border-color: var(--c-accent); }
+
+/* ---- 网格（图鉴/背包；见 uikit-items.rml）---- */
+
+.grid-list {                   /* 行容器（SetItems 全量重灌 = D4 口径） */
+    display: block;
+    width: 480dp;
+    height: 360dp;
+    overflow-y: auto;
+}
+.grid-row {                    /* 行卡 = flex 横排（图标+名+描述；显式 display 防
+                                  inline 布局坑——bar-fill 教训同源） */
+    display: flex;
+    align-items: center;
+    width: 460dp;
+    height: 56dp;
+    margin: var(--sp-2) 0;
+    text-align: left;
+}
+.grid-row img { width: 40dp; height: 40dp; margin-right: var(--sp-2); }
+.grid-lbl  { display: block; font-size: var(--fs-body); color: var(--c-text); }
+.grid-desc { display: block; font-size: var(--fs-hint); color: var(--c-dim); }

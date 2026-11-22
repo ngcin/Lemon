@@ -216,162 +216,14 @@ void WriteUiAssets(const std::filesystem::path& assets) {
         const char* body;
     };
     const Spec specs[] = {
-        {"theme.rcss", kThemeRcss, "rcss", R"RCSS(/* theme.rcss — L2 最小默认皮 · 主题 token 单源（M6b 批③d-1，ADR-014 D7）
- * 换肤 = 只改 token 区（组件区不出现裸色值/裸字号，全引 var()）。
- * 字号/间距全 dp：ratio = 画布高 / 720（720dp 设计基准画布）；px 值不随 ratio 缩放。 */
+        // M10 批③（D-2）：token/通用组件单源迁 Templates/Shared/UiKit/uikit.rcss——
+        // 本文件降为模板专属 overlay（set-*/btn-set/vol-*/stat-*），零 token 定义
+        // 零裸值（var() 引 uikit.rcss）。hud/pause 两档改由 kit 件改名落地
+        //（CopyUiKit，见 GenerateVsTemplate 尾段）；换肤 = 改 uikit.rcss token 区。
+        {"theme.rcss", kThemeRcss, "rcss", R"RCSS(/* theme.rcss — vs-survivor 专属 overlay（M10 批③：token 单源迁 uikit.rcss）
+ * 本文件只保留模板专属类，零 token 定义零裸色值，全引 var()；换肤 = 改
+ * uikit.rcss token 区。文档引用顺序：uikit.rcss 在前，本文件在后）。 */
 
-body {
-    /* 色板 */
-    --c-bg:     #141a22;    /* 屏底 */
-    --c-panel:  #22303fdd;  /* 面板底（半透明） */
-    --c-border: #5a7a9a;    /* 面板描边 */
-    --c-text:   #e8e8e8;    /* 正文 */
-    --c-dim:    #9aa3ad;    /* 次要文字（hint） */
-    --c-accent: #ffcc44;    /* 强调（标题/hover） */
-    --c-hp:     #e05a56;    /* 血条红 */
-    --c-xp:     #f0c040;    /* 经验金 */
-    --c-time:   #f0f0f0;    /* 计时白 */
-    --c-kill:   #f09840;    /* 击杀橙 */
-    --c-wave:   #60e0a0;    /* 波次绿 */
-    --c-bar-bg: #000000aa;  /* 进度条底 */
-    --c-scrim:  #000000a0;  /* 模态暗罩 */
-    --c-slider: #ffcc44;    /* 滑条拖点（= 强调色系；hover 亮阶见组件区） */
-
-    /* 品级色（.card.rare/.epic 等 class 消费；③e 图鉴规模化用） */
-    --rarity-common: #9aa3ad;
-    --rarity-rare:   #4d9fff;
-    --rarity-epic:   #b04dff;
-
-    /* 字号（720dp 基准；464px 烟测画布 ×0.644 —— 20dp ≈ 12.9px） */
-    --fs-huge: 40dp;
-    --fs-title: 26dp;
-    --fs-hud:   20dp;
-    --fs-body:  18dp;
-    --fs-hint:  14dp;
-
-    /* 间距 */
-    --sp-1: 4dp;
-    --sp-2: 8dp;
-    --sp-3: 16dp;
-
-    font-family: Noto Sans SC;
-    color: var(--c-text);
-
-    /* 画布约定：body = 定位包含块 + 满画布。RmlUi 偏差——静态 body 下的
-       absolute/fixed 子元素百分比尺寸解析到 RootBox（非盒）= 零包含块（实现期
-       实证 scrim 0×0）；relative 后以 body 盒为包含块。高 720dp × dp 比率
-       （= 画布高/720）恒等于画布全高——全屏覆盖元的标准形态 */
-    position: relative;
-    width: 100%;
-    height: 720dp;
-}
-
-/* ---- L2 组件首件套（样板两屏所需最小集）---- */
-
-.panel {                       /* 居中面板壳（卡片/对话框） */
-    display: block;            /* L2 组件显式 display：RmlUi 默认 inline（flex 子项
-                                  虽被块化，显式声明意图 + 防挪出 flex 场景复现
-                                  bar-fill 教训） */
-    background: var(--c-panel);
-    border: 2dp var(--c-border);
-    padding: var(--sp-3);
-}
-.scrim {                       /* 全屏模态暗罩 + flex 居中（尺寸百分比吃 body 盒——
-                                   见 body 画布约定注记；right/bottom 拉伸 RmlUi 不支持） */
-    position: absolute;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    left: 0; top: 0;
-    width: 100%; height: 100%;
-    background: var(--c-scrim);
-}
-.title {
-    display: block;            /* inline 上 text-align 无效（bar-fill 同源教训） */
-    font-size: var(--fs-title);
-    color: var(--c-accent);
-    text-align: center;
-    margin: var(--sp-1) 0 var(--sp-2) 0;
-}
-.hint {
-    display: block;
-    font-size: var(--fs-hint);
-    color: var(--c-dim);
-    text-align: center;
-    margin-top: var(--sp-2);
-}
-
-/* HUD 行（左上纵列：文本 + 可选进度条同行） */
-.hud-row {
-    font-size: var(--fs-hud);
-    margin-bottom: var(--sp-1);
-    display: block;
-}
-.bar {                         /* 进度条 = 原生 <progress>（T8 后修②：value/max 走
-                                  属性通道 C# SetAttr 驱动；fill 为引擎定位的非 DOM
-                                  子元素——display 布局坑天然免疫；direction/fill-image
-                                  留作 ③e 表盘/竖条） */
-    display: inline-block;
-    width: 120dp;
-    height: 10dp;
-    margin-left: var(--sp-2);
-    background: var(--c-bar-bg);
-}
-.bar.hp fill { background-color: var(--c-hp); }
-.bar.xp fill { background-color: var(--c-xp); }
-
-/* 卡片按钮（升级三选一 / 对话框单条形态） */
-.card {
-    display: block;
-    width: 220dp;
-    height: 64dp;
-    margin: var(--sp-2) 0;
-    padding: var(--sp-2);
-    background: var(--c-panel);
-    border: 2dp var(--rarity-common);
-    color: var(--c-text);
-    font-size: var(--fs-body);
-    text-align: center;
-}
-.card:hover  { border-color: var(--c-accent); background: #2d4056dd; }
-.card:active { border-color: var(--c-accent); background: #35507add; }
-.card.rare { border-color: var(--rarity-rare); }
-.card.epic { border-color: var(--rarity-epic); }
-
-/* ---- 批③d-2：流程四屏组件（主菜单/暂停/设置/结算）---- */
-
-.menu-bg {                      /* 主菜单实心底全屏（覆盖 HUD——菜单态非叠加态） */
-    position: absolute;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    left: 0; top: 0;
-    width: 100%; height: 100%;
-    background: var(--c-bg);
-}
-.menu-title {                   /* 主菜单大标题 */
-    display: block;
-    font-size: var(--fs-huge);
-    color: var(--c-accent);
-    margin-bottom: var(--sp-3);
-}
-.menu-list {                    /* 按钮列容器（主菜单/暂停/结算共用） */
-    display: block;
-}
-.btn-lg {                       /* 流程大按钮（菜单/暂停/结算主操作） */
-    display: block;
-    width: 240dp;
-    height: 52dp;
-    margin: var(--sp-2) 0;
-    background: var(--c-panel);
-    border: 2dp var(--c-border);
-    color: var(--c-text);
-    font-size: var(--fs-body);
-    text-align: center;
-}
-.btn-lg:hover  { border-color: var(--c-accent); background: #2d4056dd; }
-.btn-lg:active { border-color: var(--c-accent); background: #35507add; }
 .set-row {                      /* 设置行：label + 值按钮两端对齐 */
     display: flex;
     align-items: center;
@@ -432,37 +284,9 @@ body {
 .stat-label { display: block; color: var(--c-dim); }
 .stat-value { display: block; color: var(--c-text); }
 )RCSS"},
-        {"hud.rml", kHudRml, "rml", R"RML(<rml>
-<head><title>hud</title>
-<link type="text/rcss" rel="stylesheet" href="theme.rcss"/>
-<style>
-/* 屏幕几何（L3 层——组件与配色在 theme.rcss） */
-#hud { position: absolute; display: block; left: 12dp; top: 10dp; }
-#hp  { color: var(--c-hp); }
-#xp  { color: var(--c-xp); }
-#time   { color: var(--c-time); }
-#kills  { color: var(--c-kill); }
-#best   { color: var(--c-dim); }
-#wave   { color: var(--c-wave); }
-</style>
-</head>
-<body>
-<!-- M10 批②（ADR-023 D2）：声明式绑定——key 声明在此，值由 PlayerHud.HudModel
-     push（BindText/BindAttr）；attr 名在声明侧（进度条 value/max 双绑 = 逗号分隔）。
-     id 保留供冒烟探针寻址（TryGetElementText/AttrF），绑定寻址不走 id -->
-<div id="hud">
-  <div id="hp" class="hud-row"><span id="hp-text" data-lemon-bind="hp"/><progress id="hp-bar" class="bar hp" max="100" data-lemon-bind-attr="value|hpv, max|hpmax"/></div>
-  <div id="xp" class="hud-row"><span id="xp-text" data-lemon-bind="xp"/><progress id="xp-bar" class="bar xp" max="60" data-lemon-bind-attr="value|xpv, max|xpmax"/></div>
-  <div id="time" class="hud-row" data-lemon-bind="time"/>
-  <div id="kills" class="hud-row" data-lemon-bind="kills"/>
-  <div id="best" class="hud-row" data-lemon-bind="best"/>
-  <div id="wave" class="hud-row" data-lemon-bind="wave"/>
-</div>
-</body>
-</rml>
-)RML"},
         {"cards.rml", kCardsRml, "rml", R"RML(<rml>
 <head><title>cards</title>
+<link type="text/rcss" rel="stylesheet" href="uikit.rcss"/>
 <link type="text/rcss" rel="stylesheet" href="theme.rcss"/>
 <style>
 /* 屏幕几何（L3 层）。scrim 全屏暗罩 = 模态标准形态（兼层序观察窗）；
@@ -489,7 +313,7 @@ body {
         // 值文本（设置开关文案/结算统计）= C# SetText 驱动
         {"main.rml", kMainRml, "rml", R"RML(<rml>
 <head><title>main</title>
-<link type="text/rcss" rel="stylesheet" href="theme.rcss"/>
+<link type="text/rcss" rel="stylesheet" href="uikit.rcss"/>
 <style>
 /* 主菜单 = 实心底全屏（menu-bg；覆盖 HUD——菜单态非叠加态）。按钮 id 供
      smoke 点击定位（TryGetElementBox 中心直灌） */
@@ -509,30 +333,9 @@ body {
 </body>
 </rml>
 )RML"},
-        {"pause.rml", kPauseRml, "rml", R"RML(<rml>
-<head><title>pause</title>
-<link type="text/rcss" rel="stylesheet" href="theme.rcss"/>
-<style>
-/* 暂停 = 半透 scrim 叠加（HUD 在下保留 = 战况可视）。Esc 与「继续」同义 */
-#pause-panel { width: 300dp; }
-</style>
-</head>
-<body>
-<div id="pause-modal" class="scrim">
-  <div id="pause-panel" class="panel">
-    <div id="pause-title" class="title">暂停</div>
-    <div id="pause-list" class="menu-list">
-      <button id="btn-resume" class="btn-lg" data-event="resume">继续</button>
-      <button id="btn-psettings" class="btn-lg" data-event="settings">设置</button>
-      <button id="btn-tomenu" class="btn-lg" data-event="tomenu">回主菜单</button>
-    </div>
-  </div>
-</div>
-</body>
-</rml>
-)RML"},
         {"settings.rml", kSettingsRml, "rml", R"RML(<rml>
 <head><title>settings</title>
+<link type="text/rcss" rel="stylesheet" href="uikit.rcss"/>
 <link type="text/rcss" rel="stylesheet" href="theme.rcss"/>
 <style>
 /* 设置 = scrim 叠加，入口双源（主菜单/暂停）——返回目标由 GameFlow 记忆。
@@ -563,6 +366,7 @@ body {
 )RML"},
         {"results.rml", kResultsRml, "rml", R"RML(<rml>
 <head><title>results</title>
+<link type="text/rcss" rel="stylesheet" href="uikit.rcss"/>
 <link type="text/rcss" rel="stylesheet" href="theme.rcss"/>
 <style>
 /* 结算 = 半透 scrim（末帧 HUD 在下 = 战况定格可视）。统计行 SetText 四路 */
@@ -590,6 +394,7 @@ body {
         // 批⑨：加载屏入生成器（批⑧ 样例资产补齐——原手加于产物目录）
         {"loading.rml", kLoadingRml, "rml", R"RML(<rml>
 <head><title>loading</title>
+<link type="text/rcss" rel="stylesheet" href="uikit.rcss"/>
 <link type="text/rcss" rel="stylesheet" href="theme.rcss"/>
 <style>
 /* 加载屏（M7c 批⑧ 样例；ADR-017 D3）：code-mounted 文档（UI.Show 通道 B 现载，
@@ -624,6 +429,58 @@ body {
           << "\",\n  \"type\": \"" << sp.type
           << "\",\n  \"hash\": 0,\n  \"importedAt\": 0\n}\n";
     }
+}
+
+// M10 批③（ADR-023 D7 / 批文件 D-1/D-2/D-3）：UiKit 组件库消费（vs 模板换用）。
+// 源 = LEMON_TEMPLATE_DIR/Shared/UiKit（kit 真源）：
+//   * uikit.rcss（token 单源）→ Assets/UI/（.meta 随行 = kit guid）；
+//   * uikit-pause.rml → pause.rml、uikit-hud.rml → hud.rml（改名落地——文档路径
+//     被 GameMain 常量与 Engine/Entry 冒烟断言钉死，Engine 不可动故不改路径；
+//     两件 .meta 由生成器写模板 guid 常量 = 资产身份锚不变）；
+//   * Scripts/ 控制器五件 → Assets/Scripts/（.cs+.meta 随行——PlayerHud 继承
+//     UiKitHud 的编译面；控制器只消费 SDK，模板侧注册面 = 按需）。
+// kit 缺失 = 红字断生成（换用为硬依赖，不产出缺件模板）。
+bool CopyUiKit(const std::filesystem::path& root) {
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    const fs::path kit = fs::path(LEMON_TEMPLATE_DIR) / "Shared" / "UiKit";
+    if (!fs::is_directory(kit, ec)) {
+        LEMON_ERROR("gen-vs-template：UiKit 源缺失 %s（换用为硬依赖）",
+                    kit.string().c_str());
+        return false;
+    }
+    fs::create_directories(root / "Assets" / "Scripts", ec);
+    auto copyOne = [](const fs::path& src, const fs::path& dst) {
+        std::error_code e2;
+        fs::copy(src, dst, fs::copy_options::overwrite_existing, e2);
+        return !e2;
+    };
+    if (!copyOne(kit / "uikit.rcss", root / "Assets/UI/uikit.rcss") ||
+        !copyOne(kit / "uikit.rcss.meta", root / "Assets/UI/uikit.rcss.meta") ||
+        !copyOne(kit / "uikit-pause.rml", root / "Assets/UI/pause.rml") ||
+        !copyOne(kit / "uikit-hud.rml", root / "Assets/UI/hud.rml")) {
+        LEMON_ERROR("gen-vs-template：UiKit 件拷贝失败（kit 不完整？）");
+        return false;
+    }
+    // pause/hud 两件 .meta = 模板 guid 常量（资产身份锚跨换用不变；kit 原 meta
+    // 的 guid 属 kit 自身落位面，不随改名走）
+    for (auto [file, guid] : std::initializer_list<std::pair<const char*, uint64_t>>{
+             {"pause.rml", kPauseRml}, {"hud.rml", kHudRml}}) {
+        std::ofstream m(root / "Assets/UI" / (std::string(file) + ".meta"),
+                        std::ios::trunc);
+        m << "{\n  \"guid\": \"" << AssetDatabase::GuidToHex(guid)
+          << "\",\n  \"type\": \"rml\",\n  \"hash\": 0,\n  \"importedAt\": 0\n}\n";
+    }
+    for (auto it = fs::directory_iterator(kit / "Scripts", ec);
+         it != fs::directory_iterator(); it.increment(ec)) {
+        if (ec || !it->is_regular_file(ec)) continue;
+        if (!copyOne(it->path(), root / "Assets/Scripts" / it->path().filename())) {
+            LEMON_ERROR("gen-vs-template：UiKit 控制器拷贝失败 %s",
+                        it->path().filename().string().c_str());
+            return false;
+        }
+    }
+    return true;
 }
 
 /// 程序化小图（16×16：宝石/直射弹/穿透弹/环绕刃）+ 固定 guid meta
@@ -1689,81 +1546,53 @@ public sealed class PlayerCombat : LemonBehaviour
         f << FillGuidPlaceholders(R"CS(using Lemon;
 using Lemon.Interop;
 
-/// <summary>HUD（M10 批②绑定式重写，ADR-023 D1——消逐字段 SetText 胶水）：
-/// hud.rml 文档侧 data-lemon-bind(-attr) 声明 key，本类内嵌 HudModel 读组件态推值
-/// （UI.Apply 每帧一次批量提交——模型级逐 key 去重，稳态帧零 op）。进度条 = RmlUi
-/// 原生 &lt;progress&gt;：value/max 走属性绑定（语义数据非样式，C# 不做百分比数学；
-/// attr 名在文档声明侧——模型不持 DOM 知识）。配色/字号/间距全在 theme.rcss
-/// token；RtUi 通道（Lemon.Ui）本屏退役——RmlUi 文档即编辑器 GameView 与 M8 打包
-/// 的同一呈现者。读 GameMain.Run 共享态；死亡相位冻结末帧（Update 早退 = 不
-/// Apply，模型缓存保持——结算标题由战斗侧写入卡片屏）。组合形态：LemonBehaviour
-/// 单继承，UiModel 内嵌类持宿主引用。</summary>
-public sealed class PlayerHud : LemonBehaviour
+/// <summary>HUD（M10 批③ UiKit 换用——UiKitHud 子类，批② 绑定式重写的继承形态）：
+/// hud.rml = UiKit 件（uikit-hud.rml 改名落地，bind key 面同批②：hp/hpv/hpmax/xp/
+/// xpv/xpmax/time/kills/best/wave）。基类（UiKitHud）管装载/绑定/Apply 与模型级
+/// 逐 key 去重（稳态帧零 op）；本类覆写 OnFillHud 推模板数据面：组件态
+///（Health/XpProgress 值类型，GetComponent 与旧直写同成本）+ GameMain.Run 共享态
+/// + WaveStart 横幅（文本格式与批② 冒烟 sscanf 契约逐字保持）。死亡相位冻结末帧
+///（Update 早退 = 不 Apply，模型缓存保持——结算标题由战斗侧写入卡片屏）。</summary>
+public sealed class PlayerHud : UiKitHud
 {
-    private const string kDoc = "Assets/UI/hud.rml";
     // M6c 批④：波次横幅音（Assets/Audio/wave.ogg）
     private const string kSfxWave = "{GUID:kWaveOgg}";
 
-    private readonly HudModel _model = new();
-
-    /// <summary>绑定模型（key 面 = hud.rml 声明：hp/hpv/hpmax/xp/xpv/xpmax/time/
-    /// kills/best/wave）。组件态经 Owner 每帧读（Health/XpProgress = 值类型，
-    /// GetComponent 与旧直写同成本；无生命周期特判）。Wave 由 WaveStart 事件
-    /// 写入、横幅常驻至局终。</summary>
-    private sealed class HudModel : UiModel
-    {
-        public PlayerHud Owner = null!;
-        public string Wave = "";
-
-        // 跨程序集覆写规则：protected internal 成员在声明程序集外只能 protected 覆写
-        protected override void OnFill(UiBindBuffer b)
-        {
-            var hp = Owner.gameObject.GetComponent<Health>();
-            var xp = Owner.gameObject.GetComponent<XpProgress>();
-            b.Text("hp", $"HP {(int)hp.Cur}/{(int)hp.Max}");
-            b.Attr("hpv", ((int)hp.Cur).ToString(IC));
-            b.Attr("hpmax", ((int)hp.Max).ToString(IC));
-            b.Text("xp", $"LV {xp.Level} {(int)xp.Xp}/{(int)xp.XpToNext}");
-            b.Attr("xpv", ((int)xp.Xp).ToString(IC));
-            b.Attr("xpmax", ((int)xp.XpToNext).ToString(IC));
-            int t = (int)GameMain.Run.Time;
-            b.Text("time", $"{t / 60}:{t % 60:00}");
-            b.Text("kills", $"击杀 {GameMain.Run.Kills}");
-            b.Text("best", $"最高纪录 {GameMain.Run.Best}");
-            if (Wave != "") b.Text("wave", Wave);
-        }
-
-        /// (int) 舍入与文本行同口径（"0" 格式会四舍五入 → 两行数字不一致）。
-        internal static readonly System.Globalization.CultureInfo IC =
-            System.Globalization.CultureInfo.InvariantCulture;
-    }
+    private string _wave = "";
 
     public PlayerHud()
     {
-        _model.Owner = this;
+        Doc = "Assets/UI/hud.rml"; // kit 件在模板内的落位（uikit-hud.rml 改名拷贝）
         Subscribe(GameEvent.WaveStart, m => {
-            _model.Wave = $"—— 第 {(int)m.P0 + 1} 波 ——";
+            _wave = $"—— 第 {(int)m.P0 + 1} 波 ——";
             Audio.PlayOneShot(kSfxWave, 0.6f); // M6c 批④：波次横幅音
             UI.Apply(); // 离散推送：fill 仅 wave 一 op 可达（其余 key 同值早退）
         });
     }
 
-    protected override void Start()
+    /// <summary>模板数据面（基类缺省推值被本覆写整替——key 面与 hud.rml 声明对齐；
+    /// 文本格式与批② 冒烟 sscanf 契约一致："HP x/y" / "LV n a/b"）。</summary>
+    protected override void OnFillHud(UiBindBuffer b)
     {
-        // 批⑨：HUD 文档 code-mount（通道 B 现载）——本实体随战斗场景装载，
-        // Start = 开局时机（原场景声明 showOnStart 装载退役；origin=CSharp
-        // 跨场幸存，GameFlow.ReturnToMenu 显式收屏）。M10 批②：Bind 与 Show
-        // 同批先于首 Apply（staging FIFO——Show 先落引擎建表，绑定后到即可施加；
-        // 绑定 op 自身不触发通道 B 兜底装载）
-        UI.Show(kDoc);
-        UI.Bind(kDoc, _model);
-        UI.Apply();
+        var hp = gameObject.GetComponent<Health>();
+        var xp = gameObject.GetComponent<XpProgress>();
+        b.Text("hp", $"HP {(int)hp.Cur}/{(int)hp.Max}");
+        b.Attr("hpv", ((int)hp.Cur).ToString(IC));
+        b.Attr("hpmax", ((int)hp.Max).ToString(IC));
+        b.Text("xp", $"LV {xp.Level} {(int)xp.Xp}/{(int)xp.XpToNext}");
+        b.Attr("xpv", ((int)xp.Xp).ToString(IC));
+        b.Attr("xpmax", ((int)xp.XpToNext).ToString(IC));
+        int t = (int)GameMain.Run.Time;
+        b.Text("time", $"{t / 60}:{t % 60:00}");
+        b.Text("kills", $"击杀 {GameMain.Run.Kills}");
+        b.Text("best", $"最高纪录 {GameMain.Run.Best}");
+        if (_wave != "") b.Text("wave", _wave);
     }
 
     protected override void Update()
     {
         if (GameMain.Run.Dead) return; // 死亡冻结：不 Apply = 末帧保持
-        UI.Apply();
+        UI.Apply(); // 基类同款批量提交（模型级去重——稳态帧零 op）
     }
 }
 )CS");
@@ -2083,6 +1912,7 @@ bool GenerateVsTemplate(EditorContext& ctx, uint32_t spriteIdBase,
     WriteHitClips(root / "Assets"); // 批①受击段（模板自带，PlayerCombat 受击切段用）
     WriteTableAssets(root / "Assets"); // 批② T4 数值三表（weapons/upgrades/balance）
     WriteUiAssets(root / "Assets"); // 批③d-1：UI 三资产（theme/hud/cards——样板双屏）
+    if (!CopyUiKit(root)) return false; // M10 批③：UiKit 换用（token 单源 + pause/hud 件改名落地 + 控制器）
     if (!WriteAudioAssets(root / "Assets")) // M6c 批④：CC0 音频七件（缺件红字断生成）
         return false;
 
@@ -2162,11 +1992,13 @@ bool GenerateVsTemplate(EditorContext& ctx, uint32_t spriteIdBase,
              "- 三选一池：upgrades.tab 行序（固定序轮换，零 RNG = 回放友好）。\n"
              "- 素材引用：.scene 双写 spriteGuid（真源）+ spriteId（进程内号）——\n"
              "改名/移位/manifest 重建后打开场景自动归一（M6a 批⓪ T2）。\n"
-             "- 游戏 UI（M6b 批③d-1/③d-2）：六文档全走 .rml（HUD + 升级三选一/\n"
-             "死亡对话 + 主菜单/暂停/设置/结算——`Assets/UI/`，theme.rcss 主题 token\n"
-             "单源；批⑨ 起全六文档 + 加载屏 code-mount——UI.Show 通道 B 现载\n"
-             "origin=CSharp 跨场幸存，场景不再声明 UIDocument）。**换肤 = 改 theme.rcss 的\n"
-             "token 区**（色板/字号/间距，全 dp——画布缩放时 UI 物理比例恒定，720dp\n"
+             "- 游戏 UI（M6b 批③d-1/③d-2；M10 批③ 换用 UiKit）：六文档全走 .rml（HUD +\n"
+             "死亡对话 + 主菜单/暂停/设置/结算——`Assets/UI/`；token 单源 = uikit.rcss\n"
+             "（Templates/Shared/UiKit 组件库，HUD/暂停两文档 = kit 件改名落地，\n"
+             "PlayerHud = UiKitHud 子类），theme.rcss 只留模板专属 overlay；批⑨ 起全\n"
+             "六文档 + 加载屏 code-mount——UI.Show 通道 B 现载 origin=CSharp 跨场幸存，\n"
+             "场景不再声明 UIDocument）。**换肤 = 改 uikit.rcss 的 token 区**（色板/\n"
+             "字号/间距，全 dp——画布缩放时 UI 物理比例恒定，720dp\n"
              "设计基准）；改布局/文案 = 改 .rml/.rcss 资产，引擎零改动。数字键选择\n"
              "已退役（点击选择）；设置两开关（飘字/血条）+ 音量四滑条（主/音乐/\n"
              "音效/界面，M6c 批④）持久化于 Settings 档。\n"

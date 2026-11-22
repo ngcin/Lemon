@@ -211,6 +211,7 @@ Tilemap 数据 + chunk 烘焙渲染 → 碰撞层 → 自动瓦片 + TilePalette
 - 总览/批次表/判据映射/架构债对表 = [M10.md](../Plans/M10/M10.md)（枢纽页），D1–D10 权威文本 = [ADR-023](../ADR/ADR-023-M10-UiDx-Binding-Preview-Localization.md)。
 - 关键链 ⓪→②→③（② 声明式绑定 = 价值核心）；①④ 独立可并行；⑤ 收尾含 ADR-014 D5 悬案（RtUi 通道去留）执行。执行序排 M7b 批⑥+⑨ 之后，无代码耦合。
 - 机制面纪律：op/事件尾加走 M2 arena 通道（ADR-014 D2"新增须矩阵加行 + ADR"）；**vtable 63 零新增**为全段门禁（预估 0 新增，push 方向）；机制之外默认答案 = 资产（UiKit 零 L1 为正向示范）。
+- **批② ✅ 机器面（2026-11-23）**：声明式绑定全链（PlayerHud 绑定式重写零 SetText，稳态 op=0；T2 Δ=0.284ms<1ms 钉 09 §9）；**批③ ✅ 机器面（2026-11-23）**：零代码 UiKit 五件套入库（`Templates/Shared/UiKit/`，`Engine/` 零 diff 实证）+ 向导勾选 + vs/TD 模板换用，`--smoke-uikit` 入回归（full 43→**44**）——"向导勾选 UiKit 后零手写得主菜单/暂停/HUD 且 Engine/ 零 diff"判据已闭环。①④ 可并行插队。
 
 ## 3. 性能验收场景（进 `Samples/`，CI 冒烟）
 

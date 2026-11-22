@@ -1,5 +1,6 @@
 <rml>
 <head><title>loading</title>
+<link type="text/rcss" rel="stylesheet" href="uikit.rcss"/>
 <link type="text/rcss" rel="stylesheet" href="theme.rcss"/>
 <style>
 /* 加载屏（M7c 批⑧ 样例；ADR-017 D3）：code-mounted 文档（UI.Show 通道 B 现载，

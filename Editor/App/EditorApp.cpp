@@ -139,6 +139,12 @@ int EditorApp::Run(const EditorLaunch& launch) {
                     "裁决余量）");
         return 2;
     }
+    // M10 批③：UiKit 冒烟帧号门（相位机 8 段 + 点击冷却 15 帧机 ×3 + 稳态 60 帧）
+    if (launchCopy_.smokeUikit && launch.frames < 400) {
+        LEMON_ERROR("--smoke-uikit 需要 --frames N（N>=400：Play 装配 + 菜单/暂停/"
+                    "HUD 相位机 + 稳态采样 + kit 资产直驱 + 裁决余量）");
+        return 2;
+    }
     const auto tStart = std::chrono::steady_clock::now();
 
     // M7c 批③ i18n：翻译表装载 + 语言偏好（editor-settings.json；缺省 zh-CN。
@@ -313,6 +319,8 @@ int EditorApp::Run(const EditorLaunch& launch) {
     // 走标准 OpenProjectPipeline（Game/ 编译 + 脚本宿主 + watcher）→ 开 Main.scene
     // --smoke-template 向导复制播种——外迁 EditorAppSmokeTpl.cpp（批③c-4：挂点原位）
     if (!SmokeTplSeedProject()) return 1;
+    // --smoke-uikit 向导播种（M10 批③：blank+UiKit 勾选 → 标准管线编译 → Play）
+    if (!SmokeUikitSeedProject()) return 1;
     // --smoke-td 向导复制播种（M9 批⑦ ⑦b：tower-defense 模板 → tempdir）
     if (!SmokeTdSeedProject()) return 1;
     // 批③b：--smoke-uirml 资产夹具（temp 项目：.rml + .rcss + 贴图，标准管线打开）
@@ -386,6 +394,10 @@ int EditorApp::Run(const EditorLaunch& launch) {
         // 惰性迁移链载体；出 Play 断言迁移落新名）
         // --smoke-template 场景+预置存档播种——外迁 EditorAppSmokeTpl.cpp（批③c-4）
         if (!SmokeTplSeedScene()) return 1;
+    } else if (launch.smokeUikit) {
+        // --smoke-uikit 场景播种（M10 批③：向导项目入口场 Main.scene——
+        // UiKit 种子实体已在场景内）
+        if (!SmokeUikitSeedScene()) return 1;
     } else if (launch.smokeTd) {
         // --smoke-td 场景播种（M9 批⑦ ⑦b：入口场景 = TowerDefense.scene）
         if (!SmokeTdSeedScene()) return 1;
@@ -486,6 +498,8 @@ int EditorApp::Run(const EditorLaunch& launch) {
     // 编译成功才走到这——PlayBlockedByScripts 守卫先行）。此处挂事件计数 sink。
     // --smoke-template Play 前置——外迁 EditorAppSmokeTpl.cpp（批③c-4：挂点原位）
     SmokeTplPlaySetup();
+    // --smoke-uikit Play 前置（M10 批③：相位机启动闸）
+    SmokeUikitPlaySetup();
     // --smoke-td Play 前置（M9 批⑦ ⑦b：事件计数 sink）
     SmokeTdPlaySetup();
 
@@ -712,6 +726,8 @@ int EditorApp::Run(const EditorLaunch& launch) {
                 in.ax = 1.0f; // 诊断注入：D 键右走（自动化无真人点击，不经聚焦门）
             // --smoke-template 转向注入——外迁 EditorAppSmokeTpl.cpp（批③c-4：挂点原位）
             SmokeTplSteer(frame, in);
+            // --smoke-uikit Esc 边沿注入（M10 批③；同一挂点原位追加）
+            SmokeUikitSteer(frame, in);
             ctx_.ActiveWorld().ApplyInput(in);
             bPump = BenchClock::now(); // 段界：pump（轮询/watcher/自动备份）结束 = sim 开始
             audio_.Tick(ImGui::GetIO().DeltaTime); // M6c 竖切批：声部回收 + 静音模式游标推进
@@ -987,6 +1003,9 @@ int EditorApp::Run(const EditorLaunch& launch) {
         // 波次行 / 三选一卡片链（出现 → 注入选择（模拟数字键 1）→ 消费后隐藏）
         // --smoke-template 帧采样——外迁 EditorAppSmokeTpl.cpp（批③c-4：挂点原位）
         SmokeTplSample(frame);
+        // --smoke-uikit 帧相位机（M10 批③：菜单/暂停/HUD 闭环 + 稳态零 op + kit
+        // 资产直驱；Tpl 同位挂点——Play 分支内每帧）
+        SmokeUikitFrame(frame);
         // --smoke-td（M9 批⑦ ⑦b）——直灌点击摆塔 + 掐火验漏怪 + 失败屏注入
         SmokeTdSample(frame);
         // --smoke-light 帧采样（M8 批②：捕获取回 + 断言）
@@ -1121,7 +1140,7 @@ int EditorApp::Run(const EditorLaunch& launch) {
         // smoke-template 末态回 MainMenu（纯 RmlUi 场景）——viewportVisible=0 是
         // 流程合理末态（同 overlay sel-trio 语义适配，批⑧）；其余模式保持防线。
         const bool sceneOk = alive == smokeSeeded_ && smokeSeeded_ > 0 &&
-                             (launch.smokeTemplate || visible > 0);
+                             (launch.smokeTemplate || launch.smokeUikit || visible > 0);
         std::printf("[lemon] editor-smoke: frames=%llu cold-start=%.0fms uiVtx=%d "
                     "cjkFont=%s entities=%u/%u viewportVisible=%u errors=%llu\n",
                     (unsigned long long)frame, firstFrameMs,
@@ -1177,6 +1196,8 @@ int EditorApp::Run(const EditorLaunch& launch) {
         // uidoc = 通道 A 装载恰 2（HUD+cards 场景声明）。
         // --smoke-template 裁决——外迁 EditorAppSmokeTpl.cpp（批③c-4）
         if (launch.smokeTemplate && !SmokeTplVerdict()) exitCode = 1;
+        // --smoke-uikit 裁决（M10 批③：勾选零手写闭环机器证）
+        if (launch.smokeUikit && !SmokeUikitVerdict()) exitCode = 1;
         // --smoke-td 裁决（M9 批⑦ ⑦b：三建一拒 + 10 波 + 守恒 + 失败屏）
         if (launch.smokeTd && !SmokeTdVerdict()) exitCode = 1;
         // ---- M4.5 终验（§6 #1/#2/#3/#6/#7 全量化）----

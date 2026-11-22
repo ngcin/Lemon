@@ -1,0 +1,33 @@
+<rml>
+<head><title>uikit-dialog</title>
+<link type="text/rcss" rel="stylesheet" href="uikit.rcss"/>
+<style>
+/* 屏幕几何：模态暗罩 + 居中面板（提交制文本输入档 + 选项列表双模态同档） */
+#dlg-panel { width: 400dp; }
+</style>
+</head>
+<body>
+<!-- UiKit 组件④ DialogBox（对话框）——绑定约定：
+     文本键（data-lemon-bind）：dlg-title / dlg-body（控制器 ShowOptions/ShowInput
+     经 UiModel 推值——同批② 通路）；
+     选项列表：dlg-options 容器 + ui-template "dlg-row"（SetItems 全量重灌，
+     data-field="label"；行点击 data-event="dlg-pick"，key = "dlg-options/<行key>"）；
+     提交制输入：dlg-input <input type=text>（Change 事件随 typing 上报 payload，
+     Enter/提交按钮 data-event="dlg-submit" → Submit 通路 → OnSubmit(payload)）。
+     控制器 = UiKitDialog.cs；隐藏态装载（Show+Hide 预装——通道 B 语义）。
+     单条选项形态 = 死亡对话框/确认框用法（M6b ③d-1 先例语义）。 -->
+<div id="dlg-modal" class="scrim">
+  <div id="dlg-panel" class="panel">
+    <div id="dlg-title" class="title" data-lemon-bind="dlg-title"/>
+    <div id="dlg-body" class="dlg-body" data-lemon-bind="dlg-body"/>
+    <div id="dlg-options" data-template="dlg-row">
+      <ui-template data-name="dlg-row">
+        <button class="card" data-event="dlg-pick"><span data-field="label"/></button>
+      </ui-template>
+    </div>
+    <input id="dlg-input" class="dlg-input" type="text"/>
+    <button id="btn-dlg-send" class="btn-lg" data-event="dlg-submit">提交</button>
+  </div>
+</div>
+</body>
+</rml>

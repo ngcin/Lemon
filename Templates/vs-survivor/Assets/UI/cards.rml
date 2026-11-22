@@ -1,5 +1,6 @@
 <rml>
 <head><title>cards</title>
+<link type="text/rcss" rel="stylesheet" href="uikit.rcss"/>
 <link type="text/rcss" rel="stylesheet" href="theme.rcss"/>
 <style>
 /* 屏幕几何（L3 层）。scrim 全屏暗罩 = 模态标准形态（兼层序观察窗）；

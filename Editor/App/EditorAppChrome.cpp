@@ -957,6 +957,20 @@ void EditorApp::BuildPickersAndModals() {
             ImGui::TextDisabled("%s", tr("wizard.tpl_vs_desc"));
         else
             ImGui::TextDisabled("%s", tr("wizard.tpl_td_desc"));
+        // M10 批③：UiKit 组件库勾选（三分支均可见；blank = 可勾安装——拷 kit 资产 +
+        // GameMain 注册 + Main.scene 种子实体；vs/TD = 已随模板内置 → 预勾禁用）
+        static bool wizUiKit = false;
+        if (wizTemplate == 0) {
+            ImGui::Checkbox(tr("wizard.uikit"), &wizUiKit);
+            if (wizUiKit) ImGui::TextDisabled("%s", tr("wizard.uikit_note"));
+        } else {
+            ImGui::BeginDisabled();
+            bool tplKitBuiltin = true;
+            ImGui::Checkbox(tr("wizard.uikit"), &tplKitBuiltin);
+            ImGui::EndDisabled();
+            ImGui::SameLine();
+            ImGui::TextDisabled("%s", tr("wizard.uikit_note"));
+        }
         ImGui::SetNextItemWidth(320);
         ImGui::InputText(tr("wizard.name_label"), wizName_, sizeof(wizName_));
         ImGui::SetNextItemWidth(320);
@@ -979,6 +993,7 @@ void EditorApp::BuildPickersAndModals() {
             ProjectDesc d;
             d.parentDir = wizParent_;
             d.name = wizName_;
+            d.uikit = wizUiKit; // M10 批③：UiKit 勾选随创建（模板分支忽略——已内置）
 #ifdef LEMON_SCRIPT_DIR
             d.sdkDir = LEMON_SCRIPT_DIR;
             d.engineVersion = "0.4.0-m4";

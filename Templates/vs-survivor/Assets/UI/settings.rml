@@ -1,5 +1,6 @@
 <rml>
 <head><title>settings</title>
+<link type="text/rcss" rel="stylesheet" href="uikit.rcss"/>
 <link type="text/rcss" rel="stylesheet" href="theme.rcss"/>
 <style>
 /* 设置 = scrim 叠加，入口双源（主菜单/暂停）——返回目标由 GameFlow 记忆。

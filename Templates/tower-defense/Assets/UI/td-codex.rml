@@ -1,5 +1,6 @@
 <rml>
 <head><title>td-codex</title>
+<link type="text/rcss" rel="stylesheet" href="uikit.rcss"/>
 <link type="text/rcss" rel="stylesheet" href="theme.rcss"/>
 </head>
 <body>

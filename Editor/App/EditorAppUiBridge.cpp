@@ -64,7 +64,7 @@ void EditorApp::FeedGameUiInput() {
     // 批③d-1：模板卡片直灌点击窗——指针保持（Update 建悬停、down/up 两帧间不被
     // 真实鼠标复位覆盖；证据块状态机置位，见 smoke-template 段注记）；
     // M9 批⑦ ⑦b：--smoke-td 建造台/塔型按钮直灌点击同款让位
-    if (!SmokeTplPointerHold() && !SmokeTdPointerHold())
+    if (!SmokeTplPointerHold() && !SmokeTdPointerHold() && !SmokeUikitPointerHold())
         gameUi_->SetPointer((int)px, (int)py, inside);
     // review P2：画布无效（GameView 关闭/未上报）时 W/H 与 RT 均为残 0——0/0 = NaN
     // 会灌进 SDL_SetTextInputArea。守卫 + 恒等中性（锚点 = 光标本位）。

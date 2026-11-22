@@ -27,6 +27,10 @@ struct ProjectDesc {
     std::string engineVersion;   // 写入 project.lemon 的引擎版本锚点
     std::string templateName;    // "blank"（缺省，代码生成）| "vs-survivor"（目录拷贝，M5 批④）
     std::string templateDir;     // 模板源根（LEMON_TEMPLATE_DIR/vs-survivor；空 = 内置解析）
+    // M10 批③（ADR-023 D7）：勾选安装 UiKit 组件库（blank 分支消费——拷 kit 资产
+    // + GameMain 注册 + Main.scene 种子实体挂三控制器 = 零手写得菜单/暂停/HUD；
+    // vs/TD 模板分支已随模板内置，本位忽略）。kit 源根 = LEMON_TEMPLATE_DIR/Shared/UiKit
+    bool uikit = false;
 };
 
 class ProjectWizard {

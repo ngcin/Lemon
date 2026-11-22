@@ -51,11 +51,13 @@ PlayerCombat.cs 头注释；表 GUID 生成期固定（改玩法勿动 .meta）�
 - 三选一池：upgrades.tab 行序（固定序轮换，零 RNG = 回放友好）。
 - 素材引用：.scene 双写 spriteGuid（真源）+ spriteId（进程内号）——
 改名/移位/manifest 重建后打开场景自动归一（M6a 批⓪ T2）。
-- 游戏 UI（M6b 批③d-1/③d-2）：六文档全走 .rml（HUD + 升级三选一/
-死亡对话 + 主菜单/暂停/设置/结算——`Assets/UI/`，theme.rcss 主题 token
-单源；批⑨ 起全六文档 + 加载屏 code-mount——UI.Show 通道 B 现载
-origin=CSharp 跨场幸存，场景不再声明 UIDocument）。**换肤 = 改 theme.rcss 的
-token 区**（色板/字号/间距，全 dp——画布缩放时 UI 物理比例恒定，720dp
+- 游戏 UI（M6b 批③d-1/③d-2；M10 批③ 换用 UiKit）：六文档全走 .rml（HUD +
+死亡对话 + 主菜单/暂停/设置/结算——`Assets/UI/`；token 单源 = uikit.rcss
+（Templates/Shared/UiKit 组件库，HUD/暂停两文档 = kit 件改名落地，
+PlayerHud = UiKitHud 子类），theme.rcss 只留模板专属 overlay；批⑨ 起全
+六文档 + 加载屏 code-mount——UI.Show 通道 B 现载 origin=CSharp 跨场幸存，
+场景不再声明 UIDocument）。**换肤 = 改 uikit.rcss 的 token 区**（色板/
+字号/间距，全 dp——画布缩放时 UI 物理比例恒定，720dp
 设计基准）；改布局/文案 = 改 .rml/.rcss 资产，引擎零改动。数字键选择
 已退役（点击选择）；设置两开关（飘字/血条）+ 音量四滑条（主/音乐/
 音效/界面，M6c 批④）持久化于 Settings 档。

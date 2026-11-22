@@ -67,6 +67,7 @@ add_executable(lemon-editor
   App/EditorAppSmokeTpl.cpp
   App/EditorAppSmokeUirml.cpp
   App/EditorAppSmokeUibind.cpp
+  App/EditorAppSmokeUikit.cpp
   App/EditorAppSmokeAudio.cpp
   App/EditorAppSmokeLight.cpp
   App/EditorAppSmokeFx.cpp
@@ -114,7 +115,9 @@ if(LEMON_BUILD_SCRIPTING)
 endif()
 
 # M5 批④：模板项目源根（向导 vs-survivor 分支 / --gen-vs-template / --smoke-template）
-target_compile_definitions(lemon-editor PRIVATE
+# M10 批③：UiKit 安装面（ProjectWizard 在 editor-core——定义上移库目标，
+# lemon-editor 经链接传递同值）
+target_compile_definitions(lemon-editor-core PUBLIC
   LEMON_TEMPLATE_DIR="${CMAKE_SOURCE_DIR}/Templates")
 
 # M7c 批③：编辑器 UI 文案翻译源（Strings/<lang>/*.json；启动扫描装载，改动免编译）
