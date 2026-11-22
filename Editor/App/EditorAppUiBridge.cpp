@@ -10,11 +10,14 @@
 #include <algorithm>
 #include <cctype>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <vector>
 
 #include <SDL3/SDL.h>
 
 #include "Assets/AssetDatabase.h"
+#include "Assets/TableAsset.h" // M10 批④：locale 表解析（ParseTableJson 单源）
 #include "Interaction/ViewportRenderer.h"
 #include "Components/UiComponents.h"
 #include "Core/Log.h"
@@ -181,6 +184,35 @@ void EditorApp::LoadProjectFonts() {
             ++n;
     }
     if (n) LEMON_LOG("项目字体：%u 个已注册为 fallback（RCSS 按 font-family 命中）", n);
+}
+
+// M10 批④（ADR-023 D6）：locale 表喂 gameUi_（Assets/tables/locale.tab → {{tr:}}
+// 装载期替换数据源）。hash 变更门（anim-events.tab 同款——未变跳过）+ Play 快照门
+// （当局不推进，变更门记忆不消耗）。坏表整表拒 + 红字（旧表保持，列契约校验归
+// UiSubsystem 引擎单源）；无表 = 清门记忆 + 零翻译直通（kit 零表语义，不红字——
+// 多数项目不配表）。挂点 = OpenProjectPipeline 尾 + RescanAssets 尾。
+void EditorApp::RefreshLocaleRegistry() {
+    if (!gameUi_) return;
+    AssetDatabase& db = ctx_.Assets();
+    if (db.ProjectRoot().empty()) return;
+    if (ctx_.Playing()) return; // 快照语义（RefreshAnimEventRegistry 同款）
+    const AssetEntry* e = db.FindByPathFold("Assets/tables/locale.tab");
+    const uint64_t guid = e && !e->missing ? e->guid : 0;
+    const uint64_t hash = e && !e->missing ? e->hash : 0;
+    if (guid == localeGuid_ && hash == localeHash_) return; // 未变
+    localeGuid_ = guid;
+    localeHash_ = hash;
+    if (!e || e->missing) return; // 表移除 = 零翻译直通（已装载文档重灌回原文）
+    std::ifstream f(db.AbsolutePath(*e), std::ios::binary);
+    std::string text((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+    const assets::TableData tab = assets::ParseTableJson(text);
+    if (!tab.ok) {
+        LEMON_ERROR("locale 表解析失败（%s）——旧表保持（修好后再改或重开会重喂）",
+                    tab.error.c_str());
+        return;
+    }
+    if (!gameUi_->SetLocaleTable(tab.rows))
+        LEMON_ERROR("locale 表拒收（列契约缺列，见红字）——旧表保持");
 }
 
 // 批③d 前置（通道 A）：见 EditorApp.h 注记。M7a 批③ 起本体 = 引擎

@@ -17,6 +17,8 @@ body {
     --c-wave:   #60e0a0;    /* 波次绿 */
     --c-bar-bg: #000000aa;  /* 进度条底 */
     --c-scrim:  #000000a0;  /* 模态暗罩 */
+    --c-hover:  #2d4056dd;  /* 交互件 hover 底（btn-lg/card——M10 批④ token 化） */
+    --c-active: #35507add;  /* 交互件 active 底（同上；btn-set:active 在 overlay） */
     --c-slider: #ffcc44;    /* 滑条拖点（= 强调色系；hover 亮阶见组件区） */
 
     /* 品级色（.card.rare/.epic 等 class 消费；图鉴/背包规模化用） */
@@ -115,8 +117,8 @@ body {
     font-size: var(--fs-body);
     text-align: center;
 }
-.btn-lg:hover  { border-color: var(--c-accent); background: #2d4056dd; }
-.btn-lg:active { border-color: var(--c-accent); background: #35507add; }
+.btn-lg:hover  { border-color: var(--c-accent); background: var(--c-hover); }
+.btn-lg:active { border-color: var(--c-accent); background: var(--c-active); }
 
 /* ---- HUD 族（血条/资源条/横幅——绑定式，key 面见 uikit-hud.rml）---- */
 
@@ -151,8 +153,8 @@ body {
     font-size: var(--fs-body);
     text-align: center;
 }
-.card:hover  { border-color: var(--c-accent); background: #2d4056dd; }
-.card:active { border-color: var(--c-accent); background: #35507add; }
+.card:hover  { border-color: var(--c-accent); background: var(--c-hover); }
+.card:active { border-color: var(--c-accent); background: var(--c-active); }
 .card.rare { border-color: var(--rarity-rare); }
 .card.epic { border-color: var(--rarity-epic); }
 .card img  { width: 40dp; height: 40dp; }

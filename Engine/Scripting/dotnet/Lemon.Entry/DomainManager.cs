@@ -99,6 +99,7 @@ internal static unsafe class DomainManager
         Lemon.SceneOps.Reset();
         Lemon.Anim.ResetWarnTables(); // L17：告警去重表随域清
         Lemon.Table.ResetWarnTables();
+        Lemon.Localization.ResetWarnTables(); // M10 批④：Tr 缺 key 恰一次闸随域清
         Lemon.Time.Reset(); // M5 清障①：新局归零（编辑器重进 Play 走 lemon_time_reset 同语义）
         Batch.Reset();      // 批⑪ #23：批量系统异常禁用态随域清（C++ 侧重拉注册表已复位）
         s_tickFn = null; s_asm = null; s_alc = null; s_loadedPath = null;

@@ -23,6 +23,7 @@
 #include <RmlUi/Core/Context.h>
 #include <RmlUi/Core/Element.h>
 #include <RmlUi/Core/ElementDocument.h>
+#include <RmlUi/Core/ElementText.h>
 #include <RmlUi/Core/Elements/ElementFormControl.h>
 #include <RmlUi/Core/TextInputContext.h>
 #include <RmlUi/Core/TextInputHandler.h>
@@ -215,6 +216,15 @@ struct UiSubsystem::Impl {
     // 稳态 Δop=0 与"未命中恰 N 例"两断言源）
     uint32_t bindOps = 0;
     uint32_t bindMisses = 0;
+
+    // ---- M10 批④：locale 表镜像（ADR-023 D6；host 喂，UiSubsystem 不依赖 ECS/
+    // 资产层——ParseTableJson 产物直接入口）。装载期 {{tr:key}} 替换与 SetLocale
+    // 切换重灌共用此态；缺表 = 零翻译直通（token 原样保留——kit 零表语义）。
+    std::vector<std::vector<std::string>> localeRows;        // 原始网格（含列头）
+    std::unordered_map<std::string, std::string> tr;         // key → 当前 locale 文本
+    std::string locale = "zh";                               // 当前语言（列后缀）
+    std::set<std::string> trWarned;                          // 缺 key warn 恰一次闸（进程内）
+    uint32_t trMisses = 0;                                   // 唯一缺 key 累计（与 warn 同闸）
 
     // 模板容器状态（key = docName + "/" + containerId）。Doc 重载/卸载时整体失效。
     struct ContainerState {
@@ -701,6 +711,103 @@ struct UiSubsystem::Impl {
         }
     }
 
+    // ---- M10 批④：locale 表（ADR-023 D6）----
+
+    // 列下标扫描（localeRows 列头；-1 = 无表/无该列）
+    int KeyColumn() const {
+        if (localeRows.empty()) return -1;
+        const std::vector<std::string>& head = localeRows[0];
+        for (size_t c = 0; c < head.size(); ++c)
+            if (head[c] == "key") return (int)c;
+        return -1;
+    }
+    int LocaleColumn(const std::string& loc) const {
+        if (localeRows.empty()) return -1;
+        const std::string want = "text_" + loc;
+        const std::vector<std::string>& head = localeRows[0];
+        for (size_t c = 0; c < head.size(); ++c)
+            if (head[c] == want) return (int)c;
+        return -1;
+    }
+
+    // 按 locale 列重映射 tr（SetLocaleTable/SetLocale 成功路径共用；重复 key 行
+    // 已在装载期 warn——此处首行胜）
+    void RebuildTr() {
+        tr.clear();
+        const int kc = KeyColumn(), lc = LocaleColumn(locale);
+        if (kc < 0 || lc < 0) return;
+        for (size_t r = 1; r < localeRows.size(); ++r) {
+            const auto& row = localeRows[r];
+            if (kc >= (int)row.size()) continue;
+            const std::string& key = row[kc];
+            if (key.empty()) continue;
+            const std::string val = lc < (int)row.size() ? row[lc] : std::string();
+            tr.emplace(key, val);
+        }
+    }
+
+    // 查表：命中非空格 → 文本；否则 warn 恰一次（进程内每 key；表重装载重置）
+    // + false（调用方回退原文 token）。回退链 = 当前 locale 列 → 原文（D-1）。
+    bool TrLookup(const std::string& key, std::string& out) {
+        auto it = tr.find(key);
+        if (it != tr.end() && !it->second.empty()) {
+            out = it->second;
+            return true;
+        }
+        if (trWarned.insert(key).second) {
+            ++trMisses;
+            LEMON_WARN("ui-locale: 缺 key '%s'（locale '%s'）——回退原文（每 key 恰告警一次）",
+                       key.c_str(), locale.c_str());
+        }
+        return false;
+    }
+
+    // 装载期 {{tr:key}} 替换（D-3：与 BuildBinds 同区两遍——tr 只动 #text 节点、
+    // bind 只动属性，节点面不相交）。ui-template 子树不跳过（原型静态文本翻译
+    // 随克隆行生效，字段填充仍归 data-field 管辖）。替换 = token 级（同文本节点
+    // 多 token 逐个换；无 tr: 前缀的 {{x}} 不碰——SetItems class 占位不相交面）；
+    // 缺 key = token 保留（回退原文）。ElementText::SetText 收 raw 文本（免转义）。
+    void ApplyTranslations(Doc& d) {
+        if (!d.doc) return;
+        std::vector<Rml::Element*> stack{d.doc};
+        while (!stack.empty()) {
+            Rml::Element* el = stack.back();
+            stack.pop_back();
+            for (int i = 0; i < el->GetNumChildren(); ++i) {
+                Rml::Element* c = el->GetChild(i);
+                if (c->GetTagName() != "#text") {
+                    stack.push_back(c);
+                    continue;
+                }
+                Rml::ElementText* t = rmlui_dynamic_cast<Rml::ElementText*>(c);
+                if (!t) continue;
+                const std::string raw(t->GetText().c_str(), t->GetText().size());
+                if (raw.find("{{tr:") == std::string::npos) continue;
+                std::string out;
+                size_t at = 0;
+                while (true) {
+                    const size_t b = raw.find("{{tr:", at);
+                    if (b == std::string::npos) {
+                        out += raw.substr(at);
+                        break;
+                    }
+                    const size_t e = raw.find("}}", b + 5);
+                    if (e == std::string::npos) { // 尾残 token 非完整——原样保留
+                        out += raw.substr(at);
+                        break;
+                    }
+                    out += raw.substr(at, b - at);
+                    const std::string key = raw.substr(b + 5, e - b - 5);
+                    std::string val;
+                    out += TrLookup(key, val) ? std::move(val)
+                                              : raw.substr(b, e + 2 - b);
+                    at = e + 2;
+                }
+                if (out != raw) t->SetText(Rml::String(out));
+            }
+        }
+    }
+
     void PushReloadedEvent(const std::string& docName) {
         UiEventC ev{};
         ev.kind = (uint8_t)UiEventKind::DocumentReloaded;
@@ -741,11 +848,13 @@ struct UiSubsystem::Impl {
         if (!d.sourcePath.empty()) doc = ctx->LoadDocument(Rml::String(d.sourcePath));
         else doc = ctx->LoadDocumentFromMemory(Rml::String(d.sourceText), Rml::String(name));
         d.doc = doc;
-        if (doc) {
-            AttachListener(d);
-            BuildBinds(d, name);      // M10 批②：重载 = 绑定表重建（D3）
-            PushLoadedEvent(name);    // C# park→resume（调用方随后发 Reloaded 作废缓存）
-        }
+    if (doc) {
+        AttachListener(d);
+        BuildBinds(d, name);         // M10 批②：重载 = 绑定表重建（D3）
+        ApplyTranslations(d);        // M10 批④：{{tr:}} 重解析（源重解析 → token
+                                     // 重现 → 按当前 locale 重替换——零额外钩点）
+        PushLoadedEvent(name);       // C# park→resume（调用方随后发 Reloaded 作废缓存）
+    }
         InvalidateContainers(name);
         return doc;
     }
@@ -882,6 +991,7 @@ bool UiSubsystem::LoadDocumentFromMemory(const char* name, const char* rmlText,
     entry.showSeq = 0;             // D1：层序从装载序起步
     i.AttachListener(entry);
     i.BuildBinds(entry, name);     // M10 批②：装载期建表（D3）
+    i.ApplyTranslations(entry);    // M10 批④：{{tr:}} 装载期替换（D6）
     i.InvalidateContainers(name);
     i.PushLoadedEvent(name);       // C# 绑定注册表 resume + 缓存作废
     ++i.docLoads;
@@ -917,6 +1027,7 @@ bool UiSubsystem::LoadDocumentFromFile(const char* name, const char* absPath,
     entry.showSeq = 0;             // D1：层序从装载序起步
     i.AttachListener(entry);
     i.BuildBinds(entry, name);     // M10 批②：装载期建表（D3）
+    i.ApplyTranslations(entry);    // M10 批④：{{tr:}} 装载期替换（D6）
     i.InvalidateContainers(name);
     i.PushLoadedEvent(name);       // C# 绑定注册表 resume + 缓存作废
     ++i.docLoads;
@@ -1090,6 +1201,12 @@ void UiSubsystem::ApplyOps(const UiOpC* ops, uint32_t count, const char* arena,
     Impl& i = *impl_;
     for (uint32_t k = 0; k < count; ++k) {
         const UiOpC& op = ops[k];
+        // M10 批④（ADR-023 D6）：SetLocale = 全局 op（s0=locale 非文档名）——
+        // 先于 doc 解析拦截（doc 解析把 s0 当文档名会假报"未装载"）。
+        if ((UiOpType)op.type == UiOpType::SetLocale) {
+            SetLocale(i.ArenaStr(arena, arenaBytes, op.s0, "locale"));
+            continue;
+        }
         const std::string docName =
             i.ArenaStr(arena, arenaBytes, op.s0, "doc");
         Impl::Doc* d = i.LookupDoc(docName.c_str());
@@ -1441,6 +1558,72 @@ int UiSubsystem::BindingTargetCount(const char* docName) const {
     int n = 0;
     for (const auto& [key, vec] : it->second.binds) n += (int)vec.size();
     return n;
+}
+
+// ---------------------------------------------- 批④：locale 表（ADR-023 D6）----
+bool UiSubsystem::SetLocaleTable(std::vector<std::vector<std::string>> rows) {
+    if (!impl_) return false;
+    Impl& i = *impl_;
+    if (rows.empty() || rows[0].empty()) {
+        LEMON_ERROR("ui-locale: locale 表空（缺列头行）——整表拒（旧表保持）");
+        return false;
+    }
+    // 列契约（D-1）：key 列 + ≥1 text_<locale> 列；缺 = 整表拒 + 红字（响亮）
+    int kc = -1;
+    uint32_t textCols = 0;
+    const std::vector<std::string>& head = rows[0];
+    for (size_t c = 0; c < head.size(); ++c) {
+        if (head[c] == "key") kc = (int)c;
+        else if (head[c].rfind("text_", 0) == 0) ++textCols;
+    }
+    if (kc < 0 || textCols == 0) {
+        LEMON_ERROR("ui-locale: locale 表缺列（需 key 列 + text_<locale> 列族，实得 "
+                    "%zu 列）——整表拒（旧表保持；约定见 06-Asset .tab locale 行）",
+                    head.size());
+        return false;
+    }
+    // 行级契约：重复 key = warn + 首行胜（RebuildTr emplace 语义）；key 空行 warn 跳过
+    std::set<std::string> seen;
+    for (size_t r = 1; r < rows.size(); ++r) {
+        const auto& row = rows[r];
+        const std::string& key = kc < (int)row.size() ? row[kc] : std::string();
+        if (key.empty()) {
+            LEMON_WARN("ui-locale: 表行 %zu key 空——跳过", r);
+            continue;
+        }
+        if (!seen.insert(key).second)
+            LEMON_WARN("ui-locale: 重复 key '%s'（行 %zu）——首行胜", key.c_str(), r);
+    }
+    i.localeRows = std::move(rows);
+    i.trWarned.clear(); // 新表代 = 缺 key 重评估（恰一次闸按表代）
+    i.trMisses = 0;
+    i.RebuildTr();
+    ReloadAllDocuments(); // 已装载文档按新表重翻译（无文档 = 零成本）
+    return true;
+}
+
+void UiSubsystem::SetLocale(const char* localeName) {
+    if (!impl_ || !localeName || !localeName[0]) return;
+    Impl& i = *impl_;
+    const std::string loc(localeName);
+    if (loc == i.locale) return; // 同值 no-op（去重——C# 端 DedupSkip 外的引擎侧防线）
+    if (i.LocaleColumn(loc) < 0) {
+        // 未知语言 = WARN + 保持现值（编辑器 SetLanguage 先例，Localization.h）
+        LEMON_WARN("ui-locale: 未知语言 '%s'（无 text_%s 列）——保持 '%s'", localeName,
+                   localeName, i.locale.c_str());
+        return;
+    }
+    i.locale = loc;
+    i.RebuildTr();
+    ReloadAllDocuments(); // 语言切换 = 全文档重灌（shown/modal/层序由恢复语义保持）
+}
+
+const char* UiSubsystem::Locale() const {
+    return impl_ ? impl_->locale.c_str() : "";
+}
+
+uint32_t UiSubsystem::TrMissCount() const {
+    return impl_ ? impl_->trMisses : 0;
 }
 
 void UiSubsystem::SetDpReferenceHeight(uint32_t refH) {

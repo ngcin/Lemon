@@ -139,6 +139,12 @@ int EditorApp::Run(const EditorLaunch& launch) {
                     "裁决余量）");
         return 2;
     }
+    // M10 批④：本地化引擎面冒烟帧号门（f5 单帧全阶段 + 收尾余量）
+    if (launchCopy_.smokeUiloc && launch.frames < 12) {
+        LEMON_ERROR("--smoke-uiloc 需要 --frames N（N>=12：f5 表装载 + 阶段链 + "
+                    "裁决余量）");
+        return 2;
+    }
     // M10 批③：UiKit 冒烟帧号门（相位机 8 段 + 点击冷却 15 帧机 ×3 + 稳态 60 帧）
     if (launchCopy_.smokeUikit && launch.frames < 400) {
         LEMON_ERROR("--smoke-uikit 需要 --frames N（N>=400：Play 装配 + 菜单/暂停/"
@@ -703,6 +709,8 @@ int EditorApp::Run(const EditorLaunch& launch) {
         SmokeUirmlFrame(frame);
         // --smoke-uibind 帧链（M10 批②：f5 单帧全阶段，DOM 探针即断言源）
         if (launchCopy_.smokeUibind) SmokeUibindFrame(frame);
+        // --smoke-uiloc 帧链（M10 批④：f5 单帧全阶段——表装载/替换/重灌/恰一次）
+        if (launchCopy_.smokeUiloc) SmokeUilocFrame(frame);
         // --smoke-uipreview 帧相位机（M10 批①：预览截帧/改盘热重载/Play 往返调度——
         // glue 相位，挂点原位对齐 tilemap 族；捕获请求经渲染段 SmokeUipreviewCapture）
         SmokeUipreviewFrame(frame);
@@ -1296,6 +1304,9 @@ int EditorApp::Run(const EditorLaunch& launch) {
 
     // --smoke-uibind 裁决（M10 批②：只读聚合——fail 串 + 阶段计数）
     if (launchCopy_.smokeUibind && !SmokeUibindVerdict()) exitCode = 1;
+
+    // --smoke-uiloc 裁决（M10 批④：只读聚合——fail 串 + 阶段计数）
+    if (launchCopy_.smokeUiloc && !SmokeUilocVerdict()) exitCode = 1;
 
     // --smoke-uipreview 裁决（M10 批①：预览截帧 diff + 点击队列 + T3 逐位同 + 归位）
     if (launchCopy_.smokeUipreview && !SmokeUipreviewVerdict()) exitCode = 1;

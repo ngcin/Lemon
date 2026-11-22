@@ -25,6 +25,9 @@ public enum UiOpType : byte
     // M10 批②（ADR-023 D1）：声明式绑定 push op——attr 名在文档侧声明，
     // 引擎按绑定表施加；未命中 = 响亮失败。与 Engine/Ui/UiBridge.h 尾加同步。
     BindText, BindAttr,
+    // M10 批④（ADR-023 D6）：locale 切换（全局 op 无 doc 目标，s0=locale 名）——
+    // 引擎同值 no-op + 变值全文档重灌。与 Engine/Ui/UiBridge.h 尾加同步。
+    SetLocale,
 }
 
 public enum UiEventKind : byte
@@ -204,6 +207,16 @@ public static unsafe class UI
                                     C = rml ?? "" });
       } }
 
+    /// <summary>locale 切换（M10 批④，ADR-023 D6）：引擎同值 no-op（去重双保险），
+    /// 变值 = locale 表重映射 + 全文档重灌（{{tr:}} 装载期替换按新 locale 重解析）。
+    /// locale = .tab 列后缀（"zh" ↔ text_zh 列）；未知语言 = 引擎 WARN + 保持现值。
+    /// 托管镜像（动态 SetText 用）见 Lemon.Localization.SetLocale。</summary>
+    public static void SetLocale(string? locale)
+    { lock (s_lock) {
+          if (DedupSkip(DedupKey("locale", "", ""), locale ?? "")) return;
+          s_staging.Add(new RawOp { Type = UiOpType.SetLocale, A = locale ?? "" });
+      } }
+
     /// <summary>模板克隆填充（M2 SetItems）：container = data-template 容器 id；
     /// template = template data-name。全量语义（先清旧行再建）。img 字段值 = 16 位
     /// GUID hex（→ "guid:" 资产协议）或相对路径。</summary>
@@ -312,6 +325,7 @@ public static unsafe class UI
                         UiOpType.SetAttr => 4, UiOpType.SetClass => 3, UiOpType.SetStyle => 4,
                         UiOpType.SetInnerRml => 3,
                         UiOpType.BindText => 3, UiOpType.BindAttr => 3, // M10 批②
+                        UiOpType.SetLocale => 1,                        // M10 批④
                         _ => 0,
                     };
                 }

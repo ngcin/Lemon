@@ -18,7 +18,7 @@
       <button class="btn-td {{sel}}" data-event="pick"><img data-field="icon"/><span data-field="label"/></button>
     </ui-template>
   </div>
-  <button id="btn-codex" class="btn-td" data-event="codex">图鉴</button>
+  <button id="btn-codex" class="btn-td" data-event="codex">{{tr:td.codex.open}}</button>
 </div>
 <div id="td-banner" class="banner">-</div>
 </body>

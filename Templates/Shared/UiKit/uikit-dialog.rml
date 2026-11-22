@@ -26,7 +26,7 @@
       </ui-template>
     </div>
     <input id="dlg-input" class="dlg-input" type="text"/>
-    <button id="btn-dlg-send" class="btn-lg" data-event="dlg-submit">提交</button>
+    <button id="btn-dlg-send" class="btn-lg" data-event="dlg-submit">{{tr:kit.submit}}</button>
   </div>
 </div>
 </body>

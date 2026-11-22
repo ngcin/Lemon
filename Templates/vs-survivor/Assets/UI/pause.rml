@@ -14,11 +14,11 @@
      id/event 与 vs-survivor 现役契约一致——模板逐字节换用零探针漂移。 -->
 <div id="pause-modal" class="scrim">
   <div id="pause-panel" class="panel">
-    <div id="pause-title" class="title">暂停</div>
+    <div id="pause-title" class="title">{{tr:kit.pause.title}}</div>
     <div id="pause-list" class="menu-list">
-      <button id="btn-resume" class="btn-lg" data-event="resume">继续</button>
-      <button id="btn-psettings" class="btn-lg" data-event="settings">设置</button>
-      <button id="btn-tomenu" class="btn-lg" data-event="tomenu">回主菜单</button>
+      <button id="btn-resume" class="btn-lg" data-event="resume">{{tr:kit.resume}}</button>
+      <button id="btn-psettings" class="btn-lg" data-event="settings">{{tr:kit.settings}}</button>
+      <button id="btn-tomenu" class="btn-lg" data-event="tomenu">{{tr:kit.tomenu}}</button>
     </div>
   </div>
 </div>

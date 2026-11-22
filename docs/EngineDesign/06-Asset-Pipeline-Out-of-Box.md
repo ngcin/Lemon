@@ -323,6 +323,15 @@ MyGame/                                   # 用户项目（升级永不触碰）
 - 字符串表：`Data/locales/{zh-CN,en}.json`（键值 + 复数规则）；编辑器 StringTable 面板 + 脚本 `Tr.Key` API。
 - 字体按 locale 切换字体资产；C# 脚本字符串编译期扫描提取（Source Generator，v1.1——2026-09-24 重排：v1 中文单语即可）。
 
+> **游戏文本本地化落地注（M10 批④，2026-11-23，[ADR-023](../ADR/ADR-023-M10-UiDx-Binding-Preview-Localization.md) D6）**：游戏 UI 文本走 **.tab locale 表**（ADR-012 表轨同轨；本节原规划的 `Data/locales/*.json` + `Tr.Key` 为编辑器 chrome 面（`Editor/Strings/`，M7c 批③ 已交付）与远期游戏脚本面，游戏 UI 面按本注执行）：
+>
+> - **表约定**：`Assets/tables/locale.tab`（一项目一张；**小写 `tables/` = vs 既有 tracked 约定单源**——TD 与向导随装同此；编辑器 FindByPathFold / lemon-game 双变体读作折迭容忍，大写非约定）。列头第 0 行 = `key,text_zh,text_en`；**多语言 = 尾加列 `text_<locale>`**（locale 名 = 列后缀）。缺 `key` 列或零 `text_*` 列 = 整表拒 + 红字；重复 key 行 = warn + 首行胜；单元格空 = 视同缺 key。
+> - **引擎消费（装载期一次）**：UiSubsystem 对文档文本节点做 `{{tr:key}}` token 替换（只动 `#text` 节点；`{{x}}` 无 `tr:` 前缀不碰——SetItems class 占位不相交）。语言切换 = `UI.SetLocale` op（同值 no-op；未知语言 WARN 保持）→ 全文档重灌（层序/模态保持）。
+> - **C# 消费（动态值面）**：`Lemon.Localization.SetTable(guidHex)`（复用 Lemon.Table 既有导出，vtable 零新增）→ `Tr(key)`（缺 key warn 恰一次 + 回退 key）/ `SetLocale(l)`（托管换列 + UI.SetLocale op）。
+> - **失败语义**：缺 key → warn 恰一次（进程内每 key；表重装载重评估）+ 回退原文（token 保留——响亮可见的开发期标记）；**零表 = 零翻译直通**（文档可跑，token 原样显示——kit 零表语义）。
+> - **走表范围**：文档静态文本节点（模板全量走表）；HUD 格式串/统计行/SetItems 行块插值 = 运行时动态值面，不走表（C# 侧可自行用 `Localization.Tr` 组装）。品牌名不入表。key 命名 = `<命名空间>.<语义>`（kit./vs./td.）。
+> - **分发**：kit 随 `Templates/Shared/UiKit/Tables/locale.tab` 分发（向导 blank+kit 拷入 `Assets/tables/`）；vs/TD 模板随生成器出表至 `Assets/tables/`（zh 行 = 现役文本逐字——升版零视觉漂移锚）。机器证 = `--smoke-uiloc`（回归步）+ smoke-uikit btn-start 走表联动断言。
+
 ## 10. 存档（双通道，接口形状借鉴 yami `data.ts`）
 
 ```csharp

@@ -17,7 +17,7 @@
         <button class="card" data-event="pick"><span data-field="label"/></button>
       </ui-template>
     </div>
-    <div id="cards-hint" class="hint">点击卡片选择</div>
+    <div id="cards-hint" class="hint">{{tr:vs.cards.hint}}</div>
   </div>
 </div>
 </body>

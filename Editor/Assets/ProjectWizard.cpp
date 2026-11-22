@@ -73,7 +73,27 @@ void InstallUiKit(const fs::path& root) {
         }
         ++copied;
     }
-    LEMON_LOG("UiKit 组件库已安装：%d 文件（Assets/UI + Assets/Scripts）", copied);
+    // M10 批④（ADR-023 D6）：kit locale 表随装（Assets/tables/locale.tab——kit
+    // 文档 {{tr:kit.*}} 的数据源；小写 = vs 既有 tracked 约定；缺表 = token 原样
+    // 保留，此处随 kit 保证零表态不出现）
+    const fs::path tables = kit / "Tables";
+    if (fs::is_directory(tables, ec)) {
+        fs::create_directories(root / "Assets" / "tables", ec);
+        for (auto it = fs::directory_iterator(tables, ec); it != fs::directory_iterator();
+             it.increment(ec)) {
+            if (ec || !it->is_regular_file(ec)) continue;
+            fs::copy(it->path(), root / "Assets" / "tables" / it->path().filename(),
+                     fs::copy_options::overwrite_existing, ec);
+            if (ec) {
+                LEMON_WARN("UiKit locale 表拷贝失败：%s（%s）",
+                           it->path().filename().string().c_str(), ec.message().c_str());
+                continue;
+            }
+            ++copied;
+        }
+    }
+    LEMON_LOG("UiKit 组件库已安装：%d 文件（Assets/UI + Assets/Scripts + Assets/tables）",
+              copied);
 }
 
 // Main.scene 种子实体（M10 批③）：UiKit = Meta+Transform2D+ScriptBox 三槽

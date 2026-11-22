@@ -481,6 +481,12 @@ if [ "${MODE}" = "full" ]; then
     grep_step "smoke-uipreview (non-Play ui preview: load->frame->hot-reload pixel-diff->click event queue->play roundtrip T3 bit-identical + exit byte-exact; M10-b1)" \
         "smoke-uipreview: .* => OK" \
         "${EDITOR}" --smoke-uipreview --frames 150 --validate --no-reopen
+    # M10 批④（ADR-023 D6）：本地化引擎面冒烟——locale 表直喂（列契约三档）+
+    # {{tr:}} 装载期替换 + SetLocale op 全文档重灌**正向断言**（DOM 文本确实变了）
+    # + 缺 key 回退原文 warn 恰一次 + 同值去重/未知语言保持 + zh 闭环
+    grep_step "smoke-uiloc (ui localization: table-contract/tr-replace/setlocale-reload-positive/missing-key-fallback-once/dedup/zero-table; M10-b4)" \
+        "smoke-uiloc: .* => OK" \
+        "${EDITOR}" --smoke-uiloc --frames 12 --no-reopen
     # M9 批⑦ ⑦a：TD 模板重生成逐字节同源（生成器 = 真源，产物 Templates/ 入库；
     # 生成器无 RNG/时间戳/绝对路径，diff -r 全等即证「改产物不改生成器」会被抓）
     td_gen="${TMP}/td-gen"

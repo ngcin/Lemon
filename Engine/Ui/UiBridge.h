@@ -24,6 +24,11 @@ enum class UiOpType : uint8_t {
     // （data-lemon-bind(-attr)），引擎按绑定表（key→目标集）施加；未命中 = 响亮失败。
     BindText,     // s0=doc s1=bindKey s2=text（= 文档 data-lemon-bind="key" 全部文本目标）
     BindAttr,     // s0=doc s1=bindKey s2=value（= 该 key 全部属性目标；src 走 GUID 协议）
+    // M10 批④（ADR-023 D6）：locale 切换——**全局 op 无 doc 目标**（s0=locale 名，
+    // strCount=1；ApplyOps 循环头先于 doc 解析拦截）。同值 no-op（引擎侧防线 + C#
+    // 侧 DedupSkip）；切换 = locale 表重映射 + 全文档重灌（ReloadAllDocuments——
+    // shown/modal/层序由其恢复语义保持）。
+    SetLocale,    // s0=locale（列后缀约定："zh" ↔ text_zh 列，见 UiSubsystem.h）
 };
 
 /// 单条提交命令（32B）。文本字符串（doc/key/attr/class/prop/value/字段名值）一律

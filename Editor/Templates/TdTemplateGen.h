@@ -39,6 +39,7 @@ constexpr uint64_t kVictoryRml = 0x7e58000000000022ull;
 constexpr uint64_t kDefeatRml = 0x7e58000000000023ull;
 constexpr uint64_t kThemeRcss = 0x7e58000000000024ull;
 constexpr uint64_t kCodexRml = 0x7e58000000000025ull;
+constexpr uint64_t kLocaleTab = 0x7e58000000000026ull; // M10 批④：locale.tab（{{tr:}} 列约定）
 
 // ---- ⑦b 玩法常量（生成器单源：场景 JSON / C# TdFlow / README / smoke 断言同源；
 // --smoke-td 的金币守恒式直接 include 本头，C# 侧漂移 = 守恒断言当场红）----

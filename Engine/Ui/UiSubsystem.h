@@ -1,8 +1,8 @@
 // Lemon 引擎 — 游戏 UI 子系统（M6b 批③a 呈现地基 / 批③b 字体与资产通道 / 批③c
-// C# API 与波1 机制，ADR-014 D3）
+// C# API 与波1 机制，ADR-014 D3；M10 批④ locale 表与 {{tr:}} 装载期替换，ADR-023 D6）
 // 职责：RmlUi 上下文生命周期 + 字体注册 + 内存/文件文档加载/显隐/热重载 +
 // 贴图解析器门面 + 帧 Update/Render 驱动 + ops 应用（M2 模板克隆/响亮失败）+
-// UiEvent 出队（M3）+ 输入喂入与让出查询（M7）。
+// UiEvent 出队（M3）+ 输入喂入与让出查询（M7）+ locale 表镜像与装载期文本替换。
 // 纪律：本头零 RmlUi 类型（Pimpl 全在 UiSubsystem.cpp——RmlUi 类型不出 .cpp）。
 // 演进：③d 模板迁移 / ③e 图鉴；波2 M5 悬停、M6 RT/帧序源、波3 M4 拖放。
 #pragma once
@@ -199,6 +199,24 @@ public:
     /// 绑定表目标总数（文档级；查无文档 = -1）——建表断言源（ui-template 子树
     /// 不入表 = D4 反例断言：含模板容器文档的目标数 = 手数非模板数）
     int BindingTargetCount(const char* docName) const;
+
+    // -------------------------------------- 批④：locale 表（ADR-023 D6）----
+    /// locale 表装载（host 喂；.tab 全字符串格行集，第 0 行 = 列头）。列契约 =
+    /// `key` 列 + `text_<locale>` 列族（首列名必须 "key"，零 text_* 列 = 整表拒 +
+    /// 红字）；重复 key 行 = warn + 首行胜；key 空行 warn 跳过。装载成功即重灌
+    /// 全文档（Edit 期已装载文档按新表重翻译；无文档时零成本）。缺表宿主 =
+    /// 零翻译直通（{{tr:}} token 原样保留——kit 零表语义）。
+    bool SetLocaleTable(std::vector<std::vector<std::string>> rows);
+    /// 当前语言切换（locale = text_<locale> 列后缀）。同值 = no-op（去重——C# 端
+    /// DedupSkip 之外的引擎侧防线）；未知语言（无该列）= WARN + 保持现值（编辑器
+    /// SetLanguage 先例）；切换成功 = locale 表重映射 + 全文档重灌（shown/modal/
+    /// 层序由 ReloadAllDocuments 恢复语义保持）。SetLocale op 消费同一入口。
+    void SetLocale(const char* locale);
+    /// 当前语言（列后缀；缺省 "zh"）——冒烟探针。
+    const char* Locale() const;
+    /// 唯一缺 key 累计（与"缺 key warn 恰一次"同闸——进程内每 key 首次回退计 1；
+    /// 表重装载重置重评估）。回退链：当前 locale 列 → 原文（{{tr:}} token 保留）。
+    uint32_t TrMissCount() const;
 
 private:
     struct Impl;

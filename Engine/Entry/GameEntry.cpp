@@ -61,6 +61,7 @@
 #include "Assets/ProjectFile.h"
 #include "Assets/SaveStore.h"
 #include "Assets/SpriteRefs.h"
+#include "Assets/TableAsset.h" // M10 批④：locale 表解析（ParseTableJson 单源）
 #include "Assets/TextureStore.h"
 #include "Assets/AtlasStore.h"
 #include "Audio/AudioEngine.h"
@@ -818,6 +819,30 @@ int main(int argc, char** argv) {
         absPath = index.AbsolutePath(*e);
         return true;
     });
+    // M10 批④（ADR-023 D6）：locale 表镜像（Assets/tables/locale.tab → {{tr:}}
+    // 装载期替换数据源；缺表 = 零翻译直通——kit 零表语义，不阻断）。列契约/
+    // 回退语义归 UiSubsystem（引擎单源），此处只读盘。**盘上直读不经 AssetIndex**
+    //（lemon-game 消费模板拷贝时 .lemon/manifest.json 可能不含新文件——rcss/rml/
+    // tab 文件面本就不依赖 manifest）。路径约定 = 小写 Assets/tables/（vs 既有
+    // tracked 约定单源）；大写变体仅作折迭容忍（编辑器 FindByPathFold 同款口径）。
+    {
+        std::string tabText;
+        const char* kTabPaths[] = {"Assets/tables/locale.tab",
+                                   "Assets/Tables/locale.tab"};
+        for (const char* rel : kTabPaths)
+            if (ReadFileText(fs::path(root) / rel, tabText)) break;
+        if (!tabText.empty()) {
+            const assets::TableData tab = assets::ParseTableJson(tabText);
+            if (tab.ok) {
+                ui.SetLocaleTable(tab.rows);
+            } else {
+                LEMON_WARN("lemon-game：locale 表解析失败（%s）——零翻译直通",
+                           tab.error.c_str());
+            }
+        } else {
+            LEMON_LOG("lemon-game：无 locale 表（Assets/tables/locale.tab）——零翻译直通");
+        }
+    }
     // 字体链（ADR-016 清障 #6）：<root>/Fonts/（packager 拷入）→ 引擎源树 Noto 回退；
     // 项目字体（Assets 下 otf/ttf/ttc → fallback，编辑器 LoadProjectFonts 同款）
     {

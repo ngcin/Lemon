@@ -6,14 +6,14 @@
 <body>
 <div class="scrim">
   <div class="panel codex">
-    <div class="title">图鉴</div>
+    <div class="title">{{tr:td.codex.title}}</div>
     <div id="codex-sum" class="line">收集 0/5</div>
     <div id="codex-list" class="codex-list" data-template="codexrow">
       <ui-template data-name="codexrow">
         <div class="crow {{lock}}"><img data-field="icon"/><span data-field="name"/><span class="cnt" data-field="count"/></div>
       </ui-template>
     </div>
-    <button id="btn-codex-close" class="btn-td" data-event="codex-close">关闭</button>
+    <button id="btn-codex-close" class="btn-td" data-event="codex-close">{{tr:td.codex.close}}</button>
   </div>
 </div>
 </body>

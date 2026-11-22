@@ -31,7 +31,7 @@ int usageExit(const char* why) {
                 "[--smoke-light] [--bench-lights] [--smoke-fx] [--bench-survivor-lit] "
                 "[--smoke-hidpi] [--smoke-lang zh-CN|en] [--smoke-tilemap] [--smoke-tile] "
                 "[--smoke-package] [--gen-td-template dir] [--smoke-td] "
-                "[--smoke-uibind] [--smoke-uikit] [--smoke-uipreview]\n");
+                "[--smoke-uibind] [--smoke-uikit] [--smoke-uipreview] [--smoke-uiloc]\n");
     return 2;
 }
 
@@ -102,6 +102,9 @@ int main(int argc, char** argv) {
         else if (!std::strcmp(argv[i], "--smoke-uibind"))
             launch.smokeUibind = true; // 绑定引擎面冒烟（M10 批②：内存夹具 + C++ 直驱
                                        // ApplyOps + DOM 探针；无 Play 无像素断言）
+        else if (!std::strcmp(argv[i], "--smoke-uiloc"))
+            launch.smokeUiloc = true; // 本地化引擎面冒烟（M10 批④：内存夹具 + locale 表
+                                      // 直喂 + SetLocale op 正向重灌断言；无 Play 无像素）
         else if (!std::strcmp(argv[i], "--smoke-light"))
             launch.smokeLight = launch.smoke = true; // M8 批② 光贴图冒烟：三段式开灯帧
                                                      // + 关灯帧逐位同 + gizmo + 三档 lightRT

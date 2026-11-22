@@ -244,6 +244,11 @@ void EditorApp::SmokeUikitFrame(uint64_t frame) {
         char t[64] = {};
         UIKIT_EXPECT(ui.TryGetElementText(kMenuDoc, "main-title", t, sizeof t) &&
                           t[0] != '\0', "S2 菜单标题文本在册");
+        // M10 批④：kit 文本走表正向探针——向导随 kit 装 locale.tab + 编辑器喂表
+        // + {{tr:kit.*}} 装载期替换三链联动（缺任何一环 = 裸 token 可见即红）
+        UIKIT_EXPECT(ui.TryGetElementText(kMenuDoc, "btn-start", t, sizeof t) &&
+                          std::strcmp(t, "开始游戏") == 0,
+                      "S2 btn-start 走表翻译（kit locale 表联动——防裸 token）");
         // HUD 绑定默认值落 DOM（批② 通路在 kit 上的正向探针——非"没报错"式断言）
         char hp[64] = {}, tm[64] = {};
         UIKIT_EXPECT(hudShown, "S2 HUD 文档随 UiKitHud.Start 现显");

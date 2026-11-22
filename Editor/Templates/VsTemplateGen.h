@@ -43,6 +43,7 @@ constexpr uint64_t kMobAni = 0x5bd31a7c30000007ull; // mob.ani
 constexpr uint64_t kWeaponsTab = 0x7e57200000100001ull;  // weapons.tab
 constexpr uint64_t kUpgradesTab = 0x7e57200000100002ull; // upgrades.tab
 constexpr uint64_t kBalanceTab = 0x7e57200000100003ull;  // balance.tab
+constexpr uint64_t kLocaleTab = 0x7e57200000100004ull;   // M10 批④：locale.tab（{{tr:}} 列约定 key,text_zh,text_en）
 // M6b 批③d-1：游戏 UI 文档/样式资产（Assets/UI/；7e5730 段。HUD/卡片两屏样板 +
 // L2 token 单源——六屏其余四屏 ③d-2 铺量）
 constexpr uint64_t kHudRml = 0x7e57300000100001ull;    // hud.rml（HUD 六行）

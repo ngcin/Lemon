@@ -145,6 +145,7 @@ internal static unsafe class Exports
         Lemon.SceneManager.PlayReset(); // 批⑦：句柄记忆化随局清（新 playWorld 句柄重发）
         Lemon.Anim.ResetWarnTables();    // L17（review 2026-10-09）：键含实体 id 的
         Lemon.Table.ResetWarnTables();   // 告警去重表随局清（防无界累积根串）
+        Lemon.Localization.ResetWarnTables(); // M10 批④：Tr 缺 key 恰一次闸随局清
     }
 
     /// <summary>换场事件池化投递（M7c 批⑦ D3 / ADR-017 协议⑤；M9 review

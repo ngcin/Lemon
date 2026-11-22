@@ -183,6 +183,43 @@ void WriteTableAssets(const std::filesystem::path& assetsDir) {
           {"u5", "环绕之刃 +1", "5", "1"}}},
         {"balance.tab", kBalanceTab, "balance",
          {{"id", "label", "value"}, {"xpCurveK", "XP 曲线系数", "1.25"}}},
+        // M10 批④（ADR-023 D6）：locale 表（{{tr:key}} 装载期替换数据源；列约定
+        // key,text_zh,text_en——引擎单源校验）。键面 = kit.*（kit 文档共用行）+
+        // vs.*（本模板文档静态文本）；动态值面（HUD 格式串/统计行/SetItems 行块）
+        // 不入表（D-5）。zh 行 = 现役文本逐字（模板冒烟零漂移锚）。
+        {"locale.tab", kLocaleTab, "locale",
+         {{"key", "text_zh", "text_en"},
+          {"kit.start", "开始游戏", "Start Game"},
+          {"kit.continue", "继续", "Continue"},
+          {"kit.settings", "设置", "Settings"},
+          {"kit.quit", "退出", "Quit"},
+          {"kit.main.hint", "UiKit 零代码主菜单 · 点击「开始」进入",
+           "UiKit zero-code main menu · click Start"},
+          {"kit.pause.title", "暂停", "Paused"},
+          {"kit.resume", "继续", "Resume"},
+          {"kit.tomenu", "回主菜单", "Main Menu"},
+          {"kit.submit", "提交", "Submit"},
+          {"kit.grid.hint", "点击条目选择 · Esc 关闭", "Click an item · Esc to close"},
+          {"vs.start", "开始游戏", "Start Game"},
+          {"vs.night", "夜战", "Night Battle"},
+          {"vs.main.hint", "开始/重开 R · 夜战 点按钮 · 移动 WASD · 攻击 自动 · 暂停 Esc/P",
+           "Start/Restart R · Night Battle button · Move WASD · Attack Auto · Pause Esc/P"},
+          {"vs.cards.hint", "点击卡片选择", "Pick a card"},
+          {"vs.load.title", "加载中…", "Loading…"},
+          {"vs.settings.title", "设置", "Settings"},
+          {"vs.settings.fxtext", "伤害飘字", "Damage popups"},
+          {"vs.settings.fxbar", "世界血条", "World health bars"},
+          {"vs.settings.vol.master", "主音量", "Master"},
+          {"vs.settings.vol.bgm", "音乐", "Music"},
+          {"vs.settings.vol.sfx", "音效", "SFX"},
+          {"vs.settings.vol.ui", "界面", "UI"},
+          {"vs.settings.back", "返回", "Back"},
+          {"vs.results.score", "得分", "Score"},
+          {"vs.results.time", "存活", "Survived"},
+          {"vs.results.kills", "击杀", "Kills"},
+          {"vs.results.best", "最高", "Best"},
+          {"vs.results.restart", "再战一局", "Play Again"},
+          {"vs.results.tomenu", "回主菜单", "Main Menu"}}},
     };
     for (const TabSpec& tb : tabs) {
         {
@@ -303,7 +340,7 @@ void WriteUiAssets(const std::filesystem::path& assets) {
         <button class="card" data-event="pick"><span data-field="label"/></button>
       </ui-template>
     </div>
-    <div id="cards-hint" class="hint">点击卡片选择</div>
+    <div id="cards-hint" class="hint">{{tr:vs.cards.hint}}</div>
   </div>
 </div>
 </body>
@@ -324,11 +361,11 @@ void WriteUiAssets(const std::filesystem::path& assets) {
 <div id="main" class="menu-bg">
   <div id="main-title" class="menu-title">LEMON SURVIVORS</div>
   <div id="main-list" class="menu-list">
-    <button id="btn-start" class="btn-lg" data-event="start">开始游戏</button>
-    <button id="btn-night" class="btn-lg" data-event="start-night">夜战</button>
-    <button id="btn-msettings" class="btn-lg" data-event="settings">设置</button>
+    <button id="btn-start" class="btn-lg" data-event="start">{{tr:vs.start}}</button>
+    <button id="btn-night" class="btn-lg" data-event="start-night">{{tr:vs.night}}</button>
+    <button id="btn-msettings" class="btn-lg" data-event="settings">{{tr:kit.settings}}</button>
   </div>
-  <div id="main-hint" class="hint">开始/重开 R · 夜战 点按钮 · 移动 WASD · 攻击 自动 · 暂停 Esc/P</div>
+  <div id="main-hint" class="hint">{{tr:vs.main.hint}}</div>
 </div>
 </body>
 </rml>
@@ -349,16 +386,16 @@ void WriteUiAssets(const std::filesystem::path& assets) {
 <body>
 <div id="settings-modal" class="scrim">
   <div id="settings-panel" class="panel">
-    <div id="settings-title" class="title">设置</div>
-    <div class="set-row"><span class="set-label">伤害飘字</span><button id="btn-fxtext" class="btn-set" data-event="toggle-fxtext">开</button></div>
-    <div class="set-row"><span class="set-label">世界血条</span><button id="btn-fxbar" class="btn-set" data-event="toggle-fxbar">开</button></div>
+    <div id="settings-title" class="title">{{tr:vs.settings.title}}</div>
+    <div class="set-row"><span class="set-label">{{tr:vs.settings.fxtext}}</span><button id="btn-fxtext" class="btn-set" data-event="toggle-fxtext">开</button></div>
+    <div class="set-row"><span class="set-label">{{tr:vs.settings.fxbar}}</span><button id="btn-fxbar" class="btn-set" data-event="toggle-fxbar">开</button></div>
     <div id="settings-vol">
-      <div class="set-row"><span class="set-label">主音量</span><input id="vol-master" class="vol-slider" type="range" min="0" max="100" step="5" value="80"/><span id="vol-master-val" class="vol-value">80</span></div>
-      <div class="set-row"><span class="set-label">音乐</span><input id="vol-bgm" class="vol-slider" type="range" min="0" max="100" step="5" value="80"/><span id="vol-bgm-val" class="vol-value">80</span></div>
-      <div class="set-row"><span class="set-label">音效</span><input id="vol-sfx" class="vol-slider" type="range" min="0" max="100" step="5" value="80"/><span id="vol-sfx-val" class="vol-value">80</span></div>
-      <div class="set-row"><span class="set-label">界面</span><input id="vol-ui" class="vol-slider" type="range" min="0" max="100" step="5" value="80"/><span id="vol-ui-val" class="vol-value">80</span></div>
+      <div class="set-row"><span class="set-label">{{tr:vs.settings.vol.master}}</span><input id="vol-master" class="vol-slider" type="range" min="0" max="100" step="5" value="80"/><span id="vol-master-val" class="vol-value">80</span></div>
+      <div class="set-row"><span class="set-label">{{tr:vs.settings.vol.bgm}}</span><input id="vol-bgm" class="vol-slider" type="range" min="0" max="100" step="5" value="80"/><span id="vol-bgm-val" class="vol-value">80</span></div>
+      <div class="set-row"><span class="set-label">{{tr:vs.settings.vol.sfx}}</span><input id="vol-sfx" class="vol-slider" type="range" min="0" max="100" step="5" value="80"/><span id="vol-sfx-val" class="vol-value">80</span></div>
+      <div class="set-row"><span class="set-label">{{tr:vs.settings.vol.ui}}</span><input id="vol-ui" class="vol-slider" type="range" min="0" max="100" step="5" value="80"/><span id="vol-ui-val" class="vol-value">80</span></div>
     </div>
-    <button id="btn-back" class="btn-lg" data-event="back">返回</button>
+    <button id="btn-back" class="btn-lg" data-event="back">{{tr:vs.settings.back}}</button>
   </div>
 </div>
 </body>
@@ -378,13 +415,13 @@ void WriteUiAssets(const std::filesystem::path& assets) {
 <div id="results-modal" class="scrim">
   <div id="results-panel" class="panel">
     <div id="results-title" class="title"/>
-    <div class="stat-row"><span class="stat-label">得分</span><span id="res-score" class="stat-value"/></div>
-    <div class="stat-row"><span class="stat-label">存活</span><span id="res-time" class="stat-value"/></div>
-    <div class="stat-row"><span class="stat-label">击杀</span><span id="res-kills" class="stat-value"/></div>
-    <div class="stat-row"><span class="stat-label">最高</span><span id="res-best" class="stat-value"/></div>
+    <div class="stat-row"><span class="stat-label">{{tr:vs.results.score}}</span><span id="res-score" class="stat-value"/></div>
+    <div class="stat-row"><span class="stat-label">{{tr:vs.results.time}}</span><span id="res-time" class="stat-value"/></div>
+    <div class="stat-row"><span class="stat-label">{{tr:vs.results.kills}}</span><span id="res-kills" class="stat-value"/></div>
+    <div class="stat-row"><span class="stat-label">{{tr:vs.results.best}}</span><span id="res-best" class="stat-value"/></div>
     <div id="results-list" class="menu-list">
-      <button id="btn-restart" class="btn-lg" data-event="restart">再战一局</button>
-      <button id="btn-rtomenu" class="btn-lg" data-event="tomenu">回主菜单</button>
+      <button id="btn-restart" class="btn-lg" data-event="restart">{{tr:vs.results.restart}}</button>
+      <button id="btn-rtomenu" class="btn-lg" data-event="tomenu">{{tr:vs.results.tomenu}}</button>
     </div>
   </div>
 </div>
@@ -409,7 +446,7 @@ void WriteUiAssets(const std::filesystem::path& assets) {
 <body>
 <div id="loading-modal" class="scrim">
   <div id="loading" class="panel">
-    <div id="load-title">加载中…</div>
+    <div id="load-title">{{tr:vs.load.title}}</div>
     <progress id="load-bar" class="bar xp" max="100"/>
     <div id="load-hint"/>
   </div>

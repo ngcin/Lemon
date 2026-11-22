@@ -1,0 +1,36 @@
+{
+  "name": "locale",
+  "rows": [
+    [
+      "key",
+      "text_zh",
+      "text_en"
+    ],
+    [
+      "td.codex.open",
+      "图鉴",
+      "Codex"
+    ],
+    [
+      "td.codex.title",
+      "图鉴",
+      "Codex"
+    ],
+    [
+      "td.codex.close",
+      "关闭",
+      "Close"
+    ],
+    [
+      "td.defeat.title",
+      "基地陷落",
+      "Base Destroyed"
+    ],
+    [
+      "td.victory.title",
+      "胜利！10 波全清",
+      "Victory! All waves cleared"
+    ]
+  ],
+  "schemaVersion": 1
+}

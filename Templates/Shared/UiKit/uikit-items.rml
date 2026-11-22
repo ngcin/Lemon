@@ -24,7 +24,7 @@
         <button class="card grid-row" data-event="grid-pick"><img data-field="icon"/><span class="grid-lbl" data-field="label"/><span class="grid-desc" data-field="desc"/></button>
       </ui-template>
     </div>
-    <div id="grid-hint" class="hint">点击条目选择 · Esc 关闭</div>
+    <div id="grid-hint" class="hint">{{tr:kit.grid.hint}}</div>
   </div>
 </div>
 </body>

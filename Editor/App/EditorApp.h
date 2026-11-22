@@ -94,6 +94,9 @@ struct EditorLaunch {
                                 // --play；gameRT 像素断言 + 独立裁决链，不并 editor-smoke 门）
     bool smokeUibind = false;   // --smoke-uibind：M10 批② 绑定引擎面冒烟（ADR-023；
                                 // 内存夹具 + C++ 直驱 ApplyOps + DOM 探针，无 Play 无像素）
+    bool smokeUiloc = false;    // --smoke-uiloc：M10 批④ 本地化引擎面冒烟（ADR-023 D6；
+                                // 内存夹具 + locale 表直喂 + SetLocale op 重灌正向
+                                // 断言 + 缺 key 恰一次，无 Play 无像素）
     bool smokeUipreview = false; // --smoke-uipreview：M10 批① 非 Play Ui 预览冒烟
                                  //（ADR-023 D5：uirml 夹具复用 + 预览截帧→改盘热重载→
                                  // diff→非 Play 点击事件队列→Play 往返 T3 逐位同+归位；
@@ -126,7 +129,7 @@ struct EditorLaunch {
     bool AnySmokeMode() const {
         return smoke || smokeUi || smokeDrag || smokeAnim || smokeTemplate ||
                smokeGuid || smokeAudio || smokeUirml || smokeUibind || smokeUipreview ||
-               smokeLight ||
+               smokeUiloc || smokeLight ||
                smokeFx || playTest ||
                finalTest || smokeHidpi || smokeTilemap || smokeTile || smokeTd ||
                smokePackage || !smokeClose.empty();
@@ -345,6 +348,12 @@ private:
     /// gameUi_->Update() 前每帧）
     void FeedGameUiInput();
     void LoadProjectFonts(); // 批③b：Assets/ 下字体文件 → RmlUi fallback 注册
+    /// M10 批④（ADR-023 D6）：locale 表喂 gameUi_（Assets/tables/locale.tab →
+    /// {{tr:}} 装载期替换数据源）。hash 变更门（RefreshAnimEventRegistry 同款）+
+    /// Play 中快照门（当局不推进，退 Play 后下次重扫/重开生效）。坏表整表拒 +
+    /// 红字（旧表保持）；无表 = 零翻译直通（kit 零表语义）。挂点 =
+    /// OpenProjectPipeline 尾（Edit 期装载即翻译）+ RescanAssets 尾（改表热喂）。
+    void RefreshLocaleRegistry();
     /// M4.5 终验判据场景（向导项目上零代码搭"走地图+刷怪"）：地图/角色/刷怪器
     void SeedJudgementScene(uint64_t spawnGuid);
     /// --smoke-drag 帧注入状态机（批③c-1 自 Run 外迁 EditorAppSmoke.cpp；
@@ -404,6 +413,10 @@ private:
     bool SmokeUirmlEnterPlay();
     void SmokeUirmlFrame(uint64_t frame);
     bool SmokeUirmlVerdict();
+    /// --smoke-uiloc 两挂点（M10 批④ EditorAppSmokeUiloc.cpp）：帧链（f5 单帧
+    /// 全阶段——表装载/替换/重灌/恰一次/去重/回退链）+ 末帧裁决
+    void SmokeUilocFrame(uint64_t frame);
+    bool SmokeUilocVerdict();
     /// --smoke-uibind 两挂点（M10 批② EditorAppSmokeUibind.cpp）：帧链（f5 单帧
     /// 全阶段）/ 末帧裁决（DOM 探针只读聚合）
     void SmokeUibindFrame(uint64_t frame);
@@ -593,6 +606,9 @@ private:
     std::string recoveryPath_;       // 非空 = 检测到可恢复快照（DrawRecoveryModal 消费）
     bool recoveryAnswered_ = false;  // 冒烟终验：已自动答复
     uint64_t wizardSpawnGuid_ = 0;   // 终验：种子资产 guid（判据场景装配用）
+    // M10 批④：locale 表变更门（RefreshAnimEventRegistry 同款——guid+hash 未变 =
+    // 跳过重喂；Play 中快照门在 RefreshLocaleRegistry 内）
+    uint64_t localeGuid_ = 0, localeHash_ = 0;
 
     // 终验计量（--final）
     double finalPlayMinFps_ = 1e9;

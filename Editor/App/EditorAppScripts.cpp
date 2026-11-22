@@ -188,6 +188,8 @@ bool EditorApp::OpenProjectPipeline(const std::string& projectRoot) {
     // M8 批⑬：帧事件注册表注入（须先于脚本宿主装配——GameMain.Configure 的
     // AnimEvents.Define 对账在装载期解析名字）
     ctx_.RefreshAnimEventRegistry();
+    // M10 批④：locale 表喂 gameUi_（hash 门；Edit 期文档装载即按表翻译）
+    RefreshLocaleRegistry();
 
     // 项目自带 Game/ 工程且未显式 --script → 编译 + 装配脚本宿主（向导零配置体验）
     std::string csproj, dll;

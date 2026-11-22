@@ -1,0 +1,156 @@
+{
+  "name": "locale",
+  "rows": [
+    [
+      "key",
+      "text_zh",
+      "text_en"
+    ],
+    [
+      "kit.start",
+      "开始游戏",
+      "Start Game"
+    ],
+    [
+      "kit.continue",
+      "继续",
+      "Continue"
+    ],
+    [
+      "kit.settings",
+      "设置",
+      "Settings"
+    ],
+    [
+      "kit.quit",
+      "退出",
+      "Quit"
+    ],
+    [
+      "kit.main.hint",
+      "UiKit 零代码主菜单 · 点击「开始」进入",
+      "UiKit zero-code main menu · click Start"
+    ],
+    [
+      "kit.pause.title",
+      "暂停",
+      "Paused"
+    ],
+    [
+      "kit.resume",
+      "继续",
+      "Resume"
+    ],
+    [
+      "kit.tomenu",
+      "回主菜单",
+      "Main Menu"
+    ],
+    [
+      "kit.submit",
+      "提交",
+      "Submit"
+    ],
+    [
+      "kit.grid.hint",
+      "点击条目选择 · Esc 关闭",
+      "Click an item · Esc to close"
+    ],
+    [
+      "vs.start",
+      "开始游戏",
+      "Start Game"
+    ],
+    [
+      "vs.night",
+      "夜战",
+      "Night Battle"
+    ],
+    [
+      "vs.main.hint",
+      "开始/重开 R · 夜战 点按钮 · 移动 WASD · 攻击 自动 · 暂停 Esc/P",
+      "Start/Restart R · Night Battle button · Move WASD · Attack Auto · Pause Esc/P"
+    ],
+    [
+      "vs.cards.hint",
+      "点击卡片选择",
+      "Pick a card"
+    ],
+    [
+      "vs.load.title",
+      "加载中…",
+      "Loading…"
+    ],
+    [
+      "vs.settings.title",
+      "设置",
+      "Settings"
+    ],
+    [
+      "vs.settings.fxtext",
+      "伤害飘字",
+      "Damage popups"
+    ],
+    [
+      "vs.settings.fxbar",
+      "世界血条",
+      "World health bars"
+    ],
+    [
+      "vs.settings.vol.master",
+      "主音量",
+      "Master"
+    ],
+    [
+      "vs.settings.vol.bgm",
+      "音乐",
+      "Music"
+    ],
+    [
+      "vs.settings.vol.sfx",
+      "音效",
+      "SFX"
+    ],
+    [
+      "vs.settings.vol.ui",
+      "界面",
+      "UI"
+    ],
+    [
+      "vs.settings.back",
+      "返回",
+      "Back"
+    ],
+    [
+      "vs.results.score",
+      "得分",
+      "Score"
+    ],
+    [
+      "vs.results.time",
+      "存活",
+      "Survived"
+    ],
+    [
+      "vs.results.kills",
+      "击杀",
+      "Kills"
+    ],
+    [
+      "vs.results.best",
+      "最高",
+      "Best"
+    ],
+    [
+      "vs.results.restart",
+      "再战一局",
+      "Play Again"
+    ],
+    [
+      "vs.results.tomenu",
+      "回主菜单",
+      "Main Menu"
+    ]
+  ],
+  "schemaVersion": 1
+}

@@ -15,7 +15,7 @@
 <body>
 <div id="loading-modal" class="scrim">
   <div id="loading" class="panel">
-    <div id="load-title">加载中…</div>
+    <div id="load-title">{{tr:vs.load.title}}</div>
     <progress id="load-bar" class="bar xp" max="100"/>
     <div id="load-hint"/>
   </div>

@@ -6,7 +6,7 @@
 <body>
 <div class="scrim">
   <div class="panel">
-    <div class="title">基地陷落</div>
+    <div class="title">{{tr:td.defeat.title}}</div>
     <div id="td-line" class="line">-</div>
   </div>
 </div>

@@ -243,7 +243,7 @@ bool WriteAssets(const fs::path& root) {
                    "    </ui-template>\n"
                    "  </div>\n"
                    "  <button id=\"btn-codex\" class=\"btn-td\" data-event=\"codex\">"
-                   "图鉴</button>\n"
+                   "{{tr:td.codex.open}}</button>\n"
                    "</div>\n"
                    "<div id=\"td-banner\" class=\"banner\">-</div>\n"
                    "</body>\n</rml>\n"))
@@ -258,7 +258,7 @@ bool WriteAssets(const fs::path& root) {
                    "<link type=\"text/rcss\" rel=\"stylesheet\" href=\"theme.rcss\"/>\n"
                    "</head>\n<body>\n<div class=\"scrim\">\n"
                    "  <div class=\"panel codex\">\n"
-                   "    <div class=\"title\">图鉴</div>\n"
+                   "    <div class=\"title\">{{tr:td.codex.title}}</div>\n"
                    "    <div id=\"codex-sum\" class=\"line\">收集 0/" +
                        std::to_string(kCodexCatalog) + "</div>\n"
                    "    <div id=\"codex-list\" class=\"codex-list\" "
@@ -270,7 +270,7 @@ bool WriteAssets(const fs::path& root) {
                    "      </ui-template>\n"
                    "    </div>\n"
                    "    <button id=\"btn-codex-close\" class=\"btn-td\" "
-                   "data-event=\"codex-close\">关闭</button>\n"
+                   "data-event=\"codex-close\">{{tr:td.codex.close}}</button>\n"
                    "  </div>\n"
                    "</div>\n</body>\n</rml>\n"))
         return false;
@@ -286,9 +286,11 @@ bool WriteAssets(const fs::path& root) {
         "  </div>\n</div>\n</body>\n</rml>\n";
     {
         char buf[512];
-        std::snprintf(buf, sizeof buf, kEndShell, "td-victory", "胜利！10 波全清");
+        std::snprintf(buf, sizeof buf, kEndShell, "td-victory",
+                      "{{tr:td.victory.title}}");
         if (!WriteText(ui / "td-victory.rml", buf)) return false;
-        std::snprintf(buf, sizeof buf, kEndShell, "td-defeat", "基地陷落");
+        std::snprintf(buf, sizeof buf, kEndShell, "td-defeat",
+                      "{{tr:td.defeat.title}}");
         if (!WriteText(ui / "td-defeat.rml", buf)) return false;
     }
 
@@ -376,6 +378,32 @@ bool WriteAssets(const fs::path& root) {
                          kit.string().c_str());
             return false;
         }
+    }
+    // M10 批④：locale 表（{{tr:}} 列约定 key,text_zh,text_en——引擎单源校验；
+    // zh 行 = 现役文本逐字（胜利标题波数与 kWaveCount 单源）。动态值面（波/金币/
+    // 漏怪三 span/横幅/统计行）不入表——C# SetText 驱动，见批文件 D-5）
+    {
+        Json loc;
+        loc["schemaVersion"] = 1;
+        loc["name"] = "locale";
+        const std::string victory =
+            "胜利！" + std::to_string(kWaveCount) + " 波全清";
+        loc["rows"] = Json::array({
+            Json::array({"key", "text_zh", "text_en"}),
+            Json::array({"td.codex.open", "图鉴", "Codex"}),
+            Json::array({"td.codex.title", "图鉴", "Codex"}),
+            Json::array({"td.codex.close", "关闭", "Close"}),
+            Json::array({"td.defeat.title", "基地陷落", "Base Destroyed"}),
+            Json::array({"td.victory.title", victory,
+                         "Victory! All waves cleared"}),
+        });
+        std::error_code e3;
+        fs::create_directories(assets / "tables", e3); // 小写 = vs 既有 tracked 约定
+        if (e3) return false;
+        if (!WriteText(assets / "tables" / "locale.tab", loc.dump(2) + "\n"))
+            return false;
+        if (!WriteMeta(assets / "tables" / "locale.tab.meta", kLocaleTab, "table"))
+            return false;
     }
     return true;
 }
