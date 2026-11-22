@@ -222,10 +222,11 @@ constexpr FieldEditorMeta kEdFlee[] = {ED_RANGE(0.0f, 4096.0f), ED_RANGE(0.0f, 4
 constexpr FieldMeta kShooter[] = {
     FIELD(Shooter, projectileId, UInt32), FIELD(Shooter, interval, Float),
     FIELD(Shooter, range, Float), FIELD(Shooter, targetTeam, TeamRef),
-    FIELD_RT(Shooter, cooldown, Float), FIELD_RT(Shooter, target, EntityRef)};
+    FIELD_RT(Shooter, cooldown, Float), FIELD_RT(Shooter, target, EntityRef),
+    FIELD(Shooter, targetPolicy, UInt8)};
 constexpr FieldEditorMeta kEdShooter[] = {
     ED_PREFABREF("弹幕 prefab（值 = GUID 低 32 位；EnterPlay 建映射）"),
-    ED_RANGE(0.0f, 600.0f), ED_RANGE(0.0f, 4096.0f), ED, ED, ED};
+    ED_RANGE(0.0f, 600.0f), ED_RANGE(0.0f, 4096.0f), ED, ED, ED, ED_BOOL8};
 constexpr FieldMeta kProjectile[] = {
     FIELD(Projectile, speed, Float), FIELD(Projectile, lifetime, Float),
     FIELD(Projectile, damage, Float), FIELD_RT(Projectile, age, Float),

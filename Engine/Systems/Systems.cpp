@@ -558,19 +558,32 @@ void SpawnSystem::Tick(World& world, Scene& scene, float dt) {
 
 // ------------------------------------------------------------------ #4 AI --
 void AISystem::Tick(World& world, Scene& scene, float dt) {
-    // 目标板重建：Chase/Shooter 声明的目标队 + Flee 需要的全表（一遍 O(n)）
-    wantedTeams_.clear();
-    bool hasFlee = scene.Pool<Flee>().size() > 0;
-    for (auto [ent, ch] : scene.View<Chase>().each())
-        if (std::find(wantedTeams_.begin(), wantedTeams_.end(), ch.targetTeam) ==
-            wantedTeams_.end())
-            wantedTeams_.push_back(ch.targetTeam);
-    for (auto [ent, sh] : scene.View<Shooter>().each())
-        if (std::find(wantedTeams_.begin(), wantedTeams_.end(), sh.targetTeam) ==
-            wantedTeams_.end())
-            wantedTeams_.push_back(sh.targetTeam);
-    board_.DeclareTeams(wantedTeams_);
-    board_.Rebuild(scene, hasFlee, &world.Jobs()); // 大场并行收集/建桶（阈值内串行）
+    ++aiTick_;
+    // 目标板重建：Chase/Shooter 声明的目标队 + Flee 需要的全表（一遍 O(n)）。
+    // 全 lazy 场（无 Chase/Flee 且串行段未见非 lazy 射手）降频至
+    // kLazyBoardPeriod——板重建（收集+双队建桶排序）是五万行军场 AI 段剩余
+    // 大头；查询侧已开火窗化（policy=1），板 3 帧旧的目标位移 ≤4px 无感。
+    // Chase/Flee 是连续反应行为、非 lazy 射手是既有口径 → 任一在场即每帧
+    // 重建（零漂移）；sawNonLazy 由上一串行段侦测，滞后一帧无害（板本至多
+    // 一帧旧，新出生射手的 interval 首帧冷却 > 0 不开火）。
+    const bool rebuildEveryFrame = scene.Pool<Chase>().size() > 0 ||
+                                   scene.Pool<Flee>().size() > 0 || sawNonLazyShooter_;
+    // aiTick_==1 强制建板：legacy 场首帧必须与旧口径同（sawNonLazy 要等首段
+    // 串行侦测才置位，否则首帧空板会让 Chase 首帧零速——轨迹漂移破金档）
+    if (aiTick_ == 1 || rebuildEveryFrame || aiTick_ % kLazyBoardPeriod == 0) {
+        wantedTeams_.clear();
+        bool hasFlee = scene.Pool<Flee>().size() > 0;
+        for (auto [ent, ch] : scene.View<Chase>().each())
+            if (std::find(wantedTeams_.begin(), wantedTeams_.end(), ch.targetTeam) ==
+                wantedTeams_.end())
+                wantedTeams_.push_back(ch.targetTeam);
+        for (auto [ent, sh] : scene.View<Shooter>().each())
+            if (std::find(wantedTeams_.begin(), wantedTeams_.end(), sh.targetTeam) ==
+                wantedTeams_.end())
+                wantedTeams_.push_back(sh.targetTeam);
+        board_.DeclareTeams(wantedTeams_);
+        board_.Rebuild(scene, hasFlee, &world.Jobs()); // 大场并行收集/建桶（阈值内串行）
+    }
 
     // Chase：目标板最近邻 + 朝目标写 Velocity（并行池切分）
     {
@@ -635,6 +648,12 @@ void AISystem::Tick(World& world, Scene& scene, float dt) {
                     Shooter& sh = pool.get(ent);
                     Transform2D& tf = *scene.Registry().try_get<Transform2D>(ent);
                     sh.cooldown -= dt;
+                    // targetPolicy=1（开火窗索敌，2026-11-22）：仅本帧将开火才查
+                    // 询（冷却扣减后 ≤ dt，含 ≤0 的开火帧）；非开火窗跳过——串行
+                    // 开火段只处理 cooldown ≤ 0 的射手，其本帧必经本门（查询必
+                    // 跑），缓存目标不存在跨帧读旧。目标新鲜度不劣于每帧口径
+                    //（板本帧刚建）；policy=0 逐位走旧路径（金回放零重录）
+                    if (sh.targetPolicy == 1 && sh.cooldown > dt) continue;
                     sh.target = board_.Nearest(sh.targetTeam, tf.pos, sh.range,
                                                Scene::FromEntt(ent));
                 }
@@ -643,7 +662,17 @@ void AISystem::Tick(World& world, Scene& scene, float dt) {
         }
         auto view = scene.View<Shooter, Transform2D>();
         for (auto [ent, sh, tf] : view.each()) {
+            // 非 lazy 侦测（全 lazy 场板才降频；见 Tick 头注）——在 continue 前
+            if (sh.targetPolicy != 1) sawNonLazyShooter_ = true;
             if (sh.cooldown > 0.0f || sh.target.IsNull()) continue;
+            // 板可能为 lazy 周期内的旧帧快照：目标或已阵亡销毁——valid 防死引用
+            //（上一帧阵亡实体在 Essential DestroyCommit 已销毁）。跳过 = 本间隔
+            // 不开火（冷却已重置），下个开火窗对板重查即得活目标。legacy 口径板
+            // 本帧刚建恒 valid，守卫空转零行为变化
+            if (!scene.Registry().valid(Scene::ToEntt(sh.target))) {
+                sh.target = Entity{};
+                continue;
+            }
             sh.cooldown = sh.interval;
 
             const World::SpawnFn& spawn = world.GetSpawnFn();

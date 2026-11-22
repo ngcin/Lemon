@@ -8,8 +8,8 @@ ci-daily 末尾逐步回放比对。
 
 | 文件 | 代际 | 场景 | 复放命令（仓库根相对） |
 |---|---|---|---|
-| `m8b5-sim-st.rpl` | m8b5（2026-10-12，批⑤ 走查实报重录） | bench-sim 单线程逻辑基准 | `build/mac/Samples/bench-sim/lemon-bench-sim --n 10000 --frames 18000 --threads 1 --replay tests/replay-golden/m8b5-sim-st.rpl` |
-| `m8b5-sim-mt.rpl` | m8b5 | bench-sim 多线程并行确定性 | 同上去 `--threads 1` |
+| `m7b-p1-sim-st.rpl` | m7b-p1（2026-11-22，五万场性能批 Shooter 加字段 targetPolicy 重录——A/B 计数零漂移实证） | bench-sim 单线程逻辑基准 | `build/mac/Samples/bench-sim/lemon-bench-sim --n 10000 --frames 18000 --threads 1 --replay tests/replay-golden/m7b-p1-sim-st.rpl` |
+| `m7b-p1-sim-mt.rpl` | m7b-p1（同上） | bench-sim 多线程并行确定性 | 同上去 `--threads 8`（原表笔误，双档独立验收见 09 §6.8） |
 | `m8b1-script.rp` | m8b1（2026-10-11 续用原样） | bench-script 脚本域（CoreCLR） | `build/mac/Samples/bench-script/lemon-bench-script --n 5000 --frames 18000 --threads 1 --replay tests/replay-golden/m8b1-script.rp` |
 
 判读：`replay=PASS mismatches=0`（exit 0）；格式 `LREPLAY1` 文本可 diff。

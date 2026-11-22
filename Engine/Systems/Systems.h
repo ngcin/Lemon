@@ -181,6 +181,13 @@ public:
 private:
     TargetBoard board_;
     std::vector<uint32_t> wantedTeams_;
+    /// 全 lazy 场（policy=1 且无 Chase/Flee/非 lazy 射手）目标板刷新周期
+    ///（tick）：60Hz 下 8 帧 ≙ 7.5Hz 索敌，行军 60px/s 目标位移 ≤4px，射程
+    /// 320+ 精度无感（2026-11-22 五万场：板重建是 AI 段剩余大头 4.9ms）。
+    /// 任一 Chase/Flee/非 lazy 射手在场 = 每帧重建（既有语义零漂移）。
+    static constexpr uint32_t kLazyBoardPeriod = 8;
+    uint32_t aiTick_ = 0;
+    bool sawNonLazyShooter_ = false; // 串行开火段逐帧侦测（滞后一帧：板本至多一帧旧）
 };
 
 /// #5 寻路：流场（M9 批⑤；ADR-021 D2/D4）——NavGoal 多源 BFS 积分场，

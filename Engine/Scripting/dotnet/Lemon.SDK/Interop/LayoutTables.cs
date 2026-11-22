@@ -162,7 +162,8 @@ public static unsafe class LayoutTables
             F("range", FieldTypeCode.Float, 0, O(p, &p->Range)),
             F("targetTeam", FieldTypeCode.TeamRef, 0, O(p, &p->TargetTeam)),
             F("cooldown", FieldTypeCode.Float, FieldTypeCode.RuntimeFlag, O(p, &p->Cooldown)),
-            F("target", FieldTypeCode.EntityRef, FieldTypeCode.RuntimeFlag, O(p, &p->Target)) }); }
+            F("target", FieldTypeCode.EntityRef, FieldTypeCode.RuntimeFlag, O(p, &p->Target)),
+            F("targetPolicy", FieldTypeCode.UInt8, 0, O(p, &p->TargetPolicy)) }); }
         { Projectile t = default; Projectile* p = &t;
           Add<Projectile>("Projectile", (uint)sizeof(Projectile), new[] {
             F("speed", FieldTypeCode.Float, 0, O(p, &p->Speed)),

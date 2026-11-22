@@ -153,10 +153,11 @@ public sealed class RedVsBlue : LemonBehaviour
     {
         _heroSheetId = Assets.SpriteOf(kHeroSheet);
         _swordSpriteId = Assets.SpriteOf(kSwordPng);
-        // 分离调参（2026-09-26 调参下放批）：五万 @10px 超密场实测 ~98% 红队实体
-        // 压在默认 maxNeighbors=10 截断线上（真实密度远超）——收紧到 6 = 邻居扫描
-        // 近乎减半（引擎默认不动，基准场零漂移）；densityCap 同步 ≤ 截断线才可触达
-        Lemon.Physics.Separation(maxNeighbors: 6, densityCap: 6);
+        // 分离调参（2026-09-26 调参下放批；2026-11-22 收紧 6→2）：五万 @10px 超密
+        // 场实测 ~98% 红队实体压在默认 maxNeighbors=10 截断线上（真实密度远超）
+        // ——收紧近乎线性省时（引擎默认不动，基准场零漂移）；densityCap 同步
+        // ≤ 截断线才可触达
+        Lemon.Physics.Separation(maxNeighbors: 2, densityCap: 6);
     }
 
     protected override void Update()
@@ -290,6 +291,7 @@ public sealed class RedVsBlue : LemonBehaviour
                 Interval = 6.5f + r1 * 2.0f,
                 Range = 360f,
                 TargetTeam = enemy,
+                TargetPolicy = 1, // 开火窗索敌（引擎 2026-11-22）：五万场 AI 8.0→~2ms
                 Cooldown = r2 * 2.0f,
             });
         } else {
@@ -301,6 +303,7 @@ public sealed class RedVsBlue : LemonBehaviour
                 Interval = 5.0f + r1 * 1.5f,
                 Range = 320f,
                 TargetTeam = enemy,
+                TargetPolicy = 1, // 开火窗索敌（引擎 2026-11-22）：五万场 AI 8.0→~2ms
                 Cooldown = r2 * 2.0f,
             });
         }

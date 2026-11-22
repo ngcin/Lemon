@@ -48,6 +48,11 @@ struct Shooter {
     uint32_t targetTeam = 0;
     float cooldown = 0.0f;      // 运行时：距下次开火
     Entity target{};            // 运行时缓存（runtime，不序列化）
+    // 0 = 每帧索敌（既有语义，默认）；1 = 开火窗索敌（lazy）——仅本帧将开火才
+    // 查询目标板，超大规模场（五万射手）AI 段近乎归零（2026-11-22 五万场实测
+    // 8.0→1.9ms）。开火节奏/伤害语义不变，目标新鲜度不劣于每帧口径（开火帧
+    // 必重查）。runtime 口径（spawn 侧写，不入场景序列化，默认 0 旧内容零漂移）
+    uint8_t targetPolicy = 0;
 };
 
 struct Projectile {
@@ -169,7 +174,7 @@ static_assert(std::is_trivially_copyable_v<Mover> && sizeof(Mover) == 4, "Mover 
 static_assert(std::is_trivially_copyable_v<Patrol> && sizeof(Patrol) == 24, "Patrol 布局冻结");
 static_assert(std::is_trivially_copyable_v<Chase> && sizeof(Chase) == 24, "Chase 布局冻结");
 static_assert(std::is_trivially_copyable_v<Flee> && sizeof(Flee) == 8, "Flee 布局冻结");
-static_assert(std::is_trivially_copyable_v<Shooter> && sizeof(Shooter) == 32, "Shooter 布局冻结");
+static_assert(std::is_trivially_copyable_v<Shooter> && sizeof(Shooter) == 40, "Shooter 布局冻结"); // 32→40（2026-11-22 targetPolicy；C# 镜像同批锁步）
 static_assert(std::is_trivially_copyable_v<Projectile> && sizeof(Projectile) == 48, "Projectile 布局冻结");
 static_assert(std::is_trivially_copyable_v<Spawner> && sizeof(Spawner) == 28, "Spawner 布局冻结");
 static_assert(std::is_trivially_copyable_v<Hazard> && sizeof(Hazard) == 16, "Hazard 布局冻结");

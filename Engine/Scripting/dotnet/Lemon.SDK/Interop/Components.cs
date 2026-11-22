@@ -139,13 +139,14 @@ public struct Flee : IComponent           // 8B
 }
 
 [StructLayout(LayoutKind.Sequential)]
-public struct Shooter : IComponent        // 32B
+public struct Shooter : IComponent        // 40B（targetPolicy 2026-11-22 开火窗索敌）
 {
     public uint ProjectileId;
     public float Interval, Range;
     public uint TargetTeam;
     public float Cooldown;      // 运行时
     public EntityHandle Target; // 运行时
+    public byte TargetPolicy;   // 0=每帧索敌（既有默认）；1=开火窗索敌（lazy）
 }
 
 [StructLayout(LayoutKind.Sequential)]
