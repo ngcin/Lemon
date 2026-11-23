@@ -13,6 +13,8 @@
 #include <memory>
 #include <string>
 
+#include "App/ScrollWheelTap.h"
+
 namespace lemon {
 class Window;
 namespace rhi {
@@ -59,6 +61,13 @@ public:
     /// 连续设备单帧 ±30 单位 = "稍微一滚就打到 64/0.05" 的根因）。发布点 =
     /// BeginFrame；冒烟注入（SetInputOverride wheel=±N）同路叠加。
     int WheelTicks() const;
+
+    /// 本帧精密滚动像素量（2026-11-23：macOS NSEvent scrollingDeltaY 之和——Logitech
+    /// MagSpeed/触控板/妙控鼠标等 hasPreciseScrollingDeltas 设备；非 Apple 或整格滚轮
+    /// = events 0）。SDL wheel.y 在 mac 是 legacy deltaY，与真实滚动量不同量纲，
+    /// SceneView 缩放对精密设备改以本值为输入（量纲对照见 ScrollWheelTap.h）。
+    /// 发布点同 WheelTicks（BeginFrame）。
+    ScrollWheelFrame WheelFrame() const;
 
     /// 视口纹理注册（M4.2）：引擎纹理 → ImTextureID（ImGui Image 显示）。
     /// 纹理重建（resize）时 Unregister 旧的再注册新的。返回 nullptr = 失败。

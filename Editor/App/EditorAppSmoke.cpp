@@ -684,8 +684,11 @@ void EditorApp::SmokeDragFrame(uint64_t frame) {
                 g_dragSmoke.dragPassed = g_dragSmoke.dragPassed && g_dragSmoke.resizePassed;
             }
         }
-        // ---- 第四段：缩放（58 记锚；59-61 滚轮 +1 前推；63 断言 zoom 增大
-        //      且选中对象屏幕位置不动）----
+        // ---- 第四段：缩放（58 记锚；59-61 滚轮 +1 前推；68 断言 zoom 增大
+        //      且选中对象屏幕位置不动。2026-11-23 v2：滚轮缩放 = Defold 式指数
+        //      趋近（τ=40ms，~5 帧收敛吸附）——原 63 断言落在 mid-chase 会误红，
+        //      挪到收敛后读实际 cam.zoom（注入落靶序有 ±1 帧摆动，68 留 ≥2 帧余量
+        //      且仍在 70 极缩小诊断之前））----
         else if (frame == 58) {
             g_dragSmoke.zoomBefore = cam.zoom;
             if (ctx_.ActiveScene().Alive(g_dragSmoke.dragTarget) &&
@@ -698,15 +701,20 @@ void EditorApp::SmokeDragFrame(uint64_t frame) {
             const Vec2 ctr{scenePanel_->LastVpX() + scenePanel_->LastVpW() * 0.5f,
                            scenePanel_->LastVpY() + scenePanel_->LastVpH() * 0.5f};
             ui_->SetInputOverride(ctr.x, ctr.y, -1, /*wheel=*/1);
-        } else if (frame == 63 && !g_dragSmoke.zoomDone) {
+        } else if (frame == 68 && !g_dragSmoke.zoomDone) {
             g_dragSmoke.zoomDone = true;
+            // v2 chase：先一步收敛到靶再断言（mid-chase 读值随帧节奏漂移——
+            // 68 前序三跑 zoom 1.30/1.32、selΔ 4~14px 误红实证），断言终态 = 靶值
+            scenePanel_->FinishZoomChaseForTest(*this);
             g_dragSmoke.zoomAfter = cam.zoom;
             if (ctx_.ActiveScene().Alive(g_dragSmoke.dragTarget) &&
                 ctx_.ActiveScene().Has<ecs::Transform2D>(g_dragSmoke.dragTarget)) {
                 const Vec2 cur = ctx_.ActiveScene().Get<ecs::Transform2D>(g_dragSmoke.dragTarget).pos;
                 g_dragSmoke.selScreen1 = g_dragSmoke.worldToPt(cur);
             }
-            const bool zoomedIn = g_dragSmoke.zoomAfter > g_dragSmoke.zoomBefore * 1.25f;
+            // v2.1 标定（Defold 同值 1.064/格）：3 注入格 = ×1.064³ ≈ 1.205，
+            // 阈值 1.15（原 1.25 对应退役的 +10%/格标定）
+            const bool zoomedIn = g_dragSmoke.zoomAfter > g_dragSmoke.zoomBefore * 1.15f;
             const bool anchored =
                 Length(Vec2{g_dragSmoke.selScreen1.x - g_dragSmoke.selScreen0.x, g_dragSmoke.selScreen1.y - g_dragSmoke.selScreen0.y}) < 12.0f;
             g_dragSmoke.zoomPassed = zoomedIn && anchored;
@@ -714,6 +722,7 @@ void EditorApp::SmokeDragFrame(uint64_t frame) {
         }
         // ---- 临时诊断（网格 v4）：末段跳极缩小取景，配 --screenshot 做像素扫描 ----
         else if (frame == 70) {
+            scenePanel_->FinishZoomChaseForTest(*this); // 直写相机前置靶作废（残靶会反向拉扯）
             cam.zoom = 0.05f;
             cam.halfHeight = 360.0f / cam.zoom;
             cam.center = Vec2{0, 0};

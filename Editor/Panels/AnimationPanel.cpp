@@ -22,13 +22,17 @@
 #include <algorithm>
 #include <cctype>
 #include <cfloat>
+#include <cmath> // std::pow（Ctrl+滚轮整格乘性缩放）
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <unordered_set>
 
+#include <SDL3/SDL.h> // SDL_GetTicks（滚轮缩放步进节流时钟）
+
 #include "App/EditorApp.h"
+#include "App/ImGuiBackend.h" // WheelTicks（滚轮缩放步进节流输入）
 #include "Assets/AssetDatabase.h"
 #include "Assets/AnimEventRegistry.h" // M8 批⑬：帧事件注册表（下拉/显名/新建）
 #include "Assets/TableAsset.h"        // ParseTableJson/TableToJson（注册表建行写表）
@@ -935,11 +939,14 @@ void AnimationPanel::DrawSheetPicker(EditorApp& app) {
     ImGui::EndChild();
 
     // ---- 下：图区（余量全吃；缩放可滚；InvisibleButton 覆盖捕获交互）----
+    // Ctrl+滚轮 = 节流器整格步进 ×1.15/格（原 0.1 线性近似消费裸 io.MouseWheel——
+    // SDL 连续设备单帧振幅无界，2026-11-23 随 SceneView 同款节流统一）
     ImGui::BeginChild("##pickarea", ImVec2(0.0f, -footH), ImGuiChildFlags_Borders);
-    if (ImGui::IsWindowHovered() && ImGui::GetIO().KeyCtrl &&
-        ImGui::GetIO().MouseWheel != 0.0f)
-        pickZoom_ = std::clamp(pickZoom_ * (1.0f + ImGui::GetIO().MouseWheel * 0.1f), 0.25f,
-                               8.0f);
+    const bool pickGate = ImGui::IsWindowHovered() && ImGui::GetIO().KeyCtrl;
+    const int pickSteps = pickWheel_.Step(std::clamp(app.Ui().WheelTicks(), -1, 1), pickGate,
+                                          SDL_GetTicks());
+    if (pickSteps != 0)
+        pickZoom_ = std::clamp(pickZoom_ * std::pow(1.15f, (float)pickSteps), 0.25f, 8.0f);
     const float availW = ImGui::GetContentRegionAvail().x;
     const float availH = ImGui::GetContentRegionAvail().y;
     const float fitW = std::max(availW, 160.0f);
@@ -2916,10 +2923,13 @@ void AnimationPanel::DrawRightArea(EditorApp& app, bool ro) {
     ImGui::SameLine();
     ImGui::TextDisabled("%s", tr("anim.frame.strip_header"));
     ImGui::BeginChild("strip", ImVec2(0, 0), ImGuiChildFlags_Borders);
-    if (ImGui::IsWindowHovered() && ImGui::GetIO().KeyCtrl &&
-        ImGui::GetIO().MouseWheel != 0.0f)
-        stripEdge_ = std::clamp(stripEdge_ + ImGui::GetIO().MouseWheel * 6.0f, kStripEdgeMin,
-                                kStripEdgeMax);
+    // Ctrl+滚轮调格：节流器整格步进 ±6px/格（裸 io.MouseWheel 振幅无界，同上统一）
+    const bool stripGate = ImGui::IsWindowHovered() && ImGui::GetIO().KeyCtrl;
+    const int stripSteps = stripWheel_.Step(std::clamp(app.Ui().WheelTicks(), -1, 1),
+                                            stripGate, SDL_GetTicks());
+    if (stripSteps != 0)
+        stripEdge_ =
+            std::clamp(stripEdge_ + stripSteps * 6.0f, kStripEdgeMin, kStripEdgeMax);
     if (ro) ImGui::BeginDisabled();
     DrawFilmstrip(app, ro, previewing_ ? shown : -1);
     if (ro) ImGui::EndDisabled();

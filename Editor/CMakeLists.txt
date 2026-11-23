@@ -137,6 +137,11 @@ target_compile_definitions(lemon-editor PRIVATE
   LEMON_ENGINE_FONT_DIR="${CMAKE_SOURCE_DIR}/Engine/Ui/Fonts")
 
 if(APPLE)
+  # 进程内 NSEvent 滚轮旁听（App/ScrollWheelTap.mm；SceneView 精密滚轮的像素量输入源，
+  # SDL 在 mac 不出该值）。单 TU 开 ARC（本地监视器 block/monitor 的引用计数）
+  target_sources(lemon-editor PRIVATE App/ScrollWheelTap.mm)
+  set_source_files_properties(App/ScrollWheelTap.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+
   # 开窗口目标必带（同 anim-smoke；DevLog P1）：brew 验证层 JSON 裸名 dlopen 靠此命中
   set_target_properties(lemon-editor PROPERTIES
     BUILD_RPATH "/usr/local/lib" INSTALL_RPATH "/usr/local/lib")

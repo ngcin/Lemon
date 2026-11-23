@@ -84,6 +84,7 @@
 #include "Assets/ProjectWizard.h"
 #include "EditorContext.h"
 #include "Interaction/TileBrush.h" // M9 批④：瓦片五件/差分/Undo 回写
+#include "Interaction/WheelZoom.h" // 滚轮缩放纯逻辑回放（2026-11-23 量纲返工）
 #include "ECS/AutotileRule.h"       // 47 类表生成（笔刷自动瓦夹具）
 #include "SnapshotStack.h" // M8 批⑩b：面板本地撤销栈（纯逻辑，直测）
 #include "Serialization/SceneArchive.h"
@@ -2107,6 +2108,72 @@ TilemapData MakeBrushMap(uint32_t w, uint32_t h, bool autotile) {
 
 } // namespace
 
+// 滚轮缩放纯逻辑回放（2026-11-23 四轮量纲返工）：真实滚动手势的像素流按帧回放，
+// 对照 Defold camera.clj 逐事件连乘与 Lemon 帧级聚合等价 + 量程不破 + 整格路径 1:1
+void TestWheelZoom() {
+    using lemon::editor::WheelZoom;
+    // 精密路径单帧换算：Defold 同公式 × 手感增益 kPreciseGain（1.0 = Defold 精确值）
+    ExpectNear(WheelZoom::PreciseLog(0.0f), 0.0f, 1e-6f, "wheelzoom: zero px zero log");
+    ExpectNear(WheelZoom::PreciseLog(1.0f),
+               WheelZoom::kPreciseGain *
+                   -std::log1p(-WheelZoom::kDollyScale * WheelZoom::kPreciseUnits),
+               1e-7f, "wheelzoom: 1px = defold per-pixel × gain");
+    ExpectNear(std::exp(WheelZoom::PreciseLog(40.0f)),
+               std::pow(1.0f / (1.0f - 0.006f), WheelZoom::kPreciseGain), 1e-4f,
+               "wheelzoom: 40px = (defold ×1.0060)^gain (one notch equivalent)");
+    Expect(std::exp(WheelZoom::PreciseLog(400.0f)) < 1.15f,
+           "wheelzoom: 400px/帧 < 15% 倍率（增益后）");
+    Expect(std::exp(WheelZoom::PreciseLog(1e4f)) <= 4.01f,
+           "wheelzoom: 极端帧双称钳 ×gain 封顶");
+
+    // 手势回放：一次"轻扫"的真实像素流（手测待 LEMON_ZOOM_TRACE 实测后以实值复核；
+    // 先取保守量级 = 300px 总量 / 20 帧，模拟双指/自由滚轮惯性尾）逐帧喂 Request。
+    // 语义断言：聚合等价 + 远离量程端（旧映射同样流 ×1.064^sdl-units 早已打穿 16×）。
+    {
+        const float px[20] = {10, 14, 18, 22, 26, 30, 26, 22, 18, 14,
+                              10, 8,  6,  5,  4,  3,  2,  2,  1,  1};
+        WheelZoom z;
+        float zoom = 1.0f;
+        for (float v : px) z.Request(zoom, WheelZoom::PreciseLog(v));
+        // 帧级聚合 vs Defold 逐事件连乘（Π 1/(1−a·pxᵢ)）^增益：log 线性精确相等
+        float defold = 1.0f;
+        for (float v : px) defold /= (1.0f - WheelZoom::kDollyScale * WheelZoom::kPreciseUnits * v);
+        ExpectNear(z.Target(), std::pow(defold, WheelZoom::kPreciseGain), defold * 5e-3f,
+                   "wheelzoom: frame-aggregated == (defold per-event chain)^gain");
+        // 300px 轻扫不顶量程端（Defold 同款体感）
+        Expect(z.Target() < 2.0f, "wheelzoom: 300px 轻扫远未到量程端");
+        (void)zoom;
+        // 趋近收敛：每帧 τ 步进 + 吸附，恒不过冲、终值精确到靶
+        const float target = std::pow(defold, WheelZoom::kPreciseGain);
+        for (int i = 0; i < 600; ++i) zoom = z.Step(zoom, 1.0f / 60.0f);
+        Expect(!z.active, "wheelzoom: chase settles (snap)");
+        ExpectNear(zoom, target, target * 1e-4f, "wheelzoom: settled zoom == target");
+        Expect(zoom < WheelZoom::kMax && zoom > WheelZoom::kMin, "wheelzoom: settled in range");
+        // 反向同流 → 回到起点附近（对数对称）
+        WheelZoom z2;
+        float zoom2 = zoom;
+        for (float v : px) z2.Request(zoom2, -WheelZoom::PreciseLog(v));
+        for (int i = 0; i < 600; ++i) zoom2 = z2.Step(zoom2, 1.0f / 60.0f);
+        ExpectNear(zoom2, 1.0f, 2e-2f, "wheelzoom: reverse gesture restores zoom");
+    }
+    // 量程钳：往端点方向滚到头不再越界
+    {
+        WheelZoom z;
+        float zoom = 1.0f;
+        for (int i = 0; i < 200; ++i) z.Request(zoom, WheelZoom::NotchLog(2.0f));
+        ExpectNear(z.Target(), WheelZoom::kMax, 1e-4f, "wheelzoom: target clamped at kMax");
+        float v = z.Settle();
+        ExpectNear(v, WheelZoom::kMax, 1e-4f, "wheelzoom: settle returns clamp");
+        Expect(!z.active, "wheelzoom: settle clears chase");
+        ExpectNear(z.Step(v, 0.016f), v, 1e-6f, "wheelzoom: inactive step is no-op");
+        z.Cancel();
+        Expect(!z.active, "wheelzoom: cancel clears chase");
+    }
+    // 整格路径（SDL/冒烟注入）：×1.064/格，3 格 ≈ ×1.205（smoke-drag 断言锚同源）
+    ExpectNear(std::exp(WheelZoom::NotchLog(3.0f)), 1.064f * 1.064f * 1.064f, 1e-5f,
+               "wheelzoom: 3 notches = smoke-drag zoom anchor");
+}
+
 void TestTileBrush() {
     using namespace lemon::editor;
     // 手动瓦族：精确写 + walkable + 越界 + 空瓦
@@ -2329,6 +2396,9 @@ void RunEditorTests() {
 #endif
 #ifdef LEMON_EDITOR_CORE
     TestEditorScriptFieldUndo();
+#endif
+#ifdef LEMON_EDITOR_CORE
+    TestWheelZoom();
 #endif
 #ifdef LEMON_EDITOR_CORE
     TestTileBrush();

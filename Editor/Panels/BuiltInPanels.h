@@ -20,7 +20,9 @@
 #include "Components/CoreComponents.h"
 #include "ECS/ComponentRegistry.h"
 #include "ECS/Entity.h"
+#include "Interaction/WheelZoom.h" // 滚轮缩放纯逻辑（SceneView：Defold 同公式 + 指数趋近）
 #include "Panels/Panel.h"
+#include "Panels/WheelStepFilter.h" // 滚轮步进节流器（Animation/AnimController 两面板）
 #include "SnapshotStack.h" // 批⑩b：AnimControllerPanel 面板本地撤销栈（editor-core 头）
 #include "Tooling/FilePicker.h" // AnimationPanel 面板私有文件选择器（v3.1 选图）
 #include "Renderer/Camera2D.h"
@@ -147,6 +149,11 @@ public:
     float LastVpH() const { return vpH_; }
     uint32_t LastRtW() const { return rtW_; }
     uint32_t LastRtH() const { return rtH_; }
+    // 冒烟/诊断口（v2 chase）：mid-chase 读 cam.zoom/屏锚会随帧节奏漂移
+    // （smoke-drag f68 三跑 1.30/1.32/selΔ4~14px 误红实证）——断言与直写相机前
+    // 先一步收敛到靶，断言终态而非中间态
+    float ZoomTargetForTest(EditorApp& app) const;
+    void FinishZoomChaseForTest(EditorApp& app);
     // 拖拽链路诊断（失效时打印分段定位：按下→arm→阈值→Update→位移）
     int dbgPress_ = 0;        // IsMouseClicked 且 drag_==None 到达次数
     bool dbgHover_ = false;   // 最近一次按下时 hovered
@@ -195,6 +202,13 @@ private:
     Vec2 lastMouseRel_{};          // 最近帧鼠标（视口内像素；BeginGizmoDrag 取起点）
     bool clickPending_ = false;
     bool panning_ = false; // 视口平移中（起拖后不要求悬停——拖出边缘仍平移到松键）
+    // 滚轮缩放追赶靶（Defold 式连续缩放，2026-11-23 v2；四轮改真实单位）：zoom_ 有
+    // 未收敛请求靶时 zoom 在 log 空间指数趋近，center 按锚定不变量 c = Wa − D/z
+    // 同步——锚点屏位全程精确保持；滚轮/平移/F 均会重建或作废靶（ViewportPanels.cpp）。
+    // 输入量纲与映射见 Interaction/WheelZoom.h 头注。
+    WheelZoom zoom_{};
+    Vec2 zoomAnchorWorld_{};  // 锚点世界点 Wa（最近一次输入时刻）
+    Vec2 zoomAnchorD_{};      // 不变量 D = (Wa − c)·z（建靶时刻定值）
     Vec2 dragStart_{}, dragLast_{}, pivot_{};
     float startAngle_ = 0.0f, startDist_ = 0.0f;
     std::vector<std::pair<ecs::Entity, ecs::Transform2D>> dragTfs_; // 拖拽起点快照
@@ -542,6 +556,7 @@ private:
     std::vector<int> selSet_;
     int selAnchor_ = -1;              // Shift 范围选锚（上次单选位）
     float stripEdge_ = 64.0f;         // 帧缩略图边长（Ctrl+滚轮 / ± 按钮，40..128）
+    WheelStepFilter stripWheel_{};    // 胶片带滚轮步进节流（时间域限速封顶惯性洪峰）
     bool keysFocused_ = false;        // 本面板窗口（含子窗）持焦点（键捕获仲裁）
     // 极简文件夹创建框（T3-UX7：三 tab 向导退役，独立 clip 唯一创建入口）。
     // wizPending_ = 边沿触发（只在入口点击帧调一次 OpenPopup——每帧重调破坏
@@ -560,6 +575,7 @@ private:
     bool pickHasRect_ = false, pickDrag_ = false; // 拖框选状态
     int pickR0_ = 0, pickC0_ = 0, pickR1_ = 0, pickC1_ = 0; // 框选格区间（含端点）
     float pickZoom_ = 1.0f;      // 表预览缩放（0.25..8 × fit 宽；Ctrl+滚轮/按钮）
+    WheelStepFilter pickWheel_{}; // 表预览滚轮步进节流（同 SceneView 手感）
     int pickOrderMode_ = 0;      // 0 = 拖框选（行优先）/ 1 = 点选（按点击序 = Godot As Selected）
     std::vector<uint32_t> pickSelCells_; // 点选序收集的 cell（有序去重）
     int pickCountLast_ = -1;     // 冒烟探针：本帧渲染的已选帧数（右栏计数渲染侧缓存）
@@ -812,6 +828,7 @@ private:
     // 本头文件不引 imgui.h——ImVec2 只在 .cpp 内用）
     float canvasZoom_ = 1.0f;
     float canvasPanX_ = 0.0f, canvasPanY_ = 0.0f;
+    WheelStepFilter canvasWheel_{}; // 画布滚轮步进节流（时间域限速封顶惯性洪峰）
     bool canvasFitPending_ = true; // 装载/自动布局后首帧适配视图（F 键同口径）
     int dragNode_ = -1;            // 拖动中的状态下标（-1 = 无）
     float dragStartGX_ = 0.0f, dragStartGY_ = 0.0f;

@@ -22,7 +22,10 @@
 #include <fstream>
 #include <unordered_map>
 
+#include <SDL3/SDL.h> // SDL_GetTicks（滚轮缩放步进节流时钟）
+
 #include "App/EditorApp.h"
+#include "App/ImGuiBackend.h" // WheelTicks（滚轮缩放步进节流输入）
 #include "Assets/AssetDatabase.h"
 #include "Components/RenderComponents.h" // AnimGraph/Animator2D（Play 当前态高亮）
 #include "Core/Log.h"
@@ -1150,10 +1153,14 @@ void AnimControllerPanel::DrawCanvas(EditorApp& app, bool ro) {
     // ---- 相机操作：滚轮缩放（锚定光标）/ F 适配 / 中键或 空格+左键 平移 ----
     // review B4：相机键不吃文本焦点（检查器输入框打字时悬停画布的 f/空格不误触）
     const bool textFocus = io.WantTextInput;
-    if (!textFocus && hovered && io.MouseWheel != 0.0f) {
+    // 滚轮缩放：节流器整格步进 ×1.15/格（裸 io.MouseWheel 振幅无界——SDL 连续
+    // 设备单帧打到量程端点，2026-11-23 随 SceneView 同款节流统一）
+    const bool canvasGate = !textFocus && hovered;
+    const int wsteps = canvasWheel_.Step(std::clamp(app.Ui().WheelTicks(), -1, 1), canvasGate,
+                                         SDL_GetTicks());
+    if (wsteps != 0) {
         const ImVec2 anchor = toGraph(io.MousePos);
-        canvasZoom_ =
-            std::clamp(canvasZoom_ * std::pow(1.15f, io.MouseWheel), 0.25f, 2.0f);
+        canvasZoom_ = std::clamp(canvasZoom_ * std::pow(1.15f, (float)wsteps), 0.25f, 2.0f);
         canvasPanX_ = io.MousePos.x - p0.x - anchor.x * canvasZoom_;
         canvasPanY_ = io.MousePos.y - p0.y - anchor.y * canvasZoom_;
     }

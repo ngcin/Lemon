@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib> // [zoomprobe] 临时（getenv）
 #include <cstring>
 
 #include "App/EditorApp.h"
@@ -19,6 +20,7 @@
 #include "EditorContext.h"
 #include "Interaction/TileBrush.h" // M9 批④：五工具纯逻辑
 #include "Interaction/ViewportRenderer.h"
+#include "Interaction/WheelZoom.h" // 滚轮缩放纯逻辑（Defold 同公式 + 指数趋近）
 #include "Localization/Localization.h"
 #include "Panels/BuiltInPanels.h"
 #include "imgui.h"
@@ -55,39 +57,48 @@ inline uint32_t AxisColor(bool xAxis, bool hovered) {
 
 float SnapTo(float v, float step) { return std::round(v / step) * step; }
 
-// ---- 缩放档位表（2026-10-14 A+B 改造：输入归一 + Godot 式档位）----
-// 滚轮一格 = 移一档；密度 1× 附近 ~9-17%/档（渐进精调主工作区），两端加粗到
-// ~20-25%。端点 0.25/16（二轮手试：0.05/64 全量程 1280× 仍不跟手，收窄到 64×
-// ——原 58 档裁两端）。0.5/1/2/4/8… 像素完美倍率为表内精确值。全表 35 档。
-constexpr float kZoomLadder[] = {
-    0.25f, 0.30f, 0.35f, 0.40f, 0.45f, 0.50f, 0.60f, 0.70f, 0.80f,
-    0.90f, 1.00f, 1.10f, 1.20f, 1.40f, 1.60f, 1.80f, 2.00f, 2.20f, 2.50f,
-    2.80f, 3.20f, 3.60f, 4.00f, 4.50f, 5.00f, 5.60f, 6.30f, 7.1f, 8.00f,
-    9.00f, 10.0f, 11.0f, 12.5f, 14.0f, 16.0f,
-};
-constexpr int kZoomLadderCount = (int)(sizeof(kZoomLadder) / sizeof(kZoomLadder[0]));
-// 每帧滚轮消费上限（格）：连续设备洪峰（触控板/妙控鼠标单帧多格）截断——单帧
-// 最多 ±2 档（≈×1.35），惯性延续也只以此速率推进，杜绝一帧打到量程端点
-constexpr int kZoomTicksPerFrame = 2;
+// ---- 滚轮缩放（2026-11-23 v2：Defold 式连续目标 + 指数趋近；四轮改真实单位）----
+// 纯逻辑与量纲对照单源 = Interaction/WheelZoom.h（Defold camera.clj dolly 同构：
+// 精密设备像素 → 同公式；整格滚轮/非 mac/冒烟注入 → SDL 格 ×1.064；τ=40ms 指数
+// 趋近 + 0.8% 吸附）。10-14 档位表跳变与同日三轮限速/钳制均退役——手感差的根因
+// 是输入量纲对不上（把 SDL 透传的 legacy deltaY 当"格"累加），限速只改到达快慢，
+// 改不了"一次轻滚的总量顶到量程端"。
 
-/// 对数空间最近档下标（0.25/0.30 分界取几何中点 √(ab)，非算术中点）
-int NearestZoomIndex(float z) {
-    const float lz = std::log(std::max(z, 1e-6f));
-    int best = 0;
-    float bestD = 1e30f;
-    for (int i = 0; i < kZoomLadderCount; ++i) {
-        const float d = std::fabs(lz - std::log(kZoomLadder[i]));
-        if (d < bestD) {
-            bestD = d;
-            best = i;
+// [zoomprobe] 临时追踪（LEMON_ZOOM_TRACE=1；定位后整段移除）：手势级汇总——一次
+// 滚动手势的真实像素量 / SDL 单位量 / 起止 zoom，及同一条流在 Defold 公式与旧映射
+// 下的理论倍率对照（逐事件原始量在 ScrollWheelTap.mm 侧打印）。
+void ZoomProbeFrame(bool input, float dt, float px, int evts, float sdl, float zoom) {
+    static bool inGesture = false;
+    static float gPx = 0, gSdl = 0, gIdle = 0, gZoom0 = 1, gZoomEnd = 1;
+    static int gFrames = 0, gEvents = 0;
+    if (input) {
+        if (!inGesture) {
+            inGesture = true;
+            gPx = gSdl = gIdle = 0;
+            gFrames = gEvents = 0;
+            gZoom0 = zoom;
         }
+        gPx += px;
+        gSdl += sdl;
+        gEvents += evts;
+        ++gFrames;
+        gIdle = 0;
+        gZoomEnd = zoom;
+        LEMON_LOG("[zoomprobe] frame dt=%.4f px=%.1f ev=%d sdl=%.3f zoom=%.4f", dt, px, evts,
+                  sdl, zoom);
+    } else if (inGesture) {
+        gZoomEnd = zoom; // 趋近尾段继续记终值
+        gIdle += dt;
+        if (gIdle < 0.4f) return;
+        const float oldLog = std::min(gSdl * std::log(WheelZoom::kNotchFactor),
+                                      std::log(WheelZoom::kMax / std::max(gZoom0, 1e-6f)));
+        LEMON_LOG("[zoomprobe] gesture: frames=%d events=%d px=%.1f sdlUnits=%.2f | zoom "
+                  "%.3f -> %.3f (x%.3f) | model(gain) x%.3f | old-mapping x%.1f",
+                  gFrames, gEvents, gPx, gSdl, gZoom0, gZoomEnd, gZoomEnd / gZoom0,
+                  std::exp(WheelZoom::PreciseLog(gPx)), std::exp(oldLog));        inGesture = false;
     }
-    return best;
 }
-/// 从 z 的最近档起移 steps 档（越界钳端点；steps=0 = 吸附到最近档）
-float ZoomLadderStep(float z, int steps) {
-    return kZoomLadder[std::clamp(NearestZoomIndex(z) + steps, 0, kZoomLadderCount - 1)];
-}
+const bool kZoomProbe = std::getenv("LEMON_ZOOM_TRACE") != nullptr;
 
 // ---- Gizmo 世界↔本地换算（父子实体；2026-09-25 P3 批）----
 // Transform2D 存本地值，Gizmo 拖拽算的是世界增量/目标——原 Move/Rotate/Scale 直接
@@ -186,14 +197,32 @@ void SceneViewPanel::OnGui(EditorApp& app) {
     vpX_ = imagePos.x; vpY_ = imagePos.y; vpW_ = avail.x; vpH_ = avail.y;
     rtW_ = rtW; rtH_ = rtH;
 
-    // ---- 相机：滚轮缩放（前推 = 放大；A+B：整格输入 + 档位移步）----
+    // ---- 相机：滚轮缩放（前推 = 放大；Defold 式连续目标 + 指数趋近）----
     // （WantCaptureKeyboard 不可作门：ImGui 1.92 语义 = 有窗口持有焦点即真，编辑器内
     // 恒真——曾经因此滚轮缩放/点击拾取全灭，M4.7 手测抓到；输入态由 WantTextInput 表达）
-    // 输入 = 后端 WheelTicks（SDL integer_y 量化——连续设备振幅解耦）再每帧钳制；
-    // 倍率 = 档位表移步（一格一档）。锚点：有主选中 = 对象中心（缩放前后屏幕位置
-    // 不动，Godot/Unity 手感）；无选中 = 鼠标点。正值 = 前推。
-    const int zoomTicks = app.Ui().WheelTicks();
-    if (hovered && zoomTicks != 0 && !io.WantTextInput) {
+    // 输入源二选一（2026-11-23 四轮，实测驱动；量纲对照 = Interaction/WheelZoom.h）：
+    // macOS 精密设备（Logitech MagSpeed/触控板/妙控鼠标）= NSEvent 像素 → Defold 同
+    // 公式；整格滚轮 / 非 mac / 冒烟注入 = SDL 格 ×1.064/格。同帧并存时像素源优先
+    // （SDL legacy deltaY 与 NSEvent 是同一批物理事件的两个量纲，叠加 = 双计）。
+    // 锚点：有主选中 = 对象中心（±25% 余量内才锚，视野外禁锚）；无选中 = 鼠标点。
+    const bool zoomGate = hovered && !io.WantTextInput && !panning_; // 拖拽中滚轮忽略（Defold movement==:idle 同语义）
+    const ScrollWheelFrame native = app.Ui().WheelFrame();
+    // 输入源单一化（2026-11-23 实机修订）：本会话旁听到过真实滚轮（native.ever）→
+    // 旁听为唯一权威源。本帧有事件：精密像素走 Defold 同公式（×手感增益），纯整格
+    // （真 notch 滚轮）走每格 ×1.064，零增量相位边界事件（momentum begin/end，
+    // px=0）天然 no-op。本帧静默：真实设备下一律吞掉——右键拖拽等 tracking 场景
+    // 的事件路径绕过本地监视器（实机抓到：拖拽中 SDL 侧连发 -7/帧，经整格回退放大
+    // = "右键时突然缩到最小/放到最大"），绝不能让 SDL legacy 值走回退放大。旁听
+    // 从未见事件（非 Apple / 冒烟注入）→ SDL 整格路径。
+    const float wheelLog =
+        native.events != 0
+            ? (native.pxY != 0.0f ? WheelZoom::PreciseLog(native.pxY)
+                                  : WheelZoom::NotchLog(native.notchY))
+            : (native.ever ? 0.0f : WheelZoom::NotchLog(io.MouseWheel));
+    if (kZoomProbe) // [zoomprobe] 临时
+        ZoomProbeFrame(zoomGate && wheelLog != 0.0f, io.DeltaTime, native.pxY, native.events,
+                       io.MouseWheel, cam.zoom);
+    if (zoomGate && wheelLog != 0.0f) {
         Vec2 anchorPt{mousePx.x, mousePx.y}; // 屏幕锚点（RT px），默认 = 鼠标
         if (!ctx.Primary().IsNull()) {
             Vec2 c, s;
@@ -209,12 +238,20 @@ void SceneViewPanel::OnGui(EditorApp& app) {
                     anchorPt = a; // 选中对象中心 → 屏幕点（Godot/Unity 手感）
             }
         }
-        const Vec2 before = vr.ScreenToWorld(cam, anchorPt, rtW, rtH);
-        const int steps = std::clamp(zoomTicks, -kZoomTicksPerFrame, kZoomTicksPerFrame);
-        cam.zoom = ZoomLadderStep(cam.zoom, steps);
+        // （重）建锚定不变量：以当前相机为准取锚点世界点 Wa 与 D = (Wa − c)·z。
+        // 追赶全程按 c = Wa − D/z 推进 → 锚点屏位任意时刻精确不动（比 Defold 的
+        // position/focus 笛卡尔插值更强：那条 mid-chase 有微漂，冒烟 selΔ 4~15px
+        // 实证）；log 空间追赶保证等比手感（±10% 在任何 zoom 下观感一致）。
+        zoomAnchorWorld_ = vr.ScreenToWorld(cam, anchorPt, rtW, rtH);
+        zoomAnchorD_ = (zoomAnchorWorld_ - cam.center) * cam.zoom;
+        zoom_.Request(cam.zoom, wheelLog);
+    }
+    // 趋近步：每帧无条件走（滚轮停了/光标离场都继续收敛到请求靶）——log 空间指数
+    // 趋近（Defold dolly-inertia 同构），距靶 0.8% 内吸附清靶（无渐近长尾）。
+    if (zoom_.active) {
+        cam.zoom = zoom_.Step(cam.zoom, io.DeltaTime);
+        cam.center = zoomAnchorWorld_ - zoomAnchorD_ / cam.zoom;
         cam.halfHeight = kRefHalfHeight / cam.zoom;
-        const Vec2 after = vr.ScreenToWorld(cam, anchorPt, rtW, rtH);
-        cam.center += before - after; // 锚点下世界点不动
     }
     // ---- 相机：平移（主手势 = 按住右键拖动；辅 = 中键 / 空格+左键 / Alt+左键）----
     // M4.7 手测修复：①门控原用裸 IsWindowHovered()——与上面缩放同款问题（有
@@ -225,8 +262,10 @@ void SceneViewPanel::OnGui(EditorApp& app) {
     if (!panning_ && hovered && !io.WantTextInput &&
         (ImGui::IsMouseClicked(ImGuiMouseButton_Right) ||
          ImGui::IsMouseClicked(ImGuiMouseButton_Middle) ||
-         (panMod && ImGui::IsMouseClicked(ImGuiMouseButton_Left))))
+         (panMod && ImGui::IsMouseClicked(ImGuiMouseButton_Left)))) {
         panning_ = true;
+        zoom_.Cancel(); // 起拖接管相机，滑行靶作废（Defold reset-dolly 同语义）
+    }
     if (panning_) {
         if (!ImGui::IsMouseDown(ImGuiMouseButton_Right) &&
             !ImGui::IsMouseDown(ImGuiMouseButton_Middle) &&
@@ -763,6 +802,19 @@ void SceneViewPanel::CancelGizmoDrag(EditorApp& app) {
     // 批⑫ #30：置位删除——世界已恢复起点快照（零净变更），置 dirty = 纯误报
 }
 
+// v2 chase 测试口：滑行一步收敛（smoke-drag f68 断言终态 / f70 直写相机前清靶）
+float SceneViewPanel::ZoomTargetForTest(EditorApp& app) const {
+    return zoom_.active ? zoom_.Target() : app.Viewport().SceneCam().zoom;
+}
+
+void SceneViewPanel::FinishZoomChaseForTest(EditorApp& app) {
+    if (!zoom_.active) return;
+    Camera2D& cam = app.Viewport().SceneCam();
+    cam.zoom = zoom_.Settle();
+    cam.center = zoomAnchorWorld_ - zoomAnchorD_ / cam.zoom;
+    cam.halfHeight = kRefHalfHeight / cam.zoom;
+}
+
 void SceneViewPanel::FocusSelection(EditorApp& app, uint32_t rtW, uint32_t rtH) {
     // F：选中集包围盒 → 视野 60% 覆盖（zoom = clamp(min(rtH*0.6/h, rtW*0.6/w))）；
     // 空选中 = 全部可绘制实体（迷路/甩飞后的“回家”键）
@@ -801,8 +853,9 @@ void SceneViewPanel::FocusSelection(EditorApp& app, uint32_t rtW, uint32_t rtH) 
     const float aspect = (float)rtW / (float)std::max(1u, rtH);
     float zoom = 0.6f * std::min(2.0f * kRefHalfHeight / h,
                                  2.0f * kRefHalfHeight * aspect / w);
-    cam.zoom = ZoomLadderStep(zoom, 0); // A+B：吸附最近档（表端点即量程界，越界归界）
+    cam.zoom = std::clamp(zoom, WheelZoom::kMin, WheelZoom::kMax); // 连续量程界
     cam.halfHeight = kRefHalfHeight / cam.zoom;
+    zoom_.Cancel(); // F 直落目标态，滑行靶作废（Defold cancel-dolly 同语义）
 }
 
 void SceneViewPanel::DrawGrid(ViewportRenderer& vr, const Camera2D& cam, uint32_t rtW,

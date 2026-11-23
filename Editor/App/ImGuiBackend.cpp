@@ -81,6 +81,7 @@ struct ImGuiBackend::Impl {
     rhi::Device::RecreateCallbackId recreateCb = 0;
     bool vulkanInited = false;
     int frameWheelTicks_ = 0; // 本帧滚轮整格数（发布点 = BeginFrame，见 s_wheelTicks 注）
+    ScrollWheelFrame frameWheel_{}; // 本帧精密滚动像素量（NSEvent 旁听，同拍发布）
     // 经 RegisterViewportTexture 发出的描述符集记账：1.92.9b 的 AddTexture/RemoveTexture
     // 是无注册表的旧式 API——RemoveTexture 盲目 vkFreeDescriptorSets(当前池)。设备
     // 重建后旧调用方手里的旧代集若直接释放 = 外来集 UB，须跳过（集已随旧池销毁）
@@ -225,6 +226,7 @@ bool ImGuiBackend::Init(Window& window, rhi::Device& device, const char* iniDir,
         return false;
     }
     window.SetEventObserver(&Impl::EventThunk, nullptr);
+    ScrollWheelTapInstall(); // 进程内 NSEvent 滚轮旁听（主线程；macOS 以外空实现）
 
     if (!m->InitVulkanBackend()) return false;
 
@@ -247,6 +249,7 @@ bool ImGuiBackend::Init(Window& window, rhi::Device& device, const char* iniDir,
 
 void ImGuiBackend::Shutdown() {
     if (!ImGui::GetCurrentContext()) return;
+    ScrollWheelTapRemove();
     if (m->device) { // 反注册先于 ShutdownVulkanBackend（回调捕获的是 Impl*，须防悬垂）
         m->device->RemovePreDestroyCallback(m->preDestroyCb);
         m->device->RemoveRecreateCallback(m->recreateCb);
@@ -265,6 +268,9 @@ void ImGuiBackend::BeginFrame(Window& window) {
     if (density != m->scale) m->ApplyScale(density);
 
     ImGui_ImplSDL3_NewFrame();
+    // 精密滚动像素量定格：NSEvent 在本帧事件泵（Window::PollEvents / 上行排水）内已
+    // 经旁听入账，此处取走——与下方滚轮整格发布同拍
+    m->frameWheel_ = ScrollWheelTapTakeFrame();
     // 滚轮整格发布：事件泵在 NewFrame 排水侧已完成本帧累积（EventThunk），此处定格；
     // 冒烟注入在其后同路叠加（与 io.MouseWheel 注入同时序）
     m->frameWheelTicks_ = s_wheelTicks;
@@ -333,6 +339,7 @@ void ImGuiBackend::SkipFrame() { ImGui::EndFrame(); }
 float ImGuiBackend::DisplayScale() const { return m->scale; }
 bool ImGuiBackend::CjkFontLoaded() const { return m->cjkLoaded; }
 int ImGuiBackend::WheelTicks() const { return m->frameWheelTicks_; }
+ScrollWheelFrame ImGuiBackend::WheelFrame() const { return m->frameWheel_; }
 
 void* ImGuiBackend::RegisterViewportTexture(uint32_t rhiTextureId) {
     void* view = m->device->GetVulkanTextureViewInterop(rhi::Texture{rhiTextureId});
