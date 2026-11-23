@@ -1267,7 +1267,12 @@ void InspectorPanel::OnGui(EditorApp& app) {
             ImGui::GetStateStorage()->SetInt(ImGui::GetID(scriptHeader.c_str()), 1);
             autoExpandScript_ = false; // 一次性
         }
-        if (ImGui::CollapsingHeader(scriptHeader.c_str())) {
+        // 头部与组件头同 FramePadding（DrawComponent 同款 (4,2)）——主题环境值
+        // (8k,4k) 会让三角与标题右移加高，与其他组件头错位
+        ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(4, 2));
+        const bool scriptOpen = ImGui::CollapsingHeader(scriptHeader.c_str());
+        ImGui::PopStyleVar();
+        if (scriptOpen) {
             const auto& names = ctx.ScriptTypeNames();
             for (uint32_t i = 0; i < sb->count; ++i) {
                 scripting::ScriptSlot& s = sb->slots[i];
