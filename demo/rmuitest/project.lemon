@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "name": "rmuitest",
+  "engineVersion": "0.4.0-m4",
+  "guid": "dca600e5cc0dde84",
+  "entryScene": "Scenes/Main.scene"
+}

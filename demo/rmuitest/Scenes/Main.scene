@@ -1,0 +1,1 @@
+{"entities":[{"components":{"Meta":{"guid":3101076856252496092,"layer":0,"prefabId":0,"tag":"UiKit","team":0},"Transform2D":{"pos":[0.0,0.0],"rot":0.0,"scale":[1.0,1.0]}},"scripts":[{"class":"UiKitMenu","guid":0},{"class":"UiKitPause","guid":0},{"class":"UiKitHud","guid":0}]}],"name":"Main","schemaVersion":2}

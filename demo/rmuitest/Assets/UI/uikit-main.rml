@@ -1,0 +1,27 @@
+<rml>
+<head><title>uikit-main</title>
+<link type="text/rcss" rel="stylesheet" href="uikit.rcss"/>
+<style>
+/* 屏幕几何（L3 层——组件/配色在 uikit.rcss）。按钮 id 供冒烟/探针寻址 */
+#main { display: flex; }
+</style>
+</head>
+<body>
+<!-- UiKit 组件① MainMenu（通用主菜单）——绑定约定：
+     事件（data-event，经 UI.Click 通路）：start / continue / settings / quit；
+     控制器 = UiKitMenu.cs（Start 装载本档，虚方法 OnStart/OnContinue/OnSettings/
+     OnQuit 接流程；缺省 start/continue = 隐菜单+显 HUD，settings/quit = 空日志）。
+     换肤 = uikit.rcss token 区；改布局只动本档。静态文本走 {{tr:kit.*}} locale 表
+     （M10 批④ D6；缺表 = token 原样保留——零表可跑，表随 kit Tables/ 分发） -->
+<div id="main" class="menu-bg">
+  <div id="main-title" class="menu-title">LEMON</div>
+  <div id="main-list" class="menu-list">
+    <button id="btn-start" class="btn-lg" data-event="start">{{tr:kit.start}}</button>
+    <button id="btn-continue" class="btn-lg" data-event="continue">{{tr:kit.continue}}</button>
+    <button id="btn-settings" class="btn-lg" data-event="settings">{{tr:kit.settings}}</button>
+    <button id="btn-quit" class="btn-lg" data-event="quit">{{tr:kit.quit}}</button>
+  </div>
+  <div id="main-hint" class="hint">{{tr:kit.main.hint}}</div>
+</div>
+</body>
+</rml>
