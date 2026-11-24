@@ -182,7 +182,9 @@ constexpr FieldEditorMeta kEdLight2D[] = {
     {FieldHint::Enum, 0, 0, kLightBlendNames, 3,
      "混合模式：Additive 叠加 / Screen 滤色 / Subtract 减光（blob 阴影同通道）"},
     ED_COLOR,
-    ED_RANGE(0.0f, 16.0f),
+    {FieldHint::Range, 0.0f, 16.0f, nullptr, 0,
+     "发光强度：Point/Spot/Mask = 叠加亮度（可 >1，光心超压）；Global = 环境亮度 0–1"
+     "（渲染端 ambient = 颜色×强度逐通道钳 [0,1]，>1 饱和无效——滑条随灯型自动切 0–1）"},
     ED_RANGE(0.0f, 8192.0f),
     ED_DEG("锥光张角（Spot 用；弧度存储按角度编辑）"),
     ED_RANGE(0.0f, 1.0f),

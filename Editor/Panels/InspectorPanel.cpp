@@ -572,6 +572,18 @@ FieldResult DrawField(EditorApp& app, const ecs::ComponentMeta& meta, ecs::Entit
     // 不可拖拽调值
     const bool lightFlagsRow =
         std::strcmp(compName, "Light2D") == 0 && std::strcmp(f.name, "flags") == 0;
+    // 灯型动态量程（M8 段后支持）：Light2D.intensity 的合理上限随 type 分叉——
+    // Global = 环境亮度（渲染端 ambient = color×intensity 逐通道钳 [0,1]，>1 饱和
+    // = 灯"隐形"的作者面陷阱）；Point/Spot/SpriteMask = 叠加亮度可超压（Night 模板
+    // Point 2.4 配 Global 0.3）。静态表给 0–16（定位灯口径），Global 行就地收窄 0–1
+    const bool lightIntensityRow =
+        std::strcmp(compName, "Light2D") == 0 && std::strcmp(f.name, "intensity") == 0;
+    float rangeLo = ed.rangeMin, rangeHi = ed.rangeMax;
+    if (lightIntensityRow &&
+        static_cast<const ecs::Light2D*>(comp)->type == ecs::kLightTypeGlobal) {
+        rangeLo = 0.0f;
+        rangeHi = 1.0f;
+    }
     const bool scrubbable =
         !lightFlagsRow &&
         !ecs::HasHint(ed.hints, FieldHint::Hide) &&
@@ -678,6 +690,15 @@ FieldResult DrawField(EditorApp& app, const ecs::ComponentMeta& meta, ecs::Entit
         DrawPrefabSlot(app, p);
     } else if (ecs::HasHint(ed.hints, FieldHint::Enum)) {
         changed = DrawEnumControl(f, ed, p);
+        // 切灯型收口（同上动态量程陷阱面）：type→Global 即把越界 intensity 钳回
+        // [0,1]（>1 渲染端饱和 = 等于没压暗；旧档遗留值靠本钳在切换时自愈）。
+        // 就地写随 type 编辑同一交互帧进属性轨整组件快照（Deactivated 捕获）
+        if (changed && std::strcmp(compName, "Light2D") == 0 &&
+            std::strcmp(f.name, "type") == 0 &&
+            static_cast<const ecs::Light2D*>(comp)->type == ecs::kLightTypeGlobal) {
+            ecs::Light2D* lt = static_cast<ecs::Light2D*>(comp);
+            lt->intensity = Clampf(lt->intensity, 0.0f, 1.0f);
+        }
     } else if (ecs::HasHint(ed.hints, FieldHint::ColorHex) && f.type == FieldType::UInt32) {
         uint32_t c = *(uint32_t*)p;
         float col[4] = {((c >> 0) & 0xFF) / 255.0f, ((c >> 8) & 0xFF) / 255.0f,
@@ -707,7 +728,7 @@ FieldResult DrawField(EditorApp& app, const ecs::ComponentMeta& meta, ecs::Entit
                                    (ecs::HasHint(ed.hints, FieldHint::Degree)
                                         ? 0.5f / 57.29577951f : 1.0f);
                     if (ecs::HasHint(ed.hints, FieldHint::Range))
-                        sv = Clampf(sv, ed.rangeMin, ed.rangeMax);
+                        sv = Clampf(sv, rangeLo, rangeHi);
                     *(float*)p = sv;
                     changed = true;
                 }
@@ -727,7 +748,7 @@ FieldResult DrawField(EditorApp& app, const ecs::ComponentMeta& meta, ecs::Entit
                     ImGui::TextDisabled("deg");
                 } else if (ImGui::DragFloat("##v", &v, 1.0f)) {
                     if (ecs::HasHint(ed.hints, FieldHint::Range))
-                        v = Clampf(v, ed.rangeMin, ed.rangeMax);
+                        v = Clampf(v, rangeLo, rangeHi);
                     *(float*)p = v;
                     changed = true;
                 }
