@@ -19,6 +19,12 @@ inline void DrawIcon(EditorApp& app, IconKind k, const ImVec2& size, const ImVec
                        ImVec4(0.0f, 0.0f, 0.0f, 0.0f), tint);
 }
 
+/// IconButton 的显式尺寸（排布方按它精算：工具栏居中 / Scene 工具胶囊宽度）。
+/// 与 FramePadding 无关——IconButton 自带固定尺寸。
+inline ImVec2 IconButtonSize(const ImVec2& iconSize = ImVec2(18, 18)) {
+    return ImVec2(iconSize.x + 8, iconSize.y + 6);
+}
+
 /// 图标按钮：透明底（active = 主题蓝强调底），图标叠于按钮上；flipX = 水平
 /// 镜像（上一帧/下一帧共用同形 glyph 的方向性图标）
 inline bool IconButton(EditorApp& app, IconKind k, const char* id, bool active,
@@ -38,7 +44,7 @@ inline bool IconButton(EditorApp& app, IconKind k, const char* id, bool active,
                           active ? theme::kAccentDim : theme::kBgMid);
     ImGui::PushStyleColor(ImGuiCol_ButtonActive, theme::kBgActive);
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(4, 3));
-    const bool clicked = ImGui::Button(id, ImVec2(iconSize.x + 8, iconSize.y + 6));
+    const bool clicked = ImGui::Button(id, IconButtonSize(iconSize));
     ImGui::PopStyleVar();
     ImGui::PopStyleColor(3);
     const ImVec2 p = ImGui::GetItemRectMin(), s = ImGui::GetItemRectSize();

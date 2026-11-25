@@ -806,7 +806,14 @@ struct UiSmokeState {
     dupRedoOk = false, delRedoOk = false, scrubOk = false, scrubUndoOk = false,
     saveOk = false, playOk = false, stopOk = false, gselOk = false, renameOk = false,
     renameUndoOk = false, parentOk = false, parentUndoOk = false, folderOk = false,
-    crumbOk = false, layoutOk = false, consoleOk = false;
+                     crumbOk = false, layoutOk = false, consoleOk = false;
+    // L. 画布工具胶囊段（2026-11-25）：click = 胶囊内按钮可点换工具；geom = 壳在画布内
+    // 且贴右上角；guard = 悬停滚轮/内衬按下抬起不穿透成缩放/拾取/清选
+    bool pillClickOk = false, pillGeomOk = false, pillGuardOk = false, pillZoomHeld = false;
+    int pillStep = 0;       // 0 = 段中断（壳没画出来）/ 1 = 按钮点击在途 / 2 = 内衬点击在途
+    int pillPress0 = 0;     // 段首拾取分支计数（SceneViewPanel::dbgPress_）
+    float pillZoom0 = 0.0f; // 段首缩放靶
+    ecs::Entity pillPlayer{}, pillGate{}; // L 段现找句柄（预选对照 / 胶囊下诱饵）
 };
 UiSmokeState g_uiSmoke;
 } // namespace
@@ -846,9 +853,99 @@ static uint32_t SubtreeSizeOf(ecs::Scene& s, ecs::Entity root) {
     return n;
 }
 
+// ---- --smoke-ui 工具胶囊段（2026-11-25）：Scene 画布右上角悬浮工具胶囊的机器检查 ----
+// 占 K 段之后的空帧 f152-159（A–K 段帧号锚定不动；总裁决随之后移到 f160，帧预算
+// 160 → 168）：
+//   f152  布置：预选 Player、Gate 挪到胶囊右端内衬点正下方的画布位置；悬停"旋转"
+//         按钮（只动位置）
+//   f153  原位滚轮一格
+//   f154  缩放靶不变（滚轮没穿透成缩放）→ 原位按下"旋转"
+//   f155  原位抬起
+//   f156  Tool==Rotate（胶囊里的按钮真可点）→ 悬停胶囊右端内衬（壳内、最后一个
+//         按钮之外的非按钮区；只动位置）
+//   f157  原位按下内衬
+//   f158  原位抬起
+//   f159  拾取分支未进入 + 选中仍是 Player → pillGuardOk
+//   f160  壳几何（在画布内、贴右上角）+ 总裁决
+// 为什么胶囊下要放实体：dbgPress_ 只在"真拾取到实体"时自增——空白处穿透走的是
+// "抬起时清选"另一条路，不经过该计数。故双保险 = 诱饵实体在下方（吃拾取路径：
+// 穿透即选中 Gate）+ 预选对照（吃清选路径：穿透即 Primary 变空）。撤闸自证
+// （去 hovered 扣除 + 胶囊 NoInputs）：pill=0/1/0 确定性红。
+// 时序约束：ImGui 输入队列节流——同一帧"位置变 + 按键变"时按键推迟一帧处理，所以
+// 每次换位单独占一帧、按键帧不动位置（首版"换位并按下"占一帧 → 点击在裁决帧之后
+// 才完成，实跑 pill=0 假红）。且逐帧都重注位置（一次性覆盖：不注 = 跳回真实光标处）。
+// 登记矩形取自上一帧 BuildUI；壳没画出来（Scene 标签不可见等）= 段不起步 → 判失败。
+void EditorApp::SmokeUiToolPillFrame(uint64_t frame) {
+    if (frame < 152 || frame > 159) return;
+    if (frame == 152) {
+        g_uiSmoke.pillStep = 0;
+        ImVec2 pmn, pmx, smn, smx, rmn, rmx;
+        if (!testhooks::Find("scene.toolPill", pmn, pmx) ||
+            !testhooks::Find("scene.tool.snap", smn, smx) ||
+            !testhooks::Find("scene.tool.rotate", rmn, rmx))
+            return;
+        g_uiSmoke.uiPt0 = Vec2{(rmn.x + rmx.x) * 0.5f, (rmn.y + rmx.y) * 0.5f}; // "旋转"中心
+        g_uiSmoke.uiPt1 = Vec2{(smx.x + pmx.x) * 0.5f, (pmn.y + pmx.y) * 0.5f}; // 右端内衬
+        // Player/Gate 现找（H 段 f106 结构 Undo = 整场景重载，g_uiSmoke 里的旧句柄已死）
+        g_uiSmoke.pillPlayer = g_uiSmoke.pillGate = ecs::Entity::Null();
+        ctx_.ActiveScene().Each([&](ecs::Entity e) {
+            const ecs::Meta* m = ctx_.ActiveScene().TryGet<ecs::Meta>(e);
+            if (!m) return;
+            if (std::strcmp(m->tag, "Player") == 0) g_uiSmoke.pillPlayer = e;
+            if (std::strcmp(m->tag, "Gate") == 0) g_uiSmoke.pillGate = e;
+        });
+        if (g_uiSmoke.pillPlayer.IsNull() ||
+            !ctx_.ActiveScene().Has<ecs::Transform2D>(g_uiSmoke.pillGate))
+            return; // 夹具缺件：段不起步 → 判失败
+        // Gate → 内衬点正下方（屏幕点 → RT 像素 → 世界；换算同 SceneView 的 mousePx）
+        const float vpW = scenePanel_->LastVpW();
+        const uint32_t rtW = scenePanel_->LastRtW(), rtH = scenePanel_->LastRtH();
+        if (rtW == 0 || rtH == 0 || vpW <= 0.0f) return;
+        const float ptToPx = (float)rtW / vpW;
+        const Vec2 px{(g_uiSmoke.uiPt1.x - scenePanel_->LastVpX()) * ptToPx,
+                      (g_uiSmoke.uiPt1.y - scenePanel_->LastVpY()) * ptToPx};
+        const Vec2 under = viewport_->ScreenToWorld(viewport_->SceneCam(), px, rtW, rtH);
+        ctx_.Select(g_uiSmoke.pillPlayer, false); // 预选对照
+        ctx_.ActiveScene().Get<ecs::Transform2D>(g_uiSmoke.pillGate).pos = under;
+        g_uiSmoke.pillPress0 = scenePanel_->dbgPress_;
+        g_uiSmoke.pillZoom0 = scenePanel_->ZoomTargetForTest(*this);
+        g_uiSmoke.pillStep = 1;
+        ui_->SetInputOverride(g_uiSmoke.uiPt0.x, g_uiSmoke.uiPt0.y, -1); // 只动位置
+    } else if (frame == 153) {
+        if (g_uiSmoke.pillStep != 1) return;
+        ui_->SetInputOverride(g_uiSmoke.uiPt0.x, g_uiSmoke.uiPt0.y, -1, 1); // 原位滚轮一格
+    } else if (frame == 154) {
+        if (g_uiSmoke.pillStep != 1) return;
+        // 滚轮一格若落进画布：Request 同帧建靶 → 靶值立刻变
+        g_uiSmoke.pillZoomHeld = scenePanel_->ZoomTargetForTest(*this) == g_uiSmoke.pillZoom0;
+        ui_->SetInputOverride(g_uiSmoke.uiPt0.x, g_uiSmoke.uiPt0.y, 1); // 原位按下
+    } else if (frame == 155) {
+        if (g_uiSmoke.pillStep != 1) return;
+        ui_->SetInputOverride(g_uiSmoke.uiPt0.x, g_uiSmoke.uiPt0.y, 0); // 原位抬起
+    } else if (frame == 156) {
+        if (g_uiSmoke.pillStep != 1) return; // 前半段没成：click 已判失败，后半段不起步
+        g_uiSmoke.pillClickOk = tool_ == EditTool::Rotate;
+        g_uiSmoke.pillStep = 2;
+        ui_->SetInputOverride(g_uiSmoke.uiPt1.x, g_uiSmoke.uiPt1.y, -1); // 只动位置
+    } else if (frame == 157) {
+        if (g_uiSmoke.pillStep != 2) return;
+        ui_->SetInputOverride(g_uiSmoke.uiPt1.x, g_uiSmoke.uiPt1.y, 1); // 原位按下内衬
+    } else if (frame == 158) {
+        if (g_uiSmoke.pillStep != 2) return;
+        ui_->SetInputOverride(g_uiSmoke.uiPt1.x, g_uiSmoke.uiPt1.y, 0); // 原位抬起
+    } else if (frame == 159) {
+        if (g_uiSmoke.pillStep == 2)
+            g_uiSmoke.pillGuardOk =
+                g_uiSmoke.pillZoomHeld && scenePanel_->dbgPress_ == g_uiSmoke.pillPress0 &&
+                ctx_.Primary() == g_uiSmoke.pillPlayer &&
+                !ctx_.IsSelected(g_uiSmoke.pillGate);
+    }
+}
+
 // ---- --smoke-ui 帧注入状态机（批③c-2 自 Run 外迁）----
 void EditorApp::SmokeUiFrame(uint64_t frame) {
     if (Launch().smokeUi && scenePanel_) {
+        SmokeUiToolPillFrame(frame); // L 段工具胶囊（f152-159；独立于下方 A–K 帧链）
         auto rectCenter = [](const char* key) -> Vec2 {
             ImVec2 mn, mx;
             if (testhooks::Find(key, mn, mx))
@@ -1229,27 +1326,38 @@ void EditorApp::SmokeUiFrame(uint64_t frame) {
             // （f151 而非 f150——诊断块占 f150，同链 else-if 会被它截胡）
             g_uiSmoke.consoleOk = g_uiSmoke.uiPt0.x > -1.0e8f;
         }
-        // ---- 总裁决 ----
-        else if (frame == 154 && !g_uiSmoke.uiVerdictDone) {
+        // ---- 总裁决（f160：L 段工具胶囊 2026-11-25 占 f152-159，自 f154 后移；
+        // click/guard 已在 f156/f159 段内判定，此处补几何并汇总）----
+        else if (frame == 160 && !g_uiSmoke.uiVerdictDone) {
             g_uiSmoke.uiVerdictDone = true;
+            ImVec2 pmn, pmx;
+            const float vpX = scenePanel_->LastVpX(), vpY = scenePanel_->LastVpY();
+            const float vpW = scenePanel_->LastVpW(), vpH = scenePanel_->LastVpH();
+            // 几何：壳整体在画布内、贴右上角（留白 ≤16px）、落在画布右半
+            g_uiSmoke.pillGeomOk =
+                vpW > 0.0f && testhooks::Find("scene.toolPill", pmn, pmx) && pmn.x >= vpX &&
+                pmn.y >= vpY && pmx.x <= vpX + vpW + 0.5f && pmx.y <= vpY + vpH &&
+                pmn.x > vpX + vpW * 0.5f && vpX + vpW - pmx.x <= 16.0f && pmn.y - vpY <= 16.0f;
             g_uiSmoke.uiAllOk = g_uiSmoke.toolsOk && g_uiSmoke.selOk && g_uiSmoke.dupOk && g_uiSmoke.delOk && g_uiSmoke.dupUndoOk && g_uiSmoke.dupRedoOk &&
                       g_uiSmoke.delRedoOk && g_uiSmoke.scrubOk && g_uiSmoke.scrubUndoOk && g_uiSmoke.saveOk && g_uiSmoke.playOk && g_uiSmoke.stopOk &&
                       g_uiSmoke.gselOk && g_uiSmoke.renameOk && g_uiSmoke.renameUndoOk && g_uiSmoke.parentOk && g_uiSmoke.parentUndoOk &&
-                      g_uiSmoke.folderOk && g_uiSmoke.crumbOk && g_uiSmoke.layoutOk && g_uiSmoke.consoleOk;
+                      g_uiSmoke.folderOk && g_uiSmoke.crumbOk && g_uiSmoke.layoutOk && g_uiSmoke.consoleOk &&
+                      g_uiSmoke.pillClickOk && g_uiSmoke.pillGeomOk && g_uiSmoke.pillGuardOk;
             std::printf("[lemon] smoke-ui: tools=%d sel=%d dup=%d del=%d dupZ=%d "
                         "dupUndo=%d delRedo=%d scrub=%.1fdeg/%d/%d save=%d play=%d/%d "
                         "gsel=%d rename=%d/%d parent=%d/%d dir=%d/%d layout=%d "
-                        "console=%d => %s\n",
+                        "console=%d pill=%d/%d/%d => %s\n",
                         g_uiSmoke.toolsOk, g_uiSmoke.selOk, g_uiSmoke.dupOk, g_uiSmoke.delOk, g_uiSmoke.dupUndoOk, g_uiSmoke.dupRedoOk, g_uiSmoke.delRedoOk,
                         (g_uiSmoke.uiRot1 - g_uiSmoke.uiRot0) * 57.29577951f, g_uiSmoke.scrubOk, g_uiSmoke.scrubUndoOk, g_uiSmoke.saveOk,
                         g_uiSmoke.playOk, g_uiSmoke.stopOk, g_uiSmoke.gselOk, g_uiSmoke.renameOk, g_uiSmoke.renameUndoOk, g_uiSmoke.parentOk,
                         g_uiSmoke.parentUndoOk, g_uiSmoke.folderOk, g_uiSmoke.crumbOk, g_uiSmoke.layoutOk, g_uiSmoke.consoleOk,
+                        g_uiSmoke.pillClickOk, g_uiSmoke.pillGeomOk, g_uiSmoke.pillGuardOk,
                         g_uiSmoke.uiAllOk ? "OK" : "FAIL");
         }
     }
 }
 
-// ---- --smoke-ui 末帧裁决（裁决行已在帧 154 块内打印；此处只回退出码位）----
+// ---- --smoke-ui 末帧裁决（裁决行已在帧 160 块内打印；此处只回退出码位）----
 bool EditorApp::SmokeUiVerdict() {
     return g_uiSmoke.uiAllOk;
 }

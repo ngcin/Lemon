@@ -540,8 +540,10 @@ int EditorApp::Run(const EditorLaunch& launch) {
         LEMON_ERROR("--smoke-drag 需要 --frames N（N>=84 看门狗）");
         return 2;
     }
-    if (launch.smokeUi && launch.frames < 160) {
-        LEMON_ERROR("--smoke-ui 需要 --frames N（N>=160 看门狗）");
+    // --smoke-ui 看门狗：168 帧 = A–K 段 ≤151 + L 段工具胶囊 152-159 + 裁决 160 +
+    //  余量（2026-11-25 自 160 上调：L 段随 Scene 工具胶囊加入）
+    if (launch.smokeUi && launch.frames < 168) {
+        LEMON_ERROR("--smoke-ui 需要 --frames N（N>=168 看门狗）");
         return 2;
     }
     if (launch.smokeAnim && launch.frames < 120) {
@@ -1123,8 +1125,8 @@ int EditorApp::Run(const EditorLaunch& launch) {
     if (launch.smokePackage && !SmokePackageVerdict()) exitCode = 1;
     // --smoke-hidpi 裁决（review 2026-11-02 F12：像素=逻辑×密度 + 16pt 设计值）
     if (launch.smokeHidpi && !SmokeHidpiVerdict()) exitCode = 1;
-    // --smoke-ui 裁决（裁决行已在帧 154 打印；此处只定退出码）
-    // --smoke-ui 裁决（裁决行已在帧 154 打印；此处只定退出码）——外迁（批③c-2）
+    // --smoke-ui 裁决（裁决行已在帧 160 打印；此处只定退出码）
+    // --smoke-ui 裁决（裁决行已在帧 160 打印；此处只定退出码）——外迁（批③c-2）
     if (launch.smokeUi && !SmokeUiVerdict()) exitCode = 1;
     // --bench-survivor 裁决（M5 清障③；08 §3 判据：编辑器内 1 万怪 ≥45fps）
     // --bench 裁决——外迁 EditorAppBench.cpp（批③c-6）

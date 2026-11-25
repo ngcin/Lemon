@@ -23,6 +23,9 @@
 #include "Interaction/WheelZoom.h" // 滚轮缩放纯逻辑（Defold 同公式 + 指数趋近）
 #include "Localization/Localization.h"
 #include "Panels/BuiltInPanels.h"
+#include "Tooling/Icons.h"     // IconButton / IconButtonSize（画布工具胶囊）
+#include "Tooling/TestHooks.h" // 冒烟矩形登记（胶囊壳 + 各按钮）
+#include "Tooling/Theme.h"     // 胶囊配色 token
 #include "imgui.h"
 #include "imgui_internal.h" // GImGui（smoke-drag 诊断：ActiveId 归属）
 
@@ -36,6 +39,9 @@ constexpr float kRefHalfHeight = 360.0f; // 编辑相机 zoom=1 基准半高
 constexpr float kGridSpacing = 32.0f;    // 网格间距（世界 px）
 constexpr float kSnapPos = 8.0f;         // 平移吸附档
 constexpr float kSnapRotDeg = 15.0f;     // 旋转吸附档
+// 画布右上角悬浮工具胶囊：离画布上/右边缘的留白、胶囊内衬（点；IconButton 同为定尺）
+constexpr float kToolPillMargin = 8.0f;
+constexpr float kToolPillPad = 3.0f;
 // overlay 颜色统一经 PackRGBA（与 sprite 着色同通道，避免字节序歧义）；
 // 值定义于 Interaction/ViewportRenderer.h overlay::（EditorApp 冒烟像素断言共用）
 const uint32_t kSelColor = overlay::kSelectColor;      // 选框青
@@ -191,7 +197,15 @@ void SceneViewPanel::OnGui(EditorApp& app) {
     // DPI≠1（Retina）时不换算会让拾取/拖拽/鼠标锚点整体偏移（点→像素 = rtW/avail）
     const float ptToPx = (float)rtW / std::max(1.0f, avail.x);
     const Vec2 mousePx{mouseRel.x * ptToPx, mouseRel.y * ptToPx};
-    const bool hovered = ImGui::IsWindowHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem);
+    // 工具胶囊矩形先于交互逻辑算出（画布局域）：鼠标在其上 = 不算画布悬停。拾取/
+    // 空白清选/平移起拖/滚轮缩放/瓦片落笔/hover 轮廓全走 hovered 门——此处扣除即
+    // 全部不穿透（不依赖 ImGui 对叠放子窗口的悬停裁决）
+    float pillX, pillY, pillW, pillH;
+    ToolPillRect(avail.x, pillX, pillY, pillW, pillH);
+    const bool overPill = mouseRel.x >= pillX && mouseRel.x < pillX + pillW &&
+                          mouseRel.y >= pillY && mouseRel.y < pillY + pillH;
+    const bool hovered =
+        ImGui::IsWindowHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem) && !overPill;
     const Vec2 mouseWorld = vr.ScreenToWorld(cam, mousePx, rtW, rtH);
     lastMouseRel_ = Vec2{mouseRel.x, mouseRel.y};
     vpX_ = imagePos.x; vpY_ = imagePos.y; vpW_ = avail.x; vpH_ = avail.y;
@@ -547,7 +561,8 @@ void SceneViewPanel::OnGui(EditorApp& app) {
 
     // 视口本体（UV：引擎 Y 向下与 ImGui 一致；0 号 RT）
     ImGui::Image(tex, avail, ImVec2(0, 0), ImVec2(1, 1));
-    if (ImGui::BeginDragDropTarget()) { // 实体拖入视口 = 摘根（资产拖入 M4.4）
+    // 拖放落点不吃胶囊区域：工具条上松手 = 拒投（否则会在被盖住的画布位置建实体）
+    if (!overPill && ImGui::BeginDragDropTarget()) { // 实体拖入视口 = 摘根（资产拖入 M4.4）
         if (const ImGuiPayload* pay = ImGui::AcceptDragDropPayload("LemonEntity")) {
             Entity dropped{};
             std::memcpy(&dropped, pay->Data, sizeof(dropped));
@@ -590,9 +605,78 @@ void SceneViewPanel::OnGui(EditorApp& app) {
     }
     if (vr.LastSceneVisible() == 0 && !ctx.Primary().IsNull())
         ImGui::TextDisabled("%s", tr("vp.offscreen_hint"));
+    DrawToolPill(app, avail.x); // 右上角悬浮工具胶囊（自定光标位，不接角标行）
 
     ImGui::EndChild();
     ImGui::End();
+}
+
+// ---- 悬浮工具胶囊（2026-11-25）----
+// 选择/移动/旋转/四角缩放 ‖ 网格显示/吸附。原在全局工具栏左段（编辑器窗口左上），
+// 从画布过去鼠标行程太远——迁到 Scene 画布右上角悬浮（Godot 4 2D 编辑器同构；通栏
+// 横条方案弃用：6 个小按钮撑不满一行，还常驻占一行画布高度）。Q/W/E/R 不变，按钮
+// ID / 文案 key 随迁。代价 = 遮住画布右上角一小块（平移画布可达）。
+void SceneViewPanel::ToolPillRect(float canvasW, float& x, float& y, float& w, float& h) const {
+    const float gap = ImGui::GetStyle().ItemSpacing.x;
+    const ImVec2 btn = ui::IconButtonSize();
+    // 6 键 + 4 个组内间隔 + 组间加倍（分隔线位）= 6 个间隔
+    w = kToolPillPad * 2.0f + btn.x * 6.0f + gap * 6.0f;
+    h = kToolPillPad * 2.0f + btn.y;
+    // 贴右上角；画布过窄则贴左缘、由父窗口裁剪（不隐藏——半露的按钮仍可点）
+    x = std::max(kToolPillMargin, canvasW - w - kToolPillMargin);
+    y = kToolPillMargin;
+}
+
+void SceneViewPanel::DrawToolPill(EditorApp& app, float canvasW) {
+    using loc::tr;
+    float mnX, mnY, w, h;
+    ToolPillRect(canvasW, mnX, mnY, w, h);
+    ImGui::SetCursorPos(ImVec2(mnX, mnY));
+    // 胶囊壳：圆角 = 半高、控件底色微透 + 1px 边——在画布上浮起一层
+    const ImVec4 bg(theme::kBgMid.x, theme::kBgMid.y, theme::kBgMid.z, 0.94f);
+    ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, h * 0.5f);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(kToolPillPad, kToolPillPad));
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, bg);
+    ImGui::BeginChild("##svToolPill", ImVec2(w, h), ImGuiChildFlags_Borders,
+                      ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+    const ImVec2 wp = ImGui::GetWindowPos(), ws = ImGui::GetWindowSize();
+    testhooks::Stash("scene.toolPill", wp, ImVec2(wp.x + ws.x, wp.y + ws.y));
+
+    struct ToolBtn { IconKind icon; const char* id; const char* tipKey; const char* hook; EditTool tool; };
+    static const ToolBtn kTools[] = {
+        {IconKind::Cursor, "##toolSelect", "tool.select", "scene.tool.select", EditTool::Select},
+        {IconKind::Move, "##toolMove", "tool.move", "scene.tool.move", EditTool::Move},
+        {IconKind::Rotate, "##toolRotate", "tool.rotate", "scene.tool.rotate", EditTool::Rotate},
+        {IconKind::Scale, "##toolScale", "tool.scale", "scene.tool.scale", EditTool::Scale}};
+    bool first = true;
+    for (const auto& t : kTools) {
+        if (!first) ImGui::SameLine();
+        first = false;
+        if (ui::IconButton(app, t.icon, t.id, t.tool == app.Tool())) app.SetTool(t.tool);
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr(t.tipKey));
+        testhooks::Stash(t.hook, ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
+    }
+    // 组间：间隔加倍，中线 1px 竖分隔
+    ImGui::SameLine(0.0f, ImGui::GetStyle().ItemSpacing.x * 2.0f);
+    const float sepX = (ImGui::GetItemRectMax().x + ImGui::GetCursorScreenPos().x) * 0.5f;
+    const float btnY = ui::IconButtonSize().y;
+    ImGui::GetWindowDrawList()->AddLine(
+        ImVec2(sepX, wp.y + kToolPillPad + 2.0f), ImVec2(sepX, wp.y + kToolPillPad + btnY - 2.0f),
+        ImGui::GetColorU32(ImGuiCol_Border));
+    // 网格显示（纯视觉）与拖拽吸附（独立开关，默认关）——Godot/Unity 语义
+    if (ui::IconButton(app, IconKind::Grid, "##gridVisible", app.GridVisible()))
+        app.SetGridVisible(!app.GridVisible());
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("tool.grid"));
+    testhooks::Stash("scene.tool.grid", ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
+    ImGui::SameLine();
+    if (ui::IconButton(app, IconKind::Magnet, "##snap", app.SnapEnabled()))
+        app.SetSnapEnabled(!app.SnapEnabled());
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("tool.snap"));
+    testhooks::Stash("scene.tool.snap", ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
+
+    ImGui::EndChild();
+    ImGui::PopStyleColor();
+    ImGui::PopStyleVar(2);
 }
 
 void SceneViewPanel::BeginGizmoDrag(EditorApp& app, Entity /*primary*/, Vec2 world,

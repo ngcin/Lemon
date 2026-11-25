@@ -134,9 +134,11 @@ retry_step "smoke-drag (viewport gizmo move+rotate+resize+zoom+sling+focus injec
     "${EDITOR}" --smoke-drag --frames 90 --no-reopen
 # smoke-ui = 注入抖动位（批⑨ 登记首例：回归并发负载下 hier 行点击偶失——独立
 # 复跑两连绿、smoke-drag 同族；两次取优机器化 09 §9）
-retry_step "smoke-ui (real-person session: shortcuts/undo/scrub/save/play/rename/reparent/nav/layout)" \
+# 2026-11-25：帧预算 160 → 168——L 段 Scene 工具胶囊（点按钮/位置/不穿透）占 f152-159，
+# 总裁决后移 f160（A–K 段帧号不动）
+retry_step "smoke-ui (real-person session: shortcuts/undo/scrub/save/play/rename/reparent/nav/layout/scene-tool-pill)" \
     "smoke-ui: .* => OK" \
-    "${EDITOR}" --project "${TMP}/ui" --smoke-ui --frames 160 --no-reopen
+    "${EDITOR}" --project "${TMP}/ui" --smoke-ui --frames 168 --no-reopen
 # review 2026-11-02 F12：HiDPI 密度路径防回归——全步钉 1× 旁路了批⑧（2026-10-14）
 # 双修复的整条路径（恢复修复前代码回归仍全绿，只有 4K/Retina 真人可察）；本步
 # 单独放开 HIGH_PIXEL_DENSITY：交换链像素 = 逻辑×密度 + 字号 16pt 设计值两断言

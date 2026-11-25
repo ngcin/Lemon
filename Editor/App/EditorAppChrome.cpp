@@ -238,43 +238,22 @@ void EditorApp::BuildMenuBar() {
 
 void EditorApp::BuildToolbar() {
     using loc::tr;
-    // M4.7a/b 三段式图标工具栏：左 = Q/W/E/R + 网格显示/吸附｜中 = Play/Pause/单步
-    // （居中）｜右 = 预留（Layout 下拉 M5）。图标 = 形状页（零新依赖），居中按按钮实宽精算。
+    // M4.7a/b 图标工具栏：中 = Play/Pause/单步（水平居中）｜右 = Layout 下拉（M4.7d）。
+    // 原左段"Q/W/E/R + 网格显示/吸附"2026-11-25 迁入 Scene 画布右上角悬浮胶囊
+    // （SceneViewPanel::DrawToolPill）——鼠标从画布到工具不必再跑编辑器窗口左上。
+    // 图标 = 形状页（零新依赖），居中按按钮实宽精算。
     const bool playing = ctx_.Playing();
     const float x0 = ImGui::GetCursorPosX();
     const float avail = ImGui::GetContentRegionAvail().x;
 
-    // ---- 左段：Q 选择/W 移动/E 旋转/R 缩放 工具组 + 网格吸附（图标 toggle）----
-    struct ToolBtn { IconKind icon; const char* id; const char* tipKey; EditTool tool; };
-    static const ToolBtn kTools[] = {
-        {IconKind::Cursor, "##toolSelect", "tool.select", EditTool::Select},
-        {IconKind::Move, "##toolMove", "tool.move", EditTool::Move},
-        {IconKind::Rotate, "##toolRotate", "tool.rotate", EditTool::Rotate},
-        {IconKind::Scale, "##toolScale", "tool.scale", EditTool::Scale}};
-    for (const auto& t : kTools) {
-        if (ui::IconButton(*this, t.icon, t.id, t.tool == tool_)) tool_ = t.tool;
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr(t.tipKey));
-        ImGui::SameLine();
-    }
-    // 网格显示（纯视觉）与拖拽吸附（独立开关，默认关）——Godot/Unity 语义
-    if (ui::IconButton(*this, IconKind::Grid, "##gridVisible", gridVisible_))
-        gridVisible_ = !gridVisible_;
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("tool.grid"));
-    ImGui::SameLine();
-    if (ui::IconButton(*this, IconKind::Magnet, "##snap", snapEnabled_))
-        snapEnabled_ = !snapEnabled_;
-    if (ImGui::IsItemHovered())
-        ImGui::SetTooltip("%s", tr("tool.snap"));
-    ImGui::SameLine();
-
     // ---- 中段：Play/Pause/单步（水平居中 ±2px）----
     const ImGuiStyle& st = ImGui::GetStyle();
-    const float btnW = 18.0f + 8.0f + st.FramePadding.x * 2.0f; // IconButton 实宽
+    const float btnW = ui::IconButtonSize().x; // IconButton 实宽（显式定尺）。旧式按
+                                               // FramePadding 外推：每键多算 16×缩放 px，
+                                               // 整组比正中偏左（1× 下 24px）
     const float centerW = btnW * 3.0f + st.ItemSpacing.x * 2.0f;
-    const float afterLeft = ImGui::GetCursorPosX() - st.ItemSpacing.x; // SameLine 补偿
     const float centerTarget = x0 + (avail - centerW) * 0.5f;
-    if (centerTarget > afterLeft + st.ItemSpacing.x)
-        ImGui::SetCursorPosX(centerTarget);
+    ImGui::SetCursorPosX(avail < centerW ? x0 : centerTarget); // 过窄贴左，不越界
 
     // 决议 D3：编辑态 Play 灰蓝/播放态 Stop 红调（图标底色承载态色）
     ImGui::PushStyleColor(ImGuiCol_Button,

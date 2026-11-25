@@ -199,6 +199,11 @@ public:
     EditTool Tool() const { return tool_; }
     bool GridVisible() const { return gridVisible_; } // 网格显示（纯视觉）
     bool SnapEnabled() const { return snapEnabled_; } // 拖拽吸附（默认关；Ctrl 临时取反）
+    // 工具/网格/吸附的按钮 2026-11-25 起画在 Scene 画布悬浮胶囊里（SceneViewPanel::
+    // DrawToolPill）；状态仍归 App（Gizmo/快捷键/冒烟同读）——面板经这三写入口回写
+    void SetTool(EditTool t) { tool_ = t; }
+    void SetGridVisible(bool v) { gridVisible_ = v; }
+    void SetSnapEnabled(bool v) { snapEnabled_ = v; }
     void RequestExit() { exitRequested_ = true; }
     void SetGameViewFocused(bool f) { gameViewFocused_ = f; }
     /// M10 批①（ADR-023 D5）：GameView "Ui 预览"卡片态（工具栏开关读写 + 冒烟程序化
@@ -368,7 +373,10 @@ private:
     /// --smoke-ui 帧注入状态机（批③c-2 自 Run 外迁 EditorAppSmoke.cpp；
     /// Run 原位调用且须在 ui_->BeginFrame 前——注入先于 ImGui 帧消费）
     void SmokeUiFrame(uint64_t frame);
-    /// --smoke-ui 末帧裁决位（裁决行已在帧 154 块内打印；此处只回退出码）
+    /// --smoke-ui 工具胶囊段（2026-11-25）：占 K 段之后的空帧 f152-159，由
+    /// SmokeUiFrame 首行调用——既有 A–K 段的帧号锚定不动（总裁决后移到 f160）
+    void SmokeUiToolPillFrame(uint64_t frame);
+    /// --smoke-ui 末帧裁决位（裁决行已在帧 160 块内打印；此处只回退出码）
     bool SmokeUiVerdict();
     /// --smoke-anim 族五挂点（批③c-3 自 Run 外迁 EditorAppSmoke.cpp；挂点原位
     /// 逐位不变）：预循环播种 / EnterPlay 后快照断言 / 帧链 / 帧采样 / 末帧裁决

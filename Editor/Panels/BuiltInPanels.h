@@ -184,6 +184,11 @@ private:
                           const Camera2D& cam, Vec2 c, Vec2 s, float rot);
     /// M8 批②（ADR-019 M2）：选中实体的灯范围圈/Spot 楔形/Blob 椭圆虚框
     void DrawLightGizmos(EditorApp& app, ViewportRenderer& vr, const Camera2D& cam);
+    /// 悬浮工具胶囊（2026-11-25：选择/移动/旋转/四角缩放 ‖ 网格显示/吸附，自全局
+    /// 工具栏左段迁入画布右上角）。canvasW = 画布可用宽度，返回画布局部矩形（原点 =
+    /// 画布左上；本头不引 imgui.h）。交互门控（悬停不穿透）与绘制共用同一算式。
+    void ToolPillRect(float canvasW, float& x, float& y, float& w, float& h) const;
+    void DrawToolPill(EditorApp& app, float canvasW);
 
     DragMode drag_ = DragMode::None;
     bool dragActive_ = false;      // 位移超 4px 阈值后才真正改 Transform（D5 防误触）

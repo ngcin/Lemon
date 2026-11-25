@@ -9,7 +9,7 @@ SceneView/GameView 是真渲染管线渲到纹理贴进视口，**所见即实�
 |---|---|
 | Hierarchy | 实体树、搜索、拖拽父子、右键菜单（创建/复制/删除/Prefab 化）；Play 态显示场景组与跨场景幸存实体（DDOL 徽标） |
 | Inspector | 选中实体的组件列表 + 属性控件 + Add Component 菜单；Prefab 覆盖头栏（Apply/Revert/Break/Select） |
-| SceneView | 编辑相机（平移/缩放/F 框选/网格吸附/像素对齐）、移动/旋转/缩放 gizmo、拾取 |
+| SceneView | 编辑相机（平移/缩放/F 框选/网格吸附/像素对齐）、移动/旋转/缩放 gizmo、拾取；右上角悬浮工具胶囊（变换工具 + 网格显示/吸附开关） |
 | GameView | 游戏相机预览；Aspect 下拉（Free/16:9/4:3/1:1 letterbox）；光照与后处理在此渲（SceneView 恒不渲光照，以 gizmo 圈代替） |
 | AssetBrowser | 项目资产树、缩略图、拖拽进场景/组件槽、导入设置；clip 双击进动画工作台 |
 | Console | 日志分级过滤、脚本异常红字 |
@@ -35,6 +35,10 @@ Play 运行在编辑器进程内的**独立 World**：Edit World（被编辑的�
   （下拉/拖入/右键清空）。
 - 挂脚本：Inspector 的 Script 段 8 槽，逐槽选类型（同类型同实体唯一）。
 - Prefab：改过字段蓝标；组件头栏 Apply（回写源）/ Revert / Break / Select。
+- 变换工具：Scene 画布**右上角的工具胶囊**切换 选择 / 移动 / 旋转 / 四角缩放
+  （快捷键 Q / W / E / R，悬停有提示）；右侧两键是**网格显示**与**拖拽吸附**
+  （吸附 = 平移 8px / 旋转 15° / 缩放 0.25 档，按住 Ctrl 拖拽临时取反）。胶囊会
+  盖住画布右上角一小块，压在下面的实体平移画布即可操作。
 
 ## 界面语言
 
