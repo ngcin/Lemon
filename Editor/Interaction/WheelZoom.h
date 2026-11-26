@@ -26,11 +26,11 @@ struct WheelZoom {
     static constexpr float kMax = 16.0f;
     static constexpr float kDollyScale = 0.0015f; // Defold dolly-delta-scale
     static constexpr float kPreciseUnits = 0.1f;  // JavaFX mac Glass：像素 × 0.1
-    // 手感增益（2026-11-23 用户实测定标）：Defold 精确标定在本机（Logitech 自由
-    // 滚轮，实测一次轻滚 ~1700-2100px）只有 ×1.29-1.37/次——1.5× 实测仍"还有点慢"
-    // → 2.0×（一次轻滚 ≈ ×2，与 Defold 手感对齐用户体感）。唯一手感旋钮：嫌快调小
-    // （1.0 = Defold 精确值），嫌慢调大。
-    static constexpr float kPreciseGain = 2.0f;
+    // 手感增益（2026-11-23 用户实测定标，逐轮实测）：Defold 精确标定在本机（Logitech
+    // 自由滚轮，一次轻滚 ~1700-2100px）只有 ×1.29-1.37/次；1.5× "还有点慢" → 2.0×
+    // 手感过一遍 → 2.5×（当前，试定）。唯一手感旋钮：嫌快调小（1.0 = Defold 精确值），
+    // 嫌慢调大。
+    static constexpr float kPreciseGain = 2.5f;
     static constexpr float kInertia = 0.04f;      // Defold dolly-inertia（秒）
     static constexpr float kSnap = 0.008f;        // Defold ortho 吸附阈（相对差）
     static constexpr float kNotchFactor = 1.064f; // 整格路径每格倍率

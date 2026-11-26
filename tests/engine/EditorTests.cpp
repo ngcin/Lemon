@@ -2121,9 +2121,9 @@ void TestWheelZoom() {
     ExpectNear(std::exp(WheelZoom::PreciseLog(40.0f)),
                std::pow(1.0f / (1.0f - 0.006f), WheelZoom::kPreciseGain), 1e-4f,
                "wheelzoom: 40px = (defold ×1.0060)^gain (one notch equivalent)");
-    Expect(std::exp(WheelZoom::PreciseLog(400.0f)) < 1.15f,
-           "wheelzoom: 400px/帧 < 15% 倍率（增益后）");
-    Expect(std::exp(WheelZoom::PreciseLog(1e4f)) <= 4.01f,
+    Expect(std::exp(WheelZoom::PreciseLog(400.0f)) < 1.18f,
+           "wheelzoom: 400px/帧 < 18% 倍率（增益后）");
+    Expect(std::exp(WheelZoom::PreciseLog(1e4f)) <= 5.67f,
            "wheelzoom: 极端帧双称钳 ×gain 封顶");
 
     // 手势回放：一次"轻扫"的真实像素流（手测待 LEMON_ZOOM_TRACE 实测后以实值复核；
