@@ -48,7 +48,7 @@
 | 组件生命周期约定（add/call/update 挂载） | `Script/event.ts:775 ScriptManager` | C | 04 §2.1 脚本组件接口形状 | M3 |
 | 双通道存档接口形状 | `Script/data.ts:745-1091` | C | 06 §10 Save API | M5 |
 | F3 面板统计项清单 | `Script/main.ts:255-290` | C | 05 §9 性能面板 | M2 |
-| 事件指令树数据格式 + 预编译思想 | `.event` 格式、`command.ts:118 CommandCompiler` | C（冻结 schema） | 06 §11 可视化事件预留 | M8 后 |
+| 事件指令树数据格式 + 预编译思想 | `.event` 格式、`command.ts:118 CommandCompiler` | C（冻结 schema） | 06 §11 可视化事件预留 | **永久出局**（2026-11-25 拍板，08 §4 注记） |
 | Deployment 三平台产物清单 | `title.js:973` | C | 06 §6 packager 产物定义 | M7 |
 | 模板默认素材 | `Templates/arpg-ts-chinese/Assets/`（角色/怪物 Lv1-9/场景/技能/粒子/UI/音频） | **素材直接采用**（MIT 声明 + `THIRD_PARTY.md` 登记），缺口自补 | 06 §7 | M5–M6 |
 | 分区网格粒度自适应 | `scene.ts:3407 optimize()` | C | 03 §5 空间哈希 | M2 |

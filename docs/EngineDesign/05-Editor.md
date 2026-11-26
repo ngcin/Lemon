@@ -292,7 +292,7 @@ struct Chase { LEMON_FIELD(speed, Range{0,500}); LEMON_FIELD(aggroRange); LEMON_
 ## 8. 编辑器扩展性
 
 - 面板/工具经 `EditorModule` 注册表开放（C++ 插件，动态加载 `.ledit` 模块——Luma Plugins 机制裁剪版）；
-- **可视化事件树编辑器（yami 式）不在 v1**：其数据格式（指令树 JSON schema）在 06 §11 冻结预留，编辑器本体待 ARPG 品类实际开工前评估（yami 已证明它是"全项目最大成本单点"，roadmap 决策放弃的理由对我们同样成立）。
+- **可视化事件树编辑器（yami 式）不在 v1**：其数据格式（指令树 JSON schema）在 06 §11 冻结预留，编辑器本体待 ARPG 品类实际开工前评估（yami 已证明它是"全项目最大成本单点"，roadmap 决策放弃的理由对我们同样成立）。**2026-11-25 注记：拍板永久出局**——不做可视化事件层，游戏逻辑一律 C# 作者路径；06 §11 预留随之关闭。
 
 ## 9. 性能面板（F3）与调试体验
 

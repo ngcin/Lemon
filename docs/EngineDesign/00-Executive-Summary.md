@@ -41,7 +41,7 @@
 |---|---|---|---|
 | **吸血鬼幸存者类（首发验证品类）** | 万级怪物 + 弹幕 + 特效同屏；刷怪导演；大量命中判定 | 实例化合批渲染、空间哈希 broadphase、对象池、命中盒系统、刷怪导演、粒子池、经验/掉落物系统 | P0 |
 | **塔防** | 寻路（怪群）、格子放置交互、波次编排 | Tilemap + chunk 烘焙、FlowField 流场寻路、放置交互状态机（编辑器/游戏同源）、波次导演 | P1 |
-| **ARPG** | 技能/状态机/势力敌对/装备数值/剧情对话 | 技能系统（弹幕/命中盒/冷却）、状态效果、Team 势力表、背包/装备数据组件、（后期）可视化事件树 | P1 |
+| **ARPG** | 技能/状态机/势力敌对/装备数值/剧情对话 | 技能系统（弹幕/命中盒/冷却）、状态效果、Team 势力表、背包/装备数据组件、（后期）剧情对话（C#+模板承载；可视化事件树 2026-11-25 拍板出局） | P1 |
 | **增量放置** | 超长时间运行稳定性（数值溢出、存档体积）、大量 UI | 大数（double + 后期 BigInteger 桥）、离线结算钩子、存档分通道、UI 层 | P2 |
 
 **共性风格约束**（用户明确）：怪物特别多、割草爽感优先；不深入依赖物理跳跃的玩法。因此：渲染与模拟的吞吐 > 物理精度；分离力/软碰撞 > 刚体碰撞；位图数字飘血 > 动态文本栅格化。
@@ -67,7 +67,7 @@
 | 引擎 | 一句话结论 | 对 Lemon 的最大贡献 |
 |---|---|---|
 | **Luma**（C++20 + Dawn/WebGPU + CoreCLR，MIT，17.8 万行 C++） | 商业级体量的数据驱动 2D 引擎，架构与我们的需求几乎完全对口，但其 Dawn/WebGPU 抽象层不是我们想要的 Vulkan 直写 | ①"提取-双缓冲-插值-合批"渲染流水线（`Application/RenderableManager.h`，仅 93 行头，直接移植）；②POD 合批键（`SceneRenderer.h` FastSpriteBatchKey）；③CoreCLRHost C# 宿主全套（`Scripting/CoreCLRHost.*` + Luma.SDK）；④粒子 GPU 布局（`Data/ParticleData.h` 4×vec4）；⑤JobSystem 工作窃取（`Event/JobSystem.h`）；⑥编辑器面板框架与 ComponentRegistry 反射 Inspector |
-| **yami-rpg-editor**（Electron+WebGL+TS，**MIT**，编辑器 10.7 万行 JS + 运行时 4.3 万行 TS） | 完整度最好、上过 Steam 的 RPG 引擎；开箱即用范式最完整，但性能天花板在 JS 逻辑层与 Electron 壳 | 数据 schema 与设计思想移植（代码虽为 MIT，但 JS/TS 对 C++ 引擎无拷贝价值）：GUID+manifest 资产管线、场景 JSON+行程编码格式、Team 势力表 schema、事件指令树的数据格式（后期）、F3 性能面板统计项、Deployment 产物清单、双通道存档接口形状；**默认素材（MIT）可直接用作我们的模板素材底包**（发布物保留版权声明） |
+| **yami-rpg-editor**（Electron+WebGL+TS，**MIT**，编辑器 10.7 万行 JS + 运行时 4.3 万行 TS） | 完整度最好、上过 Steam 的 RPG 引擎；开箱即用范式最完整，但性能天花板在 JS 逻辑层与 Electron 壳 | 数据 schema 与设计思想移植（代码虽为 MIT，但 JS/TS 对 C++ 引擎无拷贝价值）：GUID+manifest 资产管线、场景 JSON+行程编码格式、Team 势力表 schema、事件指令树的数据格式（2026-11-25 拍板出局）、F3 性能面板统计项、Deployment 产物清单、双通道存档接口形状；**默认素材（MIT）可直接用作我们的模板素材底包**（发布物保留版权声明） |
 | **MoteurJV**（C++17 + raylib + ImGui，MIT，引擎仅 4606 行） | 教学级小引擎，但编辑器交互设计（单文件 2035 行）是 Unity 风格编辑器的最佳最小样板 | ①Play/Stop 整场景 JSON 快照沙盒；②Undo 快照器（ADR-009 后主方案换 Prowl2D 属性级双轨，快照器保留 Play 沙盒与退化路径）；③**行为组件目录**（Spawner/Chase/Shooter/Projectile/Hazard/Collectible…）——这就是割草品类的预制组件面，直接采纳；④"后端零泄漏"门面纪律 |
 | **Editor-RPG2D**（C++23 + SFML3，开放署名，2.7 万行） | 纯编辑器无运行时，但编辑器交互工程是高质量参考实现（30 控件 + 4 编辑器） | **代码可拷（注明出处）**：①编辑器模式栈（`EditorsManager.cpp` ~40 行）；②GUI 双指针焦点仲裁（`GUIManager.cpp`）；③"GUI 未占用才轮到场景"放行约定；④放置交互状态机（`CursorOnMap.cpp`，塔防摆塔直接用）；⑤自动瓦片 Group+friends 数据结构；⑥一 chunk 一 VertexArray 烘焙 + 相机剔除 |
 | **Looper**（C++20 + 原生 Vulkan + ImGui，约 1.77 万行，本地副本缺 LICENSE） | 唯一的"裸 Vulkan 2D 精灵 + 编辑器"实操样本 | 实现期对照代码（**暂只借鉴不拷贝**，待核实上游许可）：per-instance SSBO 海量精灵（`engine/renderer/renderer.cpp:854-915`）、脏更新、VMA 用法、编辑器 gizmo |
