@@ -37,6 +37,7 @@
 // 依赖本机工具：dotnet（win 侧闭包用内置 PE import 解析——dumpbin 要 vcvars
 // 环境，用户裸 shell 会哑火，批⑦ 决策 D-7b 弃外呼）；zip/bsdtar（批③）；NSIS
 // makensis（批④ --nsi 安装器编译，THIRD_PARTY 构建期工具行）。
+#include <algorithm>
 #include <cctype>
 #include <cstdio>
 #include <cstdint>
@@ -50,6 +51,10 @@
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
+
+#ifndef _WIN32
+#include <dlfcn.h> // MoltenVK api_version 实装探测（批⑥；mac 分支专用）
+#endif
 
 #include "Core/Process.h" // CurrentProcessId（批⑦ win 清账：unistd/getpid POSIX-only）
 
@@ -890,8 +895,12 @@ int main(int argc, char** argv) {
 #else
     CopyFileTo(gameExe, out / "lemon-game");
     fs::path moltenVk;
+    // 探测路径族（批⑥ C1：补 arm64 brew 前缀 /opt/homebrew 两档——Intel 路径照旧
+    // 在前，本机 x64 命中序不变；arm64 宿主为顺带补齐非移植矩阵升级）
     for (const fs::path& c : {fs::path("/usr/local/opt/molten-vk/lib/libMoltenVK.dylib"),
-                              fs::path("/usr/local/lib/libMoltenVK.dylib")})
+                              fs::path("/usr/local/lib/libMoltenVK.dylib"),
+                              fs::path("/opt/homebrew/opt/molten-vk/lib/libMoltenVK.dylib"),
+                              fs::path("/opt/homebrew/lib/libMoltenVK.dylib")})
         if (fs::is_regular_file(c, ec)) {
             moltenVk = c;
             break;
@@ -965,16 +974,90 @@ int main(int argc, char** argv) {
     RunOk("codesign -f -s - " + Quote(out / "lemon-game"), "签名 lemon-game");
     for (const auto& [name, real] : bundle)
         RunOk("codesign -f -s - " + Quote(out / name), "签名 " + name);
-    // ICD 清单（api_version 抄系统注册位；相对 library_path 随包可搬迁）
+    // ICD 清单（api_version 三级探测，批⑥ 兜底探测化；相对 library_path 随包可搬迁）：
+    // ① 系统注册位 JSON（env VK_DRIVER_FILES/VK_ICD_FILENAMES 指名列优先 → 两个 brew
+    //    etc 前缀的 icd.d 扫描、字典序钉死；只收 library_path 含 MoltenVK 的清单）；
+    // ② 抄不到 → dlopen 包内 libMoltenVK.dylib，经 vkGetInstanceProcAddr(NULL) 取
+    //    vkEnumerateInstanceVersion 探实装版本；③ 再失败 → 红字 + 保守 1.1.0（不阻塞
+    //    出包，批文件 D6-2）。旧版单点抄 /usr/local/etc + 抄不到静默写死 1.4.0（路径族
+    //    缺 arm64 / 版本可虚高于包内 dylib 实装 → loader 校验拒载面）两坑一并收口。
     if (!moltenVk.empty()) {
-        std::string apiVer = "1.4.0";
-        std::ifstream sj("/usr/local/etc/vulkan/icd.d/MoltenVK_icd.json");
-        if (sj) {
+        std::string apiVer, apiVerSrc;
+        std::vector<fs::path> regCandidates;
+        auto splitEnv = [&regCandidates](const char* v) {
+            const std::string list(v);
+            for (size_t p = 0; p <= list.size();) {
+                size_t q = list.find(':', p);
+                if (q == std::string::npos) q = list.size();
+                if (q > p) regCandidates.push_back(list.substr(p, q - p));
+                p = q + 1;
+            }
+        };
+        if (const char* v = std::getenv("VK_DRIVER_FILES"))
+            splitEnv(v); // 新名优先（loader 同语义：在场即忽略旧名）
+        else if (const char* v = std::getenv("VK_ICD_FILENAMES"))
+            splitEnv(v);
+        for (const fs::path& dir : {fs::path("/usr/local/etc/vulkan/icd.d"),
+                                    fs::path("/opt/homebrew/etc/vulkan/icd.d")}) {
+            std::error_code dec;
+            if (!fs::is_directory(dir, dec)) continue;
+            std::vector<fs::path> jsons;
+            for (auto& e : fs::directory_iterator(dir, dec))
+                if (e.path().extension() == ".json") jsons.push_back(e.path());
+            std::sort(jsons.begin(), jsons.end()); // 目录序不确定 → 字典序钉死（收件序纪律）
+            regCandidates.insert(regCandidates.end(), jsons.begin(), jsons.end());
+        }
+        for (const fs::path& jf : regCandidates) {
+            std::ifstream sj(jf);
+            if (!sj) continue;
             std::string t((std::istreambuf_iterator<char>(sj)), std::istreambuf_iterator<char>());
             const Json j = Json::parse(t, nullptr, false);
-            if (!j.is_discarded() && j.contains("ICD") && j["ICD"].contains("api_version"))
-                apiVer = j["ICD"]["api_version"].get<std::string>();
+            if (j.is_discarded() || !j.contains("ICD")) continue;
+            const Json& icdJ = j["ICD"];
+            if (!icdJ.contains("api_version") || !icdJ["api_version"].is_string()) continue;
+            const std::string lp =
+                icdJ.contains("library_path") && icdJ["library_path"].is_string()
+                    ? icdJ["library_path"].get<std::string>()
+                    : std::string();
+            if (lp.find("MoltenVK") == std::string::npos) continue; // 别家 ICD 清单不收
+            apiVer = icdJ["api_version"].get<std::string>();
+            apiVerSrc = "注册位 " + jf.string();
+            break;
         }
+        if (apiVer.empty()) {
+            // ② 包内 dylib 实装探测（局部 Vulkan ABI 三件签名跨版本稳定，零
+            //    vulkan-headers 新依赖；ad-hoc 签名本机加载合法）
+            using VkResult = int32_t;
+            using VkInstance = void*;
+            using PFN_GetProc = void* (*)(VkInstance, const char*);
+            using PFN_EnumVer = VkResult (*)(uint32_t*);
+            constexpr VkResult kVkSuccess = 0;
+            if (void* h = dlopen((out / "libMoltenVK.dylib").c_str(), RTLD_LAZY | RTLD_LOCAL)) {
+                if (PFN_GetProc gp =
+                        reinterpret_cast<PFN_GetProc>(dlsym(h, "vkGetInstanceProcAddr"))) {
+                    if (PFN_EnumVer ev = reinterpret_cast<PFN_EnumVer>(
+                            gp(nullptr, "vkEnumerateInstanceVersion"))) {
+                        uint32_t v = 0;
+                        if (ev(&v) == kVkSuccess && v != 0) {
+                            char buf[32];
+                            std::snprintf(buf, sizeof(buf), "%u.%u.%u", v >> 22,
+                                          (v >> 12) & 0x3FFu, v & 0xFFFu);
+                            apiVer = buf;
+                            apiVerSrc = "包内 dylib 实装探测";
+                        }
+                    }
+                }
+                dlclose(h);
+            }
+        }
+        if (apiVer.empty()) {
+            apiVer = "1.1.0"; // ③ 保守兜底（1.1 = MoltenVK 全系支持基线；虚高值才致拒载）
+            apiVerSrc = "保守兜底";
+            std::printf("[lemon-packager] WARN ICD api_version 注册位/实装探测两路全空——"
+                        "写保守 1.1.0（出包不阻塞，D6-2）\n");
+        }
+        std::printf("[lemon-packager] ICD api_version = %s（%s）\n", apiVer.c_str(),
+                    apiVerSrc.c_str());
         std::ofstream icd(out / "MoltenVK_icd.json", std::ios::trunc);
         icd << "{\n  \"file_format_version\": \"1.0.0\",\n  \"ICD\": {\n"
             << "    \"library_path\": \"libMoltenVK.dylib\",\n"
