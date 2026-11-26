@@ -229,6 +229,14 @@ struct Chase { LEMON_FIELD(speed, Range{0,500}); LEMON_FIELD(aggroRange); LEMON_
 > 用 NavigationSystem 已建场，编辑态无 FlowFollower（系统早退）时按输入签名缓存的
 > 预览场绘制（NavGoal/阻挡/地形变更才重建）；SceneView 格心短线 + 箭头（积分距离
 > 分级色；>16k 格抽稀），只进 sceneRT。见 [批⑤](../Plans/M9/2026-11-09-b5-flowfield.md)。
+>
+> **M9 S2 瓦片类型管理注（2026-11-25，[批文件](../Plans/M9/2026-11-25-s2-tileset-add-tile-ui.md)）**：
+> `tiles[]` 全 UI 化（免手改 JSON）——网格「+」尾格 popup 表单 / AssetBrowser 拖 sprite
+> 入网格快速追加 = `AddTile`（**append-only**：场景瓦存 tiles 下标，中段插删会移位改坏
+> 已有地图，故只准尾部追加，删除归后续批）；瓦详情增贴图槽 = `SetTileSprite`（只改 guid
+> 不动下标）与组 DragInt = `SetTileGroup`（两防线落盘前拦：自动瓦表引用瓦拒移出组 /
+> 空瓦拒入组）。写回复用单点 `WriteTileset`；换贴落盘延迟到 `EndCombo` 后（Rescan 在
+> `Entries()` 遍历中途重排容器——迭代器失效防线）。同 sprite 多瓦合法（透明碰撞瓦用例）。
 | **AnimationEditor** | 帧序列拖拽、每帧时长、Loop 模式（Once/Loop/PingPong/Random/Queue，duality SpriteAnimator 设计）、实时预览、帧事件打点 | duality 思想 + 自研 |
 | **ParticleEditor** | 发射器全参数 + 曲线（颜色/尺寸/速率）实时预览、预设保存为资产 | Luma 思想；模拟即运行时粒子系统 |
 

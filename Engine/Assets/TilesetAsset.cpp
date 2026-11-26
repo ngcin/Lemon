@@ -124,4 +124,17 @@ std::string SerializeTilesetJson(const TilesetData& d) {
     return doc.dump(2);
 }
 
+bool AppendTile(TilesetData& d, const TilesetTile& t, std::string* err) {
+    auto fail = [err](const char* msg) {
+        if (err) *err = msg;
+        return false;
+    };
+    if (!d.ok) return fail("tileset: append on !ok data");
+    if (t.spriteGuid == 0) return fail("tileset: tile sprite guid invalid (16-hex)");
+    if (d.tiles.size() >= kTilesetMaxTiles) return fail("tileset: tiles > 4096");
+    d.tiles.push_back(t);
+    // 上限内 group/solid 任意合法；maskToTile 值域只增不减，追加不可能越域
+    return true;
+}
+
 } // namespace lemon::assets

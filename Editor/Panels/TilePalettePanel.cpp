@@ -1,7 +1,8 @@
 // Lemon 编辑器 — TilePalette 面板（M9 批④；ADR-021 D6）
-// 面板职责：选瓦/选工具/资产标志编辑/新建 tilemap；落笔本体在 SceneView
+// 面板职责：选瓦/选工具/资产标志编辑/瓦片类型管理（M9 S2 添加/换贴/组——tiles[]
+// 全 UI 化）/新建 tilemap；落笔本体在 SceneView
 // （TileBrushState 帧戳 + 左键仲裁）。目标 tileset 恒随场景 tilemap（防混用）；
-// Play 中只读。solid/empty 写入 = SerializeTilesetJson + 原子写 + Rescan +
+// Play 中只读。tiles/empty 写入 = SerializeTilesetJson + 原子写 + Rescan +
 // ResolveTilemap（资产级，不进场景 Undo——D-④f）。
 #include <algorithm>
 #include <cstdio>
@@ -191,6 +192,92 @@ bool TilePalettePanel::SetEmptyTile(EditorApp& app, uint32_t tile, bool enable,
     return true;
 }
 
+bool TilePalettePanel::AddTile(EditorApp& app, uint64_t spriteGuid, bool solid,
+                               uint32_t group, std::string& err) {
+    using loc::tr;
+    if (app.Ctx().Playing()) {
+        err = tr("tilemap.create_disabled_play");
+        return false;
+    }
+    if (!EnsureTileset(app) || !data_.ok) {
+        err = tr("tilemap.err_no_tileset");
+        return false;
+    }
+    if (spriteGuid == 0) {
+        err = tr("tilemap.err_nosprite");
+        return false;
+    }
+    if (data_.tiles.size() >= assets::kTilesetMaxTiles) {
+        err = tr("tilemap.err_add_cap");
+        return false;
+    }
+    assets::TilesetData next = data_;
+    if (!assets::AppendTile(next, {spriteGuid, solid, group}, nullptr)) {
+        err = tr("tilemap.err_add_cap"); // 助手兜底（理论上预检已拦）
+        return false;
+    }
+    if (!WriteTileset(app, next, err)) return false;
+    data_ = std::move(next);
+    app.Ctx().TileBrush().selectedTile =
+        (uint32_t)(data_.tiles.size() - 1); // 选中新瓦，落笔立即可用
+    return true;
+}
+
+bool TilePalettePanel::SetTileGroup(EditorApp& app, uint32_t tile, uint32_t group,
+                                    std::string& err) {
+    using loc::tr;
+    if (app.Ctx().Playing()) {
+        err = tr("tilemap.create_disabled_play");
+        return false;
+    }
+    if (!EnsureTileset(app) || !data_.ok || tile >= data_.tiles.size()) {
+        err = tr("tilemap.err_no_tileset");
+        return false;
+    }
+    if (data_.tiles[tile].group == group) return true;
+    // 防线①：自动瓦映射表引用的瓦移出组 → 下轮解析失败（红字只读死档），落盘前拒
+    if (data_.hasAutotile && group != data_.autotileGroup &&
+        std::find(data_.maskToTile.begin(), data_.maskToTile.end(), tile) !=
+            data_.maskToTile.end()) {
+        err = tr("tilemap.err_group_autotile");
+        return false;
+    }
+    // 防线②：空瓦（擦除落点）不准移入自动瓦组（SetEmptyTile 同款互斥，防语义自相矛盾）
+    if (data_.hasAutotile && data_.hasEmpty && data_.emptyTile == tile &&
+        group == data_.autotileGroup) {
+        err = tr("tilemap.err_empty_group");
+        return false;
+    }
+    assets::TilesetData next = data_;
+    next.tiles[tile].group = group;
+    if (!WriteTileset(app, next, err)) return false;
+    data_ = std::move(next);
+    return true;
+}
+
+bool TilePalettePanel::SetTileSprite(EditorApp& app, uint32_t tile, uint64_t spriteGuid,
+                                     std::string& err) {
+    using loc::tr;
+    if (app.Ctx().Playing()) {
+        err = tr("tilemap.create_disabled_play");
+        return false;
+    }
+    if (!EnsureTileset(app) || !data_.ok || tile >= data_.tiles.size()) {
+        err = tr("tilemap.err_no_tileset");
+        return false;
+    }
+    if (spriteGuid == 0) {
+        err = tr("tilemap.err_nosprite");
+        return false;
+    }
+    if (data_.tiles[tile].spriteGuid == spriteGuid) return true;
+    assets::TilesetData next = data_;
+    next.tiles[tile].spriteGuid = spriteGuid; // 只改 guid，下标不动（场景瓦安全）
+    if (!WriteTileset(app, next, err)) return false;
+    data_ = std::move(next);
+    return true;
+}
+
 bool TilePalettePanel::CreateTilemapForTest(EditorApp& app, uint32_t w, uint32_t h,
                                             uint32_t cell) {
     std::string err;
@@ -221,11 +308,38 @@ bool TilePalettePanel::SetEmptyTileForTest(EditorApp& app, uint32_t tile, bool e
     return ok;
 }
 
+bool TilePalettePanel::AddTileForTest(EditorApp& app, uint64_t spriteGuid, bool solid,
+                                      uint32_t group) {
+    std::string err;
+    const bool ok = AddTile(app, spriteGuid, solid, group, err);
+    msg_ = ok ? loc::tr("tilemap.saved") : err;
+    msgOk_ = ok;
+    return ok;
+}
+
+bool TilePalettePanel::SetTileGroupForTest(EditorApp& app, uint32_t tile, uint32_t group) {
+    std::string err;
+    const bool ok = SetTileGroup(app, tile, group, err);
+    msg_ = ok ? loc::tr("tilemap.saved") : err;
+    msgOk_ = ok;
+    return ok;
+}
+
+bool TilePalettePanel::SetTileSpriteForTest(EditorApp& app, uint32_t tile,
+                                            uint64_t spriteGuid) {
+    std::string err;
+    const bool ok = SetTileSprite(app, tile, spriteGuid, err);
+    msg_ = ok ? loc::tr("tilemap.saved") : err;
+    msgOk_ = ok;
+    return ok;
+}
+
 void TilePalettePanel::DrawTileGrid(EditorApp& app) {
     using loc::tr;
     using loc::trFmt;
     EditorContext& ctx = app.Ctx();
     TileBrushState& tb = ctx.TileBrush();
+    const bool playing = ctx.Playing();
     if (data_.tiles.empty()) return;
     if (tb.selectedTile >= data_.tiles.size()) tb.selectedTile = 0;
 
@@ -282,6 +396,46 @@ void TilePalettePanel::DrawTileGrid(EditorApp& app) {
         if (((int)i + 1) % cols != 0 && i + 1 < data_.tiles.size()) ImGui::SameLine();
         ImGui::PopID();
     }
+    // 「+」尾格（M9 S2）：追加式添加入口（场景瓦存 tiles 下标 → 只准尾部追加）；
+    // 拖 sprite 资产入格 = 快速追加（AnimationPanel 拖放先例），点格 = 表单
+    ImGui::PushID("add_tile");
+    ImGui::BeginDisabled(playing);
+    if ((int)data_.tiles.size() % cols != 0) ImGui::SameLine();
+    if (ImGui::InvisibleButton("##add", ImVec2(edge, edge))) {
+        addSpriteGuid_ = 0; // 每次打开重置表单
+        addSolid_ = false;
+        addGroup_ = 0;
+        ImGui::OpenPopup("tilemap_add");
+    }
+    {
+        const ImVec2 mn = ImGui::GetItemRectMin();
+        const ImVec2 mx = ImGui::GetItemRectMax();
+        dl->AddRect(mn, mx, ImGui::GetColorU32(ImVec4(0.45f, 0.55f, 0.65f, 0.6f)), 4.0f, 0,
+                    1.5f);
+        const ImVec2 ts = ImGui::CalcTextSize("+");
+        dl->AddText(ImVec2((mn.x + mx.x - ts.x) * 0.5f, (mn.y + mx.y - ts.y) * 0.5f),
+                    ImGui::GetColorU32(ImVec4(0.60f, 0.70f, 0.80f, 1.0f)), "+");
+    }
+    if (ImGui::BeginDragDropTarget()) {
+        if (const ImGuiPayload* pay = ImGui::AcceptDragDropPayload("LemonAsset")) {
+            AssetDragPayload d{};
+            std::memcpy(&d, pay->Data, sizeof(d));
+            if (d.kind == 0 && d.guid != 0) {
+                std::string err;
+                if (!AddTile(app, d.guid, false, 0, err)) {
+                    msg_ = err;
+                    msgOk_ = false;
+                } else {
+                    msg_ = tr("tilemap.saved");
+                    msgOk_ = true;
+                }
+            }
+        }
+        ImGui::EndDragDropTarget();
+    }
+    ImGui::EndDisabled();
+    DrawAddTileForm(app);
+    ImGui::PopID();
     ImGui::EndChild();
 }
 
@@ -303,10 +457,81 @@ void TilePalettePanel::DrawTileDetails(EditorApp& app, bool playing) {
                                   std::to_string(data_.tiles[sel].group)})
                                .c_str());
     ImGui::BeginDisabled(playing);
+    // 贴图槽（M9 S2 换贴图）：28×28 缩略图 + 下拉 + 拖入；只改 guid 不动下标。
+    // 落盘延迟到 EndCombo 之后（WriteTileset→Rescan 会在遍历 Entries() 中途重排容器）
+    {
+        const AssetDatabase& db = ctx.Assets();
+        const AssetEntry* se = db.FindByGuid(data_.tiles[sel].spriteGuid);
+        if (void* thumb =
+                (se && !se->missing) ? app.AssetGpu().Thumbnail(se->guid) : nullptr)
+            ImGui::Image(thumb, ImVec2(28, 28));
+        else
+            ImGui::Button("×", ImVec2(28, 28)); // 悬空引用红占位
+        ImGui::SameLine();
+        char label[160];
+        std::snprintf(label, sizeof(label), "%s%s",
+                      (se && se->missing) ? "⚠ " : "",
+                      se ? se->FileName().c_str() : tr("tilemap.err_nosprite"));
+        uint64_t pendingGuid = 0;
+        ImGui::SetNextItemWidth(-1);
+        if (ImGui::BeginCombo("##tile_sprite", label)) {
+            for (const auto& e : db.Entries()) {
+                if (e.type != AssetType::Sprite) continue;
+                // 列表项用 relPath（唯一）：不同子目录同名文件用 FileName 撞 ImGui ID
+                char item[192];
+                std::snprintf(item, sizeof(item), "%s%s%s",
+                              e.guid == data_.tiles[sel].spriteGuid ? "√ " : "",
+                              e.missing ? "⚠ " : "", e.relPath.c_str());
+                if (ImGui::Selectable(item, e.guid == data_.tiles[sel].spriteGuid))
+                    pendingGuid = e.guid;
+            }
+            ImGui::EndCombo();
+        }
+        if (pendingGuid != 0) {
+            std::string err;
+            if (!SetTileSprite(app, sel, pendingGuid, err)) {
+                msg_ = err;
+                msgOk_ = false;
+            } else {
+                msg_ = tr("tilemap.saved");
+                msgOk_ = true;
+            }
+        }
+        if (ImGui::BeginDragDropTarget()) {
+            if (const ImGuiPayload* pay = ImGui::AcceptDragDropPayload("LemonAsset")) {
+                AssetDragPayload d{};
+                std::memcpy(&d, pay->Data, sizeof(d));
+                if (d.kind == 0 && d.guid != 0) {
+                    std::string err;
+                    if (!SetTileSprite(app, sel, d.guid, err)) {
+                        msg_ = err;
+                        msgOk_ = false;
+                    } else {
+                        msg_ = tr("tilemap.saved");
+                        msgOk_ = true;
+                    }
+                }
+            }
+            ImGui::EndDragDropTarget();
+        }
+    }
     bool solid = data_.tiles[sel].solid;
     if (ImGui::Checkbox(tr("tilemap.solid"), &solid)) {
         std::string err;
         if (!SetTileSolid(app, sel, solid, err)) {
+            msg_ = err;
+            msgOk_ = false;
+        } else {
+            msg_ = tr("tilemap.saved");
+            msgOk_ = true;
+        }
+    }
+    // 组（M9 S2）：0 = 不参与自动瓦片；自动瓦表引用瓦/空瓦入组两防线在 SetTileGroup
+    int group = (int)data_.tiles[sel].group;
+    if (ImGui::DragInt(tr("tilemap.group"), &group, 0.2f, 0, 1 << 20)) {
+        if (group < 0) group = 0;
+        std::string err;
+        if (!SetTileGroup(app, sel, (uint32_t)group, err)) {
             msg_ = err;
             msgOk_ = false;
         } else {
@@ -347,6 +572,63 @@ void TilePalettePanel::DrawTileDetails(EditorApp& app, bool playing) {
                                      .c_str());
     else
         ImGui::TextDisabled("%s", tr("tilemap.empty_none"));
+}
+
+/// 「+」尾格 popup 表单（M9 S2）：精灵下拉 + 拖入 + solid + group；
+/// 表单态（addSpriteGuid_/addSolid_/addGroup_）在点「+」时重置
+void TilePalettePanel::DrawAddTileForm(EditorApp& app) {
+    using loc::tr;
+    if (!ImGui::BeginPopup("tilemap_add")) return;
+    const AssetDatabase& db = app.Ctx().Assets();
+    ImGui::TextUnformatted(tr("tilemap.add_title"));
+    ImGui::Separator();
+    // 精灵槽（InspectorPanel::DrawSpriteSlot 同款交互：缩略图 + 下拉 + 拖入）
+    const AssetEntry* se = addSpriteGuid_ ? db.FindByGuid(addSpriteGuid_) : nullptr;
+    if (void* tex = (se && !se->missing) ? app.AssetGpu().Thumbnail(se->guid) : nullptr)
+        ImGui::Image(tex, ImVec2(28, 28));
+    else
+        ImGui::Button("·", ImVec2(28, 28)); // 未选择占位
+    ImGui::SameLine();
+    char label[160];
+    std::snprintf(label, sizeof(label), "%s%s", (se && se->missing) ? "⚠ " : "",
+                  se ? se->FileName().c_str() : tr("tilemap.pick_sprite"));
+    ImGui::SetNextItemWidth(-1);
+    if (ImGui::BeginCombo("##add_sprite", label)) {
+        for (const auto& e : db.Entries()) {
+            if (e.type != AssetType::Sprite) continue;
+            char item[192];
+            std::snprintf(item, sizeof(item), "%s%s%s",
+                          e.guid == addSpriteGuid_ ? "√ " : "", e.missing ? "⚠ " : "",
+                          e.relPath.c_str());
+            if (ImGui::Selectable(item, e.guid == addSpriteGuid_)) addSpriteGuid_ = e.guid;
+        }
+        ImGui::EndCombo();
+    }
+    if (ImGui::BeginDragDropTarget()) {
+        if (const ImGuiPayload* pay = ImGui::AcceptDragDropPayload("LemonAsset")) {
+            AssetDragPayload d{};
+            std::memcpy(&d, pay->Data, sizeof(d));
+            if (d.kind == 0 && d.guid != 0) addSpriteGuid_ = d.guid;
+        }
+        ImGui::EndDragDropTarget();
+    }
+    ImGui::Checkbox(tr("tilemap.solid"), &addSolid_);
+    ImGui::DragInt(tr("tilemap.group"), &addGroup_, 0.2f, 0, 1 << 20);
+    if (addGroup_ < 0) addGroup_ = 0;
+    ImGui::BeginDisabled(addSpriteGuid_ == 0);
+    if (ImGui::Button(tr("tilemap.add_btn"))) {
+        std::string err;
+        if (!AddTile(app, addSpriteGuid_, addSolid_, (uint32_t)addGroup_, err)) {
+            msg_ = err;
+            msgOk_ = false;
+        } else {
+            msg_ = tr("tilemap.saved");
+            msgOk_ = true;
+            ImGui::CloseCurrentPopup();
+        }
+    }
+    ImGui::EndDisabled();
+    ImGui::EndPopup();
 }
 
 void TilePalettePanel::DrawCreateForm(EditorApp& app, bool playing) {

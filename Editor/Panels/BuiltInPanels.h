@@ -857,11 +857,12 @@ private:
 };
 
 /// TilePalette（M9 批④）：`.tileset` 瓦格选择 + 五工具（笔刷/矩形/洪水/取色/擦除）
-/// + 碰撞 solid/空瓦编辑 + 新建 tilemap。按需窗口（OpenByDefault=false；双击
+/// + 碰撞 solid/空瓦编辑 + 瓦片类型管理（M9 S2：添加瓦片/换贴图/组编辑——tiles[]
+/// 全 UI 化，免手改 JSON）+ 新建 tilemap。按需窗口（OpenByDefault=false；双击
 /// .tileset / Window 菜单进入），预停靠右栏（不抢 Scene/Animation 标签组）。
 /// 目标图 = 场景 tilemap 的 tileset（防双 tileset 混用）；Play 中只读。
 /// 落笔本体在 SceneView（TileBrushState 帧戳可见性 + 左键仲裁）；本面板只做
-/// 选瓦/工具/资产写盘（solid/empty → WriteFileAtomic + Rescan + ResolveTilemap）。
+/// 选瓦/工具/资产写盘（tiles/empty → WriteFileAtomic + Rescan + ResolveTilemap）。
 class TilePalettePanel final : public IEditorPanel {
 public:
     const char* Name() const override { return "TilePalette"; }
@@ -869,10 +870,13 @@ public:
     void OnGui(EditorApp& app) override;
     /// AssetBrowser 双击 .tileset → EditorApp::OpenTilePaletteEditor 落点
     void SetTarget(uint64_t guid) { targetGuid_ = guid; }
-    // ---- smoke-tile hooks（全部走 UI 同路径：新建/碰撞/空瓦）----
+    // ---- smoke-tile hooks（全部走 UI 同路径：新建/碰撞/空瓦/添加/换贴/组）----
     bool CreateTilemapForTest(EditorApp& app, uint32_t w, uint32_t h, uint32_t cell);
     bool SetTileSolidForTest(EditorApp& app, uint32_t tile, bool solid);
     bool SetEmptyTileForTest(EditorApp& app, uint32_t tile, bool enable);
+    bool AddTileForTest(EditorApp& app, uint64_t spriteGuid, bool solid, uint32_t group);
+    bool SetTileGroupForTest(EditorApp& app, uint32_t tile, uint32_t group);
+    bool SetTileSpriteForTest(EditorApp& app, uint32_t tile, uint64_t spriteGuid);
     uint64_t TargetGuidForTest() const { return targetGuid_; }
     uint64_t LoadedGuidForTest() const { return loadedGuid_; }
     const std::string& LastMessageForTest() const { return msg_; }
@@ -885,9 +889,18 @@ private:
                        std::string& err);
     bool SetTileSolid(EditorApp& app, uint32_t tile, bool solid, std::string& err);
     bool SetEmptyTile(EditorApp& app, uint32_t tile, bool enable, std::string& err);
+    /// M9 S2 瓦片类型管理：添加（append-only——场景瓦存 tiles 下标，中段插删会
+    /// 整体移位改坏已有地图）/ 换贴图（只改 guid 不动下标）/ 组编辑（自动瓦表
+    /// 引用瓦拒移出组；空瓦拒入组——两防线都在落盘前）
+    bool AddTile(EditorApp& app, uint64_t spriteGuid, bool solid, uint32_t group,
+                 std::string& err);
+    bool SetTileGroup(EditorApp& app, uint32_t tile, uint32_t group, std::string& err);
+    bool SetTileSprite(EditorApp& app, uint32_t tile, uint64_t spriteGuid, std::string& err);
     void DrawTileGrid(EditorApp& app);
     void DrawTileDetails(EditorApp& app, bool playing);
     void DrawCreateForm(EditorApp& app, bool playing);
+    /// 「+」尾格 popup 表单（sprite 下拉 + 拖入 + solid + group）
+    void DrawAddTileForm(EditorApp& app);
 
     uint64_t targetGuid_ = 0;              // 双击目标（场景无图时 = 新建默认）
     uint64_t loadedGuid_ = 0, loadedHash_ = 0; // 解析缓存键
@@ -896,6 +909,9 @@ private:
     std::string msg_;                      // 上次写盘/新建结果（红/绿一行）
     bool msgOk_ = false;
     int newW_ = 40, newH_ = 24, newCell_ = 32;
+    uint64_t addSpriteGuid_ = 0;           // 添加表单态（打开「+」时重置）
+    bool addSolid_ = false;
+    int addGroup_ = 0;
 };
 
 // ---- Package（S2 批②：Windows 打包薄壳——VM 农场编排链编辑器面）----

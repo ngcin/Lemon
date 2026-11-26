@@ -86,6 +86,8 @@ MyGame/                                   # 用户项目（升级永不触碰）
 > **M9 批③ 自动瓦片注（2026-11-09）**：47 类规则冻结 = 8 位掩码 **bit0 N / bit1 NE / bit2 E / bit3 SE / bit4 S / bit5 SW / bit6 W / bit7 NW**，角落位仅当相邻两边均在时有效（NE⇒N&E、SE⇒E&S、SW⇒S&W、NW⇒W&N）→ 256 掩码压缩为 47 等价类（`Engine/ECS/AutotileRule.h` 单源；`BuildAutotileTable`/`ValidateAutotileTable`）。`maskToTile` 解析期增两条语义校验：表值须指向 autotile 组瓦 + 等价类内取值一致（坏表整档拒载）。落笔 = `AutotilePaintTile/PaintGroup`（3×3 邻域重算 + walkable 同步 + chunk 脏代数去重 bump；编辑 UI 归④）。样例素材 = `Samples/Assets/autotile-ground/`（程序化 47 张 32×32 + `.tileset`，生成器 `tools/gen-autotile-assets.mjs`，first-party 无第三方授权义务）。
 >
 > **M9 批④ TilePalette 注（2026-11-09，[ADR-021 S1 修订注记](../ADR/ADR-021-Tilemap-Data-Rendering-Navigation.md)）**：`.tileset` 增**可选** `"empty": <tiles 下标>`（擦除工具落点；缺省 = 无空瓦，值域越界拒载）；`SerializeTilesetJson` = 碰撞 solid/空瓦编辑回写的规范化序列化器（solid/group 恒写，autotile/empty 按在场输出）。样例 `autotile-ground` 增 48 号透明空瓦（solid=true、group=0）+ `"empty":47`；生成器产物 97→**99**（48 PNG/meta + tileset + meta + README）。面板/五工具/笔画 Undo 的编辑面口径见 05 §7 批④ 注。
+>
+> **M9 S2 瓦片类型管理注（2026-11-25，[批文件](../Plans/M9/2026-11-25-s2-tileset-add-tile-ui.md)）**：`tiles[]` 编辑全 UI 化——`assets::AppendTile`（guid 非零 + `kTilesetMaxTiles` 4096 上限校验的尾部追加单源；**append-only 契约**：场景瓦存 tiles 下标，不提供中段插删）+ 面板 `AddTile/SetTileGroup/SetTileSprite` 三操作，写回复用 `WriteTileset`（SerializeTilesetJson + 原子写 + Rescan + ResolveTilemap）。`.tileset` JSON 手改需求收窄到自动瓦表（maskToTile，生成器路线）。
 
 - **热重载**：`FileWatcher`（线程轮询，Luma 同款）触发增量导入 → 按依赖图通知（纹理变更 → 重建图集页 → 受影响场景视口刷新标记）。运行中 Play 的资产热替换（贴图/参数即时生效，音效不中断）。
 

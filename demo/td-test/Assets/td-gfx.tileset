@@ -25,6 +25,11 @@
       "group": 0,
       "solid": false,
       "sprite": "7e59000000000044"
+    },
+    {
+      "group": 0,
+      "solid": false,
+      "sprite": "7e59000000010001"
     }
   ]
 }

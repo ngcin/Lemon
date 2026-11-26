@@ -51,4 +51,11 @@ TilesetData ParseTilesetJson(std::string_view text);
 /// 解析器可逐项回读（roundtrip 单测钉板）。手写未知扩展键会被丢弃（schema 严格）。
 std::string SerializeTilesetJson(const TilesetData& d);
 
+/// 追加瓦片到 tiles[] 尾部（M9 S2：编辑器「添加瓦片」通道）。append-only 契约：
+/// 场景 tilemap 存 tiles[] 下标，中段插入/删除会整体移位、静默改坏已有地图——
+/// 故只准追加，不提供删除/插入（删除归后续批，须先做跨场景引用扫描）。
+/// 校验：spriteGuid 非零（同解析期 16-hex 非零口径）/ 上限 kTilesetMaxTiles。
+/// 失败置 *err（非空时）并不改数据；成功后 d.ok 不变（仅 ok 数据可追加）。
+bool AppendTile(TilesetData& d, const TilesetTile& t, std::string* err);
+
 } // namespace lemon::assets

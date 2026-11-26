@@ -1,12 +1,14 @@
 // Lemon 编辑器 — --smoke-tile 编辑器瓦片链冒烟（M9 批④；ADR-021 D6）
-// 夹具 = 空目录自播种项目（project.lemon + 3 个 32×32 程序化 PNG：地绿/墙白/
-// 透明空瓦 + paint.tileset（空瓦 = 2）+ 无 tilemap 空场景）；场景打开后经
+// 夹具 = 空目录自播种项目（project.lemon + 4 个 32×32 程序化 PNG：地绿/墙白/
+// 透明空瓦/扩展蓝 + paint.tileset（空瓦 = 2）+ 无 tilemap 空场景）；场景打开后经
 // TilePalette 面板新建 20×12 图（空瓦铺底），再以真实 ImGui 输入注入走五件：
 //   笔刷拖线（ground 行）→ 矩形拖框（wall 区）→ 取色（墙瓦）→ 洪水（空区→墙）
 //   → 擦除（地线三格→空瓦）
 // 机器断言：五工具图样 / Undo·Redo 场景串逐字节同 / 存→重开逐字节同 /
 // Edit vs Play gameRT 逐位同 / ExitPlay 复原逐位同 / tileset.solid 翻转 →
-// walkable 翻转。末帧裁决：smoke-tile: ... => PASS。
+// walkable 翻转。M9 S2 扩段（f81–f87，全走面板 UI 同路径）：添加瓦片（append
+// 落盘 + 文件含新 guid + 选中切换）→ 组编辑回写 → 换贴图（tileSpriteIds 同槽）
+// → 新瓦 solid 翻转。末帧裁决：smoke-tile: ... => PASS。
 // 不设 launch.smoke（独立裁决，不进通用 editor-smoke 面——smoke-tilemap 同款
 // 显式豁免纪律）。
 #include <algorithm>
@@ -46,6 +48,8 @@ constexpr uint64_t kTfEditCap = 52, kTfEditFetch = 53;
 constexpr uint64_t kTfPlay = 55, kTfPlayCap = 70, kTfPlayFetch = 71;
 constexpr uint64_t kTfStop = 73, kTfBackCap = 75, kTfBackFetch = 76;
 constexpr uint64_t kTfSolid = 78, kTfSolidCheck = 79;
+// M9 S2 扩段（tileset 瓦片类型管理 UI：添加/组/换贴/新瓦碰撞）；裁决帧不动
+constexpr uint64_t kTfAdd = 81, kTfGroup = 83, kTfSprite = 85, kTfNewSolid = 87;
 constexpr uint64_t kTfVerdict = 95;
 
 constexpr const char* kProjectGuid = "7e6b000000000001";
@@ -53,8 +57,9 @@ constexpr const char* kTilesetGuid = "7e6b000000000002";
 constexpr const char* kGroundGuid = "7e6b00000000000a";
 constexpr const char* kWallGuid = "7e6b00000000000b";
 constexpr const char* kEmptyGuid = "7e6b00000000000c";
+constexpr const char* kExtraGuid = "7e6b00000000000d";
 constexpr uint32_t kMapW = 20, kMapH = 12, kMapCell = 32;
-constexpr uint32_t kTileGround = 0, kTileWall = 1, kTileEmpty = 2;
+constexpr uint32_t kTileGround = 0, kTileWall = 1, kTileEmpty = 2, kTileNew = 3;
 // 像素采样点（格中心）：地线保留格 / 洪水墙区
 constexpr float kGroundX = 6.5f * kMapCell, kGroundY = 3.5f * kMapCell;
 constexpr float kWallX = 2.5f * kMapCell, kWallY = 1.5f * kMapCell;
@@ -129,6 +134,7 @@ bool EditorApp::SeedSmokeTileProject() {
     if (!writePng("ground.png", 60, 140, 60, 255, kGroundGuid)) return false;
     if (!writePng("wall.png", 200, 200, 200, 255, kWallGuid)) return false;
     if (!writePng("empty.png", 0, 0, 0, 0, kEmptyGuid)) return false;
+    if (!writePng("extra.png", 70, 110, 200, 255, kExtraGuid)) return false;
     {
         std::ofstream f(root / "Assets" / "paint.tileset", std::ios::trunc);
         f << "{\"schemaVersion\":1,\"name\":\"paint\",\"cell\":[32,32],\"tiles\":["
@@ -303,16 +309,51 @@ void EditorApp::SmokeTileFrame(uint64_t frame) {
         tile_.solidOk = before && offOk && onOk;
     } else if (frame == kTfSolidCheck) {
         // 断言已在 kTfSolid 帧完成（写盘 + Rescan + Resolve 同步路径）
+    } else if (frame == kTfAdd) {
+        // M9 S2：添加瓦片（append-only）——面板 UI 同路径：写盘 + Rescan + Resolve
+        const uint64_t extra = lemon::assets::HexToGuid(kExtraGuid);
+        const bool added =
+            tilePalettePanel_ && tilePalettePanel_->AddTileForTest(*this, extra, false, 0);
+        std::ifstream f(launchCopy_.projectDir + "/Assets/paint.tileset");
+        const std::string text((std::istreambuf_iterator<char>(f)),
+                               std::istreambuf_iterator<char>());
+        tile_.addOk = added && tm && tm->tileSolid.size() == 4 &&
+                      tb.selectedTile == kTileNew &&
+                      text.find(kExtraGuid) != std::string::npos;
+    } else if (frame == kTfGroup) {
+        // M9 S2：组编辑回写（tileGroups 快照随 Resolve 同步）
+        const bool set5 =
+            tilePalettePanel_ && tilePalettePanel_->SetTileGroupForTest(*this, kTileNew, 5);
+        const bool ok5 = set5 && tm && tm->tileGroups[kTileNew] == 5;
+        const bool set0 =
+            tilePalettePanel_ && tilePalettePanel_->SetTileGroupForTest(*this, kTileNew, 0);
+        tile_.groupOk = ok5 && set0 && tm && tm->tileGroups[kTileNew] == 0;
+    } else if (frame == kTfSprite) {
+        // M9 S2：换贴图（只改 guid 不动下标；tileSpriteIds 与 ground 同槽）
+        const uint64_t ground = lemon::assets::HexToGuid(kGroundGuid);
+        const bool swapped = tilePalettePanel_ &&
+                             tilePalettePanel_->SetTileSpriteForTest(*this, kTileNew, ground);
+        tile_.spriteOk = swapped && tm && tm->tileSpriteIds[kTileNew] != 0 &&
+                         tm->tileSpriteIds[kTileNew] == tm->tileSpriteIds[kTileGround];
+    } else if (frame == kTfNewSolid) {
+        // M9 S2：新瓦 solid 翻转（同 kTfSolid 同步路径）
+        const bool on =
+            tilePalettePanel_ && tilePalettePanel_->SetTileSolidForTest(*this, kTileNew, true);
+        const bool onOk = on && tm && tm->tileSolid[kTileNew] == 1;
+        const bool off =
+            tilePalettePanel_ && tilePalettePanel_->SetTileSolidForTest(*this, kTileNew, false);
+        tile_.newSolidOk = onOk && off && tm && tm->tileSolid[kTileNew] == 0;
     } else if (frame == kTfVerdict) {
         LEMON_LOG("smoke-tile: seed=%d brush=%d rect=%d pick=%d flood=%d erase=%d "
                   "undo=%d redo=%d saveReopen=%d edit=%d ground=%d wall=%d playSame=%d "
-                  "backSame=%d solid=%d",
+                  "backSame=%d solid=%d add=%d group=%d sprite=%d newSolid=%d",
                   tile_.seedOk ? 1 : 0, tile_.brushOk ? 1 : 0, tile_.rectOk ? 1 : 0,
                   tile_.pickOk ? 1 : 0, tile_.floodOk ? 1 : 0, tile_.eraseOk ? 1 : 0,
                   tile_.undoOk ? 1 : 0, tile_.redoOk ? 1 : 0, tile_.saveReopenOk ? 1 : 0,
                   tile_.editOk ? 1 : 0, tile_.groundOk ? 1 : 0, tile_.wallOk ? 1 : 0,
                   tile_.playSameOk ? 1 : 0, tile_.backSameOk ? 1 : 0,
-                  tile_.solidOk ? 1 : 0);
+                  tile_.solidOk ? 1 : 0, tile_.addOk ? 1 : 0, tile_.groupOk ? 1 : 0,
+                  tile_.spriteOk ? 1 : 0, tile_.newSolidOk ? 1 : 0);
     }
 }
 
@@ -372,9 +413,11 @@ bool EditorApp::SmokeTileVerdict() {
     const bool pass = tile_.seedOk && tile_.brushOk && tile_.rectOk && tile_.pickOk &&
                       tile_.floodOk && tile_.eraseOk && tile_.undoOk && tile_.redoOk &&
                       tile_.saveReopenOk && tile_.editOk && tile_.groundOk && tile_.wallOk &&
-                      tile_.playSameOk && tile_.backSameOk && tile_.solidOk;
+                      tile_.playSameOk && tile_.backSameOk && tile_.solidOk &&
+                      tile_.addOk && tile_.groupOk && tile_.spriteOk && tile_.newSolidOk;
     std::printf("smoke-tile: 夹具%s / 笔刷%s 矩形%s 取色%s 洪水%s 擦除%s / "
-                "Undo%s Redo%s 存读%s / Edit%s 地%s 墙%s / Play%s 复原%s / 碰撞%s => %s\n",
+                "Undo%s Redo%s 存读%s / Edit%s 地%s 墙%s / Play%s 复原%s / 碰撞%s / "
+                "添加%s 组%s 换贴%s 新瓦碰撞%s => %s\n",
                 tile_.seedOk ? "OK" : "FAIL", tile_.brushOk ? "OK" : "FAIL",
                 tile_.rectOk ? "OK" : "FAIL", tile_.pickOk ? "OK" : "FAIL",
                 tile_.floodOk ? "OK" : "FAIL", tile_.eraseOk ? "OK" : "FAIL",
@@ -382,7 +425,9 @@ bool EditorApp::SmokeTileVerdict() {
                 tile_.saveReopenOk ? "逐字节同" : "FAIL", tile_.editOk ? "OK" : "FAIL",
                 tile_.groundOk ? "OK" : "FAIL", tile_.wallOk ? "OK" : "FAIL",
                 tile_.playSameOk ? "逐位同" : "FAIL", tile_.backSameOk ? "逐位同" : "FAIL",
-                tile_.solidOk ? "OK" : "FAIL", pass ? "PASS" : "FAIL");
+                tile_.solidOk ? "OK" : "FAIL", tile_.addOk ? "OK" : "FAIL",
+                tile_.groupOk ? "OK" : "FAIL", tile_.spriteOk ? "OK" : "FAIL",
+                tile_.newSolidOk ? "OK" : "FAIL", pass ? "PASS" : "FAIL");
     return pass;
 }
 

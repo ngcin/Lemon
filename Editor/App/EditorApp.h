@@ -767,6 +767,10 @@ private:
         bool playSameOk = false;         // Play gameRT 与 Edit 逐位同
         bool backSameOk = false;         // ExitPlay 复原逐位同
         bool solidOk = false;            // tileset.solid 翻转 → walkable 翻转
+        bool addOk = false;              // 添加瓦片：append 落盘 + 选中切换（M9 S2）
+        bool groupOk = false;            // 组编辑回写 → tileGroups 快照同步（M9 S2）
+        bool spriteOk = false;           // 换贴图 → tileSpriteIds 与 ground 同槽（M9 S2）
+        bool newSolidOk = false;         // 新瓦 solid 翻转同步（M9 S2）
         std::string jsonBeforeErase, jsonAfterErase, jsonAfterSave;
     } tile_;
 };

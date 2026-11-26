@@ -416,6 +416,49 @@ void TestTilesetParse() {
     lemon::assets::TilesetData badSer;
     Expect(lemon::assets::SerializeTilesetJson(badSer).empty(),
            "tileset: serialize refuses !ok data");
+    // M9 S2：AppendTile（编辑器「添加瓦片」通道；append-only 契约——场景瓦存
+    // tiles 下标，中段插删会整体移位改坏已有地图，故只准尾部追加）
+    {
+        auto ad = d; // ok 数据副本（2 瓦 + 自动瓦表）
+        const size_t before = ad.tiles.size();
+        std::string aerr;
+        Expect(lemon::assets::AppendTile(ad, {0x1234ULL, true, 7}, &aerr) &&
+                   ad.tiles.size() == before + 1 &&
+                   ad.tiles.back().spriteGuid == 0x1234ULL && ad.tiles.back().solid &&
+                   ad.tiles.back().group == 7 && aerr.empty(),
+               "tileset: append adds at tail with fields");
+        // 追加后序列化 roundtrip：新瓦字段保真（solid/group 恒写）
+        const auto ad2 = ParseTilesetJson(lemon::assets::SerializeTilesetJson(ad));
+        Expect(ad2.ok && ad2.tiles.size() == ad.tiles.size() &&
+                   ad2.tiles.back().spriteGuid == 0x1234ULL && ad2.tiles.back().solid &&
+                   ad2.tiles.back().group == 7,
+               "tileset: appended tile serialize roundtrip");
+        // guid=0 拒（同解析期 16-hex 非零口径），且数据不动
+        std::string gerr;
+        auto g0 = ad;
+        Expect(!lemon::assets::AppendTile(g0, {0, false, 0}, &gerr) && !gerr.empty() &&
+                   g0.tiles.size() == ad.tiles.size(),
+               "tileset: append zero guid rejected");
+        // !ok 数据拒
+        lemon::assets::TilesetData badData;
+        std::string berr;
+        Expect(!lemon::assets::AppendTile(badData, {0x1234ULL, false, 0}, &berr) &&
+                   !berr.empty(),
+               "tileset: append on !ok data rejected");
+        // 上限 4096 拒（顶满 cap 后下一只拒，且不越 cap）
+        lemon::assets::TilesetData full = d;
+        full.tiles.resize(lemon::assets::kTilesetMaxTiles, {0x99ULL, false, 0});
+        std::string capErr;
+        Expect(!lemon::assets::AppendTile(full, {0x88ULL, false, 0}, &capErr) &&
+                   !capErr.empty() &&
+                   full.tiles.size() == lemon::assets::kTilesetMaxTiles,
+               "tileset: append at 4096 cap rejected");
+        // err 可为 nullptr（面板已预检的调用路径）
+        auto ne = ad;
+        Expect(lemon::assets::AppendTile(ne, {0x55ULL, false, 0}, nullptr) &&
+                   ne.tiles.size() == ad.tiles.size() + 1,
+               "tileset: append tolerates null err");
+    }
 
     // 坏档族（ok=false + error 非空，不抛）
     const char* bad[] = {
