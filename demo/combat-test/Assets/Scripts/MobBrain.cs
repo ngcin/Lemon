@@ -1,4 +1,7 @@
 // 怪物：追击 + 近战、血量/受击闪白/死亡（每怪一个 LemonBehaviour，验证脚本链路）。
+// ⚠ 2026-11-27 性能批起停止挂载：怪物 AI 由 MobSystems.cs 的 MobDriveSystem 批量驱动
+//   （1 万怪 × 每帧多次组件跨桥 = CSharpBatch 数十 ms 尖刺的根因）。
+//   本文件保留作「逐怪脚本」对照实现，不再注册/Attach。
 using System;
 using Lemon;
 using Lemon.Interop;

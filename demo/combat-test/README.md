@@ -62,6 +62,51 @@
 > 零逐火球脚本。烟囱新增 `orbCasts/orbHits` 断言；S 档实测
 > `orbCasts=1 orbHits=1512 => OK`，截图 `/tmp/combat-orbit-final.png`。
 > 实现与验证细节见 [DevLog 2026-11-27](../../docs/DevLog/2026-11-27-combat-test-orbit-skill.md)。
+> **十七轮（性能批：怪物批量驱动 + 飘字可见性，用户走查反馈）**：实报"怪一出来 FPS 就掉"。
+> 定位 = 每只怪挂 `MobBrain`（1 万怪 × 每帧 4~6 次 C#↔C++ 组件读写）→ `CSharpBatch`
+> avg 2.12ms / max 41ms，`DestroyCommit` max 65ms；`Separation` 默认 10 邻居 max 47ms。
+> 修复：① 怪物 AI 全量迁 `MobDriveSystem`（`IForEachSystem`：追击/停步/动画段/
+> 近战伤害逐帧累计）+ `MobSpriteSystem`（flip），`MobBrain` 退役；② 剑网格填充并入
+> MobDrive（退役 `MobGridSystem` 全量遍历），容量 2 万 → 21 万，网格每帧由
+> `CombatDirector.Update` 保底复位；③ `Physics.Separation(maxNeighbors/densityCap=4)`；
+> ④ 死亡改事件/近战入口登记 + 30±id 帧动画队列（退役逐怪计时）。
+> 伤害飘字：1/4 抽样 + 每帧 16 条预算 + `FxStyle.Pop` + 暖黄(飞剑)/橙(火球)分色 +
+> 抬到怪物头顶；玩家受击聚合为每帧一条 `-N`（溢出伤害按实际扣血显示）。
+> 同一 `--bench-scene --frames 12500`：avg **9.30 → 6.3~6.5ms / 107 → 153~160fps**（两次复跑），
+> CSharpBatch avg **2.12 → 1.6ms**，Separation **1.02 → 0.35ms**，DestroyCommit
+> **0.75 → 0.003ms**，>25ms 尖刺 **87 → 6~7**；`lemon-game --frames 3600` **76.4 → 153~154fps**，
+> 全程无 quality downgrade。截图 `/tmp/combat-dmg-final.png`（可见满屏 "30"/"15" 飘字）。
+> 飘字预算可用 `LEMON_COMBAT_FX_PER_FRAME` 调（默认 16，0 = 关，128 = 密集压测）。
+> 详见 [DevLog 2026-11-27 性能批](../../docs/DevLog/2026-11-27-combat-test-perf-damage-text.md)。
+> **十八轮（50k 容量测量，引擎改动前置）**：新增 `LEMON_COMBAT_ACTIVE=N`（CombatL 中心
+> 3840px 方区均匀刷 N 只、无波次/技能、玩家站桩 1e9 HP）与 `LEMON_COMBAT_FREEZE=1`
+> （静态 A/B：不挂 Velocity + 跳过 MobDrive/MobSprite + 关分离）。实测：
+> **50k 静态铺开 16.73ms/60fps**（引擎 floor：CSharpBatch 3.2 / scene 7.6 / SpatialHash 1.8 /
+> Animator 1.0）；**50k 活跃收敛 40.73ms/25fps**（Separation 19.2 / CSharpBatch 5.5 /
+> scene 10.0）；`lemon-game` 18.1fps。启动窗 8ms 的 ScriptEventDispatch = 72,874 个
+> 无人订阅的 `AnimFinished`。候选与推荐见 [批文件](../../docs/Plans/M9/2026-11-27-s3-entity-capacity-measure.md)
+> / [DevLog](../../docs/DevLog/2026-11-27-entity-capacity-50k-measure.md)。
+> **十九轮（E1+E2+E3 引擎批：50k 容量）**：E1 事件订阅掩码（Entry `lemon_events_mask` +
+> ScriptHost 对无订阅整批事件跳过 C# 派发，vtable 61 不变）；E3 `Query.With<4..8>`
+> （MobDrive 单遍 4 组件，`MobSpriteSystem` 退役）；E2 `Separation.scanBudget` 尾参 +
+> `maxNeighbors=0` 真早退。实测：50k 启动 600 帧 **51.2→32.1ms / 20→31fps**
+> （ScriptEventDispatch 7.97→**0.002ms**）；50k 收敛 1800 仍 **43ms/23fps**
+> （Separation ~20ms 主导；scanBudget 8/32 反而更差，回退默认）；50k 静态 16.97ms/59fps；
+> 正常 20 波 smoke + 金回放三档 PASS。E4（原生 AI LOD）/E5（渲染提取）待拍板；
+> 详见 [DevLog](../../docs/DevLog/2026-11-27-capacity-e1e3-engine.md)。
+> **二十轮（E4a 原生 Swarm，ADR-025 D1–D7 追认）**：新增 `SwarmAgent`（组件 id 37）+
+> 原生 `SwarmSystem`（#4.5，并行追击/动画切段/flip/近战聚合；无组件零成本）；正常 20 波
+> 与容量档都走 Swarm，`LEMON_COMBAT_MOBDRIVE=1` 回退 C# MobDrive A/B。50k 活跃收敛
+> **43.2→36.3ms / 23→28fps**（CSharpBatch **4.8→0.096ms**、Swarm 0.72ms；Separation 19.5
+> 与 scene 10 留 E4b/E5）。20 波 `ai=swarm` smoke OK；engine-tests 36,071 / script-tests
+> 2,151 / 金回放三档 PASS；vtable 61 不变。详见
+> [DevLog](../../docs/DevLog/2026-11-27-capacity-e4a-swarm.md)。
+> **二十一轮（E4b 粗格分离，ADR-025 D2）**：`SeparationSystem` 对 `SwarmAgent` 池改走
+> 64px 粗格密度 LOD（3×3 格 count/质心，串行统计 + 并行施力；多队/非 soft-collide 场
+> 回退 boids）。50k 活跃收敛 **36.3→19.2ms / 28→52fps**（Separation **19.5→2.9ms**；
+> scene 9.7 留 E5）。50k 截图堆叠可接受；20 波 smoke 计数随分离位置小幅漂移但门禁全绿；
+> engine-tests 36,077 / script-tests 2,151 / 金回放三档 PASS。详见
+> [DevLog](../../docs/DevLog/2026-11-27-capacity-e4b-coarse-separation.md)。
 
 ## 玩法与验证面
 
@@ -86,14 +131,19 @@
   （共 8 颗，贴脸怪群会被持续扫到）；`Projectile.Lifetime=8s` 到时自动销毁。
   火球视觉 = TestDemo `300 - Fire Ball` 的 60 帧弹道条（30fps loop），生成器重排为
   128×48 格：彗头居中、橙色光晕 + 白热核心烘焙进图，`OrbScale=1.55`。
-- **实现架构（六轮优化后）**：`MobGridSystem` 每帧一次 C++ 遍历把活怪装进 64px 空间网格；
-  `SwordDriveSystem` 每帧一次遍历做近邻转向 + 直写 `Transform2D.Pos` 穿墙；
-  `OrbitDriveSystem` 每帧一次遍历把 8 颗火球绕玩家旋转（按当前相对角推进，玩家平移时整圈跟随）；
-  命中/400ms 重复伤害由引擎 `Hazard(Dps=75, TickInterval=0.4, Radius=4)` 经 SpatialHash 完成，
-  寿命由 `Projectile.Lifetime` 自动回收；齐射按 60 把/帧分批孵化，避免单帧结构命令尖刺。
-- 怪物：1 种（追击 + 近战，**5 伤 / 60 帧间隔**）；**每 5 秒刷一波**，规模
+- **实现架构（E4a 2026-11-27 起）**：怪物默认走原生 `SwarmAgent` + `SwarmSystem`
+  （并行追击/停步、walk/attack clip、flip、近战聚合；无组件 = 零成本；v1 单目标）；
+  `LEMON_COMBAT_MOBDRIVE=1` 回退 C# `MobDriveSystem`（A/B；顺手填剑网格）。正常 20 波
+  另有 `MobGridSystem` 填 C# 剑网格（容量档无剑跳过）；`SwordDriveSystem` 每帧一次遍历做
+  近邻转向 + 直写 `Transform2D.Pos` 穿墙（全候选哈希打分）；`OrbitDriveSystem` 每帧一次遍历
+  把 8 颗火球绕玩家旋转；命中/400ms 重复伤害由引擎 `Hazard(Dps=75, TickInterval=0.4,
+  Radius=4)` 经 SpatialHash 完成，寿命由 `Projectile.Lifetime` 自动回收；齐射按 60 把/帧
+  分批孵化，避免单帧结构命令尖刺。
+- 怪物：1 种（追击 + 近战，**5 伤 / 60 帧间隔**，批量系统按“每只怪每 60 帧 5 伤”逐帧折算）；
   **20 波 × 10000 只，每 10 秒一波**（累计 200000 只，约 3.3 分钟刷完），
-  每波按 50 只/帧孵化（≈3.3s）。血量 40、受击闪红、死亡销毁；刷点集中在玩家 40–420px 环带。
+  每波按 50 只/帧孵化（≈3.3s）。血量 40、受击闪红、死亡动画 30±id 帧后分批销毁；
+  刷点集中在玩家 40–420px 环带。怪物不再逐怪挂 `LemonBehaviour`（`MobBrain` 退役）——
+  1 万怪 × 每帧多次 C#↔C++ 组件读写是 FPS 掉落的根因。
 - 朝向：素材仅 1-dir-mirror；玩家按移动轴 `MathF.Sign(axis.X)` 设朝向，
   用 `SpriteRenderer.flags` 的 flipX 位翻面（阈值 `< -0.5`，已修原 `< -1` 的恒假 bug）。
 - 无头 autopilot（默认开）：`LEMON_COMBAT_MANUAL=1` 关闭后走真键盘输入；自动移动/普攻/飞剑
@@ -118,6 +168,18 @@ LEMON_NO_ACTIVATE=1 LEMON_COMBAT_SCALE=S ./build/mac/Editor/lemon-editor \
 # 3) 独立运行时 + 截图（120 帧可截到白色飞剑齐射 + 环身火球 + 草地怪群）
 LEMON_NO_ACTIVATE=1 ./build/mac/Engine/Entry/lemon-game --project demo/combat-test \
   --frames 120 --screenshot /tmp/combat.png
+
+# 4) 飘字预算 A/B（默认 16 条/帧；0 = 关，128 = 密集压测）
+LEMON_COMBAT_FX_PER_FRAME=0 ./build/mac/Engine/Entry/lemon-game \
+  --project demo/combat-test --frames 360 --screenshot /tmp/combat-nofx.png
+
+# 5) 50k 容量测量（CombatL；静态 A/B 加 LEMON_COMBAT_FREEZE=1）
+LEMON_NO_ACTIVATE=1 LEMON_COMBAT_ACTIVE=50000 ./build/mac/Editor/lemon-editor \
+  --project demo/combat-test --scene "$PWD/demo/combat-test/Scenes/CombatL.scene" \
+  --bench-scene --frames 1800
+LEMON_NO_ACTIVATE=1 LEMON_COMBAT_ACTIVE=50000 LEMON_COMBAT_FREEZE=1 \
+  ./build/mac/Editor/lemon-editor --project demo/combat-test \
+  --scene "$PWD/demo/combat-test/Scenes/CombatL.scene" --bench-scene --frames 1800
 ```
 
 > 注意：`lemon-game` **不会自动编译脚本**，它读 `.lemon/bin/Game.dll`（由 editor 打开项目时
@@ -151,8 +213,8 @@ LEMON_NO_ACTIVATE=1 ./build/mac/Engine/Entry/lemon-game --project demo/combat-te
 | **Fire Orbit 8 火球环身** | `PlayerBrain` P → `CombatDirector.SpawnFireOrbit` + `OrbitDriveSystem` + 原生 `Hazard` | `[combat] f=91 fireOrbit orbs=8 r=90 speed=240deg/s life=8s`；`[combat] smoke … orbCasts=1 orbHits=1512 => OK`；截图 `/tmp/combat-orbit-final.png` |
 | **追踪 / 穿透 / 重复命中** | `SwordDriveSystem` 自写 `Transform2D.Pos` 绕开地形钳制；原生 `Hazard` 重复拍 | 剑穿墙飞；`swordHits` 随怪数增长 |
 | **伤害公式** | `Attack×2−Defense` = 30；怪物 40 血两击必杀 | 击杀数显著（S 档 143） |
-| C# AI / 刷波 | `MobBrain` / `CombatDirector.ApplyDamage` / 20 波 × 10000 / 10s | `[combat] ready waves=20x10000 every10s cap=200000`；`[combat] wave=N/20 size=10000 total=…`；`[combat] smoke … waves=1 => OK` |
-| 掉血飘字 / 血条 | `Fx.Text("30")` + `Fx.Bar`（命中 1/8 抽样；玩家血条常驻） | 截图 `/tmp/combat-hp-fx.png` 可见 "30" 飘字与绿色血条；Fx 是呈现层，不入回放哈希 |
+| C# AI / 刷波 | `MobDriveSystem`（批量：追击/近战/动画/flip）+ `CombatDirector` / 20 波 × 10000 / 10s | `[combat] ready waves=20x10000 every10s cap=200000`；`[combat] wave=N/20 size=10000 total=…`；`[combat] meleePeak=…`；`[combat] smoke … waves=1 => OK` |
+| 掉血飘字 / 血条 | `CombatDirector.PopDamage`（1/4 抽样 + 16 条/帧预算 + Pop 弹跳 + 暖黄/橙分色）+ `Fx.Bar` | 截图 `/tmp/combat-dmgtext3.png` 可见密集 "30"/"15" 飘字；玩家受击 `-N` 红字；Fx 是呈现层，不入回放哈希 |
 | 批量生成 / 销毁 | `Instantiate.Spawn` + `AttachScript`（每波 10000 怪 + 每次 500 剑 + 8 火球） | `[combat] wave=1/20 size=10000 total=10000`；bench `alive`；火球 `Lifetime=8s` 自动回收 |
 | 受击反馈 | `ColorRGBA` 闪红 5 帧 + 速度归零 | `flashes=…`（每档 smoke 行） |
 | 人物视觉 2× | 玩家 scene `Transform2D.scale=[2,2]`；刷怪 `Scale=2` | 截图人物相对草地瓦片更大 |

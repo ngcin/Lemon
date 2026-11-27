@@ -41,6 +41,12 @@ public static class CombatConfig
     public const byte SrFlipX = 0x01;
     public const byte SrEnabled = 0x04;
 
+    // ---- 伤害飘字配色（RGBA 序：r | g<<8 | b<<16 | a<<24）------------------
+    public const uint DmgSword = 0xFF3CD0FFu; // 飞剑 30：暖黄
+    public const uint DmgOrb   = 0xFF2080FFu; // 火球 15：橙
+    public const uint DmgMelee = 0xFFFFFFFFu; // 近战直伤：白
+    public const uint DmgPlayer= 0xFF3030FFu; // 玩家受击：红
+
     // ---- Flying Sword（TestDemo 原值）--------------------------------------
     // 用户拍板：每次释放固定 500 把飞剑
     public const int SwordCount = 500;

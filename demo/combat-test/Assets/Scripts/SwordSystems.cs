@@ -10,7 +10,7 @@ public static class SwordGrid
 {
     public const int Cell = 64;
     public const int GridW = 128, GridH = 128;          // 覆盖 8192×8192 世界像素
-    public const int MaxMobs = 20000;
+    public const int MaxMobs = 210000;                  // 与 CombatDirector.MaxMobs 对齐（20 波 × 10000 累计）
     private static readonly int[] s_head = new int[GridW * GridH];
     private static readonly int[] s_next = new int[MaxMobs];
     private static readonly Vec2[] s_pos = new Vec2[MaxMobs];
@@ -18,6 +18,8 @@ public static class SwordGrid
     private static readonly EntityHandle[] s_ent = new EntityHandle[MaxMobs];
     private static int s_count;
     private static int s_frame = -1;
+
+    static SwordGrid() { System.Array.Fill(s_head, -1); } // 空网格必须全 -1（0 是合法条目下标）
 
     public static void Begin(int frame)
     {
@@ -77,6 +79,8 @@ public static class SwordGrid
         int maxX = System.Math.Min(GridW - 1, (int)((from.X + radius) / Cell));
         int minY = System.Math.Max(0, (int)((from.Y - radius) / Cell));
         int maxY = System.Math.Min(GridH - 1, (int)((from.Y + radius) / Cell));
+        // 全体候选打分（不设预算）：48 候选版实测会因目标漂移导致命中率下降、
+        // 存活怪堆到 2 万+（尖刺反增）；网格合并后单遍历成本已足够低。
         for (int cy = minY; cy <= maxY; cy++)
         for (int cx = minX; cx <= maxX; cx++)
         {
@@ -92,7 +96,9 @@ public static class SwordGrid
     }
 }
 
-/// <summary>帧首把全部活怪装进网格（一次 C++ 遍历）。</summary>
+/// <summary>剑目标网格填充（2026-11-27 E4a 起独立于 MobDrive）：仅供飞剑/近战
+/// 的 C# 本地网格；Swarm 原生系统不消费它。E4a 的 50k 容量档跳过注册（无剑），
+/// 正常 20 波注册（C# MobDrive A/B 时由 MobDrive 顺手填，避免双填重复）。</summary>
 public sealed class MobGridSystem : IForEachSystem
 {
     public string Name => "MobGrid";
@@ -100,7 +106,6 @@ public sealed class MobGridSystem : IForEachSystem
 
     public unsafe void ForEach(ref readonly Chunk chunk)
     {
-        SwordGrid.Begin(Time.FrameCount);
         var tf = chunk.Span<Transform2D>();
         var hp = chunk.Span<Health>();
         var meta = chunk.Span<Meta>();
@@ -112,6 +117,9 @@ public sealed class MobGridSystem : IForEachSystem
     }
 }
 
+/// <summary>网格填充说明：2026-11-27 起由 MobDrive/MobGrid 在各自遍历中入格
+/// （原 MobGridSystem 与 MobDrive 曾合并；E4a 原生 Swarm 不填 C# 网格，故独立版
+/// 回归供正常 20 波飞剑使用）。</summary>
 /// <summary>一遍历驱动全部飞剑：网格近邻转向 + 直写位置穿墙；伤害/寿命由引擎负责。</summary>
 public sealed class SwordDriveSystem : IForEachSystem
 {

@@ -72,6 +72,7 @@ SCRIPT_GUIDS = {
     'PlayerBrain.cs': name_guid('Assets/Scripts/PlayerBrain.cs'),
     'MobBrain.cs': name_guid('Assets/Scripts/MobBrain.cs'),
     'SwordSystems.cs': name_guid('Assets/Scripts/SwordSystems.cs'),
+    'MobSystems.cs': name_guid('Assets/Scripts/MobSystems.cs'),
     'EffectBrain.cs': name_guid('Assets/Scripts/EffectBrain.cs'),
     'Game.csproj': name_guid('Assets/Scripts/Game.csproj'),
     'OrbitSystems.cs': name_guid('Assets/Scripts/OrbitSystems.cs'),

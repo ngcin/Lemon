@@ -18,19 +18,38 @@ public sealed class CombatDirector : LemonBehaviour
     public static PlayerBrain? Player;
     public static readonly List<GameObject> Mobs = new();
     public static int Spawned, Kills, Hits, Flashes, Waves, Swords, SwordHits;
-    public static int OrbCasts, OrbHits;
+    public static int OrbCasts, OrbHits, NativeKills;
+    // 容量测量模式（LEMON_COMBAT_ACTIVE=N）：一次性刷 N 只、无波次/技能，玩家站桩；
+    // LEMON_COMBAT_FREEZE=1 = A/B 对照（跳过怪物驱动/分离，只留动画/空间哈希/渲染）。
+    public static int BenchActive;
+    public static bool FreezeMobs;
+    // E4a：怪物 AI = 原生 Swarm（默认）/ C# MobDrive A/B（LEMON_COMBAT_MOBDRIVE=1）
+    public static bool UseMobDrive;
     // 诊断：每帧孵化/死亡/命中突发计数（用于与 bench 尖刺帧对齐）
     public static int FrameSpawned, FrameKills, FrameHits, FrameNativeKills;
     // 死亡销毁预算：500 剑扫过万人怪群会同帧产生数千次 Destroy 请求，
     // 集中到下一帧 DestroyCommit 会尖刺；改为隐藏尸体后 ≤100/帧分批销毁。
     private static readonly List<GameObject> s_pendingDestroy = new();
     private const int DestroyPerFrame = 100;
+    // 死亡表现队列：死亡后播 30±id 帧死亡动画，到期再进入销毁预算队列。
+    // MobBrain 退役（批量驱动）后由事件/近战入口统一登记，避免逐怪 Update。
+    private static readonly List<(GameObject g, int due)> s_deaths = new();
+    // 批量怪物系统累计的近战伤害（逐帧一次结算——避免逐怪 P/Invoke ApplyDamage）
+    private static float s_pendingMelee;
+    private static int s_meleeInRange, s_meleePeak;
+    // 飘字每帧预算（池 512；万人同屏命中量远超呈现容量，抽样 + 预算双重限流）。
+    // 可用 LEMON_COMBAT_FX_PER_FRAME 覆盖（0 = 关飘字，128 = 密集压测）。
+    private const int kDefaultFxPerFrame = 16;
+    private static int s_fxPerFrame = kDefaultFxPerFrame;
+    private static int s_fxBudget;
+    private static readonly string[] s_dmgLabels = BuildDmgLabels();
 
     private readonly List<(GameObject g, int until)> _flashes = new();
     private uint _mobSprite, _hitSprite, _swordSprite, _orbSprite;
     private long _rng = 0x5DEECE66DL;
     private int _mapW, _mapH;
     private int _waveIndex, _waveRemaining, _nextWaveFrame;
+    private int _benchRemaining;
     private bool _spawnStopped;
     private static int _volleyPending;
     private static float _volleyBaseDeg, _volleyStepDeg;
@@ -43,6 +62,10 @@ public sealed class CombatDirector : LemonBehaviour
         Mobs.Clear();
         _flashes.Clear();
         s_pendingDestroy.Clear();
+        s_deaths.Clear();
+        s_pendingMelee = 0f;
+        s_meleeInRange = s_meleePeak = 0;
+        s_fxBudget = s_fxPerFrame;
         Tier = "S";
         TargetMobs = 50;
         Manual = false;
@@ -50,11 +73,13 @@ public sealed class CombatDirector : LemonBehaviour
         PlayerFacing = new Vec2(1f, 0f);
         Player = null;
         Spawned = Kills = Hits = Flashes = Waves = Swords = SwordHits = 0;
-        OrbCasts = OrbHits = 0;
+        OrbCasts = OrbHits = NativeKills = 0;
         _rng = 0x5DEECE66DL;
         _waveIndex = _waveRemaining = 0;
-        _spawnStopped = false;
-        _volleyPending = 0;
+        _benchRemaining = 0;
+        BenchActive = 0;
+        FreezeMobs = false;
+        _spawnStopped = false;        _volleyPending = 0;
         MaxMobs = 200000;
         _gcSampled = false;
     }
@@ -64,10 +89,27 @@ public sealed class CombatDirector : LemonBehaviour
         string scale = (Environment.GetEnvironmentVariable("LEMON_COMBAT_SCALE") ?? "S").Trim();
         if (scale.Length > 0) scale = scale.Substring(0, 1).ToUpperInvariant();
         Tier = scale == "M" ? "M" : scale == "L" ? "L" : "S";
-        // 用户拍板：每 5s 一波，50→100→200→400…累计到 1000 停刷（不再按 tier 给初始量）
+        // 用户拍板（十三~十四轮）：20 波 × 10000 只 / 10s 一波，累计 200000 后停刷
         TargetMobs = MaxMobs;
         _nextWaveFrame = Time.FrameCount + 30;   // 首波 0.5s 后
         Manual = (Environment.GetEnvironmentVariable("LEMON_COMBAT_MANUAL") ?? "") == "1";
+        // 飘字预算可调（用户"加上看看性能"的 A/B 口）：0 = 关，默认 16，压测可 128
+        if (int.TryParse(Environment.GetEnvironmentVariable("LEMON_COMBAT_FX_PER_FRAME"),
+                         out int fxPerFrame))
+            s_fxPerFrame = System.Math.Clamp(fxPerFrame, 0, 512);
+        // 50k 容量测量模式：一次刷满、关 autopilot 技能/移动、无波次；
+        // 需配 CombatL 场景（4096×4096）让 5 万只铺开成「活跃但视口子集」形态。
+        if (int.TryParse(Environment.GetEnvironmentVariable("LEMON_COMBAT_ACTIVE"), out int active)
+            && active > 0)
+        {
+            BenchActive = System.Math.Clamp(active, 1000, 200000);
+            MaxMobs = BenchActive;
+            TargetMobs = BenchActive;
+            Manual = true;
+            _benchRemaining = BenchActive;
+            _nextWaveFrame = int.MaxValue;
+        }
+        FreezeMobs = (Environment.GetEnvironmentVariable("LEMON_COMBAT_FREEZE") ?? "") == "1";
 
         _mobSprite = Assets.SpriteOf(CombatConfig.MobSheet);
         _hitSprite = Assets.SpriteOf(CombatConfig.HitSheet);
@@ -77,7 +119,17 @@ public sealed class CombatDirector : LemonBehaviour
             Console.Error.WriteLine("[lemon][warn] [combat] 无 tilemap：碰撞/刷点退化为世界坐标");
         Console.Error.WriteLine(
             $"[combat] ready tier={Tier} map={_mapW}x{_mapH} waves=20x10000 every10s " +
-            $"cap={MaxMobs} swordSprite={_swordSprite} => OK");
+            $"cap={MaxMobs} swordSprite={_swordSprite} fxPerFrame={s_fxPerFrame} " +
+            $"bench={BenchActive} freeze={(FreezeMobs ? 1 : 0)} " +
+            $"ai={(UseMobDrive ? "mobdrive" : "swarm")} => OK");
+        // 万人同屏：分离力是 CSharpBatch 之后的第二大头（默认 maxNeighbors=10，
+        // 实测 Separation avg≈1ms / max≈47ms）。截断到 4——只影响堆叠紧度，不影响伤害。
+        if (FreezeMobs)
+            Physics.Separation(maxNeighbors: 0, densityCap: 0); // 静态对照：关分离（真早退）
+        else
+            Physics.Separation(radius: 32f, strength: 140f, maxNeighbors: 4, densityCap: 4);
+            // 注：E2 scanBudget（候选预算）在 50k 收敛怪海实测反而更差（力变弱 → 堆更紧
+            // → 查询更贵，8/32 两档 20~22ms vs 无限 19ms）；默认 0 不启用，留给稀疏场。
         _gcStart = GC.GetTotalAllocatedBytes(true);
     }
 
@@ -108,9 +160,31 @@ public sealed class CombatDirector : LemonBehaviour
         return new Vec2(fx + (Next() % 60) - 30f, fy + (Next() % 60) - 30f);
     }
 
+    private Vec2 PickSpawnBench()
+    {
+        if (_mapW <= 0 || _mapH <= 0)
+            return new Vec2((Next() % 1600) - 800f, (Next() % 1600) - 800f);
+        // 地图中心（= 玩家出生点）为圆心的方格；L 档 240×240 格 ≈ 3840px 宽，
+        // 视口 2560×1440 只覆盖其中约 1/4——满足「50k 活跃 + 视口子集」口径。
+        int half = _mapW / 2 - 4;
+        int r = System.Math.Min(half, 120);
+        int cx0 = _mapW / 2, cy0 = _mapH / 2;
+        for (int tries = 0; tries < 64; tries++)
+        {
+            int cx = cx0 + (int)(Next() % (uint)(2 * r + 1)) - r;
+            int cy = cy0 + (int)(Next() % (uint)(2 * r + 1)) - r;
+            if (cx < 0 || cy < 0 || cx >= _mapW || cy >= _mapH) continue;
+            if (!Tilemap.IsWalkable(cx, cy)) continue;
+            Tilemap.CellToWorld(cx, cy, out float wx, out float wy);
+            return new Vec2(wx, wy);
+        }
+        return PickSpawn(false); // 兜底（异常贴图/全 solid）
+    }
+
     private GameObject SpawnMob(bool nearPlayer)
     {
-        var g = Instantiate.Spawn(_mobSprite, PickSpawn(nearPlayer));
+        Vec2 pos = BenchActive > 0 ? PickSpawnBench() : PickSpawn(nearPlayer);
+        var g = Instantiate.Spawn(_mobSprite, pos);
         if (!g.Alive) return g;
         var sr = g.GetComponent<SpriteRenderer>();
         sr.ColorRGBA = CombatConfig.White;
@@ -120,7 +194,10 @@ public sealed class CombatDirector : LemonBehaviour
         var mtf = g.GetComponent<Transform2D>();
         mtf.Scale = new Vec2(2f, 2f);        // 角色视觉放大 2×，与玩家/scene 一致
         g.SetComponent(mtf);
-        g.SetComponent(new Velocity { V = new Vec2(0f, 0f) });
+        // 静态 A/B：不加 Velocity → Separation/Movement/SpatialHash 都跳过该实体，
+        // 只留 Animator + 渲染提取，用于拆分「AI/物理」与「渲染」成本。
+        if (!FreezeMobs)
+            g.SetComponent(new Velocity { V = new Vec2(0f, 0f) });
         g.SetComponent(new Health { Max = 40f, Cur = 40f, IFrames = 0f, IFrameWindow = 0f });
         g.SetComponent(new Animator2D {
             ClipId = CombatConfig.MIdleId, Time = 0f, Speed = 1f,
@@ -129,7 +206,21 @@ public sealed class CombatDirector : LemonBehaviour
         var meta = g.GetComponent<Meta>();
         meta.Team = 1;
         g.SetComponent(meta);
-        SceneOps.AttachScript(g.Entity, Behaviours.TypeIdOf<MobBrain>());
+        // E4a（ADR-025 D1）：默认走原生 Swarm；C# MobDrive A/B / 静态 FREEZE 不挂。
+        if (!UseMobDrive && !FreezeMobs)
+        {
+            g.SetComponent(new SwarmAgent {
+                Speed = 62f,
+                AttackRange = 26f,
+                AttackDamage = 5f,
+                AttackInterval = 1f,
+                WalkClip = CombatConfig.MWalkId,
+                AttackClip = CombatConfig.MAttackId,
+                Target = Player != null ? Player.gameObject.Entity.Id : 0UL,
+            });
+        }
+        // 2026-11-27：怪物 AI 改 MobDriveSystem 批量驱动（MobBrain 退役）。
+        // 每只怪每帧数次 C#↔C++ 组件读写 = CSharpBatch 数十 ms 尖刺的根因。
         Mobs.Add(g);
         Spawned++;
         FrameSpawned++;
@@ -140,6 +231,26 @@ public sealed class CombatDirector : LemonBehaviour
     {
         int f = Time.FrameCount;
         FrameSpawned = FrameKills = FrameHits = FrameNativeKills = 0;
+        s_fxBudget = s_fxPerFrame;
+        // 剑本地静态网格帧首复位：即使本帧 0 怪（无 batch 块），剑也不会读到上一帧
+        // 的陈旧链/空表 0 值（静态构造已把空表填 -1，这里是每帧清链头）。
+        SwordGrid.Begin(f);
+
+        // 批量怪物系统当帧累计的近战伤害：逐帧一次结算（同帧玩家受击只闪一次）
+        if (s_pendingMelee > 0f)
+        {
+            float dmg = s_pendingMelee;
+            s_pendingMelee = 0f;
+            PlayerBrain.ApplyDamage(dmg);
+        }
+        if (f % 300 == 0)
+        {
+            if (s_meleePeak > 0)
+                Console.Error.WriteLine(
+                    $"[combat] f={f} meleePeak={s_meleePeak} lastFrame={s_meleeInRange}");
+            s_meleePeak = 0;
+        }
+        s_meleeInRange = 0;
 
         // 每帧最多销毁 100 具尸体（隐藏已由 QueueDestroy 完成）
         if (s_pendingDestroy.Count > 0)
@@ -149,12 +260,33 @@ public sealed class CombatDirector : LemonBehaviour
                 if (s_pendingDestroy[i].Alive) s_pendingDestroy[i].Destroy();
             s_pendingDestroy.RemoveRange(0, n);
         }
-        // 用户拍板：20 波，每波 5000 只，每 15s 一波（累计 100000 只）。
-        // 波内分批（50/帧，≈1.7s 孵完）避免单帧尖刺；前 8 只贴玩家保证近战可命中。
+        // 死亡动画到期 → 隐藏 + 进入销毁预算队列（swap-remove 保持 O(1)）
+        for (int i = s_deaths.Count - 1; i >= 0; i--)
+        {
+            if (f < s_deaths[i].due) continue;
+            var g = s_deaths[i].g;
+            s_deaths[i] = s_deaths[^1];
+            s_deaths.RemoveAt(s_deaths.Count - 1);
+            QueueDestroy(g);
+        }
+        // 用户拍板（十四轮）：20 波 × 10000 只，每 10s 一波（累计 200000 只）。
+        // 波内分批（50/帧，≈3.3s 孵完）避免单帧尖刺；前 8 只贴玩家保证近战可命中。
         const int waveInterval = 600;   // 10s @60Hz
         const int waveSize = 10000;
         const int totalWaves = 20;
-        if (!_spawnStopped)
+        if (BenchActive > 0)
+        {
+            // 容量测量：250/帧 × 200 帧 = 50k，赶在 bench 预热 240 帧前铺满
+            if (_benchRemaining > 0)
+            {
+                int batch = System.Math.Min(250, _benchRemaining);
+                for (int i = 0; i < batch; i++) SpawnMob(false);
+                _benchRemaining -= batch;
+                if (_benchRemaining == 0)
+                    Console.Error.WriteLine($"[combat] f={f} bench-spawn done spawned={Spawned}");
+            }
+        }
+        else if (!_spawnStopped)
         {
             if (_waveRemaining == 0 && f >= _nextWaveFrame && _waveIndex < totalWaves)
             {
@@ -194,19 +326,27 @@ public sealed class CombatDirector : LemonBehaviour
             _flashes.RemoveAt(i);
         }
 
-        if (FrameSpawned > 40 || FrameKills > 150 || FrameNativeKills > 100 || FrameHits > 250)
+        // 只在真正发生击杀/命中的帧打印（孵化帧不再刷屏：此前每波 200 行 spawn=50）
+        if (FrameKills > 0 || FrameNativeKills > 0 || FrameHits > 0)
             Console.Error.WriteLine(
                 $"[combat] f={f} BURST spawn={FrameSpawned} kills={FrameKills} " +
                 $"nativeKills={FrameNativeKills} hits={FrameHits}");
 
-        if (f == 480)
+        if (f == 480 && BenchActive > 0)
+        {
+            Console.Error.WriteLine(
+                $"[combat] bench f={f} active={BenchActive} spawned={Spawned} " +
+                $"freeze={(FreezeMobs ? 1 : 0)} " +
+                $"animFinished={Events.ReceivedCount(GameEvent.AnimFinished)} => OK");
+        }
+        else if (f == 480)
         {
             bool ok = Spawned >= 10000 && Waves >= 1 && Kills > 0 && Hits > 0 &&
                       Flashes > 0 && Swords > 0 && OrbCasts > 0 && OrbHits > 0;
             Console.Error.WriteLine(
                 $"[combat] smoke tier={Tier} spawned={Spawned} waves={Waves} kills={Kills} " +
-                $"hits={Hits} swordHits={SwordHits} swords={Swords} orbCasts={OrbCasts} " +
-                $"orbHits={OrbHits} flashes={Flashes} => {(ok ? "OK" : "FAIL")}");
+                $"nativeKills={NativeKills} hits={Hits} swordHits={SwordHits} swords={Swords} " +
+                $"orbCasts={OrbCasts} orbHits={OrbHits} flashes={Flashes} => {(ok ? "OK" : "FAIL")}");
         }
         if (f == 540 && !_gcSampled) _gcStart = GC.GetTotalAllocatedBytes(true);
         if (f == 600 && !_gcSampled)
@@ -256,14 +396,64 @@ public sealed class CombatDirector : LemonBehaviour
         Hits++;
         Flash(mob);
         SpawnImpact(hitPos);
+        // 飘字：近战直伤（批量 AI 已经不再逐怪调用本函数，仅玩家普攻/未来直伤走这里）
+        PopDamage(hitPos, dmg, CombatConfig.DmgMelee, 1.3f);
         bool dead = hp.Cur <= 0f;
         Anim.Play(mob, dead ? CombatConfig.MDeathId : CombatConfig.MHurtId, false);
         if (dead)
         {
-            mob.SetComponent(new Velocity { V = new Vec2(0f, 0f) });
             Kills++;
             FrameKills++;
+            MarkDead(mob);
         }
+    }
+
+    /// <summary>死亡登记：死亡动画 30±id 帧后进销毁预算队列（替代 MobBrain 的逐怪计时）。</summary>
+    public static void MarkDead(GameObject g)
+    {
+        if (!g.Alive) return;
+        g.SetComponent(new Velocity { V = new Vec2(0f, 0f) });
+        // 近战入口在调用前已置死亡段；仅在未置时补 Play（native 死亡路径）
+        if (!g.TryGetComponent<Animator2D>(out var anim) ||
+            anim.ClipId != CombatConfig.MDeathId)
+            Anim.Play(g, CombatConfig.MDeathId, false);
+        int due = Time.FrameCount + 30 + (int)(g.Entity.Id % 31UL);
+        if (s_deaths.Count < 60000) s_deaths.Add((g, due));
+        else QueueDestroy(g); // 溢出兜底：立即隐藏（动画让位，绝不漏销毁）
+    }
+
+    /// <summary>批量怪物系统累计近战伤害（逐帧一次结算，百万级命中也不逐怪跨桥）。
+    /// inRange = 本帧贴身怪数（诊断用，观察怪海对玩家的 DPS 是否失控）。</summary>
+    public static void QueueMeleeDamage(float dmg, int inRange)
+    {
+        if (dmg <= 0f) return;
+        s_pendingMelee += dmg;
+        s_meleeInRange += inRange;
+        if (s_meleeInRange > s_meleePeak) s_meleePeak = s_meleeInRange;
+    }
+
+    private static string[] BuildDmgLabels()
+    {
+        var labels = new string[101];
+        for (int i = 0; i < labels.Length; i++) labels[i] = i.ToString();
+        return labels;   // 常用伤害值免逐次 ToString 分配
+    }
+
+    private static string DmgLabel(float dmg)
+    {
+        int n = (int)MathF.Round(dmg);
+        return (uint)n < (uint)s_dmgLabels.Length ? s_dmgLabels[n] : dmg.ToString("0");
+    }
+
+    /// <summary>飘字限流：每帧预算 FxPerFrame；Pop 弹跳 + 颜色区分伤害来源。</summary>
+    private static void PopDamage(Vec2 pos, float dmg, uint color, float scale)
+    {
+        if (s_fxBudget <= 0) return;
+        s_fxBudget--;
+        // 确定性水平漂移（不用 RNG；同屏多发不全叠成一条竖线）
+        float drift = (MathF.Abs(pos.X * 0.37f + pos.Y * 0.61f) % 40f) - 20f;
+        Fx.Text(DmgLabel(dmg), pos + new Vec2(0f, -32f), color,
+                FxStyle.Pop(scale, 0.7f, drift));
     }
 
     public static void SpawnImpact(Vec2 pos)
@@ -398,24 +588,35 @@ public sealed class CombatDirector : LemonBehaviour
     {
         Hits++;
         // Hazard 命中携带本拍伤害（P0）：火球 15 / 飞剑 30，据此分别计数。
-        if (MathF.Abs(m.P0 - CombatConfig.OrbHitDamage) < 0.5f) OrbHits++;
+        bool orb = MathF.Abs(m.P0 - CombatConfig.OrbHitDamage) < 0.5f;
+        if (orb) OrbHits++;
         else SwordHits++;
         FrameHits++;
-        // 10000 怪 × 500 剑同帧命中量极大：反馈按 1/8 抽样，
-        // 避免每次命中都做组件读改写/字符串分配造成 ScriptEventDispatch 尖刺。
-        if ((Hits & 7) != 0) return;
+
+        // 1/4 抽样：3/4 的命中在进入任何原生组件调用前直接返回（事件量限流）。
+        // 万人同屏一次齐射可有数万 Hit 事件——逐事件跨桥 + IsAlive 就是尖刺来源。
+        if ((Hits & 3) != 0) return;
+
         var victim = GameObject.From(m.Dst);
+        if (!victim.Alive) return;
+
+        // 伤害飘字（用户走查反馈"看不到"）：Pop 弹跳 + 每帧预算，颜色按来源区分
+        // （飞剑暖黄 / 火球橙），位置抬到怪物头顶。
+        if (victim.TryGetComponent<Transform2D>(out var vt))
+            PopDamage(vt.Pos, m.P0, orb ? CombatConfig.DmgOrb : CombatConfig.DmgSword, 1.25f);
+
+        // 闪白/血条维持 1/8（组件读改写 + 事件量双重限流）
+        if ((Hits & 7) != 0) return;
         Flash(victim);
-        if (victim.Alive)
-        {
-            if (victim.TryGetComponent<Health>(out var vh0) && vh0.Cur <= 0f)
-                FrameNativeKills++;
-            if (victim.TryGetComponent<Transform2D>(out var vt))
-                Fx.Text("30", vt.Pos, 0xFFFF7060u);            // 掉血飘字（呈现层，不入回放）
-            if (victim.TryGetComponent<Health>(out var vh) && vh.Max > 0f)
-                Fx.Bar(victim, vh.Cur / vh.Max, 0xFF50F050u, 36f); // 怪物血条（3s 无刷新自隐）
-        }
+        if (victim.TryGetComponent<Health>(out var vh) && vh.Max > 0f)
+            Fx.Bar(victim, vh.Cur / vh.Max, 0xFF50F050u, 36f); // 怪物血条（3s 无刷新自隐）
     }
 
-    public static void OnNativeDeath(GameEventMsg m) { Kills++; }
+    public static void OnNativeDeath(GameEventMsg m)
+    {
+        Kills++;
+        NativeKills++;
+        FrameNativeKills++;
+        MarkDead(GameObject.From(m.Src));
+    }
 }

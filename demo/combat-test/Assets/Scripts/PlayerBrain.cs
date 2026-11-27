@@ -16,6 +16,7 @@ public sealed class PlayerBrain : LemonBehaviour
     private bool _dead;
     private int _reviveAt;
     private int _nextMelee, _nextSkill, _nextOrbit;
+    private float _lastHp; // E4a：原生 Swarm 直写 Health → C# 按 diff 出受击反馈
 
     protected override void Awake() { _self = this; }
 
@@ -23,8 +24,11 @@ public sealed class PlayerBrain : LemonBehaviour
     {
         CombatDirector.Player = _self;
         var hp = gameObject.GetComponent<Health>();
-        hp.Max = hp.Cur = 300f;   // 怪海下玩家需存活才能演示飞剑
+        // 怪海下玩家需存活才能演示飞剑；容量测量模式给超大 HP，避免死亡/复活噪声
+        if (CombatDirector.BenchActive > 0) hp.Max = hp.Cur = 1e9f;
+        else hp.Max = hp.Cur = 300f;
         gameObject.SetComponent(hp);
+        _lastHp = hp.Cur;
         _curClip = CombatConfig.PIdleId;
         Anim.Play(gameObject, _curClip, true);
         _nextMelee = Time.FrameCount + 90;
@@ -57,6 +61,7 @@ public sealed class PlayerBrain : LemonBehaviour
                 _dead = false;
                 hp.Cur = hp.Max;
                 gameObject.SetComponent(hp);
+                _lastHp = hp.Cur;
                 var psr = gameObject.GetComponent<SpriteRenderer>();
                 psr.ColorRGBA = CombatConfig.White;
                 gameObject.SetComponent(psr);
@@ -72,6 +77,19 @@ public sealed class PlayerBrain : LemonBehaviour
             Anim.Play(gameObject, CombatConfig.PDeathId, false);
             _curClip = CombatConfig.PDeathId;
             return;
+        }
+
+        // E4a：原生 Swarm 直写玩家 Health → 按 diff 出闪白/飘字/受击段。
+        // C# MobDrive A/B 的 ApplyDamage 会同步 _lastHp，不会双发。
+        if (hp.Cur < _lastHp)
+        {
+            float lost = _lastHp - hp.Cur;
+            CombatDirector.Flash(gameObject);
+            var ptf = gameObject.GetComponent<Transform2D>();
+            Fx.Text("-" + lost.ToString("0"), ptf.Pos + new Vec2(0f, -44f),
+                    CombatConfig.DmgPlayer, FxStyle.Pop(1.4f, 0.8f, 0f));
+            Anim.Play(gameObject, CombatConfig.PHurtId, false);
+            _lastHp = hp.Cur;
         }
 
         Vec2 axis = CombatDirector.Manual
@@ -127,11 +145,14 @@ public sealed class PlayerBrain : LemonBehaviour
         var go = p.gameObject;
         var hp = go.GetComponent<Health>();
         if (hp.Cur <= 0f) return;
-        hp.Cur -= dmg;
+        float lost = MathF.Min(dmg, hp.Cur); // 溢出伤害不显示（1202 → 实际 300）
+        hp.Cur -= lost;
         go.SetComponent(hp);
+        p._lastHp = hp.Cur; // E4a：同步 diff 基线，避免与 Update 的 diff 双发
         CombatDirector.Flash(go);
-        if ((CombatDirector.Hits & 7) == 0)
-            Fx.Text("-" + dmg.ToString("0"), go.GetComponent<Transform2D>().Pos, 0xFF6050FFu);
+        // 玩家受击飘字：批量近战已按帧聚合成一次调用 → 每帧最多一条，不必再抽样
+        Fx.Text("-" + lost.ToString("0"), go.GetComponent<Transform2D>().Pos + new Vec2(0f, -44f),
+                CombatConfig.DmgPlayer, FxStyle.Pop(1.4f, 0.8f, 0f));
         if (hp.Cur > 0f) Anim.Play(go, CombatConfig.PHurtId, false);
     }
 }
