@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstdlib>
 #include <cstring>
 #include <memory>
 
@@ -680,9 +681,25 @@ void ViewportRenderer::Render(rhi::CommandList& cl, EditorContext& ctx, float si
         postFx_.Simulate(dt); // M8 批④：冲击波生命推进（表现层，渲染帧钟）
     }
     lastRenderTime_ = now;
+    static const bool timeRender = std::getenv("LEMON_TIME_RENDER") != nullptr;
+    const auto tExtract = std::chrono::steady_clock::now();
     ExtractScene(ctx);
+    const auto tVp0 = std::chrono::steady_clock::now();
     RenderViewport(cl, 0, sceneBatcher_, sceneCam_, /*withOverlay=*/true, ctx, simAlpha);
+    const auto tVp1 = std::chrono::steady_clock::now();
     RenderViewport(cl, 1, gameBatcher_, gameCam_, /*withOverlay=*/false, ctx, simAlpha);
+    const auto tEnd = std::chrono::steady_clock::now();
+    if (timeRender) {
+        static uint64_t n = 0;
+        if (++n % 120 == 0) {
+            const auto ms = [](auto a, auto b) {
+                return std::chrono::duration<double, std::milli>(b - a).count();
+            };
+            LEMON_LOG("render-phase ms: extract=%.2f vp0=%.2f vp1=%.2f total=%.2f",
+                       ms(tExtract, tVp0), ms(tVp0, tVp1), ms(tVp1, tEnd),
+                       ms(tExtract, tEnd));
+        }
+    }
     overlay_.clear();
 }
 
@@ -695,7 +712,9 @@ void ViewportRenderer::RenderViewport(rhi::CommandList& cl, uint32_t idx, Sprite
     const Rect view = cam.ViewRect(aspect);
     rm_.SetViewport(cam.center, (view.max.x - view.min.x) * 0.5f,
                     (view.max.y - view.min.y) * 0.5f, 200.0f); // SetViewport 取半宽/半高
-    auto packets = rm_.Extract(assets_.Registry(), simAlpha);
+    auto packets = rm_.Extract(assets_.Registry(), simAlpha,
+                               std::getenv("LEMON_EXTRACT_SERIAL") ? nullptr
+                                                                   : &ctx.ActiveWorld().Jobs());
     if (idx == 0) lastSceneVisible_ = rm_.LastStats().visible;
 
     // 复用缓冲（2026-09-26 渲染提取批：提取段零分配）——两视口串行调用、

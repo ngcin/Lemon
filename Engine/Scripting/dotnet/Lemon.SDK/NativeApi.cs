@@ -34,7 +34,7 @@ public unsafe struct NativeApi
     // 退役，卡片/对话框呈现归 RmlUi 文档线；中段删槽 = vtable 63→61，两侧同批同步）
     public delegate* unmanaged<byte*, float, float, uint, void> FxPopup;       // M6a 批①：飘字 → World.Fx
     public delegate* unmanaged<ulong, float, uint, float, void> FxBar;         // M6a 批①：世界血条 → World.Fx
-    public delegate* unmanaged<float, float, int, int, void> SetSeparation;    // 调参下放批：Lemon.Physics.Separation（<0 = 保持）
+    public delegate* unmanaged<float, float, int, int, int, void> SetSeparation;    // 调参下放批：Lemon.Physics.Separation（<0 = 保持；末参 scanBudget）
     public delegate* unmanaged<byte*, int> TableRows;                          // M6a 批②：行数（含列头行）；-1 = 无表/空宿主
     public delegate* unmanaged<byte*, int> TableCols;                          // M6a 批②：列数；-1 = 无表/空宿主
     public delegate* unmanaged<byte*, int, int, byte*, uint, int> TableCell;   // M6a 批②：-1 越界/无表 -2 cap 不足；返回拷贝数
@@ -290,9 +290,11 @@ internal static unsafe class Native
 
     // ---- 调参下放批（分离力参数场景侧覆盖；旧宿主未注册时安全降级丢弃）----
 
-    internal static void SetSeparationParams(float radius, float strength, int maxNeighbors, int densityCap)
+    internal static void SetSeparationParams(float radius, float strength, int maxNeighbors, int densityCap,
+                                             int scanBudget)
     {
-        if (Api.SetSeparation != null) Api.SetSeparation(radius, strength, maxNeighbors, densityCap);
+        if (Api.SetSeparation != null)
+            Api.SetSeparation(radius, strength, maxNeighbors, densityCap, scanBudget);
     }
 
     /// string → UTF-8 NUL 结尾（M5 批④：中文 HUD/卡片文本；此前逐 char 截字节

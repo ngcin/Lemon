@@ -14,6 +14,10 @@
 #include "Core/Math.h"
 #include "Renderer/LightTypes.h"
 
+namespace lemon {
+class JobSystem;
+}
+
 namespace lemon::renderer {
 
 // ------------------------------------------------------------- 批键（02 §3.1）
@@ -123,7 +127,10 @@ public:
     /// 帧内计算（有效性/插值/键归类）按 sim 版本 + alpha 缓存跨视口共享——
     /// 同帧第二视口（编辑器双视口）免全量重算，只做各自剔除+分桶（2026-09-26
     /// 渲染提取批；搬运序与字段值逐位不变，绘制输出同构）。
-    std::span<const SpritePacket> Extract(const AtlasRegistry& atlas, float alpha);
+    /// jobs != nullptr 时准备段按固定 chunk 序并行（每 chunk 独立键表，串行归并；
+    /// 结果与 jobs=nullptr 逐位相同——E5 / ADR-025 D3）。
+    std::span<const SpritePacket> Extract(const AtlasRegistry& atlas, float alpha,
+                                          JobSystem* jobs = nullptr);
 
     // ---- 光贴图通道（M8 批②，ADR-019 M1：镜像 sprite 双缓冲，光/blob 不入批键
     //      体系——LightCompositor 按 blend 分组、无排序契约；消费方仅 GameView）----
@@ -200,9 +207,11 @@ private:
     bool hasViewport_ = false;
     uint64_t viewportVersion_ = 0;
 
-    std::vector<SpritePacket> packets_;  // 复用（提取段零分配）
-    std::vector<SpritePacket> staging_; // 分桶搬运缓冲
-    std::vector<uint8_t> slotOf_;       // 单遍生成时的槽索引缓存
+    std::vector<SpritePacket> packets_;  // 复用（提取段零分配；size = 准备条数上界，有效前缀 = packetsVisible_）
+    uint32_t packetsVisible_ = 0;
+    std::vector<uint8_t> visible_;             // 逐实体剔除结果（E5 并行段）
+    std::vector<uint32_t> chunkSlotCounts_;    // chunkCount × kMaxSpriteKeys（计数 → 游标）
+    std::vector<uint32_t> chunkCulled_;        // 逐 chunk 剔除数（归并 stats）
 
     // 帧内共享预计算（Extract 首次调用时构建；同 (simVersion, alpha) 的后续视口复用）
     struct Prepared {
@@ -214,11 +223,29 @@ private:
         SpriteBatchKey key;
         uint32_t atlasIndex;
         uint32_t count, cursor;
+        // E5：排序门控——桶内 order 全同且 sortKey 的 seq 随准备序单调时，稳定
+        // 排序是恒等变换，可整桶跳过（50k 平铺场省一次 stable_sort）
+        uint32_t lastSeq = 0;
+        uint32_t firstOrder = 0;
+        bool seqMonotonic = true;
+        bool orderUniform = true;
     };
+    // E5 并行准备：固定 256 实体一 chunk，各 chunk 独立键表（≤64 键），串行归并
+    // 到 slots_；归并按 chunk 序 = 实体序 → 槽号/包序与串行逐位相同。
+    static constexpr uint32_t kPrepChunk = 256;
+    struct KeyDesc {
+        SpriteBatchKey key;
+        uint32_t atlasIndex = 0;
+    };
+    struct PrepChunk {
+        KeyDesc keys[kMaxSpriteKeys];
+        uint32_t keyCount = 0;
+        uint32_t dropped = 0;
+    };
+    std::vector<PrepChunk> prepChunks_;
     std::vector<Prepared> prepared_;
     KeySlot slots_[kMaxSpriteKeys];
     uint32_t slotCount_ = 0;
-    bool anyOrder_ = false;
     uint64_t preparedSimVersion_ = 0;
     float preparedAlpha_ = -1.0f;
 

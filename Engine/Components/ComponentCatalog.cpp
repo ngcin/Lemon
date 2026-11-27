@@ -219,6 +219,11 @@ constexpr FieldMeta kChase[] = {
     FIELD_RT(Chase, target, EntityRef)};
 constexpr FieldEditorMeta kEdChase[] = {ED_RANGE(0.0f, 4096.0f), ED_RANGE(0.0f, 4096.0f),
                                         ED_RANGE(0.0f, 4096.0f), ED, ED};
+constexpr FieldMeta kSwarmAgent[] = {
+    FIELD(SwarmAgent, speed, Float), FIELD(SwarmAgent, attackRange, Float),
+    FIELD(SwarmAgent, attackDamage, Float), FIELD(SwarmAgent, attackInterval, Float),
+    FIELD(SwarmAgent, walkClip, UInt32), FIELD(SwarmAgent, attackClip, UInt32),
+    FIELD_RT(SwarmAgent, target, EntityRef)};
 constexpr FieldMeta kFlee[] = {FIELD(Flee, speed, Float), FIELD(Flee, range, Float)};
 constexpr FieldEditorMeta kEdFlee[] = {ED_RANGE(0.0f, 4096.0f), ED_RANGE(0.0f, 4096.0f)};
 constexpr FieldMeta kShooter[] = {
@@ -570,6 +575,8 @@ void RegisterAllComponents() {
     REGISTER_ED_PRESENT(FlowFollower, kFlowFollower, kEdFlowFollower) // id 34
     REGISTER_TAG_PRESENT(NavGoal)                                    // id 35
     REGISTER_TAG_PRESENT(NavBlocker)                                 // id 36
+    // ADR-025 D1：SwarmAgent 空池不入哈希（既有场/金档零重录；在场时名+字段照常入流）
+    REGISTER_ED_PRESENT(SwarmAgent, kSwarmAgent, nullptr)             // id 37
 }
 
 } // namespace lemon::ecs

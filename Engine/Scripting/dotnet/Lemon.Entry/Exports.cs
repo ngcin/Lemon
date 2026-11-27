@@ -201,6 +201,11 @@ internal static unsafe class Exports
     [UnmanagedCallersOnly]
     public static int lemon_events_received(int type) => Lemon.Events.ReceivedCount((GameEvent)type);
 
+    /// <summary>E1：已订阅事件类型掩码（bit t = 类型 t 有订阅者；0 = 无订阅）。
+    /// ScriptHost 据此跳过「无任何订阅类型」的整批事件，省 50k 场景的逐事件跨桥。</summary>
+    [UnmanagedCallersOnly]
+    public static uint lemon_events_mask() => Lemon.Events.SubscribedMask();
+
     // ---- M3-5/6 档① 脚本组件 + 结构命令缓冲 -------------------------------------
 
     /// <summary>C++ native 函数表注册（低频语法糖通道；Initialize 期调用）。</summary>

@@ -32,6 +32,16 @@ public readonly struct Query
         => new(new byte[] { ComponentTable.Id<T1>(), ComponentTable.Id<T2>() });
     public static Query With<T1, T2, T3>() where T1 : unmanaged where T2 : unmanaged where T3 : unmanaged
         => new(new byte[] { ComponentTable.Id<T1>(), ComponentTable.Id<T2>(), ComponentTable.Id<T3>() });
+    public static Query With<T1, T2, T3, T4>() where T1 : unmanaged where T2 : unmanaged where T3 : unmanaged where T4 : unmanaged
+        => new(new byte[] { ComponentTable.Id<T1>(), ComponentTable.Id<T2>(), ComponentTable.Id<T3>(), ComponentTable.Id<T4>() });
+    public static Query With<T1, T2, T3, T4, T5>() where T1 : unmanaged where T2 : unmanaged where T3 : unmanaged where T4 : unmanaged where T5 : unmanaged
+        => new(new byte[] { ComponentTable.Id<T1>(), ComponentTable.Id<T2>(), ComponentTable.Id<T3>(), ComponentTable.Id<T4>(), ComponentTable.Id<T5>() });
+    public static Query With<T1, T2, T3, T4, T5, T6>() where T1 : unmanaged where T2 : unmanaged where T3 : unmanaged where T4 : unmanaged where T5 : unmanaged where T6 : unmanaged
+        => new(new byte[] { ComponentTable.Id<T1>(), ComponentTable.Id<T2>(), ComponentTable.Id<T3>(), ComponentTable.Id<T4>(), ComponentTable.Id<T5>(), ComponentTable.Id<T6>() });
+    public static Query With<T1, T2, T3, T4, T5, T6, T7>() where T1 : unmanaged where T2 : unmanaged where T3 : unmanaged where T4 : unmanaged where T5 : unmanaged where T6 : unmanaged where T7 : unmanaged
+        => new(new byte[] { ComponentTable.Id<T1>(), ComponentTable.Id<T2>(), ComponentTable.Id<T3>(), ComponentTable.Id<T4>(), ComponentTable.Id<T5>(), ComponentTable.Id<T6>(), ComponentTable.Id<T7>() });
+    public static Query With<T1, T2, T3, T4, T5, T6, T7, T8>() where T1 : unmanaged where T2 : unmanaged where T3 : unmanaged where T4 : unmanaged where T5 : unmanaged where T6 : unmanaged where T7 : unmanaged where T8 : unmanaged
+        => new(new byte[] { ComponentTable.Id<T1>(), ComponentTable.Id<T2>(), ComponentTable.Id<T3>(), ComponentTable.Id<T4>(), ComponentTable.Id<T5>(), ComponentTable.Id<T6>(), ComponentTable.Id<T7>(), ComponentTable.Id<T8>() });
 }
 
 /// <summary>槽位视图：this[i] 经指针数组原地读写（零拷贝）。</summary>

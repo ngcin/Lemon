@@ -97,14 +97,14 @@ int (*lemonEventPacketLayout)(uint16_t*, uint16_t*, uint16_t*, uint16_t*, uint16
 void TestLayoutAgainstRegistry() {
     lemon::ecs::RegisterAllComponents();
     auto& reg = lemon::ecs::ComponentRegistry::Instance();
-    Expect(reg.Count() == 37, "registry count 37（M5 批② WaveDirector + T3d AnimGraph/AnimParams + M6b 批③d 前置 UIDocument + M6c 批② AudioSource + M8 批① Light2D/BlobShadow2D + M9 批⑤ 导航三件）");
+    Expect(reg.Count() == 38, "registry count 38（… + ADR-025 D1 SwarmAgent）");
 
     std::vector<CompLayoutRow> comps(64);
     std::vector<FieldLayoutRow> fields(256);
     std::vector<SegLayoutRow> segs(8);
     int n = lemonSdkLayout(comps.data(), (int)comps.size(), fields.data(), (int)fields.size(),
                            segs.data(), (int)segs.size());
-    Expect(n == 37, "sdk layout comp count");
+    Expect(n == 38, "sdk layout comp count");
 
     uint32_t totalFields = 0;
     for (int i = 0; i < n; i++) {
@@ -368,8 +368,8 @@ void TestBatchSystem() {
         std::printf("script-tests: [diag] scripting: %s", info);
     }
     std::printf("script-tests: [diag] batch systems = %u\n", g_sh.BatchSystemCount());
-    Expect(g_sh.BatchSystemCount() == 4,
-           "four batch systems registered (+D5 BurstSpawn, M7a b3; +批⑪ FlakyBatch 禁用复活)");
+    Expect(g_sh.BatchSystemCount() == 5,
+           "five batch systems registered (+D5 BurstSpawn, +批⑪ FlakyBatch 禁用复活, +E3 Quad 4 组件)");
 
     auto runSim = [&](uint64_t seed) {
         WorldDesc d;
@@ -385,11 +385,16 @@ void TestBatchSystem() {
         for (int i = 0; i < 100; i++) {
             Entity e = s.Create();
             s.Emplace<Velocity>(e, Velocity{{1.0f, 0.5f}});
-            if (i < 30) s.Emplace<Projectile>(e); // 30 个双组件实体（AND 查询）
+            if (i < 30) {
+                s.Emplace<Projectile>(e); // 30 个双组件实体（AND 查询）
+                // E3：四组件实体（Projectile+Velocity+Transform2D+Meta）→ Quad 查询
+                s.Emplace<Transform2D>(e);
+                s.Emplace<Meta>(e);
+            }
         }
         for (int step = 0; step < 4; step++) w.Step(0.25f);
 
-        int velChecked = 0, projChecked = 0;
+        int velChecked = 0, projChecked = 0, quadChecked = 0;
         for (auto [e, v] : s.View<Velocity>().each()) {
             (void)e;
             Expect(v.v.x == 61.0f, "velocity x == 1 + 4*15");
@@ -400,9 +405,12 @@ void TestBatchSystem() {
             (void)e;
             Expect(pr.age == 1.0f, "projectile age == 4*0.25");
             ++projChecked;
+            // E3：Quad 系统的 4 组件查询每步 +1 → 4
+            if (s.Get<Meta>(Scene::FromEntt(e)).layer == 4) ++quadChecked;
         }
         Expect(velChecked == 100, "all velocities iterated");
         Expect(projChecked == 30, "AND query matched 30");
+        Expect(quadChecked == 30, "4-component query matched 30 and wrote Meta.layer");
         return ComputeStateHash(s);
     };
 

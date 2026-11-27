@@ -326,6 +326,18 @@ public static unsafe class LayoutTables
         Add<NavGoal>("NavGoal", (uint)sizeof(NavGoal), Array.Empty<FieldLayoutRow>());
         Add<NavBlocker>("NavBlocker", (uint)sizeof(NavBlocker), Array.Empty<FieldLayoutRow>());
 
+        // ---- ADR-025 D1（id 37；表尾追加）----
+        { SwarmAgent t = default; SwarmAgent* p = &t;
+          Add<SwarmAgent>("SwarmAgent", (uint)sizeof(SwarmAgent), new[] {
+            F("speed", FieldTypeCode.Float, 0, O(p, &p->Speed)),
+            F("attackRange", FieldTypeCode.Float, 0, O(p, &p->AttackRange)),
+            F("attackDamage", FieldTypeCode.Float, 0, O(p, &p->AttackDamage)),
+            F("attackInterval", FieldTypeCode.Float, 0, O(p, &p->AttackInterval)),
+            F("walkClip", FieldTypeCode.UInt32, 0, O(p, &p->WalkClip)),
+            F("attackClip", FieldTypeCode.UInt32, 0, O(p, &p->AttackClip)),
+            F("target", FieldTypeCode.EntityRef, FieldTypeCode.RuntimeFlag,
+              O(p, &p->Target)) }); }
+
         // ---- 数组段（元素字段行挂 Fields 尾部；对照 ArraySegMeta）----
         var segs = new List<SegLayoutRow>();
         { StatusEffects t = default; StatusEffects* p = &t;

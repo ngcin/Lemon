@@ -91,7 +91,7 @@ struct NativeApiVtable {
     // World::Separation()；表尾追加同上约定。改运行时参数不入 StateHash，基准场
     // 零调用 = 零漂移）----
     void (*setSeparation)(float radius, float strength, int32_t maxNeighbors,
-                          int32_t densityCap); // 各参 <0 = 保持现值
+                          int32_t densityCap, int32_t scanBudget); // 各参 <0 = 保持现值
     // ---- M6a 批②（配置表读取：Lemon.Table → World.Tables；表尾追加同上约定。
     // guidHex 16 位 hex → 低 32 位查表；空宿主/无表 = -1 降级（SDK 侧自查）。
     // 表通道不入 StateHash，基准场零调用 = 零漂移）----
@@ -407,6 +407,7 @@ private:
     int (*batchCountFn_)() = nullptr;
     int (*batchQueryFn_)(int, uint8_t*, int) = nullptr;
     void (*eventsDispatchFn_)(const ecs::EventPacket*, int) = nullptr;
+    uint32_t (*eventsMaskFn_)() = nullptr; // E1：已订阅类型掩码（旧 Entry = null → 全派发）
     int (*eventsPullFn_)(ecs::EventPacket*, int) = nullptr;
     void (*scriptsTickFn_)(BatchSystemFrame*, int, float) = nullptr;
     void (*timeResetFn_)() = nullptr; // M5 清障①：lemon_time_reset（旧 Entry = null）

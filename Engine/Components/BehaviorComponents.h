@@ -41,6 +41,20 @@ struct Flee {
     float range = 200.0f;   // 威胁进入范围才逃
 };
 
+/// 2026-11-27 ADR-025 D1：50k 群怪代理（原生 SwarmSystem 驱动；无组件 = 整段零成本）。
+/// 追击/停步、walk/attack clip、flip、近战伤害按 attackInterval 分摊聚合到 target Health。
+/// v1 单目标（demo = 玩家）；一般 AI 仍用 Chase/AISystem（不改既有语义）。
+struct SwarmAgent {
+    float speed = 62.0f;
+    float attackRange = 26.0f;
+    float attackDamage = 5.0f;     // 每次攻击伤害（5 / 60 帧 = 0.0833/帧）
+    float attackInterval = 1.0f;   // 秒
+    uint32_t walkClip = 0;
+    uint32_t attackClip = 0;
+    Entity target{};               // 目标实体（runtime；v1 全群同目标）
+};
+static_assert(sizeof(SwarmAgent) == 32, "SwarmAgent 32B（C# 镜像布局）");
+
 struct Shooter {
     uint32_t projectileId = 0;  // 投射物 prefab（M2 内部表；GUID 解析在资产侧）
     float interval = 1.0f;

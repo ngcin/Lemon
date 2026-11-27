@@ -353,13 +353,14 @@ void NativeFxBarEx(uint64_t entity, float frac, uint32_t color, float width,
 // 2026-09-26 调参下放批：分离力参数场景侧覆盖（引擎默认不动；呈现/调参通道
 // 不入 StateHash，基准场脚本零调用 = 回放零漂移）
 void NativeSetSeparation(float radius, float strength, int32_t maxNeighbors,
-                        int32_t densityCap) {
+                        int32_t densityCap, int32_t scanBudget) {
     if (!g_world) return;
     if (auto* sep = g_world->Separation(); sep) {
         if (radius >= 0.0f) sep->radius = radius;
         if (strength >= 0.0f) sep->strength = strength;
         if (maxNeighbors >= 0) sep->maxNeighbors = (uint32_t)maxNeighbors;
         if (densityCap >= 0) sep->densityCap = (uint32_t)densityCap;
+        if (scanBudget >= 0) sep->scanBudget = (uint32_t)scanBudget;
     }
 }
 
@@ -799,6 +800,7 @@ bool ScriptHost::Initialize(const char* dotnetRoot, const char* runtimeConfigPat
     batchQueryFn_ = (int (*)(int, uint8_t*, int))host_.GetExport(kType, "lemon_batch_query");
     eventsDispatchFn_ =
         (void (*)(const ecs::EventPacket*, int))host_.GetExport(kType, "lemon_events_dispatch");
+    eventsMaskFn_ = (uint32_t (*)())host_.GetExport(kType, "lemon_events_mask"); // E1（可缺席）
     eventsPullFn_ = (int (*)(ecs::EventPacket*, int))host_.GetExport(kType, "lemon_events_pull");
     scriptsTickFn_ =
         (void (*)(BatchSystemFrame*, int, float))host_.GetExport(kType, "lemon_scripts_tick");
@@ -1560,6 +1562,22 @@ void ScriptHost::DispatchEvents(ecs::World& world, ecs::Scene& scene,
         if (n > 0) uiEventsDispatchFn_(uiEventBuf_.data(), (int)n);
     }
     if (!eventsDispatchFn_ || !events || count == 0) return;
+    // E1（2026-11-27 容量批）：无任何订阅类型的整批事件跳过 C# 派发。50k 场景
+    // 的 AnimFinished 洪水（72k 事件）在 demo 无订阅时实测 ScriptEventDispatch 8ms；
+    // 掩码由 C# Events 订阅表实时维护（Entry lemon_events_mask），旧 Entry 缺席 =
+    // 全派发（向后兼容）。type ≥ 16（Custom 用户区）保守放行，交给 C# 侧忽略。
+    if (eventsMaskFn_) {
+        const uint32_t mask = eventsMaskFn_();
+        if (mask == 0) return;
+        if (mask != 0xFFFFu) {
+            bool any = false;
+            for (uint32_t i = 0; i < count && !any; ++i) {
+                const uint32_t t = (uint32_t)events[i].type;
+                any = t >= 16u || (mask & (1u << t)) != 0;
+            }
+            if (!any) return;
+        }
+    }
     eventsDispatchFn_(events, (int)count);
 }
 

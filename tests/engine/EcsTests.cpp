@@ -173,10 +173,11 @@ void TestWorldServices() {
 void TestComponentRegistry() {
     RegisterAllComponents();
     auto& reg = ComponentRegistry::Instance();
-    Expect(reg.Count() == 37,
+    Expect(reg.Count() == 38,
            "catalog count (5 core + 4 render + 12 behavior + 6 gameplay + M5 批② WaveDirector + "
            "T3d AnimGraph/AnimParams + M6b 批③d 前置 UIDocument + M6c 批② AudioSource + "
-           "M8 批① Light2D/BlobShadow2D + M9 批⑤ FlowFollower/NavGoal/NavBlocker)");
+           "M8 批① Light2D/BlobShadow2D + M9 批⑤ FlowFollower/NavGoal/NavBlocker + "
+           "ADR-025 D1 SwarmAgent)");
 
     // 按 name 可查、id 稳定
     const ComponentMeta* tf = reg.Find("Transform2D");
@@ -225,7 +226,7 @@ void TestVerifyWorldAutoRegistersCatalog() {
     // ISSUE-9 回归：World 构造即登记组件目录——bench-sim 曾漏调 RegisterAllComponents，
     // StateHash 遍历空注册表逐帧恒等，M2 回放验收恒真空转（M3-0 修复，2026-09-19）
     World world;
-    Expect(ComponentRegistry::Instance().Count() == 37, "world ctor auto-registers catalog");
+    Expect(ComponentRegistry::Instance().Count() == 38, "world ctor auto-registers catalog");
 }
 
 void TestSceneArchive() {
@@ -946,9 +947,7 @@ void TestSystemPipelineOrder() {
     world.InstallDefaultSystems();
     auto& p = world.Pipeline();
 
-    Expect(p.Systems().size() == 21, "21 systems installed（T3d 批② +AnimGraphSystem；A 档 "
-                                     "+TweenSystem；M6c 批② +AudioSystem；批⑥b +SceneSwitch（Essential 尾插，"
-                                     "不消费 RNG 不占子流））");
+    Expect(p.Systems().size() == 22, "22 systems installed（… + ADR-025 D1 SwarmSystem #4.5）");
     // Essential 阶段 = DestroyCommit + SceneSwitch（批⑥b 换场编排，After DestroyCommit）；FixedTick 按表序
     // （#9 Pickup = M5 批①；T3d 批② AnimGraph 插在 CSharpBatch 后——图评估读当
     // tick 脚本参数，写段由下一 tick Animator 消费，与脚本直写 Play 同拍；
@@ -959,6 +958,7 @@ void TestSystemPipelineOrder() {
                               "Director",
                               "Spawn",
                               "AI",
+                              "Swarm",
                               "Navigation",
                               "Separation",
                               "Movement",
@@ -984,13 +984,13 @@ void TestSystemPipelineOrder() {
                 Expect(std::string_view(s->Name()) == "SceneSwitch", "essential[1] sceneswitch");
             ++essentialSeen;
         } else {
-            Expect(fi < 19 && std::string_view(s->Name()) == expected[fi], "fixedtick order");
+            Expect(fi < 20 && std::string_view(s->Name()) == expected[fi], "fixedtick order");
             ++fi;
         }
     }
-    Expect(fi == 19, "19 fixedtick systems");
+    Expect(fi == 20, "20 fixedtick systems");
     Expect(essentialSeen == 2, "2 essential systems");
-    Expect(p.Profiles().size() == 21, "profiles allocated");
+    Expect(p.Profiles().size() == 22, "profiles allocated");
 }
 
 void TestSimulationEndToEnd() {
@@ -1117,6 +1117,144 @@ void TestSeparationForce() {
     world.Step(dt);
     world.Step(dt);
     Expect(s.Get<Velocity>(a).v == Vec2::Zero(), "non-softcollide no force");
+
+    // E2（2026-11-27 容量批）：maxNeighbors=0 = 整系统早退（文档“关闭分离力”
+    // 语义；原实现仍逐实体跑空间查询，50k 实测 6.8ms 纯查询）
+    SeparationSystem* sep = world.Separation();
+    Expect(sep != nullptr, "separation system installed");
+    if (sep) {
+        sep->maxNeighbors = 0;
+        s.Get<Meta>(b).team = 1; // 恢复 soft-collide 对，确保不是关系原因
+        s.Get<Velocity>(a).v = {};
+        s.Get<Velocity>(b).v = {};
+        world.Step(dt);
+        world.Step(dt);
+        Expect(s.Get<Velocity>(a).v == Vec2::Zero() &&
+                   s.Get<Velocity>(b).v == Vec2::Zero(),
+               "maxNeighbors=0 disables separation (true early-out)");
+        sep->maxNeighbors = 10;
+    }
+}
+
+void TestSwarmSeparationCoarse() {
+    using namespace lemon::ecs;
+    WorldDesc d;
+    d.threadCount = 1;
+    World world(d);
+    world.InstallDefaultSystems();
+    Scene& s = world.CreateScene("swarm-sep");
+    world.SetActiveScene(&s);
+
+    auto make = [&](Vec2 pos, uint32_t team) {
+        Entity e = s.Create();
+        s.Emplace<Transform2D>(e, Transform2D{pos});
+        s.Emplace<Velocity>(e);
+        s.Emplace<Meta>(e).team = team;
+        s.Emplace<SwarmAgent>(e); // target 空 → SwarmSystem 早退，不覆盖 Velocity
+        return e;
+    };
+    Entity left = make({0, 0}, 1);
+    Entity mid = make({10, 0}, 1);
+    Entity right = make({20, 0}, 1);
+    Entity far = make({1000, 0}, 1);
+
+    const float dt = 1.0f / 60.0f;
+    world.Step(dt); // 粗分离不读空间哈希 → 首帧即生效
+    const float vl = s.Get<Velocity>(left).v.x;
+    const float vr = s.Get<Velocity>(right).v.x;
+    Expect(vl < 0.0f && vr > 0.0f, "coarse swarm separation pushes outward");
+    ExpectNear(vl, -vr, 1e-6f, "coarse swarm separation symmetric");
+    Expect(s.Get<Velocity>(mid).v == Vec2::Zero(), "coarse swarm centroid-balanced middle stays");
+    Expect(s.Get<Velocity>(far).v == Vec2::Zero(), "coarse swarm far cell no force");
+
+    // 确定性：同位置重跑，力逐位相同（串行统计 + 固定格序）
+    s.Get<Velocity>(left).v = {};
+    s.Get<Velocity>(right).v = {};
+    s.Get<Velocity>(mid).v = {};
+    s.Get<Transform2D>(left).pos = {0, 0};
+    s.Get<Transform2D>(mid).pos = {10, 0};
+    s.Get<Transform2D>(right).pos = {20, 0};
+    world.Step(dt);
+    Expect(s.Get<Velocity>(left).v.x == vl && s.Get<Velocity>(right).v.x == vr,
+           "coarse swarm separation deterministic");
+
+    // 多队混场：粗分离整体回退 boids（团队 1/2 非 soft-collide = 不互推）
+    World w2;
+    w2.InstallDefaultSystems();
+    Scene& s2 = w2.CreateScene("swarm-mixed");
+    w2.SetActiveScene(&s2);
+    auto make2 = [&](Vec2 pos, uint32_t team) {
+        Entity e = s2.Create();
+        s2.Emplace<Transform2D>(e, Transform2D{pos});
+        s2.Emplace<Velocity>(e);
+        s2.Emplace<Meta>(e).team = team;
+        s2.Emplace<SwarmAgent>(e);
+        return e;
+    };
+    Entity a = make2({0, 0}, 1);
+    Entity b = make2({10, 0}, 2);
+    w2.Step(dt);
+    w2.Step(dt);
+    Expect(s2.Get<Velocity>(a).v == Vec2::Zero() &&
+               s2.Get<Velocity>(b).v == Vec2::Zero(),
+           "mixed swarm teams fall back to boids (no cross-team force)");
+}
+
+void TestSwarmSystem() {
+    using namespace lemon::ecs;
+    WorldDesc d;
+    d.threadCount = 1;
+    World world(d);
+    world.InstallDefaultSystems();
+    Scene& s = world.CreateScene("swarm");
+    world.SetActiveScene(&s);
+
+    Entity target = s.Create();
+    s.Emplace<Transform2D>(target, Transform2D{{100, 0}});
+    s.Emplace<Health>(target, Health{100.0f, 100.0f, 0.0f, 0.1f});
+
+    auto make = [&](Vec2 pos) {
+        Entity e = s.Create();
+        s.Emplace<Transform2D>(e, Transform2D{pos});
+        s.Emplace<Velocity>(e);
+        s.Emplace<Health>(e, Health{40.0f, 40.0f, 0.0f, 0.1f});
+        s.Emplace<Meta>(e);
+        s.Emplace<Animator2D>(e);
+        s.Emplace<SpriteRenderer>(e);
+        SwarmAgent a;
+        a.speed = 62.0f; a.attackRange = 26.0f;
+        a.attackDamage = 5.0f; a.attackInterval = 1.0f;
+        a.walkClip = 11; a.attackClip = 12; a.target = target;
+        s.Emplace<SwarmAgent>(e, a);
+        return e;
+    };
+    Entity far = make({0, 0});
+    Entity near = make({90, 0});
+    Entity right = make({110, 0});
+
+    const float dt = 1.0f / 60.0f;
+    world.Step(dt);
+    Expect(s.Get<Velocity>(far).v.x > 0.0f, "swarm far chases target");
+    Expect(s.Get<Velocity>(near).v == Vec2::Zero(), "swarm near stops");
+    Expect(s.Get<Animator2D>(far).clipId == 11, "swarm far uses walk clip");
+    Expect(s.Get<Animator2D>(near).clipId == 12, "swarm near uses attack clip");
+    Expect(s.Get<Animator2D>(near).loop == 0, "swarm attack clip once");
+    Expect((s.Get<SpriteRenderer>(right).flags & kSrFlipX) != 0, "swarm right flips");
+    ExpectNear(s.Get<Health>(target).cur, 100.0f - 2.0f * 5.0f * dt, 1e-4f,
+               "swarm melee damage aggregated (2 in range)");
+
+    for (int i = 0; i < 59; i++) world.Step(dt);
+    ExpectNear(s.Get<Health>(target).cur, 90.0f, 0.06f,
+               "swarm 60-tick damage = 2 * 5 (far still out of range)");
+
+    // 无 SwarmAgent 场：系统空池零成本（profile runs 仍增长 = 系统在跑）
+    World w2;
+    w2.InstallDefaultSystems();
+    Scene& s2 = w2.CreateScene("swarm-empty");
+    w2.SetActiveScene(&s2);
+    w2.Step(dt);
+    const SystemProfile* sp = w2.Pipeline().FindProfile("Swarm");
+    Expect(sp && sp->runs == w2.TickIndex(), "Swarm runs on empty pool");
 }
 
 // 数组段保真 + RT 字段不入档（SceneArchive 修复回归）
@@ -2742,6 +2880,8 @@ void RunEcsTests() {
     TestSystemPipelineOrder();
     TestSimulationEndToEnd();
     TestSeparationForce();
+    TestSwarmSystem();
+    TestSwarmSeparationCoarse();
     TestArchiveArraySegAndRuntimeFields();
     TestArchiveMalformedTolerance();
     TestSpatialHashRangeClamp();

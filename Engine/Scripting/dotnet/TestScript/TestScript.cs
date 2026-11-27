@@ -124,6 +124,8 @@ public static class GameMain
         // 系统序/RNG 子流零扰动，BurstSpawnSystem 同款约定）。Custom 2250 =
         // C++ 注入的 Throw 开关（事件驱动，native 无法直写托管静态）。
         Lemon.Scripting.Register(new FlakyBatchSystem());
+        // E3（2026-11-27 容量批）：4 组件查询探针（表尾——既有系统序/RNG 零扰动）
+        Lemon.Scripting.Register(new QuadSystem());
         Lemon.Events.Subscribe(Lemon.Interop.GameEvent.Custom, m => {
             if (m.User == 2250) FlakyBatchSystem.Throw = true;
         });
@@ -268,6 +270,19 @@ public sealed class AgingSystem : IForEachSystem
     {
         var p = chunk.Span<Projectile>();
         for (int i = 0; i < chunk.Length; i++) p[i].Age += 0.25f;
+    }
+}
+
+/// <summary>E3：4 组件查询（Projectile AND Velocity AND Transform2D AND Meta）——
+/// 只对四件实体写 Meta.Layer，验证 SDK `Query.With&lt;4&gt;` + C++ gather 单遍。</summary>
+public sealed class QuadSystem : IForEachSystem
+{
+    public string Name => "Quad";
+    public Query Query => Query.With<Projectile, Velocity, Transform2D, Meta>();
+    public unsafe void ForEach(ref readonly Chunk chunk)
+    {
+        var meta = chunk.Span<Meta>();
+        for (int i = 0; i < chunk.Length; i++) meta[i].Layer += 1;
     }
 }
 

@@ -29,6 +29,10 @@ public static unsafe class Events
 {
     private static readonly List<Action<GameEventMsg>>[] s_handlers =
         new List<Action<GameEventMsg>>[16]; // GameEvent 上限（Custom 区往后扩按需）
+    // E1（2026-11-27 容量批）：已订阅类型掩码（bit t = s_handlers[t] 非空）。
+    // Entry 导出给 ScriptHost：无任何订阅类型的整批事件跳过 C# 派发（50k 场景的
+    // AnimFinished 洪水实测 8ms -> 0）。
+    private static uint s_mask;
 
     private static readonly List<EventPacket> s_pending = new(); // 脚本 push → #15 头部拉取
     private static readonly object s_pendingLock = new();
@@ -43,6 +47,7 @@ public static unsafe class Events
             return;
         }
         (s_handlers[t] ??= new List<Action<GameEventMsg>>(4)).Add(handler);
+        s_mask |= 1u << t;
     }
 
     /// <summary>退订（M15：原只增不删——按实例订阅的行为体反复生成/销毁 =
@@ -54,7 +59,12 @@ public static unsafe class Events
         int t = (int)type;
         if ((uint)t >= (uint)s_handlers.Length) return;
         s_handlers[t]?.Remove(handler);
+        if (s_handlers[t] == null || s_handlers[t]!.Count == 0) s_mask &= ~(1u << t);
     }
+
+    /// <summary>E1：当前已订阅类型掩码（bit t = 类型 t 有订阅者；16 位域）。
+    /// Entry `lemon_events_mask` 导出消费（ScriptHost 无订阅事件整批跳过 C# 派发）。</summary>
+    public static uint SubscribedMask() => s_mask;
 
     /// <summary>脚本推事件（Custom 用户区：user = 资产注册 id）。当帧 #15 派发。</summary>
     public static void Push(GameEvent type, ushort user, EntityHandle src, EntityHandle dst,
@@ -121,6 +131,7 @@ public static unsafe class Events
     {
         lock (s_pendingLock) s_pending.Clear();
         for (int i = 0; i < s_handlers.Length; i++) s_handlers[i]?.Clear();
+        s_mask = 0;
         for (int i = 0; i < s_received.Length; i++) s_received[i] = 0;
         PlayResetHook = null;
     }

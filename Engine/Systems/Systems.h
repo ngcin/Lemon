@@ -1,5 +1,5 @@
-// Lemon 引擎 — 03 §4 系统管线 20 系统（#67：AnimGraph/Tween/Audio 尾插后未回头
-// 改头注——原"17 系统（13 真实现 + 4 里程碑占位）"计数失真）。里程碑占位仅剩
+// Lemon 引擎 — 03 §4 系统管线 22 系统（#67：AnimGraph/Tween/Audio 尾插后未回头
+// 改头注——原"17 系统（13 真实现 + 4 里程碑占位）"计数失真；2026-11-27 Swarm #4.5）。里程碑占位仅剩
 // Navigation(M6 FlowField)；Extract 侧仍无真实现（M7a 批③ 搬运，review #6）。
 // 并行系统均为"逐实体读邻居/配置、只写自身"模式（01 §3.1 原生并行形态②/③）：
 // 切分 = 组件池 packed 下标，块内独立、无共享写 → 与确定性回放兼容。
@@ -190,6 +190,18 @@ private:
     bool sawNonLazyShooter_ = false; // 串行开火段逐帧侦测（滞后一帧：板本至多一帧旧）
 };
 
+/// #4.5 群怪代理（ADR-025 D1，2026-11-27 容量批）：SwarmAgent 存在才工作
+///（空池整段零成本）；并行写 Velocity/Animator2D/SpriteRenderer，近战伤害按
+/// chunk 序聚合到 target Health（v1 单目标；一般 AI 仍走 Chase/AISystem）。
+class SwarmSystem final : public ISystem {
+public:
+    const char* Name() const override { return "Swarm"; }
+    void Tick(World& world, Scene& scene, float dt) override;
+
+private:
+    std::vector<float> chunkDamage_; // 每 chunk 近战伤害（固定 chunk 序归并）
+};
+
 /// #5 寻路：流场（M9 批⑤；ADR-021 D2/D4）——NavGoal 多源 BFS 积分场，
 /// FlowFollower 双线性采样写 Velocity；变更触发 + ≤4 次/秒摊销重建。
 /// 无 tilemap/无 FlowFollower = 早退（既有场景逐位不变，金回放零重录）。
@@ -217,6 +229,23 @@ public:
     float strength = 140.0f;       // 分离加速度
     uint32_t densityCap = 12;      // 超过此有效邻居数按比例衰减力
     uint32_t maxNeighbors = 10;    // 每实体处理上限（密度截断，见实现注释）
+    uint32_t scanBudget = 0;       // 每实体候选扫描上限（0 = 不限）；万人密度场由
+                                   // Physics.Separation 尾参 opt-in，默认零漂移
+
+private:
+    // E4b（ADR-025 D2）：SwarmAgent 粗格密度分离（3×3 粗格 count/centroid；
+    // 替代 50k 逐邻居查询；现有 boids 只处理非 SwarmAgent 实体）。
+    struct CoarseCell {
+        uint32_t count = 0;
+        float sx = 0.0f, sy = 0.0f; // 位置和（质心 = /count）
+    };
+    std::vector<CoarseCell> coarse_; // 复用（容量只增）
+    Vec2 coarseMin_{};
+    int coarseW_ = 0, coarseH_ = 0;
+    /// 返回 true = 本 tick 已消化全部 SwarmAgent（boids 段须跳过它们）；
+    /// false = 不适用（无 SwarmAgent / 多队混场 / 非 soft-collide 队），
+    /// SwarmAgent 留 boids 段按旧语义处理。
+    bool SwarmSeparate(World& world, Scene& scene, float dt);
 };
 
 /// #7 移动积分：Velocity + Knockback 衰减 → Transform2D（并行；边界钳制）

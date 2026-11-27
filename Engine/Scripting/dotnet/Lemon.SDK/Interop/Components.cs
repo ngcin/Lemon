@@ -138,6 +138,19 @@ public struct Flee : IComponent           // 8B
     public float Speed, Range;
 }
 
+/// <summary>ADR-025 D1：50k 群怪代理（原生 SwarmSystem；无组件 = 零成本）。v1 单目标。</summary>
+[StructLayout(LayoutKind.Sequential)]
+public struct SwarmAgent : IComponent     // 32B（C++ 同布局；target = runtime）
+{
+    public float Speed;
+    public float AttackRange;
+    public float AttackDamage;
+    public float AttackInterval;
+    public uint WalkClip;
+    public uint AttackClip;
+    public ulong Target; // GameObject.Entity.Id（kFieldRuntime；不序列化）
+}
+
 [StructLayout(LayoutKind.Sequential)]
 public struct Shooter : IComponent        // 40B（targetPolicy 2026-11-22 开火窗索敌）
 {

@@ -729,6 +729,81 @@ void AISystem::Tick(World& world, Scene& scene, float dt) {
     }
 }
 
+// ------------------------------------------------------ #4.5 群怪代理 ----
+void SwarmSystem::Tick(World& world, Scene& scene, float dt) {
+    auto& pool = scene.Pool<SwarmAgent>();
+    const uint32_t n = (uint32_t)pool.size();
+    if (n == 0) return; // 默认路径零成本（ADR-025 D1）
+    // v1 单目标（demo = 玩家）：全群同 target；取首个有效目标（首个 agent 可能在
+    // 玩家 Start 前孵化 = target 0；不能只看 pool[0]）。失活/无 Transform = 整段不动。
+    Entity target{};
+    for (uint32_t i = 0; i < n; ++i) {
+        const Entity t = pool.get(pool[i]).target;
+        if (!t.IsNull() && scene.TryGet<Transform2D>(t)) { target = t; break; }
+    }
+    if (target.IsNull()) return;
+    const Transform2D* ttf = scene.TryGet<Transform2D>(target);
+    if (!ttf) return;
+    const Vec2 targetPos = ttf->pos;
+    Health* thp = scene.TryGet<Health>(target);
+    const uint32_t chunks = (n + 255u) / 256u;
+    if (chunkDamage_.size() < chunks) chunkDamage_.resize(chunks);
+    std::fill(chunkDamage_.begin(), chunkDamage_.begin() + chunks, 0.0f);
+
+    auto pforFn = [&](uint32_t b, uint32_t e) { // 具名局部：FunctionRef 限左值（M8.5 #13）
+        float dmg = 0.0f;
+        for (uint32_t i = b; i < e; ++i) {
+            entt::entity ent = pool[i];
+            entt::registry& reg = scene.Registry();
+            if (!reg.all_of<Transform2D, Velocity, Animator2D, SpriteRenderer, Health>(ent))
+                continue; // 与 Separation 同守卫（防缺件实体空引用）
+            SwarmAgent& ag = pool.get(ent);
+            Transform2D& tf = *reg.try_get<Transform2D>(ent);
+            Velocity& vel = *reg.try_get<Velocity>(ent);
+            Animator2D& an = *reg.try_get<Animator2D>(ent);
+            SpriteRenderer& sr = *reg.try_get<SpriteRenderer>(ent);
+            Health& hp = *reg.try_get<Health>(ent);
+            if (hp.cur <= 0.0f) continue; // 死亡动画/销毁归 C# 事件路径
+
+            const float dx = targetPos.x - tf.pos.x;
+            const float dy = targetPos.y - tf.pos.y;
+            const float d2 = dx * dx + dy * dy;
+            const bool inRange = d2 <= ag.attackRange * ag.attackRange;
+            if (inRange) {
+                vel.v = Vec2::Zero();
+                if (ag.attackInterval > 0.0f)
+                    dmg += ag.attackDamage * (dt / ag.attackInterval);
+            } else {
+                const float d = std::sqrt(d2);
+                vel.v = d > 1e-3f ? Vec2{dx / d * ag.speed, dy / d * ag.speed}
+                                  : Vec2::Zero();
+            }
+
+            const uint32_t want = inRange ? ag.attackClip : ag.walkClip;
+            if (want != 0 && an.clipId != want) {
+                an.clipId = want;
+                an.time = 0.0f;
+                an.loop = inRange ? 0 : 1;
+                an.curFrame = kFrameNone; // 段起点哨兵（同 Anim.Play 语义）
+                an.ended = 0;
+            }
+            uint8_t flags = (uint8_t)(sr.flags & ~kSrFlipX);
+            if (dx < -1.0f) flags |= kSrFlipX;
+            sr.flags = flags;
+        }
+        chunkDamage_[b / 256u] = dmg;
+    };
+    world.Jobs().ParallelFor(n, 256, pforFn);
+
+    // 固定 chunk 序归并（确定性）；一次写目标 Health（C# 侧按 Health diff 反馈）
+    float total = 0.0f;
+    for (uint32_t c = 0; c < chunks; ++c) total += chunkDamage_[c];
+    if (total > 0.0f && thp) {
+        thp->cur -= total;
+        if (thp->cur < 0.0f) thp->cur = 0.0f;
+    }
+}
+
 // -------------------------------------------------------------- #5 寻路 ----
 void NavigationSystem::Tick(World& world, Scene& scene, float dt) {
     (void)dt;
@@ -791,7 +866,150 @@ void NavigationSystem::Tick(World& world, Scene& scene, float dt) {
 }
 
 // ------------------------------------------------------------- #6 分离力 --
+// E4b（ADR-025 D2）：SwarmAgent 粗格密度 LOD。逐邻居查询在 50k 收敛怪海 =
+// 19~22ms（每实体 3×3 哈希 cell 全扫 + maxNeighbors 截断）；粗格版按 64px
+// 统计每格 count/质心（串行一遍 = 浮点累加序确定），每代理只读 3×3 粗格，
+// O(怪 + 格)。力 = Σ 格 (质心 - 自身方向 × 距离衰减 × count)，按
+// min(nEff, maxNeighbors) 截断（与 boids 密度上限同语义）。多队混场/非
+// soft-collide 队返回 false → 该场 SwarmAgent 仍走 boids，语义不漂。
+bool SeparationSystem::SwarmSeparate(World& world, Scene& scene, float dt) {
+    auto& swarm = scene.Pool<SwarmAgent>();
+    const uint32_t n = (uint32_t)swarm.size();
+    if (n < 2) return false; // 空池/单只：boids 段零成本
+    entt::registry& reg = scene.Registry();
+
+    // 串行扫描：包围盒 + 队一致性（v1 粗分离 = 单群；多队回退 boids）
+    const TeamTable& teams = world.Teams();
+    bool first = true, uniform = true, finite = true;
+    uint32_t team = 0, eligible = 0;
+    float minX = 0.0f, minY = 0.0f, maxX = 0.0f, maxY = 0.0f;
+    for (uint32_t i = 0; i < n; ++i) {
+        entt::entity ent = swarm[i];
+        const Transform2D* tf = reg.try_get<Transform2D>(ent);
+        const Meta* meta = reg.try_get<Meta>(ent);
+        if (!tf || !meta) continue;
+        if (!std::isfinite(tf->pos.x) || !std::isfinite(tf->pos.y)) {
+            finite = false;
+            continue;
+        }
+        if (first) {
+            team = meta->team;
+            minX = maxX = tf->pos.x;
+            minY = maxY = tf->pos.y;
+            first = false;
+        } else {
+            if (meta->team != team) uniform = false;
+            minX = std::min(minX, tf->pos.x);
+            maxX = std::max(maxX, tf->pos.x);
+            minY = std::min(minY, tf->pos.y);
+            maxY = std::max(maxY, tf->pos.y);
+        }
+        ++eligible;
+    }
+    if (eligible < 2 || !uniform || !finite) return false;
+    if (team >= TeamTable::kMaxTeams || !teams.SoftCollide(team, team)) return false;
+
+    // 粗格：默认 64px；世界跨度过大时放大格边长，单轴格数 ≤ 512（≈3MB 上限）
+    constexpr float kCell = 64.0f;
+    constexpr float kMaxDim = 512.0f;
+    const float ex = maxX - minX, ey = maxY - minY;
+    if (!std::isfinite(ex) || !std::isfinite(ey)) return false;
+    float cs = kCell;
+    const float need = std::max(ex, ey) / (kMaxDim - 1.0f);
+    if (need > cs) cs = need;
+    coarseW_ = (int)(ex / cs) + 1;
+    coarseH_ = (int)(ey / cs) + 1;
+    if (coarseW_ < 1 || coarseH_ < 1 || coarseW_ > (int)kMaxDim ||
+        coarseH_ > (int)kMaxDim)
+        return false;
+    coarseMin_ = {minX, minY};
+
+    auto cellX = [&](float x) {
+        int v = (int)((x - minX) / cs);
+        return v < 0 ? 0 : (v >= coarseW_ ? coarseW_ - 1 : v);
+    };
+    auto cellY = [&](float y) {
+        int v = (int)((y - minY) / cs);
+        return v < 0 ? 0 : (v >= coarseH_ ? coarseH_ - 1 : v);
+    };
+
+    // 串行统计（池序 = 固定浮点累加序；与线程档无关）
+    coarse_.assign((size_t)coarseW_ * (size_t)coarseH_, CoarseCell{});
+    for (uint32_t i = 0; i < n; ++i) {
+        entt::entity ent = swarm[i];
+        const Transform2D* tf = reg.try_get<Transform2D>(ent);
+        if (!tf || !reg.try_get<Meta>(ent)) continue;
+        if (!std::isfinite(tf->pos.x) || !std::isfinite(tf->pos.y)) continue;
+        CoarseCell& c = coarse_[(size_t)cellY(tf->pos.y) * (size_t)coarseW_ +
+                                (size_t)cellX(tf->pos.x)];
+        ++c.count;
+        c.sx += tf->pos.x;
+        c.sy += tf->pos.y;
+    }
+
+    // 并行施力：逐实体只写自身 Velocity（序无关）；质心距离衰减 + 密度截断
+    const float rFall = cs * 2.0f;
+    const float soft = radius > 4.0f ? radius * 0.5f : 4.0f; // 中心格近距不放大
+    const int gw = coarseW_, gh = coarseH_;
+    const CoarseCell* cells = coarse_.data();
+    auto pforFn = [&](uint32_t b, uint32_t e) { // 具名局部：FunctionRef 限左值（M8.5 #13）
+        entt::registry& r = scene.Registry();
+        for (uint32_t i = b; i < e; ++i) {
+            entt::entity ent = swarm[i];
+            if (!r.all_of<Transform2D, Velocity, Meta>(ent)) continue; // 与 boids 同守门
+            const Transform2D& tf = *r.try_get<Transform2D>(ent);
+            if (!std::isfinite(tf.pos.x) || !std::isfinite(tf.pos.y)) continue;
+            Velocity& vel = *r.try_get<Velocity>(ent);
+            const int cx = cellX(tf.pos.x), cy = cellY(tf.pos.y);
+            Vec2 push{};
+            float nEff = 0.0f;
+            for (int oy = -1; oy <= 1; ++oy) {
+                const int yy = cy + oy;
+                if (yy < 0 || yy >= gh) continue;
+                for (int ox = -1; ox <= 1; ++ox) {
+                    const int xx = cx + ox;
+                    if (xx < 0 || xx >= gw) continue;
+                    const CoarseCell& c = cells[(size_t)yy * (size_t)gw + (size_t)xx];
+                    float cnt = (float)c.count;
+                    float sx = c.sx, sy = c.sy;
+                    if (ox == 0 && oy == 0) { // 自身格：扣除自己
+                        cnt -= 1.0f;
+                        sx -= tf.pos.x;
+                        sy -= tf.pos.y;
+                    }
+                    if (cnt <= 0.0f) continue;
+                    const float dx = tf.pos.x - sx / cnt;
+                    const float dy = tf.pos.y - sy / cnt;
+                    const float d2 = dx * dx + dy * dy;
+                    if (d2 >= rFall * rFall) continue;
+                    const float d = std::sqrt(d2);
+                    const float fall = 1.0f - d / rFall;
+                    // d/soft 让质心与自身近乎重合时力自然趋零（防抖动放大）；
+                    // d ≥ soft 后 = 单位方向
+                    const float dw = d > soft ? 1.0f : d / soft;
+                    const float w = fall * cnt * dw;
+                    if (w <= 0.0f) continue;
+                    const float inv = 1.0f / (d > soft ? d : soft);
+                    push.x += dx * inv * w;
+                    push.y += dy * inv * w;
+                    nEff += w;
+                }
+            }
+            if (nEff <= 1e-6f) continue;
+            const float cap = std::min(nEff, (float)maxNeighbors);
+            float scale = strength * dt;
+            if (cap > (float)densityCap) scale *= (float)densityCap / cap;
+            vel.v += push * (scale * cap / nEff);
+        }
+    };
+    world.Jobs().ParallelFor(n, 256, pforFn);
+    return true;
+}
+
 void SeparationSystem::Tick(World& world, Scene& scene, float dt) {
+    // maxNeighbors=0 = 关闭分离力（Physics.Separation 文档语义）：原实现仍对每个
+    // 实体跑完整空间查询（50k 实测 6.8ms 纯查询），这里直接整系统早退。
+    if (maxNeighbors == 0) return;
     const TeamTable& teams = world.Teams();
     // soft-collide 队掩码预计算（表静态，每 tick 一次 32×32 查表）：查询按掩码
     // 进 SpatialHash = cell 位图整格早退 + 候选级内联拒（SpatialHash.h L125）。
@@ -809,12 +1027,17 @@ void SeparationSystem::Tick(World& world, Scene& scene, float dt) {
     auto& pool = scene.Pool<Meta>();
     const uint32_t n = (uint32_t)pool.size();
     const float r = radius, r2 = r * r;
+    const uint32_t scanCap = scanBudget; // 0 = 不限（默认，既有场景零漂移）
+    // E4b：SwarmAgent 粗格密度路径先跑（只写自身 Velocity）；返回 true 后
+    // boids 段跳过这些实体（既有场景无 SwarmAgent = 恒 false，逐位不变）。
+    const bool swarmCoarse = SwarmSeparate(world, scene, dt);
 
     auto pforFn = [&](uint32_t b, uint32_t e) { // 具名局部：FunctionRef 限左值（M8.5 #13）
         for (uint32_t i = b; i < e; ++i) {
             entt::entity ent = pool[i];
             entt::registry& reg = scene.Registry();
             if (!reg.all_of<Transform2D, Velocity>(ent)) continue;
+            if (swarmCoarse && reg.all_of<SwarmAgent>(ent)) continue;
             Meta& meta = pool.get(ent);
             Transform2D& tf = *reg.try_get<Transform2D>(ent);
             Velocity& vel = *reg.try_get<Velocity>(ent);
@@ -828,10 +1051,13 @@ void SeparationSystem::Tick(World& world, Scene& scene, float dt) {
             // 万怪堆叠时若不截断，cell 内遍历退化为 O(n²)（实测 6ms@1k）。
             Vec2 push{};
             uint32_t count = 0;
+            uint32_t scanned = 0; // 候选预算（含非 soft/超距候选；0 = 不限）
             physics2d::QueryFilter f;
             f.teamMask = softMask;
             f.exclude = Scene::FromEntt(ent);
                 auto overlapFn = [&](Entity other, const Transform2D& otf) -> bool {
+                    if (scanCap != 0 && scanned >= scanCap) return false; // 停止本实体
+                    ++scanned;
                     if (other == Scene::FromEntt(ent)) return true;
                     const Meta* om = scene.TryGet<Meta>(other);
                     if (!om) return true;
@@ -1770,6 +1996,7 @@ void World::InstallDefaultSystems() {
     p.AddSystem(std::make_unique<DirectorSystem>());
     p.AddSystem(std::make_unique<SpawnSystem>());
     p.AddSystem(std::make_unique<AISystem>());
+    p.AddSystem(std::make_unique<SwarmSystem>()); // #4.5 ADR-025 D1（空池零成本）
     p.AddSystem(std::make_unique<NavigationSystem>());
     {
         auto sep = std::make_unique<SeparationSystem>();

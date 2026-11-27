@@ -301,6 +301,74 @@ void TestParticles() {
            "particle buckets ordered by layer, not first-encounter");
 }
 
+void TestRenderableExtractParallel() {
+    // E5（ADR-025 D3）：准备段并行 = 固定 chunk 序归并 → 与串行逐位相同。
+    // 夹具覆盖多图集/多层/非零 order/翻面位 + 视口剔除（含旋转包围半径）。
+    AtlasRegistry atlas;
+    atlas.RegisterAtlas(0, rhi::Texture{1}, 64, 64);
+    atlas.RegisterAtlas(1, rhi::Texture{2}, 64, 64);
+    std::vector<uint32_t> sprites;
+    for (int i = 0; i < 8; ++i)
+        sprites.push_back(atlas.AddSprite(i % 2, 0, 0, 8 + (i % 3) * 8, 8));
+
+    auto build = [&](RenderableManager& rm) {
+        for (uint32_t i = 0; i < 1200; ++i) {
+            RenderableDesc d;
+            d.spriteId = sprites[i % sprites.size()];
+            d.sortingLayer = (uint8_t)(i % 5);
+            d.order = (i % 7 == 0) ? (int16_t)((int)(i % 31) - 15) : 0;
+            d.colorBits = 0xFF000000u | i;
+            d.flags = (uint8_t)(i & 1);
+            const uint32_t id = rm.Create(d);
+            rm.SetAll(id, d.spriteId, d.colorBits, d.sortingLayer, d.order,
+                      Vec2{(float)(i % 100), (float)(i / 100)}, (float)(i % 3) * 0.1f,
+                      Vec2{1.0f, 1.0f - (float)(i % 2) * 0.5f}, d.flags);
+            rm.SnapPrev(id);
+        }
+        rm.SetViewport(Vec2{50, 5}, 45, 12, 0);
+    };
+
+    auto same = [](const SpritePacket& a, const SpritePacket& b) {
+        return a.sortKey == b.sortKey && a.key.SameBatch(b.key) &&
+               a.spriteId == b.spriteId && a.colorBits == b.colorBits &&
+               a.flags == b.flags && a.posX == b.posX && a.posY == b.posY &&
+               a.rot == b.rot && a.scaleX == b.scaleX && a.scaleY == b.scaleY &&
+               a.uv0u == b.uv0u && a.uv0v == b.uv0v && a.uv1u == b.uv1u &&
+               a.uv1v == b.uv1v;
+    };
+
+    RenderableManager serial;
+    build(serial);
+    const auto ok = serial.Extract(atlas, 0.5f);
+    std::vector<SpritePacket> a(ok.begin(), ok.end());
+    const auto statsA = serial.LastStats();
+
+    RenderableManager parallelRm;
+    build(parallelRm);
+    JobSystem jobs(4);
+    const auto pk = parallelRm.Extract(atlas, 0.5f, &jobs);
+    std::vector<SpritePacket> b(pk.begin(), pk.end());
+    const auto statsB = parallelRm.LastStats();
+
+    Expect(a.size() == b.size() && !a.empty(), "parallel prepared packet count matches serial");
+    bool equal = a.size() == b.size();
+    for (size_t i = 0; equal && i < a.size(); ++i) equal = same(a[i], b[i]);
+    Expect(equal, "parallel prepared packets bitwise-identical to serial");
+    Expect(statsA.visible == statsB.visible && statsA.culled == statsB.culled &&
+               statsA.droppedSprites == statsB.droppedSprites,
+           "parallel prepared stats match serial");
+
+    // 同 (simVersion, alpha) 第二视口：准备段缓存复用，仅剔除/分桶，仍与串行一致
+    parallelRm.SetViewport(Vec2{20, 5}, 30, 12, 0);
+    serial.SetViewport(Vec2{20, 5}, 30, 12, 0);
+    const auto pk2 = parallelRm.Extract(atlas, 0.5f, &jobs);
+    const auto ok2 = serial.Extract(atlas, 0.5f);
+    Expect(pk2.size() == ok2.size(), "parallel second viewport count matches serial");
+    bool equal2 = pk2.size() == ok2.size();
+    for (size_t i = 0; equal2 && i < pk2.size(); ++i) equal2 = same(pk2[i], ok2[i]);
+    Expect(equal2, "parallel second viewport packets bitwise-identical to serial");
+}
+
 void TestRenderableExtractOrder() {
     // 桶序即绘制序（Bake 连续段录制，下游无重排）：跨桶须按（layer, hash），
     // 与创建序无关——修复前按首遇序排桶，先建的高层整桶画到低层下面
@@ -1017,6 +1085,7 @@ void RunRendererTests() {
     TestSortStability();
     TestParticles();
     TestRenderableExtractOrder();
+    TestRenderableExtractParallel();
     TestRenderableSanitizeCacheAndHoles();
     TestParticlesKeyOverflow();
     TestParticlesSharedSlotOrder(); // M8.5 批⑧ #10：同键共槽 + 桶内池序

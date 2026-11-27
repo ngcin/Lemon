@@ -1,11 +1,20 @@
 #include "Renderer/Renderable.h"
 
 #include <algorithm>
+#include <chrono>
+#include <cstdlib>
 
+#include "Core/JobSystem.h"
 #include "Core/Log.h"
 #include "Renderer/Atlas.h"
 
 namespace lemon::renderer {
+
+namespace {
+// E5：并行提取的 chunk 粒度——256 实体一 chunk（局部键表 64 键）；每任务吃 8 个
+// chunk（≈2048 实体），任务数 ~25 @50k，远低于逐 chunk 的 196 个 packaged_task 开销
+constexpr uint32_t kChunkGrain = 8;
+} // namespace
 
 uint32_t RenderableManager::Create(const RenderableDesc& desc) {
     LEMON_ASSERT(desc.spriteId != 0, "renderable needs spriteId");
@@ -129,115 +138,232 @@ void RenderableManager::ClearViewport() {
     ++viewportVersion_;
 }
 
-std::span<const SpritePacket> RenderableManager::Extract(const AtlasRegistry& atlas, float alpha) {
+std::span<const SpritePacket> RenderableManager::Extract(const AtlasRegistry& atlas, float alpha,
+                                                          JobSystem* jobs) {
+    const bool timeX = std::getenv("LEMON_TIME_EXTRACT") != nullptr;
+    const auto tBegin = std::chrono::steady_clock::now();
+    auto tMark = tBegin;
+    auto lap = [&]() {
+        const auto t = std::chrono::steady_clock::now();
+        const double ms = std::chrono::duration<double, std::milli>(t - tMark).count();
+        tMark = t;
+        return ms;
+    };
+    double tPrepared = 0, tCount = 0, tPrefix = 0, tScatter = 0, tSort = 0;
+    bool rebuiltPrepared = false;
     // 缓存命中：模拟未动 + 视口未动 + 同 alpha（暂停/静止场景零成本，Luma 同款）
     if (builtSimVersion_ == simVersion_ && builtViewportVersion_ == viewportVersion_ &&
         builtAlpha_ == alpha && !packets_.empty()) {
-        return packets_;
+        return std::span<const SpritePacket>(packets_.data(), packetsVisible_);
     }
 
     // ---- 帧内共享段（per (simVersion, alpha) 缓存，双视口复用）------------------
     // 有效性/插值/键归类/sortKey 与视口无关；第二视口免全量重算。键桶化同原方案：
     // 单遍生成 + 槽缓存；order 全零时桶内池序即稳定序，免排序。
+    // E5（ADR-025 D3）：准备段按固定 256 实体 chunk 并行——每个实体写自身
+    // prepared_[索引]（无效 = slot 0xFF 哨兵），chunk 内独立键表，随后按 chunk
+    // 序串行归并到全局 slots_（= 实体序；槽号/包序/排序结果与串行逐位相同，
+    // jobs=nullptr 走同一路径）。归并只做槽号重映射，不做整表搬运。
     if (preparedSimVersion_ != simVersion_ || preparedAlpha_ != alpha || prepared_.empty()) {
-        prepared_.clear();
-        slotCount_ = 0;
-        anyOrder_ = false;
-        stats_.droppedSprites = 0;
-        for (auto& e : entries_) {
-            if (!e.alive) continue;
-            // spriteId 0/越界/空洞退役号 = 槽位无 sprite（Unity 语义 Sprite=None：合法存在，
-            // 不渲染）——IsValidSprite 三态全检（与粒子路径同语义；仅查 SpriteCount 会放过
-            // 落在界内的空洞号，atlasIndex=哨兵 → bindless 采样不存在槽）
-            if (!atlas.IsValidSprite(e.desc.spriteId)) continue;
-            const SpriteInfo& spr = atlas.GetSprite(e.desc.spriteId);
-            Vec2 pos = math::Lerp(e.prevPos, e.curPos, alpha);
-            float rot = math::Lerp(e.prevRot, e.curRot, alpha);
-            Vec2 scale = math::Lerp(e.prevScale, e.curScale, alpha);
-
-            // 槽匹配 = 批键全字段（M9 批② 修：原漏 orderTier——同页跨档内容被并入
-            // 首成员档位，tier 垫底契约失效；排序契约 `layer → orderTier → hash`
-            // 要求不同档独占槽，同档内 order 仍由 sortKey 定序，既有同档内容逐位不变）
-            const uint32_t tier = OrderTierOf(e.desc.order);
-            uint32_t si = 0;
-            while (si < slotCount_ &&
-                   !(slots_[si].key.blend == e.desc.blend && slots_[si].key.filter == e.desc.filter &&
-                     slots_[si].key.layer == e.desc.sortingLayer &&
-                     slots_[si].key.orderTier == tier &&
-                     slots_[si].atlasIndex == spr.atlasIndex))
-                ++si;
-            if (si == slotCount_) {
-                // 键表满：软丢弃（断言在 Release 不设防，超限写栈数组 = 越界）。可恢复动作 =
-                // 降图集/混合/层组合数；丢弃数记 stats_.droppedSprites
-                if (slotCount_ >= kMaxSpriteKeys) {
-                    ++stats_.droppedSprites;
-                    if (!dropWarned_) { // 只响一次：超限是场景级状态，逐帧刷屏无信息量
-                        dropWarned_ = true;
-                        LEMON_WARN("sprite key table full (%u combos) — extra sprites "
-                                   "dropped from render (see stats.droppedSprites)",
-                                   kMaxSpriteKeys);
+        const uint32_t chunkCount = (uint32_t)((entries_.size() + kPrepChunk - 1) / kPrepChunk);
+        if (prepChunks_.size() < chunkCount) prepChunks_.resize(chunkCount);
+        if (prepared_.size() < entries_.size()) prepared_.resize(entries_.size());
+        auto fillChunk = [&](uint32_t cb, uint32_t ce) { // 具名局部：FunctionRef 限左值
+            for (uint32_t ci = cb; ci < ce; ++ci) {
+                PrepChunk& ch = prepChunks_[ci];
+                ch.keyCount = 0;
+                ch.dropped = 0;
+                const size_t e0 = (size_t)ci * kPrepChunk;
+                const size_t e1 = std::min(e0 + (size_t)kPrepChunk, entries_.size());
+                for (size_t i = e0; i < e1; ++i) {
+                    const Entry& e = entries_[i];
+                    Prepared& pr = prepared_[i];
+                    if (!e.alive || !atlas.IsValidSprite(e.desc.spriteId)) {
+                        pr.slot = 0xFF; // 哨兵：本帧不产包（归并/剔除段跳过）
+                        continue;
                     }
+                    const SpriteInfo& spr = atlas.GetSprite(e.desc.spriteId);
+                    const uint32_t tier = OrderTierOf(e.desc.order);
+
+                    uint32_t li = 0;
+                    while (li < ch.keyCount) {
+                        const KeyDesc& kd = ch.keys[li];
+                        if (kd.atlasIndex == spr.atlasIndex && kd.key.blend == e.desc.blend &&
+                            kd.key.filter == e.desc.filter &&
+                            kd.key.layer == e.desc.sortingLayer &&
+                            kd.key.orderTier == tier)
+                            break;
+                        ++li;
+                    }
+                    if (li == ch.keyCount) {
+                        if (ch.keyCount >= kMaxSpriteKeys) { // 局部键表满：归并时统一计丢弃
+                            ++ch.dropped;
+                            pr.slot = 0xFF;
+                            continue;
+                        }
+                        ch.keys[li].key = MakeBatchKey(spr.atlasIndex, (BlendKind)e.desc.blend,
+                                                       (FilterKind)e.desc.filter,
+                                                       e.desc.sortingLayer, tier);
+                        ch.keys[li].atlasIndex = spr.atlasIndex;
+                        ++ch.keyCount;
+                    }
+
+                    const Vec2 pos = math::Lerp(e.prevPos, e.curPos, alpha);
+                    const float rot = math::Lerp(e.prevRot, e.curRot, alpha);
+                    const Vec2 scale = math::Lerp(e.prevScale, e.curScale, alpha);
+
+                    pr.p.sortKey =
+                        ((uint64_t)e.desc.sortingLayer << 56) |
+                        ((ch.keys[li].key.hash >> 45) & 0xFFFFull) << 40 |
+                        ((uint64_t)(uint32_t)(e.desc.order + 32768) << 24) |
+                        ((uint64_t)e.seq & 0xFFFFFFull);
+                    pr.p.key = ch.keys[li].key;
+                    pr.p.spriteId = e.desc.spriteId;
+                    pr.p.colorBits = e.desc.colorBits;
+                    pr.p.flags = e.desc.flags;
+                    pr.p.posX = pos.x;
+                    pr.p.posY = pos.y;
+                    pr.p.rot = rot;
+                    pr.p.scaleX = scale.x * spr.widthPx;
+                    pr.p.scaleY = scale.y * spr.heightPx;
+                    pr.radX = 0.5f * scale.x * spr.widthPx;
+                    pr.radY = 0.5f * scale.y * spr.heightPx;
+                    pr.slot = (uint8_t)li; // 局部槽位；归并后重映射为全局槽号
+                }
+            }
+        };
+        if (jobs && chunkCount > 0) {
+            jobs->ParallelFor(chunkCount, kChunkGrain, fillChunk);
+        } else {
+            fillChunk(0, chunkCount);
+        }
+
+        // 串行归并（chunk 序 = 实体序）：局部键 → 全局槽号 + 排序门控统计
+        slotCount_ = 0;
+        stats_.droppedSprites = 0;
+        uint8_t localToGlobal[kMaxSpriteKeys];
+        for (uint32_t ci = 0; ci < chunkCount; ++ci) {
+            PrepChunk& ch = prepChunks_[ci];
+            for (uint32_t li = 0; li < ch.keyCount; ++li) {
+                const KeyDesc& kd = ch.keys[li];
+                uint32_t si = 0;
+                while (si < slotCount_ &&
+                       !(slots_[si].key.blend == kd.key.blend &&
+                         slots_[si].key.filter == kd.key.filter &&
+                         slots_[si].key.layer == kd.key.layer &&
+                         slots_[si].key.orderTier == kd.key.orderTier &&
+                         slots_[si].atlasIndex == kd.atlasIndex))
+                    ++si;
+                if (si == slotCount_) {
+                    if (slotCount_ >= kMaxSpriteKeys) { // 全局键表满（合并后超限）
+                        localToGlobal[li] = 0xFF;
+                        continue;
+                    }
+                    slots_[si].key = kd.key;
+                    slots_[si].atlasIndex = kd.atlasIndex;
+                    slots_[si].count = 0;
+                    slots_[si].lastSeq = 0;
+                    slots_[si].firstOrder = 0;
+                    slots_[si].seqMonotonic = true;
+                    slots_[si].orderUniform = true;
+                    ++slotCount_;
+                }
+                localToGlobal[li] = (uint8_t)si;
+            }
+            stats_.droppedSprites += ch.dropped;
+            const size_t e0 = (size_t)ci * kPrepChunk;
+            const size_t e1 = std::min(e0 + (size_t)kPrepChunk, entries_.size());
+            for (size_t i = e0; i < e1; ++i) {
+                Prepared& pr = prepared_[i];
+                if (pr.slot == 0xFF) continue;
+                const uint8_t g = localToGlobal[pr.slot];
+                if (g == 0xFF) {
+                    ++stats_.droppedSprites;
+                    pr.slot = 0xFF;
                     continue;
                 }
-                slots_[si].key = MakeBatchKey(spr.atlasIndex, (BlendKind)e.desc.blend,
-                                              (FilterKind)e.desc.filter, e.desc.sortingLayer,
-                                              tier);
-                slots_[si].atlasIndex = spr.atlasIndex;
-                slots_[si].count = 0;
-                ++slotCount_;
+                pr.slot = g;
+                KeySlot& sl = slots_[g];
+                const uint32_t seq = (uint32_t)(pr.p.sortKey & 0xFFFFFFull);
+                const uint32_t ord = (uint32_t)((pr.p.sortKey >> 24) & 0xFFFFull);
+                if (sl.count == 0) {
+                    sl.lastSeq = seq;
+                    sl.firstOrder = ord;
+                } else {
+                    if (seq < sl.lastSeq) sl.seqMonotonic = false;
+                    if (ord != sl.firstOrder) sl.orderUniform = false;
+                }
+                sl.lastSeq = seq;
+                ++sl.count;
             }
-            if (e.desc.order != 0) anyOrder_ = true;
-
-            Prepared pr;
-            // L1（review 2026-10-09）：order 域 +32768 偏移打包——原 (uint16_t) 直转
-            // 把 -1 变 65535 排到 0 之上（与 Unity「负 order 在下层」心智相反）；
-            // 偏移后 -32768→0、32767→65535，升降序 painter 序两向都恢复代数序。
-            // 注：sortKey 只决**槽内**序——跨批绘制序 = 槽比较器（layer →
-            // orderTier → hash，M8 批⑤）；orderTier 使跨纹理页的负序背景可整批
-            // 垫底（批连续性约束下单包 sortKey 做不到跨批排序）
-            pr.p.sortKey = ((uint64_t)e.desc.sortingLayer << 56) |
-                           ((slots_[si].key.hash >> 45) & 0xFFFFull) << 40 |
-                           ((uint64_t)(uint32_t)(e.desc.order + 32768) << 24) |
-                           ((uint64_t)e.seq & 0xFFFFFFull);
-            pr.p.key = slots_[si].key;
-            pr.p.spriteId = e.desc.spriteId;
-            pr.p.colorBits = e.desc.colorBits;
-            pr.p.flags = e.desc.flags;
-            pr.p.posX = pos.x;
-            pr.p.posY = pos.y;
-            pr.p.rot = rot;
-            pr.p.scaleX = scale.x * spr.widthPx;
-            pr.p.scaleY = scale.y * spr.heightPx;
-            pr.radX = 0.5f * scale.x * spr.widthPx;
-            pr.radY = 0.5f * scale.y * spr.heightPx;
-            pr.slot = (uint8_t)si;
-            prepared_.push_back(pr);
+        }
+        if (stats_.droppedSprites > 0 && !dropWarned_) { // 只响一次（同旧口径）
+            dropWarned_ = true;
+            LEMON_WARN("sprite key table full (%u combos) — extra sprites "
+                       "dropped from render (see stats.droppedSprites)",
+                       kMaxSpriteKeys);
         }
         preparedSimVersion_ = simVersion_;
         preparedAlpha_ = alpha;
+        rebuiltPrepared = true;
+        tPrepared = lap();
     }
 
-    // ---- per-viewport 段：剔除 + 计数 + 纯搬运分桶 + 桶内补排 -------------------
-    packets_.clear();
+    // ---- per-viewport 段：剔除 + 计数 + 分桶 + 桶内补排 -------------------------
+    // E5：剔除/计数与分桶搬运按准备段同一 chunk 切分并行（逐 chunk 私有计数行 +
+    // 串行前缀 = 桶内固定实体序；scatter 只写自身目标位，结果与串行逐位相同）。
+    const uint32_t prepCount = (uint32_t)prepared_.size();
+    const uint32_t chunkCount = (prepCount + kPrepChunk - 1) / kPrepChunk;
+    if (packets_.size() < prepCount) packets_.resize(prepCount);
+    if (visible_.size() < prepCount) visible_.resize(prepCount);
+    if (chunkSlotCounts_.size() < (size_t)chunkCount * kMaxSpriteKeys)
+        chunkSlotCounts_.resize((size_t)chunkCount * kMaxSpriteKeys);
+    if (chunkCulled_.size() < chunkCount) chunkCulled_.resize(chunkCount);
     stats_.culled = 0;
-    slotOf_.clear();
+    packetsVisible_ = 0;
     for (uint32_t si = 0; si < slotCount_; ++si) slots_[si].count = 0;
-    for (const Prepared& pr : prepared_) {
-        if (hasViewport_) {
-            // 轴对齐时半宽/半高即紧界；带旋转的角点最远到半对角线——max 界对旋转
-            // 矩形欠估，屏幕边缘旋转中的精灵会整帧消失。半对角线只是保守不多剔。
-            float r = pr.p.rot != 0.0f ? std::sqrt(pr.radX * pr.radX + pr.radY * pr.radY)
-                                       : std::max(pr.radX, pr.radY);
-            if (pr.p.posX + r < viewport_.min.x || pr.p.posX - r > viewport_.max.x ||
-                pr.p.posY + r < viewport_.min.y || pr.p.posY - r > viewport_.max.y) {
-                ++stats_.culled;
-                continue;
-            }
-        }
-        ++slots_[pr.slot].count;
-        packets_.push_back(pr.p);
-        slotOf_.push_back(pr.slot);
+    if (prepCount == 0 || slotCount_ == 0) {
+        stats_.visible = 0;
+        builtSimVersion_ = simVersion_;
+        builtViewportVersion_ = viewportVersion_;
+        builtAlpha_ = alpha;
+        return {};
     }
+
+    auto countChunk = [&](uint32_t cb, uint32_t ce) { // 剔除 + 逐 chunk 槽计数
+        for (uint32_t ci = cb; ci < ce; ++ci) {
+            uint32_t* row = &chunkSlotCounts_[(size_t)ci * kMaxSpriteKeys];
+            for (uint32_t si = 0; si < slotCount_; ++si) row[si] = 0;
+            const size_t e0 = (size_t)ci * kPrepChunk;
+            const size_t e1 = std::min(e0 + (size_t)kPrepChunk, prepared_.size());
+            uint32_t culled = 0;
+            for (size_t i = e0; i < e1; ++i) {
+                const Prepared& pr = prepared_[i];
+                if (pr.slot == 0xFF) {
+                    visible_[i] = 0; // 无效/丢弃/局部键表满
+                    continue;
+                }
+                bool vis = true;
+                if (hasViewport_) {
+                    // 轴对齐时半宽/半高即紧界；带旋转的角点最远到半对角线——max 界对
+                    // 旋转矩形欠估，屏幕边缘旋转中的精灵会整帧消失。半对角线只是保守不多剔。
+                    const float r =
+                        pr.p.rot != 0.0f ? std::sqrt(pr.radX * pr.radX + pr.radY * pr.radY)
+                                         : std::max(pr.radX, pr.radY);
+                    if (pr.p.posX + r < viewport_.min.x || pr.p.posX - r > viewport_.max.x ||
+                        pr.p.posY + r < viewport_.min.y || pr.p.posY - r > viewport_.max.y)
+                        vis = false;
+                }
+                visible_[i] = vis ? 1 : 0;
+                if (!vis) {
+                    ++culled;
+                    continue;
+                }
+                ++row[pr.slot];
+            }
+            chunkCulled_[ci] = culled;
+        }
+    };
 
     // 桶序即绘制序（Bake 按连续同键段录制，下游无重排）：偏移须按（layer,
     // orderTier, hash）分配——首遇序会把先创建的高层整桶画到低层下面，违背排序
@@ -254,35 +380,84 @@ std::span<const SpritePacket> RenderableManager::Extract(const AtlasRegistry& at
                    : sa.key.hash < sb.key.hash;
     });
 
-    // 纯搬运分桶（不重算剔除/插值；slots 原地不动，slotOf_ 存的槽下标仍有效）
-    uint32_t offset = 0;
-    for (uint32_t k = 0; k < slotCount_; ++k) {
-        slots_[order[k]].cursor = offset;
-        offset += slots_[order[k]].count;
+    const bool useJobs = jobs != nullptr && prepCount >= 1024;
+    if (useJobs) {
+        jobs->ParallelFor(chunkCount, kChunkGrain, countChunk);
+    } else {
+        countChunk(0, chunkCount);
     }
-    staging_.resize(packets_.size());
-    for (uint32_t i = 0; i < packets_.size(); ++i)
-        staging_[slots_[slotOf_[i]].cursor++] = packets_[i];
-    packets_.swap(staging_);
+    tCount = lap();
 
-    // order 语义存在时桶内补排；全零快路径跳过
-    if (anyOrder_) {
-        for (uint32_t si = 0; si < slotCount_; ++si) {
-            uint32_t s0 = slots_[si].cursor - slots_[si].count;
-            // stable（#45）：sortKey 末 24 位装创建序——16.7M 次创建后回绕产生
-            // 同键并列，非稳定 sort 帧间可变（alpha 混合闪跳）；stable 并列按池序
-            std::stable_sort(packets_.begin() + s0, packets_.begin() + slots_[si].cursor,
-                             [](const SpritePacket& a, const SpritePacket& b) {
-                                 return a.sortKey < b.sortKey;
-                             });
+    // 串行前缀：可见计数 → 桶起点；chunk 行改写为该 chunk 在桶内的起始游标
+    uint32_t offset = 0;
+    for (uint32_t ci = 0; ci < chunkCount; ++ci) stats_.culled += chunkCulled_[ci];
+    for (uint32_t k = 0; k < slotCount_; ++k) {
+        const uint32_t si = order[k];
+        uint32_t total = 0;
+        for (uint32_t ci = 0; ci < chunkCount; ++ci) {
+            uint32_t& c = chunkSlotCounts_[(size_t)ci * kMaxSpriteKeys + si];
+            const uint32_t n = c;
+            c = offset + total;
+            total += n;
+        }
+        slots_[si].cursor = offset;
+        slots_[si].count = total;
+        offset += total;
+    }
+    packetsVisible_ = offset;
+    tPrefix = lap();
+
+    auto scatterChunk = [&](uint32_t cb, uint32_t ce) { // 纯搬运：桶内固定实体序
+        for (uint32_t ci = cb; ci < ce; ++ci) {
+            uint32_t* cur = &chunkSlotCounts_[(size_t)ci * kMaxSpriteKeys];
+            const size_t e0 = (size_t)ci * kPrepChunk;
+            const size_t e1 = std::min(e0 + (size_t)kPrepChunk, prepared_.size());
+            for (size_t i = e0; i < e1; ++i) {
+                if (!visible_[i]) continue;
+                const Prepared& pr = prepared_[i];
+                packets_[cur[pr.slot]++] = pr.p;
+            }
+        }
+    };
+    if (useJobs) {
+        jobs->ParallelFor(chunkCount, kChunkGrain, scatterChunk);
+    } else {
+        scatterChunk(0, chunkCount);
+    }
+    tScatter = lap();
+
+    // order 语义存在时桶内补排；全零且 seq 单调（排序恒等）的桶跳过
+    for (uint32_t si = 0; si < slotCount_; ++si) {
+        const KeySlot& sl = slots_[si];
+        if (sl.seqMonotonic && sl.orderUniform) continue;
+        const uint32_t s0 = sl.cursor;
+        const uint32_t s1 = s0 + sl.count;
+        // stable（#45）：sortKey 末 24 位装创建序——16.7M 次创建后回绕产生
+        // 同键并列，非稳定 sort 帧间可变（alpha 混合跳）；stable 并列按池序
+        std::stable_sort(packets_.begin() + s0, packets_.begin() + s1,
+                         [](const SpritePacket& a, const SpritePacket& b) {
+                             return a.sortKey < b.sortKey;
+                         });
+    }
+
+    stats_.visible = packetsVisible_;
+    tSort = lap();
+    if (timeX) {
+        static uint32_t n = 0;
+        if (++n % 60 == 0) {
+            LEMON_LOG("extract-phase ms: prep=%.2f count=%.2f prefix=%.2f scatter=%.2f "
+                      "sort=%.2f total=%.2f vis=%u culled=%u slots=%u entries=%zu alive=%u reb=%d",
+                      tPrepared, tCount, tPrefix, tScatter, tSort,
+                      std::chrono::duration<double, std::milli>(
+                          std::chrono::steady_clock::now() - tBegin).count(),
+                      stats_.visible, stats_.culled, slotCount_, entries_.size(), alive_,
+                      rebuiltPrepared ? 1 : 0);
         }
     }
-
-    stats_.visible = (uint32_t)packets_.size();
     builtSimVersion_ = simVersion_;
     builtViewportVersion_ = viewportVersion_;
     builtAlpha_ = alpha;
-    return packets_;
+    return std::span<const SpritePacket>(packets_.data(), packetsVisible_);
 }
 
 // ------------------------------------------------------ 光/blob 通道（M8 批②）--
