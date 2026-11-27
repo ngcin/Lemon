@@ -1,6 +1,6 @@
 # 2026-11-27 — 50k 容量 E5：渲染提取并行 + 提炼视图剔除
 
-Status: **机器面 done（2026-11-27）**——50k 活跃收敛 **19.21 → 15.34–15.43ms / 52 → 65fps**
+Status: **机器面 done（2026-11-27）→ S5 已收批**——50k 活跃收敛 **19.21 → 15.34–15.43ms / 52 → 65fps**
 （1800 帧）；`scene` 9.7 → **6.12–6.15ms**（600 帧 5.4ms；目标 <6 长跑贴边）；静态 50k
 **11.18ms / 89fps**（不回退且优于 S3 的 16.7ms/60）。正常 20 波 smoke 计数与 E4b 一致；
 engine-tests **36,085** / script-tests 2,151 / 金回放三档 PASS / quick 回归 9/9。设计：
@@ -82,6 +82,9 @@ engine-tests **36,085** / script-tests 2,151 / 金回放三档 PASS / quick 回�
 
 ## 4. 已知边界/后续
 
+- **S5 收批（2026-11-27）**：full 回归 44/47——ctest 与 smoke-assets 两项负载抖动
+  隔离复跑绿，nsi-template = `makensis` 3.13 环境坏（最小脚本 `std::bad_alloc`，
+  `brew reinstall makensis` 后复跑）；见 [收批 DevLog](2026-11-27-s5-closeout.md)。
 - `prepared_`/`packets_` 按 Renderable 池高水位分配（CombatL = 50k 怪 + 65k 瓦 ≈
   115k 条 × ~64B × 2 ≈ 15MB）。高 churn 大池场景的内存可后续改紧凑活表；
   当前 50k 容量目标下可接受。
