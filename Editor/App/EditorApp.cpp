@@ -524,6 +524,14 @@ int EditorApp::Run(const EditorLaunch& launch) {
             LEMON_ERROR("--bench-scene 需要 --scene（绝对路径）+ --project");
             return 2;
         }
+        // 测量稳定：关掉 Profiler/Console 诊断面板——系统分解在 RESULT 行输出；
+        // 底部 dock 标签选中态随机（Profiler/Console 重面板 vs Assets）会让 ui 段
+        // 在 1↔3ms 漂移，污染容量门禁（引擎侧数字与面板无关）
+        for (auto& e : panels_.Entries()) {
+            const char* n = e.panel->Name();
+            if (std::strcmp(n, "Profiler") == 0 || std::strcmp(n, "Console") == 0)
+                e.open = false;
+        }
         // #82：单源装配（含 UI 文档挂载——基准护栏活证：用户压测场景零装载）
         if (!EnterPlayProgrammatic()) return 1;
     }

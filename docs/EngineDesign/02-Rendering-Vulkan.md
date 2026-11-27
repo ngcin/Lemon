@@ -21,6 +21,7 @@
 
 - **提取-插值**（Luma `Application/RenderableManager.h`）：`std::array<FrameArena<RenderableTransform>,2>` + `packetBuffers` 双缓冲 + `activeBufferIndex` 原子切换 + `frameVersion`/`m_lastBuiltAlpha` 缓存跳过重建。**整套移植**（改命名空间与句柄类型）。
 - **视口剔除**：`SetViewport(camX, camY, w, h, zoom)` 外扩 `kMargin = 150px`（Luma 同款量级；像素风弹幕高速时 M1 实测调参）；编辑器 SceneView 模式 `ClearViewport()` 全量渲染（编辑相机与游戏相机不一致，Luma 注释过的坑）。
+- **2026-11-27 容量批 E5（ADR-025 D3）**：准备段按 256 实体 chunk 并行（各 chunk 独立键表 → 串行归并，包序/槽号与串行逐位同）；`SetExtractView` = 多视口并集 + margin 的提炼粗剔（准备期 0xFF 哨兵，SceneExtractor 仍逐 tick 更新 Renderable 状态 → 插值基线不破）；桶内 `order` 全同且 `seq` 单调时稳定排序为恒等，整桶跳过。50k 活跃收敛 scene **9.7→6.1ms**（600 帧 5.4ms；静态 50k 5.45ms）。
 - **渲染不负责游戏语义**：Renderable 是渲染层的最小单位（sprite/text/particle-chunk/line），不知道实体为何物。
 
 ## 2. RHI 薄层（Vulkan 封装切面）

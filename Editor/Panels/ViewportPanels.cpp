@@ -545,7 +545,10 @@ void SceneViewPanel::OnGui(EditorApp& app) {
             }
         }
     }
-    if (!tileMode && drag_ == DragMode::None && canInteract) { // hover 轮廓（发现性根基；框选 M5 铺底）
+    if (!tileMode && drag_ == DragMode::None && canInteract &&
+        !app.Launch().benchScene) { // hover 轮廓（发现性根基；框选 M5 铺底）
+        // --bench-scene：跳过 hover 拾取——Pick 是 O(实体数) 编辑器交互成本，
+        // 与引擎容量门禁无关（50k 场实测占 ui 段 ~2ms，且随鼠标位置漂移）
         const Entity hoverEnt = vr.Pick(ctx, mouseWorld);
         if (!hoverEnt.IsNull() && !ctx.IsSelected(hoverEnt)) {
             Vec2 c, s;

@@ -369,6 +369,58 @@ void TestRenderableExtractParallel() {
     Expect(equal2, "parallel second viewport packets bitwise-identical to serial");
 }
 
+void TestRenderableExtractViewCull() {
+    // E5：提炼视图粗剔（多视口并集）不改变最终可见包——视图覆盖视口时，
+    // “准备期剔 + 视口精确剔” 与 “仅视口精确剔” 逐位相同。
+    AtlasRegistry atlas;
+    atlas.RegisterAtlas(0, rhi::Texture{1}, 64, 64);
+    std::vector<uint32_t> sprites;
+    for (int i = 0; i < 5; ++i) sprites.push_back(atlas.AddSprite(0, 0, 0, 16, 16));
+
+    auto build = [&](RenderableManager& rm) {
+        for (uint32_t i = 0; i < 1200; ++i) {
+            RenderableDesc d;
+            d.spriteId = sprites[i % sprites.size()];
+            d.sortingLayer = (uint8_t)(i % 3);
+            d.order = (int16_t)((int)(i % 5) - 2);
+            d.colorBits = 0xFF202020u | i;
+            const uint32_t id = rm.Create(d);
+            rm.SetAll(id, d.spriteId, d.colorBits, d.sortingLayer, d.order,
+                      Vec2{(float)(i % 60) * 10.0f, (float)(i / 60) * 10.0f},
+                      (float)(i % 4) * 0.05f, Vec2{1, 1}, 0);
+            rm.SnapPrev(id);
+        }
+    };
+    auto same = [](const SpritePacket& a, const SpritePacket& b) {
+        return a.sortKey == b.sortKey && a.key.SameBatch(b.key) &&
+               a.spriteId == b.spriteId && a.colorBits == b.colorBits &&
+               a.flags == b.flags && a.posX == b.posX && a.posY == b.posY &&
+               a.rot == b.rot && a.scaleX == b.scaleX && a.scaleY == b.scaleY;
+    };
+
+    const Vec2 c{300, 60};
+    const float hw = 120, hh = 50;
+    RenderableManager full;
+    build(full);
+    full.SetViewport(c, hw, hh, 0);
+    const auto pa = full.Extract(atlas, 1.0f);
+
+    RenderableManager culled;
+    build(culled);
+    culled.SetExtractView(Rect::FromCenterHalf(c, hw, hh).Expanded(64.0f));
+    culled.SetViewport(c, hw, hh, 0);
+    const auto pb = culled.Extract(atlas, 1.0f);
+
+    Expect(!pa.empty() && pa.size() == pb.size(), "extract-view cull keeps same visible count");
+    bool equal = pa.size() == pb.size();
+    for (size_t i = 0; equal && i < pa.size(); ++i) equal = same(pa[i], pb[i]);
+    Expect(equal, "extract-view cull packets identical to viewport-only cull");
+    // 提炼期剔除的条目不再进入 per-viewport culled 计数（culled = 已准备但当前
+    // 视口外）——只保证不多于全量口径
+    Expect(culled.LastStats().culled <= full.LastStats().culled,
+           "extract-view cull never inflates culled stats");
+}
+
 void TestRenderableExtractOrder() {
     // 桶序即绘制序（Bake 连续段录制，下游无重排）：跨桶须按（layer, hash），
     // 与创建序无关——修复前按首遇序排桶，先建的高层整桶画到低层下面
@@ -1086,6 +1138,7 @@ void RunRendererTests() {
     TestParticles();
     TestRenderableExtractOrder();
     TestRenderableExtractParallel();
+    TestRenderableExtractViewCull();
     TestRenderableSanitizeCacheAndHoles();
     TestParticlesKeyOverflow();
     TestParticlesSharedSlotOrder(); // M8.5 批⑧ #10：同键共槽 + 桶内池序

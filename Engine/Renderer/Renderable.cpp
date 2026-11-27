@@ -1,8 +1,6 @@
 #include "Renderer/Renderable.h"
 
 #include <algorithm>
-#include <chrono>
-#include <cstdlib>
 
 #include "Core/JobSystem.h"
 #include "Core/Log.h"
@@ -138,22 +136,28 @@ void RenderableManager::ClearViewport() {
     ++viewportVersion_;
 }
 
+void RenderableManager::SetExtractView(const Rect& view) {
+    if (hasExtractView_ && view.min.x == extractView_.min.x &&
+        view.min.y == extractView_.min.y && view.max.x == extractView_.max.x &&
+        view.max.y == extractView_.max.y)
+        return; // 同一视图（暂停/静止场景）不失效准备缓存
+    extractView_ = view;
+    hasExtractView_ = true;
+    ++extractViewVersion_;
+}
+
+void RenderableManager::ClearExtractView() {
+    if (!hasExtractView_) return;
+    hasExtractView_ = false;
+    ++extractViewVersion_;
+}
+
 std::span<const SpritePacket> RenderableManager::Extract(const AtlasRegistry& atlas, float alpha,
                                                           JobSystem* jobs) {
-    const bool timeX = std::getenv("LEMON_TIME_EXTRACT") != nullptr;
-    const auto tBegin = std::chrono::steady_clock::now();
-    auto tMark = tBegin;
-    auto lap = [&]() {
-        const auto t = std::chrono::steady_clock::now();
-        const double ms = std::chrono::duration<double, std::milli>(t - tMark).count();
-        tMark = t;
-        return ms;
-    };
-    double tPrepared = 0, tCount = 0, tPrefix = 0, tScatter = 0, tSort = 0;
-    bool rebuiltPrepared = false;
     // 缓存命中：模拟未动 + 视口未动 + 同 alpha（暂停/静止场景零成本，Luma 同款）
     if (builtSimVersion_ == simVersion_ && builtViewportVersion_ == viewportVersion_ &&
-        builtAlpha_ == alpha && !packets_.empty()) {
+        builtExtractVersion_ == extractViewVersion_ && builtAlpha_ == alpha &&
+        !packets_.empty()) {
         return std::span<const SpritePacket>(packets_.data(), packetsVisible_);
     }
 
@@ -162,10 +166,16 @@ std::span<const SpritePacket> RenderableManager::Extract(const AtlasRegistry& at
     // 单遍生成 + 槽缓存；order 全零时桶内池序即稳定序，免排序。
     // E5（ADR-025 D3）：准备段按固定 256 实体 chunk 并行——每个实体写自身
     // prepared_[索引]（无效 = slot 0xFF 哨兵），chunk 内独立键表，随后按 chunk
-    // 序串行归并到全局 slots_（= 实体序；槽号/包序/排序结果与串行逐位相同，
-    // jobs=nullptr 走同一路径）。归并只做槽号重映射，不做整表搬运。
-    if (preparedSimVersion_ != simVersion_ || preparedAlpha_ != alpha || prepared_.empty()) {
-        const uint32_t chunkCount = (uint32_t)((entries_.size() + kPrepChunk - 1) / kPrepChunk);
+    // 序串行归并到全局 slots_（= 实体序；槽号/包序/排序结果与串行逐位相同；
+    // jobs=nullptr = 单 chunk 串行）。归并只做槽号重映射，不做整表搬运。
+    if (preparedSimVersion_ != simVersion_ || preparedAlpha_ != alpha ||
+        preparedExtractVersion_ != extractViewVersion_ || prepared_.empty()) {
+        // 串行档（jobs=nullptr）= 单 chunk（局部键表 64 键 = 全局上限，首见序同）；
+        // 避免为兼容并行而给 samples/单测加逐 256 chunk 的归并开销
+        const uint32_t prepSpan =
+            jobs ? kPrepChunk : (uint32_t)std::max<size_t>(entries_.size(), 1);
+        const uint32_t chunkCount =
+            (uint32_t)((entries_.size() + prepSpan - 1) / prepSpan);
         if (prepChunks_.size() < chunkCount) prepChunks_.resize(chunkCount);
         if (prepared_.size() < entries_.size()) prepared_.resize(entries_.size());
         auto fillChunk = [&](uint32_t cb, uint32_t ce) { // 具名局部：FunctionRef 限左值
@@ -173,8 +183,8 @@ std::span<const SpritePacket> RenderableManager::Extract(const AtlasRegistry& at
                 PrepChunk& ch = prepChunks_[ci];
                 ch.keyCount = 0;
                 ch.dropped = 0;
-                const size_t e0 = (size_t)ci * kPrepChunk;
-                const size_t e1 = std::min(e0 + (size_t)kPrepChunk, entries_.size());
+                const size_t e0 = (size_t)ci * prepSpan;
+                const size_t e1 = std::min(e0 + (size_t)prepSpan, entries_.size());
                 for (size_t i = e0; i < e1; ++i) {
                     const Entry& e = entries_[i];
                     Prepared& pr = prepared_[i];
@@ -183,6 +193,24 @@ std::span<const SpritePacket> RenderableManager::Extract(const AtlasRegistry& at
                         continue;
                     }
                     const SpriteInfo& spr = atlas.GetSprite(e.desc.spriteId);
+                    const Vec2 pos = math::Lerp(e.prevPos, e.curPos, alpha);
+                    const float rot = math::Lerp(e.prevRot, e.curRot, alpha);
+                    const Vec2 scale = math::Lerp(e.prevScale, e.curScale, alpha);
+
+                    // E5：提炼视图粗剔（多视口并集 + margin）——不在此视图内的实体
+                    // 不进入键表/包（Renderable 状态照由提取器更新，插值基线不破）
+                    if (hasExtractView_) {
+                        const float radX = 0.5f * std::fabs(scale.x * spr.widthPx);
+                        const float radY = 0.5f * std::fabs(scale.y * spr.heightPx);
+                        const float r = rot != 0.0f ? std::sqrt(radX * radX + radY * radY)
+                                                    : std::max(radX, radY);
+                        if (pos.x + r < extractView_.min.x || pos.x - r > extractView_.max.x ||
+                            pos.y + r < extractView_.min.y || pos.y - r > extractView_.max.y) {
+                            pr.slot = 0xFF;
+                            continue;
+                        }
+                    }
+
                     const uint32_t tier = OrderTierOf(e.desc.order);
 
                     uint32_t li = 0;
@@ -207,10 +235,6 @@ std::span<const SpritePacket> RenderableManager::Extract(const AtlasRegistry& at
                         ch.keys[li].atlasIndex = spr.atlasIndex;
                         ++ch.keyCount;
                     }
-
-                    const Vec2 pos = math::Lerp(e.prevPos, e.curPos, alpha);
-                    const float rot = math::Lerp(e.prevRot, e.curRot, alpha);
-                    const Vec2 scale = math::Lerp(e.prevScale, e.curScale, alpha);
 
                     pr.p.sortKey =
                         ((uint64_t)e.desc.sortingLayer << 56) |
@@ -271,8 +295,8 @@ std::span<const SpritePacket> RenderableManager::Extract(const AtlasRegistry& at
                 localToGlobal[li] = (uint8_t)si;
             }
             stats_.droppedSprites += ch.dropped;
-            const size_t e0 = (size_t)ci * kPrepChunk;
-            const size_t e1 = std::min(e0 + (size_t)kPrepChunk, entries_.size());
+            const size_t e0 = (size_t)ci * prepSpan;
+            const size_t e1 = std::min(e0 + (size_t)prepSpan, entries_.size());
             for (size_t i = e0; i < e1; ++i) {
                 Prepared& pr = prepared_[i];
                 if (pr.slot == 0xFF) continue;
@@ -305,8 +329,7 @@ std::span<const SpritePacket> RenderableManager::Extract(const AtlasRegistry& at
         }
         preparedSimVersion_ = simVersion_;
         preparedAlpha_ = alpha;
-        rebuiltPrepared = true;
-        tPrepared = lap();
+        preparedExtractVersion_ = extractViewVersion_;
     }
 
     // ---- per-viewport 段：剔除 + 计数 + 分桶 + 桶内补排 -------------------------
@@ -326,6 +349,7 @@ std::span<const SpritePacket> RenderableManager::Extract(const AtlasRegistry& at
         stats_.visible = 0;
         builtSimVersion_ = simVersion_;
         builtViewportVersion_ = viewportVersion_;
+        builtExtractVersion_ = extractViewVersion_;
         builtAlpha_ = alpha;
         return {};
     }
@@ -386,7 +410,6 @@ std::span<const SpritePacket> RenderableManager::Extract(const AtlasRegistry& at
     } else {
         countChunk(0, chunkCount);
     }
-    tCount = lap();
 
     // 串行前缀：可见计数 → 桶起点；chunk 行改写为该 chunk 在桶内的起始游标
     uint32_t offset = 0;
@@ -405,7 +428,6 @@ std::span<const SpritePacket> RenderableManager::Extract(const AtlasRegistry& at
         offset += total;
     }
     packetsVisible_ = offset;
-    tPrefix = lap();
 
     auto scatterChunk = [&](uint32_t cb, uint32_t ce) { // 纯搬运：桶内固定实体序
         for (uint32_t ci = cb; ci < ce; ++ci) {
@@ -424,7 +446,6 @@ std::span<const SpritePacket> RenderableManager::Extract(const AtlasRegistry& at
     } else {
         scatterChunk(0, chunkCount);
     }
-    tScatter = lap();
 
     // order 语义存在时桶内补排；全零且 seq 单调（排序恒等）的桶跳过
     for (uint32_t si = 0; si < slotCount_; ++si) {
@@ -441,21 +462,9 @@ std::span<const SpritePacket> RenderableManager::Extract(const AtlasRegistry& at
     }
 
     stats_.visible = packetsVisible_;
-    tSort = lap();
-    if (timeX) {
-        static uint32_t n = 0;
-        if (++n % 60 == 0) {
-            LEMON_LOG("extract-phase ms: prep=%.2f count=%.2f prefix=%.2f scatter=%.2f "
-                      "sort=%.2f total=%.2f vis=%u culled=%u slots=%u entries=%zu alive=%u reb=%d",
-                      tPrepared, tCount, tPrefix, tScatter, tSort,
-                      std::chrono::duration<double, std::milli>(
-                          std::chrono::steady_clock::now() - tBegin).count(),
-                      stats_.visible, stats_.culled, slotCount_, entries_.size(), alive_,
-                      rebuiltPrepared ? 1 : 0);
-        }
-    }
     builtSimVersion_ = simVersion_;
     builtViewportVersion_ = viewportVersion_;
+    builtExtractVersion_ = extractViewVersion_;
     builtAlpha_ = alpha;
     return std::span<const SpritePacket>(packets_.data(), packetsVisible_);
 }

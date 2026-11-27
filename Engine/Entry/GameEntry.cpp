@@ -1689,6 +1689,7 @@ int main(int argc, char** argv) {
         const Rect view = gameCam.ViewRect(aspect);
         rm.SetViewport(gameCam.center, (view.max.x - view.min.x) * 0.5f,
                        (view.max.y - view.min.y) * 0.5f, 200.0f);
+        rm.SetExtractView(view.Expanded(256.0f)); // E5：单视口提炼准备剔除
         auto packets = rm.Extract(atlas, alpha, &world.Jobs());
 
         textPackets.clear();

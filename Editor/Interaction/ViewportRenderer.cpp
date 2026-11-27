@@ -681,25 +681,33 @@ void ViewportRenderer::Render(rhi::CommandList& cl, EditorContext& ctx, float si
         postFx_.Simulate(dt); // M8 批④：冲击波生命推进（表现层，渲染帧钟）
     }
     lastRenderTime_ = now;
-    static const bool timeRender = std::getenv("LEMON_TIME_RENDER") != nullptr;
-    const auto tExtract = std::chrono::steady_clock::now();
-    ExtractScene(ctx);
-    const auto tVp0 = std::chrono::steady_clock::now();
-    RenderViewport(cl, 0, sceneBatcher_, sceneCam_, /*withOverlay=*/true, ctx, simAlpha);
-    const auto tVp1 = std::chrono::steady_clock::now();
-    RenderViewport(cl, 1, gameBatcher_, gameCam_, /*withOverlay=*/false, ctx, simAlpha);
-    const auto tEnd = std::chrono::steady_clock::now();
-    if (timeRender) {
-        static uint64_t n = 0;
-        if (++n % 120 == 0) {
-            const auto ms = [](auto a, auto b) {
-                return std::chrono::duration<double, std::milli>(b - a).count();
-            };
-            LEMON_LOG("render-phase ms: extract=%.2f vp0=%.2f vp1=%.2f total=%.2f",
-                       ms(tExtract, tVp0), ms(tVp0, tVp1), ms(tVp1, tEnd),
-                       ms(tExtract, tEnd));
+    // E5（ADR-025 D3）：提炼准备视图 = 双视口并集 + margin（保守）。准备段只对
+    // 交集外实体打洞；per-viewport 仍按各自视口精确剔除。无有效 RT = 全量。
+    {
+        bool have = false;
+        Rect u{};
+        for (uint32_t i = 0; i < 2; ++i) {
+            if (!rts_[i].tex.IsValid() || rts_[i].w == 0 || rts_[i].h == 0) continue;
+            const float aspect = (float)rts_[i].w / (float)rts_[i].h;
+            const Rect v = (i == 0 ? sceneCam_ : gameCam_).ViewRect(aspect).Expanded(256.0f);
+            if (!have) {
+                u = v;
+                have = true;
+            } else {
+                u.min.x = std::min(u.min.x, v.min.x);
+                u.min.y = std::min(u.min.y, v.min.y);
+                u.max.x = std::max(u.max.x, v.max.x);
+                u.max.y = std::max(u.max.y, v.max.y);
+            }
         }
+        if (have)
+            rm_.SetExtractView(u);
+        else
+            rm_.ClearExtractView();
     }
+    ExtractScene(ctx);
+    RenderViewport(cl, 0, sceneBatcher_, sceneCam_, /*withOverlay=*/true, ctx, simAlpha);
+    RenderViewport(cl, 1, gameBatcher_, gameCam_, /*withOverlay=*/false, ctx, simAlpha);
     overlay_.clear();
 }
 

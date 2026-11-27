@@ -122,6 +122,11 @@ public:
     // --- 渲染侧 ---
     void SetViewport(Vec2 center, float halfW, float halfH, float margin);
     void ClearViewport(); // 编辑器 SceneView：全量渲染（Luma 注释过的坑）
+    /// E5（ADR-025 D3）：提炼准备段的保守视图（多视口 = 并集 + margin）。
+    /// 准备时不在此视图内的实体直接打 0xFF 哨兵（Renderable 状态照常由
+    /// SceneExtractor 更新——不破坏双缓冲插值基线）；未设置 = 全量准备。
+    void SetExtractView(const Rect& view);
+    void ClearExtractView();
 
     /// 剔除 + 插值 + 排序；返回本帧可见包（视图在下次 Extract 前有效）。
     /// 帧内计算（有效性/插值/键归类）按 sim 版本 + alpha 缓存跨视口共享——
@@ -206,6 +211,9 @@ private:
     Rect viewport_{Vec2{0, 0}, Vec2{0, 0}};
     bool hasViewport_ = false;
     uint64_t viewportVersion_ = 0;
+    Rect extractView_{Vec2{0, 0}, Vec2{0, 0}};
+    bool hasExtractView_ = false;
+    uint64_t extractViewVersion_ = 0;
 
     std::vector<SpritePacket> packets_;  // 复用（提取段零分配；size = 准备条数上界，有效前缀 = packetsVisible_）
     uint32_t packetsVisible_ = 0;
@@ -248,10 +256,12 @@ private:
     uint32_t slotCount_ = 0;
     uint64_t preparedSimVersion_ = 0;
     float preparedAlpha_ = -1.0f;
+    uint64_t preparedExtractVersion_ = ~0ull;
 
     uint64_t builtSimVersion_ = 0;
     uint64_t builtViewportVersion_ = 0;
     float builtAlpha_ = -1.0f;
+    uint64_t builtExtractVersion_ = ~0ull;
     Stats stats_;
     bool warnedSanitize_ = false; // desc 钳制告警只响一次
     bool dropWarned_ = false;     // 键表满丢弃告警只响一次（评审 M1：计数只写不读）

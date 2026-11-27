@@ -107,6 +107,13 @@
 > scene 9.7 留 E5）。50k 截图堆叠可接受；20 波 smoke 计数随分离位置小幅漂移但门禁全绿；
 > engine-tests 36,077 / script-tests 2,151 / 金回放三档 PASS。详见
 > [DevLog](../../docs/DevLog/2026-11-27-capacity-e4b-coarse-separation.md)。
+> **二十二轮（E5 提取并行，ADR-025 D3）**：`RenderableManager::Extract` 准备段按 256 实体
+> chunk 并行（局部键表 + 串行归并；包序与串行逐位同），剔除/计数/scatter 并行（串行
+> 前缀保序）；`SetExtractView` 多视口并集粗剔；桶内 order 全同且 seq 单调时跳过稳定排序。
+> 50k 活跃收敛 **19.2→15.3ms / 52→65fps**（scene **9.7→6.1ms**；静态 50k 11.2ms/89fps）。
+> 正常 20 波 smoke 计数与 E4b 一致；engine-tests 36,085 / script-tests 2,151 / 金回放三档
+> PASS / quick 回归 9/9。详见
+> [DevLog](../../docs/DevLog/2026-11-27-capacity-e5-extract-parallel.md)。
 
 ## 玩法与验证面
 

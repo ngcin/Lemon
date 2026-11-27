@@ -1,7 +1,7 @@
 # ADR-025：实体容量 LOD（原生 Swarm 代理 + 粗分离 + 提取并行）
 
 - 日期：2026-11-27（E4+E5 设计批；依据 S3 测量 / S4 低风险批实测）
-- 状态：**已采纳（2026-11-27 用户整批追认 D1–D7）**；实现进度以 [S5](../Plans/M9/2026-11-27-s5-capacity-e4e5-design.md) 为准
+- 状态：**已采纳（2026-11-27 用户整批追认 D1–D7）**；实现进度：**E4a ✅ / E4b ✅ / E5 ✅（2026-11-27）**，收口批（full 回归/08 登记）待开——以 [S5](../Plans/M9/2026-11-27-s5-capacity-e4e5-design.md) 为准
 - 影响：[03-ECS-Runtime](../EngineDesign/03-ECS-Runtime.md) §4 系统表/§6 分离力、[02-Rendering](../EngineDesign/02-Rendering-Vulkan.md) §1 提取、[04-CSharp-Scripting](../EngineDesign/04-CSharp-Scripting.md) §2 批量、[08 路线图](../EngineDesign/08-Development-Roadmap.md) §3 性能场景
 - 前置：[S3 测量](../DevLog/2026-11-27-entity-capacity-50k-measure.md) · [S4 E1+E2+E3](../DevLog/2026-11-27-capacity-e1e3-engine.md)
 
@@ -51,6 +51,12 @@
   local→world 直拷快径（50k 怪无父级）。
 - 目标：50k `scene` 10 → **<6ms**；golden 无渲染面，编辑器 smoke 像素断言不变。
 - 备选：只做视口剔除（收敛怪海全在屏时收益有限）、GPU LOD/降分辨率（不解决 CPU 提取）。
+- **落地修订（2026-11-27 E5）**：外剔改在 `RenderableManager::SetExtractView`（多视口
+  并集 + margin）的**准备期**做（0xFF 哨兵），而不是跳过 `SceneExtractor::SetAll`——
+  后者会让失视实体 cur/prev 停在旧值，再入视口时插值拉丝一帧；准备期剔除不影响
+  SetAll 的双缓冲基线。准备/剔除/计数/scatter 均并行（串行前缀保桶内实体序），
+  排序串行但「order 全同 + seq 单调」整桶跳过。实测 scene 9.7→6.1ms（600 帧 5.4ms），
+  总帧 15.4ms/65fps；[E5 DevLog](../DevLog/2026-11-27-capacity-e5-extract-parallel.md)。
 
 ### D4 演示消费与伤害反馈（推荐）
 
