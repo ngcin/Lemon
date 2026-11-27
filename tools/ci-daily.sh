@@ -81,8 +81,8 @@ done
 echo
 echo "-- golden replay (F44: sim st/mt + script, tests/replay-golden/) --"
 for entry in \
-    "sim-st|Samples/bench-sim/lemon-bench-sim|--n 10000 --frames 18000 --threads 1|m8b5-sim-st.rpl|mismatches=0" \
-    "sim-mt|Samples/bench-sim/lemon-bench-sim|--n 10000 --frames 18000|m8b5-sim-mt.rpl|mismatches=0" \
+    "sim-st|Samples/bench-sim/lemon-bench-sim|--n 10000 --frames 18000 --threads 1|m7b-p1-sim-st.rpl|mismatches=0" \
+    "sim-mt|Samples/bench-sim/lemon-bench-sim|--n 10000 --frames 18000|m7b-p1-sim-mt.rpl|mismatches=0" \
     "script|Samples/bench-script/lemon-bench-script|--n 5000 --frames 18000 --threads 1|m8b1-script.rp|bench-script PASS"; do
     name="${entry%%|*}"; rest="${entry#*|}"
     bin="${rest%%|*}"; rest="${rest#*|}"

@@ -21,7 +21,7 @@ open build/manual/index.html     # 浏览器 file:// 直开
 
 站内死链 / 图片缺失 / 越子集语法 = 构建失败（exit 1）。
 
-## 页清单（v1 十六页；批⑦ 十三页 + 2026-10-16 批⑪ 后补动画页 + M9 批⑨ 补 tilemap/TD 两页）
+## 页清单（v1 十六页；批⑦ 十三页 + 2026-10-16 批⑪ 后补动画页 + M9 批⑨ 补 tilemap/TD 两页 + M7b 批⑨ 补发行页）
 
 | 页 | 主题 | 状态 |
 |---|---|---|
@@ -41,3 +41,4 @@ open build/manual/index.html     # 浏览器 file:// 直开
 | 14-animation | 动画状态机操作指南（clip/ani/controller 三件套 + 画布 + Any 节点 + 脚本驱动；批⑪ 后补） | ✅ |
 | 15-tilemap | 地形与 tilemap（tileset 资产 / TilePalette 五工具 / 自动瓦片 / 碰撞 / 流场 / C# 查询） | ✅ |
 | 16-tower-defense | tower-defense 模板（摆塔 / 经济 / 10 波 / 图鉴收集 / 改造路径） | ✅ |
+| 17-distribution | 本地单机发行（分发三形态 / NSIS 安装器 / 存档落位 / 校验 / 卸载 / SmartScreen；M7b 批⑨ 后补） | ✅ |
