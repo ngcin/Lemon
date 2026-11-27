@@ -40,6 +40,7 @@ public static class CombatConfig
     public const uint Flash = 0xFFB0F0FFu; // 受击闪白（偏冷白；RGBA）
     public const byte SrFlipX = 0x01;
     public const byte SrEnabled = 0x04;
+    public const byte SrYSort = 0x08; // M12 批②（ADR-026 D3）：诊断夹具 LEMON_COMBAT_YSORT=1 用
 
     // ---- 伤害飘字配色（RGBA 序：r | g<<8 | b<<16 | a<<24）------------------
     public const uint DmgSword = 0xFF3CD0FFu; // 飞剑 30：暖黄

@@ -477,6 +477,13 @@ if [ "${MODE}" = "full" ]; then
     grep_step "smoke-tilemap (tilemap chunk render: edit-vs-play bit-identical + ground/wall/marker pixels + exit restore; M9-b2)" \
         "smoke-tilemap: .* => PASS" \
         "${EDITOR}" --project "${TMP}/tilemap" --smoke-tilemap --frames 240 --validate --no-reopen
+    # M12 批②：按 Y 排序（ADR-026 D3 / G5 夹具。夹具项目空目录自播种：player/mob 两图集页
+    # → 跨页前后关系随 Y 翻转像素断言 + 翻回 / Play 首帧逐位同 + 检查器「按 Y 排序」
+    # 勾选行注入（bit3 置位 + 图层顺序灰显）+ Undo 复原逐位同 + 同 Y 密集场并列同序）；
+    # --validate
+    grep_step "smoke-ysort (sprite y-sort: cross-atlas front/back flips with Y + edit-vs-play bit-identical + inspector checkbox injection + undo restore + same-Y dense crowd stable; M12-b2)" \
+        "smoke-ysort: .* => PASS" \
+        "${EDITOR}" --project "${TMP}/ysort" --smoke-ysort --frames 220 --validate --no-reopen
     # M9 批④：编辑器瓦片链（TilePalette 新建图 + 五工具真实输入注入 + Undo/Redo/
     # 存读场景串逐字节 + Edit vs Play gameRT 逐位同 + tileset.solid 翻转 walkable）
     # M9 S2 扩段：瓦片类型管理 UI（添加 append-only + 组编辑 + 换贴 + 新瓦碰撞翻转）

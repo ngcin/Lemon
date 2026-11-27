@@ -22,6 +22,7 @@
   "display.SpriteRenderer.colorRGBA": "colorRGBA",
   "display.SpriteRenderer.sortOrder": "sortOrder",
   "display.SpriteRenderer.sortingLayer": "sortingLayer",
+  "display.SpriteRenderer.ysort": "Y Sort",
   "display.SpriteRenderer.flags": "flags",
   "display.SpriteRenderer.spriteGuid": "spriteGuid",
   "display.Animator2D": "Animator2D",

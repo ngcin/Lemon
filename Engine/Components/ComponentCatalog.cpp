@@ -73,7 +73,7 @@ constexpr FieldMeta kSpriteRenderer[] = {
     FIELD(SpriteRenderer, spriteGuid, UInt64)};
 constexpr FieldEditorMeta kEdSpriteRenderer[] = {
     ED_ASSET("精灵资产槽（AssetBrowser 拖入 / 下拉选择；M4.4 接通）"), ED_COLOR, ED, ED,
-    ED_TIP("bit2 enabled / bit0 flipX / bit1 flipY"),
+    ED_TIP("bit2 enabled / bit0 flipX / bit1 flipY / bit3 按 Y 排序"),
     ED_HIDE};
 static constexpr const char* kLoopModeNames[] = {"Once", "Loop", "PingPong"};
 constexpr FieldMeta kAnimator2D[] = {

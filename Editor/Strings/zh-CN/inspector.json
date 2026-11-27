@@ -56,5 +56,6 @@
   "insp.animparams.noctrl": "未绑定状态机——参数名/类型由「动画图」所绑 .controller 定义",
   "insp.animparams.badctrl_fmt": "控制器解析失败：{0}",
   "insp.animparams.fire": "激发",
-  "insp.animparams.edit_hint": "编辑态只读：进 Play 从控制器默认值播种，Play 中在此实时调（trigger = 激发按钮）"
+  "insp.animparams.edit_hint": "编辑态只读：进 Play 从控制器默认值播种，Play 中在此实时调（trigger = 激发按钮）",
+  "insp.ysort_tip": "按 Y 排序：每帧用世界 Y 作图层顺序，屏幕靠下的画在前面；手填的图层顺序不再生效"
 }

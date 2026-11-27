@@ -129,6 +129,10 @@ struct EditorLaunch {
                                 // 开面板 + dry-run 同链自证 + RESULT 行裁决）
     bool smokeAssets = false;   // --smoke-assets：资源面板 v2 真人操作链冒烟（ADR-024 批④；
                                 // 须配 --project 空目录——夹具自播种；独立裁决链）
+    bool smokeYsort = false;    // --smoke-ysort：M12 批② 按 Y 排序冒烟（夹具项目自播种 →
+                                // 跨图集页 Player/Mob 前后随 Y 翻转像素断言 + Edit/Play
+                                // 逐位同 + 检查器勾选行注入 + Undo 复原 + 同 Y 密集场两帧
+                                // 逐位同；不设 launch.smoke = 独立裁决）
 
     /// 任一注入/冒烟族模式（语言钉定等「回归可复现」口径；不含 bench——纯性能
     /// 测量无 UI 文案断言，M7c 批④ §4 登记项随收官批收口）
@@ -138,7 +142,7 @@ struct EditorLaunch {
                smokeUiloc || smokeLight ||
                smokeFx || playTest ||
                finalTest || smokeHidpi || smokeTilemap || smokeTile || smokeTd ||
-               smokePackage || smokeAssets || !smokeClose.empty();
+               smokePackage || smokeAssets || smokeYsort || !smokeClose.empty();
     }
 };
 
@@ -494,6 +498,16 @@ private:
     void SmokeTilemapCapture(rhi::CommandList& cl, uint64_t frame);
     void SmokeTilemapSample(uint64_t frame);
     bool SmokeTilemapVerdict();
+    /// --smoke-ysort 族五挂点（M12 批②；EditorAppSmokeYsort.cpp）：夹具项目播种
+    /// （空目录自播种——project.lemon/player.png/mob.png/YSort.scene）/ 场景打开 +
+    /// 质量档 Low 落场 / 帧链状态机（Edit 翻转往返 → Play 同链 → 检查器勾选行注入
+    /// → Undo 复原）/ 渲染段捕获请求 / present 后采样断言 / 末帧裁决
+    bool SeedSmokeYsortProject();
+    void SmokeYsortSeed();
+    void SmokeYsortFrame(uint64_t frame);
+    void SmokeYsortCapture(rhi::CommandList& cl, uint64_t frame);
+    void SmokeYsortSample(uint64_t frame);
+    bool SmokeYsortVerdict();
     /// --smoke-tile 族（M9 批④；EditorAppSmokeTile.cpp）：夹具播种（project/
     /// 3 瓦 tileset/scene）→ 场景打开 + TilePalette 新建图 + 相机落位 / 帧链
     ///（真实输入画五工具 → Undo/Redo/存读 → Edit vs Play → 碰撞翻转）/
@@ -767,6 +781,35 @@ private:
         bool markerOk = false;           // 标记像素 ≈ 红（地形垫底 + 实体在上层）
         bool backSameOk = false;         // ExitPlay 复原帧与基线逐位同（恢复链重解析）
     } tilemap_;
+
+    // --smoke-ysort 状态（M12 批②；EditorAppSmokeYsort.cpp 单 TU 消费）
+    struct SmokeYsortState {
+        std::vector<uint8_t> basePx;     // 首帧 gameRT（逐位对照源：往返 / Play / Undo 复原）
+        uint32_t w = 0, h = 0;
+        int capReq = 0;                  // 0 无；1 gameRT（帧链置位）
+        uint64_t capFrame = 0;           // 捕获请求所属帧（仅该帧录制——fetch 帧重录 = 晚一帧）
+        int capKind = 0;                 // 本次捕获的段号（采样分发：1 首帧 2 翻转 3 往返
+                                         // 4 Play 5 Play 翻转 6 勾选后 7 Undo 后）
+        bool seedOk = false;             // 夹具装载 + 四组实体按 tag 就位
+        bool baseOk = false;             // 首帧捕获已取回
+        bool manualOk = false;           // 默认不勾：手填 order 决定前后（与 Y 无关）
+        bool flipOk = false;             // Edit 态：前后关系随 Y 翻转
+        bool backSameOk = false;         // 翻回后与首帧逐位同
+        bool playSameOk = false;         // Play 首帧与 Edit 首帧逐位同（同 Y 密集场并列同序）
+        bool playFlipOk = false;         // Play 态翻转成立
+        bool checkOk = false;            // 勾选行注入：flags bit3 置位 + 前后翻转
+        bool grayOk = false;             // 勾选后「图层顺序」行走灰显路径
+        bool undoOk = false;             // Undo 复原：flags 回 4 + 帧与首帧逐位同
+        bool crowdOk = false;            // 同 Y 密集场确实在画（像素 ≠ 背景——逐位同才有意义）
+        std::string shotDir;             // LEMON_SMOKE_YSORT_SHOT_DIR（空 = 不截帧）
+        ecs::Entity pairPlayer{};        // G5 对：Player / Mob（两图集页，档内已勾选）
+        ecs::Entity pairMob{};
+        ecs::Entity manualMob{};         // 勾选行对：档内未勾，手填 order Mob 5 > Player 1
+        ecs::Entity manualPlayer{};
+        int injectStep = 0;              // 勾选行注入步进（0 未起 / 1 选中展开 / 2 移动 /
+                                         // 3 按下 / 4 抬起 / -1 失败）
+        Vec2 injectPt{0, 0};             // 复选框矩形中心（testhooks 登记）
+    } ysort_;
 
     // --smoke-tile 状态（M9 批④；EditorAppSmokeTile.cpp 单 TU 消费）
     struct SmokeTileState {

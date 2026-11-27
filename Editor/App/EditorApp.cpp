@@ -327,6 +327,12 @@ int EditorApp::Run(const EditorLaunch& launch) {
         return 1;
     }
     if (launch.smokeTilemap && !SeedSmokeTilemapProject()) return 1;
+    // M12 批②：--smoke-ysort 夹具同款空目录自播种（须先于 OpenProjectPipeline）
+    if (launch.smokeYsort && launch.projectDir.empty()) {
+        LEMON_ERROR("--smoke-ysort 须配 --project（空目录 = 夹具自播种）");
+        return 1;
+    }
+    if (launch.smokeYsort && !SeedSmokeYsortProject()) return 1;
     // M9 批④：--smoke-tile 夹具同款空目录自播种（须先于 OpenProjectPipeline）
     if (launch.smokeTile && launch.projectDir.empty()) {
         LEMON_ERROR("--smoke-tile 须配 --project（空目录 = 夹具自播种）");
@@ -462,6 +468,8 @@ int EditorApp::Run(const EditorLaunch& launch) {
     SmokeFxSeed();
     // --smoke-tilemap 预循环播种（M9 批②：夹具场景打开 + 质量档 Low 落场）
     SmokeTilemapSeed();
+    // --smoke-ysort 预循环播种（M12 批②：夹具场景打开 + 质量档 Low + 默认布局）
+    SmokeYsortSeed();
     // --smoke-tile 预循环播种（M9 批④：夹具场景 + TilePalette 新建图 + 相机落位）
     SmokeTileSeed();
     // --smoke-package 预循环播种（S2 批②：面板开 + dry-run 即发；旗标守卫——
@@ -596,6 +604,11 @@ int EditorApp::Run(const EditorLaunch& launch) {
     if (launch.smokeTilemap && launch.frames < 180) {
         LEMON_ERROR("--smoke-tilemap 需要 --frames N（N>=180：Edit 基线 60 + Play 捕获 100"
                     " + Stop 复原 140 + 裁决 150 + 余量）");
+        return 2;
+    }
+    if (launch.smokeYsort && launch.frames < 200) {
+        LEMON_ERROR("--smoke-ysort 需要 --frames N（N>=200：首帧 30 + 翻转往返 60/90 + Play"
+                    " 120/140 + 勾选行注入 160-176 + 余量）");
         return 2;
     }
     if (launch.smokeTd && launch.frames < 6000) {
@@ -973,6 +986,9 @@ int EditorApp::Run(const EditorLaunch& launch) {
         // --smoke-tilemap（M9 批②）——帧链状态机外迁 EditorAppSmokeTilemap.cpp
         SmokeTilemapFrame(frame);
 
+        // --smoke-ysort（M12 批②）——帧链状态机外迁 EditorAppSmokeYsort.cpp
+        SmokeYsortFrame(frame);
+
         // --smoke-tile（M9 批④）——编辑链状态机外迁 EditorAppSmokeTile.cpp
         SmokeTileFrame(frame);
 
@@ -1069,6 +1085,9 @@ int EditorApp::Run(const EditorLaunch& launch) {
         // --smoke-tilemap 捕获请求（M9 批②：Edit 基线/Play/复原 gameRT；同款仅
         // capFrame 帧录制）
         SmokeTilemapCapture(cl, frame);
+        // --smoke-ysort 捕获请求（M12 批②：首帧/翻转/往返/Play/勾选/Undo gameRT；同款仅
+        // capFrame 帧录制）
+        SmokeYsortCapture(cl, frame);
         // --smoke-tile 捕获请求（M9 批④：Edit 基线/Play/复原 gameRT）
         SmokeTileCapture(cl, frame);
         // --smoke-uipreview 捕获请求（M10 批①：预览 A/B + Play T3 + 归位帧 gameRT；
@@ -1106,6 +1125,8 @@ int EditorApp::Run(const EditorLaunch& launch) {
         SmokeFxSample(frame);
         // --smoke-tilemap 帧采样（M9 批②：捕获取回 + 逐位同/三像素/复原断言）
         SmokeTilemapSample(frame);
+        // --smoke-ysort 帧采样（M12 批②：捕获取回 + 翻转/逐位同/勾选行/Undo 断言）
+        SmokeYsortSample(frame);
         // --smoke-tile 帧采样（M9 批④：捕获取回 + 像素/逐位断言）
         SmokeTileSample(frame);
         // --smoke-uipreview 帧采样（M10 批①：捕获取回 + 热重载 diff + 点击机 + 队列探针）
@@ -1131,7 +1152,7 @@ int EditorApp::Run(const EditorLaunch& launch) {
             (launch.smoke || launch.smokeUi || launch.smokeAssets || launch.smokeTemplate ||
              launch.smokeUirml || launch.smokeAnim || launch.smokeAudio ||
              launch.smokeTilemap || launch.smokeTile || launch.smokePackage ||
-             launch.smokeUipreview)) {
+             launch.smokeUipreview || launch.smokeYsort)) {
             const auto frameDur = BenchClock::now() - benchT0;
             const auto floor60 = std::chrono::milliseconds(18); // 55.6fps：比 60Hz
             // 标定略慢——帧数窗（≈50 帧 @60Hz > 500ms 轮询）取得宽裕而非贴边
@@ -1165,6 +1186,8 @@ int EditorApp::Run(const EditorLaunch& launch) {
     if (launch.smokeFx && !SmokeFxVerdict()) exitCode = 1;
     // --smoke-tilemap 裁决（M9 批②：Edit vs Play 逐位同 + 三像素 + 复原逐位同）
     if (launch.smokeTilemap && !SmokeTilemapVerdict()) exitCode = 1;
+    // --smoke-ysort 裁决（M12 批②：跨页翻转 + Edit/Play 逐位同 + 勾选行 + Undo 复原）
+    if (launch.smokeYsort && !SmokeYsortVerdict()) exitCode = 1;
     // --smoke-tile 裁决（M9 批④：五工具 + Undo/Redo/存读逐字节 + Edit/Play 逐位同）
     if (launch.smokeTile && !SmokeTileVerdict()) exitCode = 1;
     // --smoke-package 裁决（S2 批②：面板 dry-run 同链 RESULT 行）

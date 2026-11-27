@@ -21,6 +21,17 @@ struct TilemapData; // M9 批②：tilemap chunk 通道（ECS/Tilemap.h）
 
 namespace lemon::renderer {
 
+/// 按 Y 排序的 order 换算（M12 批②，ADR-026 D3）：order = clamp(round(世界 Y), −32768,
+/// 32767)，1 单位 = 1 像素。世界 Y 向下 → 屏幕靠下的 order 大 = 后画 = 在前。
+/// round = 四舍五入远离零（std::round 同义）；先钳后转（越界浮点→整型是 UB）；
+/// NaN 归 0（坏变换不炸排序）。取 sim tick 的世界 Y，不随渲染插值。
+inline int16_t YSortOrderOf(float worldY) {
+    if (!(worldY == worldY)) return 0;
+    if (worldY >= 32767.0f) return 32767;
+    if (worldY <= -32768.0f) return -32768;
+    return (int16_t)(worldY >= 0.0f ? worldY + 0.5f : worldY - 0.5f);
+}
+
 /// 提取器（消费方各持一份——槽位映射/纪元态属消费方视口会话）
 class SceneExtractor {
 public:

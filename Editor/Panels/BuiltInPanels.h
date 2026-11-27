@@ -87,6 +87,8 @@ class InspectorPanel final : public IEditorPanel {
 public:
     const char* Name() const override { return "Inspector"; }
     void OnGui(EditorApp& app) override;
+    /// 全部展开组件头（= 组件头右键「全部展开」；冒烟注入定位用）
+    void RequestExpandAll() { setAllOpen_ = 1; }
 
 private:
     void DrawComponent(EditorApp& app, const ecs::ComponentMeta& meta, ecs::Entity e);

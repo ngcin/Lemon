@@ -59,7 +59,7 @@ struct ParticleEmitterRef { uint32_t emitterId; uint8_t playing:1, /*...*/; };
 struct SortingOverride { int16_t order; };                               // 运行时覆盖（血条永远压怪物）
 ```
 
-> **2026-11-27 修订（[ADR-026 D3](../ADR/ADR-026-Sprite-Sort-Exact-Order.md)，待实施）**：`SpriteRenderer.flags` 增 **bit3 ySort**（按 Y 排序，默认 0）——提取时 order = 世界 Y（像素，世界 Y 向下 = 屏幕靠下的画在前面），手填 sortOrder 失效；零布局变化、既有哈希零漂移。
+> **2026-11-28 修订（[ADR-026 D3](../ADR/ADR-026-Sprite-Sort-Exact-Order.md)，M12 批② 已实施）**：`SpriteRenderer.flags` 增 **bit3 ySort**（按 Y 排序，默认 0）——提取时 order = clamp(round(世界 Y))（像素，世界 Y 向下 = 屏幕靠下的画在前面），手填 sortOrder 失效；换算纯函数 `renderer::YSortOrderOf` 单源，NaN 归 0、两端钳位。零布局变化（24B / 6 字段）、既有哈希零漂移；不勾时与批① 逐位同。C# `YSort` 属性见 §6。
 
 ### 3.3 Behavior（无代码玩法面 —— 编辑器摆放即生效）
 

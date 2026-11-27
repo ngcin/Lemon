@@ -25,6 +25,9 @@ public sealed class CombatDirector : LemonBehaviour
     public static bool FreezeMobs;
     // E4a：怪物 AI = 原生 Swarm（默认）/ C# MobDrive A/B（LEMON_COMBAT_MOBDRIVE=1）
     public static bool UseMobDrive;
+    // M12 批②（ADR-026 D3）：诊断夹具（LEMON_COMBAT_YSORT=1）——刷出的精灵全体勾选
+    // 「按 Y 排序」，用来量计数排序路径的 5 万门禁（≥55fps）。默认关，既有档零变化。
+    public static bool YSort;
     // 诊断：每帧孵化/死亡/命中突发计数（用于与 bench 尖刺帧对齐）
     public static int FrameSpawned, FrameKills, FrameHits, FrameNativeKills;
     // 死亡销毁预算：500 剑扫过万人怪群会同帧产生数千次 Destroy 请求，
@@ -79,6 +82,7 @@ public sealed class CombatDirector : LemonBehaviour
         _benchRemaining = 0;
         BenchActive = 0;
         FreezeMobs = false;
+        YSort = false;
         _spawnStopped = false;        _volleyPending = 0;
         MaxMobs = 200000;
         _gcSampled = false;
@@ -110,6 +114,8 @@ public sealed class CombatDirector : LemonBehaviour
             _nextWaveFrame = int.MaxValue;
         }
         FreezeMobs = (Environment.GetEnvironmentVariable("LEMON_COMBAT_FREEZE") ?? "") == "1";
+        // M12 批②：按 Y 排序诊断夹具（全体精灵勾选；默认关 = 与批① 逐位同）
+        YSort = (Environment.GetEnvironmentVariable("LEMON_COMBAT_YSORT") ?? "") == "1";
 
         _mobSprite = Assets.SpriteOf(CombatConfig.MobSheet);
         _hitSprite = Assets.SpriteOf(CombatConfig.HitSheet);
@@ -121,7 +127,7 @@ public sealed class CombatDirector : LemonBehaviour
             $"[combat] ready tier={Tier} map={_mapW}x{_mapH} waves=20x10000 every10s " +
             $"cap={MaxMobs} swordSprite={_swordSprite} fxPerFrame={s_fxPerFrame} " +
             $"bench={BenchActive} freeze={(FreezeMobs ? 1 : 0)} " +
-            $"ai={(UseMobDrive ? "mobdrive" : "swarm")} => OK");
+            $"ai={(UseMobDrive ? "mobdrive" : "swarm")} ysort={(YSort ? 1 : 0)} => OK");
         // 万人同屏：分离力是 CSharpBatch 之后的第二大头（默认 maxNeighbors=10，
         // 实测 Separation avg≈1ms / max≈47ms）。截断到 4——只影响堆叠紧度，不影响伤害。
         if (FreezeMobs)
@@ -132,6 +138,10 @@ public sealed class CombatDirector : LemonBehaviour
             // → 查询更贵，8/32 两档 20~22ms vs 无限 19ms）；默认 0 不启用，留给稀疏场。
         _gcStart = GC.GetTotalAllocatedBytes(true);
     }
+
+    /// <summary>M12 批②：刷出精灵的基础 flags（诊断夹具 YSort 时叠 bit3）。</summary>
+    private static byte SrFlags =>
+        (byte)(CombatConfig.SrEnabled | (YSort ? CombatConfig.SrYSort : 0));
 
     private uint Next()
     {
@@ -188,7 +198,7 @@ public sealed class CombatDirector : LemonBehaviour
         if (!g.Alive) return g;
         var sr = g.GetComponent<SpriteRenderer>();
         sr.ColorRGBA = CombatConfig.White;
-        sr.Flags = CombatConfig.SrEnabled;
+        sr.Flags = SrFlags;
         sr.SortOrder = 10;
         g.SetComponent(sr);
         var mtf = g.GetComponent<Transform2D>();
@@ -462,7 +472,7 @@ public sealed class CombatDirector : LemonBehaviour
         var g = Instantiate.Spawn(Current._hitSprite, pos);
         if (!g.Alive) return;
         var sr = g.GetComponent<SpriteRenderer>();
-        sr.Flags = CombatConfig.SrEnabled;
+        sr.Flags = SrFlags;
         sr.SortOrder = 20;
         g.SetComponent(sr);
         g.SetComponent(new Animator2D {
@@ -494,7 +504,7 @@ public sealed class CombatDirector : LemonBehaviour
         var g = Instantiate.Spawn(Current._swordSprite, PlayerPos);
         if (!g.Alive) return;
         var sr = g.GetComponent<SpriteRenderer>();
-        sr.Flags = CombatConfig.SrEnabled;
+        sr.Flags = SrFlags;
         sr.ColorRGBA = CombatConfig.SwordTint;
         sr.SortOrder = 12;
         g.SetComponent(sr);
@@ -549,7 +559,7 @@ public sealed class CombatDirector : LemonBehaviour
         var g = Instantiate.Spawn(Current._orbSprite, pos);
         if (!g.Alive) return;
         var sr = g.GetComponent<SpriteRenderer>();
-        sr.Flags = CombatConfig.SrEnabled;
+        sr.Flags = SrFlags;
         sr.ColorRGBA = CombatConfig.OrbTint;
         sr.SortOrder = 14;                       // 飞剑 12 之上，怪/玩家 10 之上
         g.SetComponent(sr);

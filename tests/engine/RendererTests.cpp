@@ -16,6 +16,8 @@
 #include <cstdint>
 #include <algorithm>
 #include <limits>
+#include <string>
+#include <unordered_map>
 #include <filesystem>
 #include <fstream>
 #include <thread>
@@ -784,6 +786,184 @@ void TestSortStatsSegments() {
     }
 }
 
+// M12 批②（ADR-026 D3）：按 Y 排序——SpriteRenderer.flags bit3 勾选后，提取时
+// order = clamp(round(世界 Y))，手填 sortOrder 失效；未勾 = 手填 order（批① 路径
+// 逐位不变）。两图集页 = G5 场景（玩家与怪跨页，前后关系随 Y 翻转）。trail 记法 =
+// "页/order/层" 依绘制序
+void TestYSortExtract() {
+    using namespace lemon::ecs;
+    // ① 换算表（纯函数）：四舍五入远离零、两端钳位、NaN 归 0
+    struct {
+        float y;
+        int want;
+    } tbl[] = {
+        {0.0f, 0},          {100.0f, 100},     {100.4f, 100},   {100.5f, 101},
+        {100.6f, 101},      {-0.5f, -1},       {-50.4f, -50},   {-50.5f, -51},
+        {32766.4f, 32766},  {32766.5f, 32767}, {32767.0f, 32767},
+        {1.0e9f, 32767},    {-32767.5f, -32768}, {-32768.0f, -32768},
+        {-1.0e9f, -32768},  {std::numeric_limits<float>::infinity(), 32767},
+        {-std::numeric_limits<float>::infinity(), -32768},
+        {std::numeric_limits<float>::quiet_NaN(), 0}};
+    bool ok = true;
+    for (const auto& t : tbl) ok = ok && renderer::YSortOrderOf(t.y) == t.want;
+    Expect(ok, "ysort: order = clamp(round(worldY)) half-away-from-zero; NaN -> 0");
+    Expect(kSrYSort == 0x8 && (SpriteRenderer{}.flags & kSrYSort) == 0 &&
+               sizeof(SpriteRenderer) == 24,
+           "ysort: bit3, default off, component layout frozen");
+
+    renderer::AtlasRegistry atlas;
+    atlas.RegisterAtlas(0, rhi::Texture{1}, 64, 64);
+    atlas.RegisterAtlas(1, rhi::Texture{2}, 64, 64);
+    const uint32_t sprPlayer = atlas.AddSprite(0, 0, 0, 16, 16); // 页 0
+    const uint32_t sprMob = atlas.AddSprite(1, 0, 0, 16, 16);    // 页 1
+    struct Fixture {
+        const renderer::AtlasRegistry& atlas;
+        Scene s;
+        renderer::RenderableManager rm;
+        renderer::SceneExtractor ex;
+        std::unordered_map<uint32_t, Entity> byTag;
+        explicit Fixture(const renderer::AtlasRegistry& a) : atlas(a), s("ysort") {
+            rm.ClearViewport();
+        }
+        Entity Spawn(uint32_t spr, float y, int16_t sortOrder, uint8_t flags, uint8_t layer,
+                     uint32_t tag, float x = 300.0f) {
+            Entity e = s.Create();
+            s.Emplace<Transform2D>(e, Transform2D{{x, y}});
+            SpriteRenderer& sr = s.Emplace<SpriteRenderer>(e);
+            sr.spriteId = spr;
+            sr.flags = flags;
+            sr.sortOrder = sortOrder;
+            sr.sortingLayer = layer;
+            sr.colorRGBA = 0xFF000000u | tag;
+            byTag[tag] = e;
+            return e;
+        }
+        std::vector<SpritePacket> Fetch() {
+            ex.Extract(s, atlas, rm);
+            const auto pk = rm.Extract(atlas, 1.0f); // 无视口 → 无剔除
+            return std::vector<SpritePacket>(pk.begin(), pk.end());
+        }
+        std::string Trail() {
+            std::string t;
+            for (const auto& p : Fetch())
+                t += "p" + std::to_string(PktPage(p)) + "/" + std::to_string(PktOrder(p)) + "/" +
+                     std::to_string(PktLayer(p)) + " ";
+            return t;
+        }
+        void Move(uint32_t tag, float y) { s.Get<Transform2D>(byTag[tag]).pos.y = y; }
+        SpriteRenderer& Sr(uint32_t tag) { return s.Get<SpriteRenderer>(byTag[tag]); }
+    };
+    constexpr uint8_t kOn = kSrEnabled, kYS = kSrEnabled | kSrYSort;
+
+    // ② 默认不勾：手填 order 决定前后，与 Y 无关（玩家在屏幕更下方却 order 小 → 在后）
+    {
+        Fixture f(atlas);
+        f.Spawn(sprPlayer, 224.0f, 1, kOn, 0, 1); // 玩家：靠下，order 1
+        f.Spawn(sprMob, 200.0f, 5, kOn, 0, 2);    // 怪：靠上，order 5
+        Expect(f.Trail() == "p0/1/0 p1/5/0 ", "ysort: unchecked keeps manual sortOrder regardless of Y");
+    }
+    // ③ G5：两页都勾选 → 前后随 Y 翻转；手填 sortOrder（7 / 3）不参与
+    {
+        Fixture f(atlas);
+        f.Spawn(sprPlayer, 100.0f, 7, kYS, 0, 1);
+        f.Spawn(sprMob, 212.0f, 3, kYS, 0, 2);
+        Expect(f.Trail() == "p0/100/0 p1/212/0 ", "ysort G5: lower sprite (mob) drawn in front");
+        f.Move(1, 224.0f);
+        Expect(f.Trail() == "p1/212/0 p0/224/0 ", "ysort G5: player moves below mob -> in front");
+        f.Move(1, 100.0f);
+        Expect(f.Trail() == "p0/100/0 p1/212/0 ", "ysort G5: moving back restores the order");
+    }
+    // ④ sortingLayer 仍先比：层 0 的 order 2000 先于层 1 的 order 100
+    {
+        Fixture f(atlas);
+        f.Spawn(sprMob, 100.0f, 0, kYS, 1, 1);
+        f.Spawn(sprPlayer, 2000.0f, 0, kYS, 0, 2);
+        Expect(f.Trail() == "p0/2000/0 p1/100/1 ", "ysort: sortingLayer compares before Y order");
+    }
+    // ⑤ 层级世界 Y（不是本地 Y）：父 y=200 + 子本地 y=10 → 210
+    {
+        Fixture f(atlas);
+        Entity parent = f.s.Create();
+        f.s.Emplace<Transform2D>(parent, Transform2D{{0.0f, 200.0f}});
+        f.Spawn(sprPlayer, 10.0f, 0, kYS, 0, 7, 0.0f);
+        Expect(SceneSetParent(f.s, f.byTag[7], parent), "ysort hierarchy: link");
+        Expect(f.Trail() == "p0/210/0 ", "ysort: uses world Y through the hierarchy");
+    }
+    // ⑥ bit3 不漏进包 flags（翻面位掩码照旧）；bit0/1 照常随推
+    {
+        Fixture f(atlas);
+        f.Spawn(sprPlayer, 100.0f, 0, kYS, 0, 1);
+        const auto pk = f.Fetch();
+        Expect(pk.size() == 1 && pk[0].flags == 0 && PktOrder(pk[0]) == 100,
+               "ysort: flag bit3 does not leak into packet flip flags");
+        f.Sr(1).flags = kYS | kSrFlipX | kSrFlipY;
+        const auto pk2 = f.Fetch();
+        Expect(pk2.size() == 1 && pk2[0].flags == (kInstFlipX | kInstFlipY),
+               "ysort: flip bits still forwarded alongside bit3");
+    }
+    // ⑦ 运行时开关：同一个 renderable（创建序戳不变、不重建）上 order 来源来回切
+    {
+        Fixture f(atlas);
+        f.Spawn(sprPlayer, 100.0f, 7, kOn, 0, 1);
+        const auto pk0 = f.Fetch();
+        f.Sr(1).flags = kYS;
+        const auto pk1 = f.Fetch();
+        f.Sr(1).flags = kOn;
+        const auto pk2 = f.Fetch();
+        const auto seq = [](const SpritePacket& p) { return (uint32_t)(p.sortKey & 0xFFFFFFu); };
+        Expect(pk0.size() == 1 && PktOrder(pk0[0]) == 7 && PktOrder(pk1[0]) == 100 &&
+                   PktOrder(pk2[0]) == 7 && seq(pk0[0]) == seq(pk1[0]) &&
+                   seq(pk1[0]) == seq(pk2[0]) && f.rm.AliveCount() == 1,
+               "ysort: runtime toggle flips the order source on the same renderable");
+    }
+    // ⑧ 钳位在场景里成立：越界 Y 落两端，仍排在其余之前 / 之后
+    {
+        Fixture f(atlas);
+        f.Spawn(sprPlayer, 100.0f, 0, kYS, 0, 1);
+        f.Spawn(sprMob, 1.0e9f, 0, kYS, 0, 2);
+        f.Spawn(sprPlayer, -1.0e9f, 0, kYS, 0, 3);
+        f.Spawn(sprMob, 40000.0f, 0, kYS, 0, 4);
+        Expect(f.Trail() == "p0/-32768/0 p0/100/0 p1/32767/0 p1/32767/0 ",
+               "ysort: world Y beyond int16 clamps at both ends");
+    }
+    // ⑨ 同 Y 并列跨页（D4 防线）：同 order 的包按页成段，两帧序列逐位同（不闪）
+    {
+        Fixture f(atlas);
+        for (uint32_t i = 0; i < 4; ++i) {
+            f.Spawn(i % 2 ? sprMob : sprPlayer, 500.0f, 0, kYS, 0, 10 + i, 100.0f * i);
+        }
+        const auto a = f.Fetch();
+        const auto b = f.Fetch();
+        bool same = a.size() == b.size() && a.size() == 4;
+        for (size_t i = 0; same && i < a.size(); ++i)
+            same = PktTag(a[i]) == PktTag(b[i]) && PktOrder(a[i]) == 500;
+        int switches = 0;
+        for (size_t i = 1; i < a.size(); ++i) switches += PktPage(a[i]) != PktPage(a[i - 1]);
+        Expect(same && switches == 1,
+               "ysort ties: same-Y packets group per page and are frame-stable");
+    }
+    // ⑩ 密集场走计数排序路径：层内 order 非降，且每个包的 order = 其世界 Y 的换算
+    {
+        Fixture f(atlas);
+        Rng rng(7, 0x5953u);
+        std::unordered_map<uint32_t, float> wantOrder;
+        for (uint32_t i = 0; i < 300; ++i) {
+            const float y = (float)rng.Range(0u, 2000u) - 1000.0f;
+            f.Spawn(i % 2 ? sprMob : sprPlayer, y, (int16_t)(i % 3), kYS, 0, 1000 + i);
+            wantOrder[1000 + i] = y;
+        }
+        const auto pk = f.Fetch();
+        bool ok2 = pk.size() == 300;
+        int prev = -100000;
+        for (const auto& p : pk) {
+            ok2 = ok2 && renderer::YSortOrderOf(wantOrder[PktTag(p)]) == PktOrder(p);
+            ok2 = ok2 && PktOrder(p) >= prev;
+            prev = PktOrder(p);
+        }
+        Expect(ok2, "ysort dense: counting-sort path keeps order non-decreasing and equal to world Y");
+    }
+}
+
 void TestRenderableSanitizeCacheAndHoles() {
     // M5：序列化可驱动的 blend/filter 越界值在 Create 入口钳回合法域
     // （SpriteBatcher 只有 4 管线/2 采样器槽，键位宽 blend:4/filter:2 存得下越界值）
@@ -1468,6 +1648,7 @@ void RunRendererTests() {
     TestSortExactCrossPage(); // M12 批①：ADR-026 跨页精确排序 + 并列成段 + 多层逐层
     TestSortExactTwin();      // M12 批①：包序列 vs 独立复算期望序（多页/多层/槽回收）
     TestSortStatsSegments();  // M12 批①：Stats.segments（快路径 = 可见桶数 / 重排后计数）
+    TestYSortExtract();       // M12 批②：ADR-026 D3 按 Y 排序（换算/未勾不变/G5 翻转/并列稳定）
     TestRenderableExtractParallel();
     TestRenderableExtractViewCull();
     TestRenderableSanitizeCacheAndHoles();

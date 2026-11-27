@@ -29,6 +29,15 @@ public sealed class PlayerBrain : LemonBehaviour
         else hp.Max = hp.Cur = 300f;
         gameObject.SetComponent(hp);
         _lastHp = hp.Cur;
+        // M12 批②：诊断夹具（LEMON_COMBAT_YSORT=1）连玩家一起勾选——直接读环境变量
+        //（Start 顺序在 PlayerBrain / CombatDirector 之间无保证）；Update 的翻面位
+        // 重写保留其它位，bit3 不会丢。
+        if ((Environment.GetEnvironmentVariable("LEMON_COMBAT_YSORT") ?? "") == "1")
+        {
+            var sr = gameObject.GetComponent<SpriteRenderer>();
+            sr.Flags |= CombatConfig.SrYSort;
+            gameObject.SetComponent(sr);
+        }
         _curClip = CombatConfig.PIdleId;
         Anim.Play(gameObject, _curClip, true);
         _nextMelee = Time.FrameCount + 90;

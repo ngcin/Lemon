@@ -22,6 +22,7 @@
   "display.SpriteRenderer.colorRGBA": "颜色",
   "display.SpriteRenderer.sortOrder": "图层顺序",
   "display.SpriteRenderer.sortingLayer": "排序图层",
+  "display.SpriteRenderer.ysort": "按 Y 排序",
   "display.SpriteRenderer.flags": "标志位",
   "display.SpriteRenderer.spriteGuid": "精灵 Guid",
   "display.Animator2D": "动画控制器",

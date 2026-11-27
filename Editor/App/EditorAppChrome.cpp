@@ -628,7 +628,7 @@ void EditorApp::BuildUI() {
     // 性能批②：仅注入会话登记矩形（smoke-ui 全面板；smoke-anim 只为热修③的
     // 新建集模态点击位——登记面 = 面板侧 Stash 调用点，无面板登记则零成本）
     testhooks::SetEnabled(launchCopy_.smokeUi || launchCopy_.smokeAnim ||
-                          launchCopy_.smokeAssets);
+                          launchCopy_.smokeAssets || launchCopy_.smokeYsort);
     testhooks::ClearAll(); // 注入会话矩形登记每帧重建（防陈旧矩形误导注入）
     BuildShortcuts();
 

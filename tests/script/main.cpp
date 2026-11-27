@@ -37,6 +37,9 @@
 #include "ECS/StateHash.h"
 #include "ECS/Tilemap.h" // M9 批②：Lemon.Tilemap 通道端到端
 #include "ECS/World.h"
+#include "Renderer/Atlas.h"          // M12 批②：TestYSortSdk 提取对拍夹具图集
+#include "Renderer/Renderable.h"     // M12 批②：TestYSortSdk 提取对拍
+#include "Renderer/SceneExtractor.h" // M12 批②：SpriteRenderer.YSort → 提取 order 端到端
 #include "Scripting/CoreCLRHost.h"
 #include "Scripting/ScriptFieldBag.h" // M8.5 批②：影子值袋 → attach_ex 端到端
 #include "Scripting/ScriptHost.h"
@@ -340,11 +343,11 @@ void TestDomainManager() {
         Expect(d2 == (double)0.1f, "hot-reload new domain fresh state");
         Expect(leaks >= 0 && leaksFn && leaksFn() == leaks, "leak count visible + consistent");
         Expect(reloadsFn && reloadsFn() >= 1, "reload count visible");
-        // 换装后新域 GameMain.Configure 已跑：behaviours 列表可拉（37 个类型）
+        // 换装后新域 GameMain.Configure 已跑：behaviours 列表可拉（38 个类型）
         auto listFn = (int (*)(char*, int))GetExport("lemon_behaviours_list");
         char buf[4096];
         int n = listFn ? listFn(buf, (int)sizeof buf) : -1;
-        Expect(n == 37, "behaviours list after hot reload (+M11/M15/F-08.2/T3/b1/b2/T3c/T3d/A档tween/T5存档档/b3c UI/M6c b2 audio/M7c b1 fx/M7c b7 scene/M7c b8 async/b11 H1 stale/b11 R-a1 multi-slot/M8 b1 light/M8 b13 aname/M8 b15c animfin/M8.5 b1 fieldmeta/M8.5 b4 assetref/M8.5 批⑪ sdkguard/async-retire/M8.5 批⑬ loading-apply/M9 批② tilemap probes/M9 批⑧ uibulk probe/M10 批② uibind probe)");
+        Expect(n == 38, "behaviours list after hot reload (+M11/M15/F-08.2/T3/b1/b2/T3c/T3d/A档tween/T5存档档/b3c UI/M6c b2 audio/M7c b1 fx/M7c b7 scene/M7c b8 async/b11 H1 stale/b11 R-a1 multi-slot/M8 b1 light/M8 b13 aname/M8 b15c animfin/M8.5 b1 fieldmeta/M8.5 b4 assetref/M8.5 批⑪ sdkguard/async-retire/M8.5 批⑬ loading-apply/M9 批② tilemap probes/M9 批⑧ uibulk probe/M10 批② uibind probe/M12 批② ysort probe)");
         // M4.6 回归（用户实测闪退根因）：相对路径进 dm_reload 曾抛 ArgumentException
         // 逃逸 UnmanagedCallersOnly → coreclr abort。拦截层必须转 0 返回且进程存活
         // （本断言能跑到 = 进程没死）。换装失败后旧域已弃——再换一次真路径恢复。
@@ -2815,15 +2818,16 @@ void TestScriptFields() {
            "M8.5 b4: AssetRef field with [Asset(Prefab)] in manifest");
     Expect(!Has("NotExposedField"), "opt-in (D1): unattributed field absent from manifest");
     const auto& names = g_sh.BehaviourTypeNames();
-    Expect(names.size() == 37 && names[29] == kCls &&
+    Expect(names.size() == 38 && names[29] == kCls &&
                names[30] == "AssetRefProbeBehaviour" &&
                names[31] == "SdkGuardProbeBehaviour" &&
                names[32] == "AsyncRetireProbeBehaviour" &&
                names[33] == "LoadingApplyProbeBehaviour" &&
                names[34] == "TilemapProbeBehaviour" &&
                names[35] == "UiBulkProbeBehaviour" &&
-               names[36] == "UiBindProbeBehaviour",
-           "probe typeId 29 + assetRef 30 + 批⑪ guards 31/32 + 批⑬ loading-apply 33 + M9 批② tilemap 34 + M9 批⑧ uibulk 35 + M10 批② uibind 36 (tail registration)");
+               names[36] == "UiBindProbeBehaviour" &&
+               names[37] == "YSortProbeBehaviour",
+           "probe typeId 29 + assetRef 30 + 批⑪ guards 31/32 + 批⑬ loading-apply 33 + M9 批② tilemap 34 + M9 批⑧ uibulk 35 + M10 批② uibind 36 + M12 批② ysort 37 (tail registration)");
 
     // ---- 2) 世界 + 报值 sink（2100-2108 段；精确值断言）----
     WorldDesc d;
@@ -3310,6 +3314,66 @@ void TestTilemapChannel() {
     g_sh.ResetPlayDomain(); // 收尾自清（同上）
 }
 
+// ---- M12 批②（ADR-026 D3）：SpriteRenderer.YSort 属性 → flags → 提取 order 端到端 ----
+// C# 侧只证「属性读写 Flags bit3 且保留 enabled」；勾选后的语义（order = 世界 Y，
+// 手填 order 失效）由引擎侧对拍：探针写回 SortOrder=7 / y=100.5，宿主用独立图集跑
+// 真实 SceneExtractor，断言包 order = 101。
+void TestYSortSdk() {
+    using namespace lemon::ecs;
+    auto timeResetFn = (void (*)())GetExport("lemon_time_reset");
+    auto opsSubmit =
+        (void (*)(unsigned char, unsigned char, uint64_t))GetExport("lemon_ops_submit");
+    Expect(timeResetFn != nullptr && opsSubmit != nullptr, "ysort: exports resolved");
+
+    timeResetFn();
+    g_sh.ResetPlayDomain(); // 每 Phase 独立世界，实体同号——清托管实例表防撞键
+    WorldDesc d;
+    d.threadCount = 1;
+    World w(d);
+    Scene& s = w.CreateScene("YSort");
+    w.SetActiveScene(&s);
+    w.SetScriptBackend(&g_sh);
+    w.Pipeline().AddSystem(std::make_unique<DestroyCommitSystem>());
+    w.Pipeline().AddSystem(std::make_unique<CSharpBatchSystem>());
+    w.Pipeline().AddSystem(std::make_unique<ScriptEventDispatchSystem>());
+    w.Pipeline().ResolveOrder();
+
+    int sawDone = 0;
+    w.SetEventSink([&](World&, const EventPacket& p) {
+        if (p.type == GameEvent::Custom && p.user == 1262) ++sawDone;
+    });
+    Entity e = s.Create();
+    s.Emplace<Transform2D>(e, Transform2D{{300.0f, 20.0f}});
+    opsSubmit(4, 37 /*YSortProbeBehaviour*/, e.id); // op4 结构化挂载
+    for (int i = 0; i < 3; ++i) w.Step(0.25f); // f1 AddComponent 入队 → f2 读改写上报
+    Expect(sawDone == 1, "ysort: probe done (Custom 1262)");
+    std::string slot;
+    if (w.RtUi().Count() == 1) slot = w.RtUi().At(0).text;
+    std::printf("script-tests: [diag] ysort slot: '%s'\n", slot.c_str());
+    Expect(slot == "FTTT f12",
+           "ysort: property default off / set keeps enabled bit / clear restores / forwards");
+
+    // 引擎侧：组件带 bit3、手填 order 原样保留；提取 order = round(100.5) = 101
+    const SpriteRenderer* sr = s.TryGet<SpriteRenderer>(e);
+    Expect(sr != nullptr && sr->flags == (kSrEnabled | kSrYSort) && sr->sortOrder == 7,
+           "ysort: engine component carries bit3 next to the untouched manual order");
+    lemon::renderer::AtlasRegistry atlas;
+    atlas.RegisterAtlas(0, lemon::rhi::Texture{}, 8, 8);
+    const uint32_t sid = atlas.AddSprite(0, 0, 0, 8, 8);
+    Expect(sid == 1, "ysort: fixture sprite is id 1 (probe hardcodes SpriteId=1)");
+    lemon::renderer::RenderableManager rm;
+    lemon::renderer::SceneExtractor ex;
+    rm.ClearViewport();
+    ex.Extract(s, atlas, rm);
+    const auto pk = rm.Extract(atlas, 1.0f);
+    const int order = pk.size() == 1
+                          ? (int)((pk[0].sortKey >> 24) & 0xFFFFull) - 32768
+                          : -100000;
+    Expect(pk.size() == 1 && order == 101,
+           "ysort: extracted order = round(worldY) even though manual order is 7");
+    g_sh.ResetPlayDomain(); // 收尾自清（同上）
+}
+
 // ---- M8.5 批⑤（ADR-020 M6）：热重载自动保值（`__f:` 前缀）----
 // 回路：.scene 真源 → attach_ex 落值 → Play 中调参（活值）→ 整域换装（自动捕获）→
 // 重挂（带**同一份** scene fieldsJson）→ 断言活值赢过 scene 值。
@@ -3779,6 +3843,7 @@ int main() {
     TestBatchDisableReset(); // M8.5 批⑪ #23：异常禁用随域清（冻结→reload 复活）
     TestAsyncRetireAndSingleFire(); // M8.5 批⑪ #82+#24：同步换场代收清退 + 换场事件单发
     TestTilemapChannel(); // M9 批②：Lemon.Tilemap 查询三槽 + 场景作用域 + 无图降级
+    TestYSortSdk();       // M12 批②：SpriteRenderer.YSort → flags → 提取 order 端到端
 
     // M4.6 探针（编辑器切项目场景）：同进程二次 ScriptHost 生命周期。CoreCLR 运行时
     // 进程单例——第二次 Initialize 的真实行为必须钉板（成功/失败都合法，崩 = 缺陷）。

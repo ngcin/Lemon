@@ -10,6 +10,9 @@ namespace lemon::ecs {
 inline constexpr uint8_t kSrFlipX = 0x1;
 inline constexpr uint8_t kSrFlipY = 0x2;
 inline constexpr uint8_t kSrEnabled = 0x4;
+/// M12 批②（ADR-026 D3）：按 Y 排序——提取时 order = 世界 Y（renderer::YSortOrderOf），
+/// 手填 sortOrder 失效。默认 0；存 flags 位不新增字段 = 布局与哈希零漂移
+inline constexpr uint8_t kSrYSort = 0x8;
 inline constexpr uint8_t kSrFlipMask = kSrFlipX | kSrFlipY;
 
 /// Animator2D.curFrame 哨兵（review 2026-11-02 F2）：未进入任何帧——新段首帧

@@ -56,5 +56,6 @@
   "insp.animparams.noctrl": "No controller bound — param names/kinds come from the .controller bound in AnimGraph",
   "insp.animparams.badctrl_fmt": "Failed to parse controller: {0}",
   "insp.animparams.fire": "Fire",
-  "insp.animparams.edit_hint": "Read-only in edit mode: seeded from controller defaults on Play; tune live here during Play (trigger = Fire button)"
+  "insp.animparams.edit_hint": "Read-only in edit mode: seeded from controller defaults on Play; tune live here during Play (trigger = Fire button)",
+  "insp.ysort_tip": "Y Sort: order in layer follows world Y every frame — lower on screen draws in front; the manual order no longer applies"
 }

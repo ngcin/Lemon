@@ -69,6 +69,10 @@ void SceneExtractor::Extract(ecs::Scene& s, const AtlasRegistry& atlas,
         // 位索引映射（2026-09-26 渲染提取批）：unordered_map find（五万实体 ~1ms/帧）
         // → 直下标 + version 校验。同槽 version 不同 = 回收后的新一代实体：上一代
         // 已死但其 rid 尚未走差集释放，就地回收防泄漏
+        // M12 批②（ADR-026 D3）：按 Y 排序的精灵 order = 世界 Y（每帧随推），手填
+        // sortOrder 失效；未勾 = 原路径逐位不变
+        const int16_t order =
+            (sr.flags & ecs::kSrYSort) ? YSortOrderOf(wt.pos.y) : sr.sortOrder;
         const uint32_t idx = ecs::Scene::EnttIndex(e);
         LEMON_ASSERT(idx < ridBySlot_.size(), "slot array must cover entity pool");
         const uint32_t ver = ecs::Scene::EnttVersion(e);
@@ -79,7 +83,7 @@ void SceneExtractor::Extract(ecs::Scene& s, const AtlasRegistry& atlas,
             slot.rid = rm.Create({.spriteId = sr.spriteId,
                                   .colorBits = sr.colorRGBA,
                                   .sortingLayer = sr.sortingLayer,
-                                  .order = sr.sortOrder,
+                                  .order = order,
                                   .blend = (uint8_t)renderer::BlendKind::Alpha,
                                   .filter = (uint8_t)renderer::FilterKind::Linear,
                                   .flags = (uint8_t)(sr.flags & ecs::kSrFlipMask)});
@@ -87,7 +91,7 @@ void SceneExtractor::Extract(ecs::Scene& s, const AtlasRegistry& atlas,
         }
         slot.lastSeen = epoch;
         // 整包一次寻址推送：逐 setter ×N 实体是大场提取的纯耗成分
-        rm.SetAll(slot.rid, sr.spriteId, sr.colorRGBA, sr.sortingLayer, sr.sortOrder,
+        rm.SetAll(slot.rid, sr.spriteId, sr.colorRGBA, sr.sortingLayer, order,
                   wt.pos, wt.rot, wt.scale,
                   (uint8_t)(sr.flags & ecs::kSrFlipMask)); // M8.5 批⑰ G-21：翻面位
         // 每帧随推——原只在 freshSlot Create 采样一次，运行时改朝向被冻结

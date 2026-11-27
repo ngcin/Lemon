@@ -12,7 +12,7 @@
 
 ```
 ① 提取 Extract     ：从双缓冲帧数据（S_n-1/S_n）按 alpha 插值出本帧 Renderable 列表（视口剔除 + margin）
-② 排序 Sort        ：SortingLayer → order → 并列稳定（[ADR-026](../ADR/ADR-026-Sprite-Sort-Exact-Order.md) D1/D2，M12 批① 2026-11-28 落地）——包序列按（层, order）非降，同 (层, order) 的包同批键相邻成段、段间按桶序、段内按池序；跨纹理页严格按 order 排，先排序后合段。可见桶 order 全同则不扫包，否则逐层稳定计数排序。原「SortingLayer → orderTier(order>>12 分段) → 批键 → order → 创建序」（M8 批⑤ 档位补丁）撤销
+② 排序 Sort        ：SortingLayer → order → 并列稳定（[ADR-026](../ADR/ADR-026-Sprite-Sort-Exact-Order.md) D1/D2，M12 批① 2026-11-28 落地）——包序列按（层, order）非降，同 (层, order) 的包同批键相邻成段、段间按桶序、段内按池序；跨纹理页严格按 order 排，先排序后合段。可见桶 order 全同则不扫包，否则逐层稳定计数排序。勾选「按 Y 排序」的精灵（flags bit3，[ADR-026](../ADR/ADR-026-Sprite-Sort-Exact-Order.md) D3，M12 批② 2026-11-28 落地）提取时 order = clamp(round(世界 Y))，手填 order 不参与。原「SortingLayer → orderTier(order>>12 分段) → 批键 → order → 创建序」（M8 批⑤ 档位补丁）撤销
 ③ 合批 Batch       ：POD 批键哈希分桶 → 顶点/实例写入帧环形缓冲 → 生成 RenderPacket
 ④ 录制/提交 Record ：按 pass 录制次级命令缓冲，主命令缓冲只做 pass 间依赖，提交队列
 ```
@@ -24,7 +24,7 @@
 - **2026-11-27 容量批 E5（ADR-025 D3）**：准备段按 256 实体 chunk 并行（各 chunk 独立键表 → 串行归并，包序/槽号与串行逐位同）；`SetExtractView` = 多视口并集 + margin 的提炼粗剔（准备期 0xFF 哨兵，SceneExtractor 仍逐 tick 更新 Renderable 状态 → 插值基线不破）。50k 活跃收敛 scene **9.7→6.1ms**（600 帧 5.4ms；静态 50k 5.45ms）。桶内排序门控（`order` 全同且 `seq` 单调时跳过）已随 ADR-026 落地退役，由全局排序的快路径取代。
 - **2026-11-27 决策（[ADR-026](../ADR/ADR-026-Sprite-Sort-Exact-Order.md)）**：排序规则 = **SortingLayer → order → 并列稳定**（同批键成段、段内池序），跨图集页严格按 order 排；orderTier 退出批键，先排序后合段。spike（[报告](../Reports/2026-11-27-sort-exact-spike.md)）：不开 Y 排序没有可测出的代价，开 Y 排序 5 万可见包 +0.9ms。
   - **排序本体已实施（M12 批①，2026-11-28）**：桶序 =（层, 桶内最小 order, 哈希），只决定并列成段时谁在前；分桶搬运后，可见桶 order 全同 ⇒ 已有序、不扫包，否则逐层稳定计数排序（16 位 order）。批键哈希保留档位中值盐位，原档 16 内容的哈希逐位不变（存量同序并列不翻面）。`Stats.segments` = 绘制段数。实测：bench-combat-50k 平静态 61fps、scene 不劣于基线、绘制段数 4 不变（[DevLog](../DevLog/2026-11-28-m12-b1-exact-sort.md)）。
-  - **按 Y 排序（`SpriteRenderer.flags` bit3，默认不勾）= M12 批②，待开工**；进度见 [M12](../Plans/M12/M12.md)。
+  - **按 Y 排序已实施（M12 批②，2026-11-28）**：`SpriteRenderer.flags` bit3（`kSrYSort`，默认不勾）——提取时 order = clamp(round(世界 Y))（1 单位 = 1 像素，世界 Y 向下 = 屏幕靠下后画），手填 sortOrder 失效；不勾时与批① 逐位同。G5 由 `--smoke-ysort` 两图集页跨页翻转像素断言钉住；50k 诊断夹具（`LEMON_COMBAT_YSORT=1`）61–63fps、绘制段 4→5（[DevLog](../DevLog/2026-11-28-m12-b2-ysort.md)）。
 - **渲染不负责游戏语义**：Renderable 是渲染层的最小单位（sprite/text/particle-chunk/line），不知道实体为何物。
 
 ## 2. RHI 薄层（Vulkan 封装切面）

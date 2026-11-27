@@ -30,6 +30,7 @@ int usageExit(const char* why) {
                 "[--smoke-template] [--smoke-guid] [--smoke-uirml] [--smoke-audio] "
                 "[--smoke-light] [--bench-lights] [--smoke-fx] [--bench-survivor-lit] "
                 "[--smoke-hidpi] [--smoke-lang zh-CN|en] [--smoke-tilemap] [--smoke-tile] "
+                "[--smoke-ysort] "
                 "[--smoke-package] [--gen-td-template dir] [--smoke-td] "
                 "[--smoke-uibind] [--smoke-uikit] [--smoke-uipreview] [--smoke-uiloc] "
                 "[--smoke-assets] [--ui-dump doc]\n");
@@ -128,6 +129,10 @@ int main(int argc, char** argv) {
             launch.smokeTilemap = launch.smoke = true; // M9 批②：tilemap 竖切冒烟
                                                        //（夹具项目自播种；Edit vs Play
                                                        // gameRT 逐位同 + 三像素 + 复原）
+        else if (!std::strcmp(argv[i], "--smoke-ysort"))
+            launch.smokeYsort = true; // M12 批②：按 Y 排序冒烟（夹具项目自播种；跨图集页
+                                      // 前后随 Y 翻转 + Edit vs Play 逐位同 + 检查器
+                                      // 勾选行注入 + Undo 复原；独立裁决链）
         else if (!std::strcmp(argv[i], "--smoke-tile"))
             launch.smokeTile = true; // M9 批④：编辑器瓦片链（五工具输入画图 +
                                      // Undo/Redo/存读逐字节 + Edit/Play 逐位同）

@@ -872,6 +872,33 @@ FieldResult DrawField(EditorApp& app, const ecs::ComponentMeta& meta, ecs::Entit
     return FieldResult::Unchanged;
 }
 
+/// M12 批②（ADR-026 D3 / S2）：精灵渲染器「按 Y 排序」勾选行。不是反射字段——位住
+/// flags bit3（已入档入哈希），行画在「排序图层」之后（设计稿总览 §4）。属性轨
+/// 捕获同 Light2D.flags 行：复选框就地写 + 控件结束交互提交；Play 态同 Live 写。
+/// active/deactivated 经出参汇入 DrawComponent 属性轨
+void DrawYSortRow(EditorApp& app, const ecs::ComponentMeta& meta, ecs::SpriteRenderer* sr,
+                  bool& anyActive, bool& anyDeactivated) {
+    using lemon::editor::loc::tr;
+    EditorContext& ctx = app.Ctx();
+    ImGui::PushID("ysort");
+    ImGui::TableNextRow();
+    ImGui::TableNextColumn();
+    ImGui::TextUnformatted(DisplayName(meta.name, "ysort"));
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("insp.ysort_tip"));
+    ImGui::TableNextColumn();
+    bool on = (sr->flags & ecs::kSrYSort) != 0;
+    if (ImGui::Checkbox("##v", &on)) {
+        sr->flags = on ? (uint8_t)(sr->flags | ecs::kSrYSort)
+                       : (uint8_t)(sr->flags & (uint8_t)~ecs::kSrYSort);
+        ctx.MarkSceneDirty();
+    }
+    // --smoke-ysort 定位：登记复选框矩形（键 "组件.行"）
+    testhooks::Stash("SpriteRenderer.ysort", ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
+    ImGui::PopID();
+    anyActive |= ImGui::IsItemActive();
+    anyDeactivated |= ImGui::IsItemDeactivated();
+}
+
 } // namespace
 
 // ---- M8.5 批③（ADR-020 M6）：脚本字段行 ----
@@ -1864,13 +1891,28 @@ void InspectorPanel::DrawComponent(EditorApp& app, const ComponentMeta& meta, ec
             ImGui::TableSetupColumn("name", ImGuiTableColumnFlags_WidthFixed,
                                     ImGui::CalcTextSize("sortingLayer").x + 20);
             ImGui::TableSetupColumn("value");
+            // M12 批②（ADR-026 D3）：精灵渲染器的「按 Y 排序」行（非反射字段）紧跟
+            // 「排序图层」之后；勾选后手填 order 不再生效 → 「图层顺序」行灰显
+            auto* sprite = std::strcmp(meta.name, "SpriteRenderer") == 0
+                               ? static_cast<ecs::SpriteRenderer*>(comp)
+                               : nullptr;
             for (uint16_t i = 0; i < meta.fieldCount; ++i) {
                 const FieldMeta& f = meta.fields[i];
                 const FieldEditorMeta& ed = EdOf(meta, i);
+                const bool ySortGray =
+                    sprite && std::strcmp(f.name, "sortOrder") == 0 &&
+                    (sprite->flags & ecs::kSrYSort) != 0;
                 if (f.flags & ecs::kFieldRuntime) { // 运行时字段：只读灰显
                     ImGui::BeginDisabled();
                     DrawField(app, meta, e, guid, f, ed, comp); // 禁用态控件 changed 恒 false，不会置 dirty
                     ImGui::EndDisabled();
+                } else if (ySortGray) {
+                    ImGui::BeginDisabled(); // 按 Y 排序生效中：手填 order 无意义
+                    DrawField(app, meta, e, guid, f, ed, comp);
+                    ImGui::EndDisabled();
+                    // --smoke-ysort：该行本帧走了灰显路径（键在 = 灰显）
+                    testhooks::Stash("SpriteRenderer.sortOrder.gray", ImGui::GetItemRectMin(),
+                                     ImGui::GetItemRectMax());
                 } else if (DrawField(app, meta, e, guid, f, ed, comp) ==
                            FieldResult::ResetToDefault) {
                     // 重置已直推属性轨；失效空闲快照防按钮 Deactivated 双入栈
@@ -1878,6 +1920,8 @@ void InspectorPanel::DrawComponent(EditorApp& app, const ComponentMeta& meta, ec
                 }
                 anyActive |= ImGui::IsItemActive();
                 anyDeactivated |= ImGui::IsItemDeactivated();
+                if (sprite && std::strcmp(f.name, "sortingLayer") == 0)
+                    DrawYSortRow(app, meta, sprite, anyActive, anyDeactivated);
             }
             // label-scrub 汇入属性轨（M4.7d）：进行中 = active（冻结空闲快照刷新），
             // 结束帧 = deactivated（提交 before/after，与控件拖拽同合并语义）。
@@ -1886,6 +1930,13 @@ void InspectorPanel::DrawComponent(EditorApp& app, const ComponentMeta& meta, ec
             anyDeactivated |= g_scrubEnded;
             g_scrubActive = g_scrubEnded = false;
             ImGui::EndTable();
+            // 勾选态说明（设计稿总览 §4：表下一行灰字）；未勾不画——存量场景的
+            // 检查器与改前逐像素同
+            if (sprite && (sprite->flags & ecs::kSrYSort)) {
+                ImGui::PushTextWrapPos(0.0f);
+                ImGui::TextDisabled("%s", tr("insp.ysort_tip"));
+                ImGui::PopTextWrapPos();
+            }
         }
         DrawArraySeg(app, meta, comp, anyActive, anyDeactivated);
         // M8.5 批④：Spawner.prefabId / Shooter.projectileId 已由 FieldHint::PrefabRef

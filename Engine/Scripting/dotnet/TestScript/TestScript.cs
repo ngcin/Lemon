@@ -120,6 +120,10 @@ public static class GameMain
         // script-tests TestUiBind 消费：首推/同值零 op/变值/park/resume/Reloaded
         // 作废重推/Unbind/重绑 八相位，park 面由 C++ drain 注入引擎事件驱动）
         Lemon.Behaviours.Register<UiBindProbeBehaviour>();
+        // M12 批②（ADR-026 D3）：SpriteRenderer.YSort 属性探针（typeId 37，表尾注册同上
+        // 约定——script-tests TestYSortSdk 消费：属性默认/置位/清位 + 引擎侧 flags 对拍 +
+        // SceneExtractor order = 世界 Y 端到端）
+        Lemon.Behaviours.Register<YSortProbeBehaviour>();
         // 批⑪（M8.5 评审 #23）：异常自动禁用→热重载复活系统（表尾注册——既有
         // 系统序/RNG 子流零扰动，BurstSpawnSystem 同款约定）。Custom 2250 =
         // C++ 注入的 Throw 开关（事件驱动，native 无法直写托管静态）。
@@ -1692,6 +1696,53 @@ public sealed class UiBindProbeBehaviour : Lemon.LemonBehaviour
         case 8: Lemon.UI.Unbind(_m); Lemon.UI.Apply(); break;  // 解绑 → 零 op
         case 9: Lemon.UI.Bind("Assets/UI/bind.rml", _m);
                 Lemon.UI.Apply(); break;                       // 重绑 → 全量 2
+        }
+    }
+}
+
+/// <summary>M12 批②（ADR-026 D3）：SpriteRenderer.YSort 属性探针（typeId 37，表尾注册
+/// 同上约定）。帧 1 AddComponent（结构命令帧首应用，落引擎 C++ 默认值）；帧 2 读回：
+/// 属性默认 false → 置位（Flags 须为 0x0C：保留 enabled）→ 清位（0x04）→ 再置位，
+/// 同时写 SortOrder=7 / SpriteId=1 / Transform.y=100.5 后写回。结果串经 Ui.Set("ysort")
+/// 压缩上报 + Custom 1262；引擎侧对拍 flags 与 SceneExtractor 的 order（= 101，不是 7）。
+/// doc 名任意——script-tests 走捕获钩子面。</summary>
+public sealed class YSortProbeBehaviour : Lemon.LemonBehaviour
+{
+    private int _tick;
+
+    protected override void Update()
+    {
+        switch (++_tick)
+        {
+            case 1:
+                gameObject.AddComponent<Lemon.Interop.SpriteRenderer>();
+                break;
+            case 2:
+            {
+                if (!gameObject.TryGetComponent<Lemon.Interop.SpriteRenderer>(out var sr))
+                {
+                    Lemon.Ui.Set("ysort", "NOCOMP", -1f);
+                    Lemon.Events.Push(Lemon.Interop.GameEvent.Custom, 1262, default, default);
+                    break;
+                }
+                bool def = sr.YSort;                // false（默认不勾）
+                sr.YSort = true;
+                bool on = sr.YSort, keptEnabled = sr.Flags == 0x0C;
+                sr.YSort = false;
+                bool cleared = sr.Flags == 0x04;
+                sr.YSort = true;
+                sr.SortOrder = 7;                   // 手填 order：勾选后引擎不再使用
+                sr.SpriteId = 1;                    // 宿主夹具图集首号精灵
+                gameObject.SetComponent(sr);
+                var tf = gameObject.GetComponent<Lemon.Interop.Transform2D>();
+                tf.Pos = new Lemon.Vec2(300f, 100.5f);
+                gameObject.SetComponent(tf);
+                Lemon.Ui.Set("ysort",
+                    $"{(def ? 'T' : 'F')}{(on ? 'T' : 'F')}{(keptEnabled ? 'T' : 'F')}" +
+                    $"{(cleared ? 'T' : 'F')} f{sr.Flags}", -1f);
+                Lemon.Events.Push(Lemon.Interop.GameEvent.Custom, 1262, default, default);
+                break;
+            }
         }
     }
 }

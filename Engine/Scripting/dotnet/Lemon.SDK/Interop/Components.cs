@@ -67,11 +67,23 @@ public struct SpriteRenderer : IComponent // 24B（M6a 批⓪：尾加 SpriteGui
     public uint ColorRGBA;
     public short SortOrder;
     public byte SortingLayer;
-    public byte Flags;        // bit0 flipX, bit1 flipY, bit2 enabled。
+    public byte Flags;        // bit0 flipX, bit1 flipY, bit2 enabled, bit3 ySort（见 YSort 属性）。
                               // 注意：引擎侧新增组件默认启用（RenderComponents.h），
                               // 但 C# default(SpriteRenderer) 是零值 = 禁用——
                               // SetComponent 整写前须置 Flags = 0x4（否则不渲染）。
     public ulong SpriteGuid;  // 资产 GUID（0 = 存量未回填；脚本侧通常只读）
+
+    private const byte YSortBit = 0x08; // 与引擎 ecs::kSrYSort 同值（RenderComponents.h）
+
+    /// <summary>按 Y 排序（Flags bit3，ADR-026 D3）：引擎每帧把图层顺序设为世界 Y
+    /// （世界 Y 向下 → 屏幕靠下的画在前面），手填的 SortOrder 不再生效。默认 false。
+    /// 属性只读写 Flags 位，不进布局表（24B / 6 字段不变）。struct 属性：TryGetComponent
+    /// 取到的是副本，改后须 SetComponent 写回；Chunk span 的 ref 可直接赋值。</summary>
+    public bool YSort
+    {
+        readonly get => (Flags & YSortBit) != 0;
+        set => Flags = value ? (byte)(Flags | YSortBit) : (byte)(Flags & ~YSortBit);
+    }
 }
 
 [StructLayout(LayoutKind.Sequential)]
