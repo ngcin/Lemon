@@ -127,6 +127,8 @@ struct EditorLaunch {
                                    // 全链 + 64 灯 + 8 blob + FX 链；fps≥60 门禁，终验归批⑥）
     bool smokePackage = false;  // --smoke-package：S2 批② 打包面板冒烟（须配 --project；
                                 // 开面板 + dry-run 同链自证 + RESULT 行裁决）
+    bool smokeAssets = false;   // --smoke-assets：资源面板 v2 真人操作链冒烟（ADR-024 批④；
+                                // 须配 --project 空目录——夹具自播种；独立裁决链）
 
     /// 任一注入/冒烟族模式（语言钉定等「回归可复现」口径；不含 bench——纯性能
     /// 测量无 UI 文案断言，M7c 批④ §4 登记项随收官批收口）
@@ -136,7 +138,7 @@ struct EditorLaunch {
                smokeUiloc || smokeLight ||
                smokeFx || playTest ||
                finalTest || smokeHidpi || smokeTilemap || smokeTile || smokeTd ||
-               smokePackage || !smokeClose.empty();
+               smokePackage || smokeAssets || !smokeClose.empty();
     }
 };
 
@@ -236,7 +238,18 @@ public:
     bool ConfirmUnsaved(PendingSceneOp after); // 脏场景确认（SceneOp 分流：确认后做 after）   // dirty 时弹确认框；返回 false = 用户取消
 
     // ---- 资产动作（M4.4）----
-    void MenuImportAsset();  // 文件选择器（复制进 Assets/ + 导入）
+    /// 文件选择器 → 导入。destDir = 落点（项目相对目录；空 = 资源面板当前目录——
+    /// M11 批③ ADR-024 D2：此前恒落 Assets 根）；同目录重名自动编号，不覆盖
+    void MenuImportAsset(const std::string& destDir = std::string());
+    /// 外部文件导入资产库（菜单导入 / 系统拖入共用出口）。落点同上；Assets 之外的
+    /// 目录（Prefabs/ 等根级）归 Assets 根。返回新条目（失败 nullptr）
+    const AssetEntry* ImportExternalFile(const std::string& absPath,
+                                         const std::string& destDir = std::string());
+    /// 新建脚本模态（资源面板「新建 ▾」与「资源」菜单共用；可用性问 CanNewScript）
+    void MenuNewScript();
+    bool CanNewScript();
+    /// 打开（若关着）并聚焦一个已注册面板——资源面板状态行「体检红字」→ 控制台
+    void FocusPanel(const char* name);
     void RescanAssets();     // FileWatcher/手动重扫 → DB + GPU 增量导入
     void MenuSweepOrphanMetas(); // Assets 菜单：手动清扫孤儿 .meta（同 Rescan 自动判定）
     /// 双击 .clip/.ani 资产 → 打开 Animation 面板（M6a 批② T3——首个"资产 →
@@ -378,6 +391,15 @@ private:
     void SmokeUiToolPillFrame(uint64_t frame);
     /// --smoke-ui 末帧裁决位（裁决行已在帧 160 块内打印；此处只回退出码）
     bool SmokeUiVerdict();
+    /// --smoke-assets 族四挂点（ADR-024 批④ EditorAppSmokeAssets.cpp）：帧链（夹具加料 +
+    /// 注入 + 判定；BuildUI 前）/ 渲染段截帧请求 / present 后取回落盘 / 末帧裁决
+    void SmokeAssetsFrame(uint64_t frame);
+    void SmokeAssetsCapture(rhi::CommandList& cl, uint64_t frame);
+    void SmokeAssetsSample(uint64_t frame);
+    bool SmokeAssetsVerdict();
+    /// --smoke-assets 对话框段：探针轮次的结果只收不走业务（选目录 / 多选在 EditorApp 侧
+    /// 没有业务分支，硬走会落进向导回填）。返回 true = 已消费
+    bool SmokeAssetsPickerGate(const PickerResult& r);
     /// --smoke-anim 族五挂点（批③c-3 自 Run 外迁 EditorAppSmoke.cpp；挂点原位
     /// 逐位不变）：预循环播种 / EnterPlay 后快照断言 / 帧链 / 帧采样 / 末帧裁决
     void SmokeAnimSeed();
@@ -538,8 +560,7 @@ private:
     // ---- M4.6b（§5 日常编辑效率）----
     void CopySelection();    // §5-1：选中子树（多根）→ 内部剪贴板（树 JSON + 根位置）
     void PasteClipboard();   // §5-1：粘贴（结构完整；根 +24/+24 相对偏移；进 Undo）
-    void ImportDroppedFile(const std::string& absPath); // §5-3：OS drop → 当前资产目录
-    void QueueScriptRebuild(const char* reason);        // §5-5：编译排队（先画一帧"编译中…"）
+    void QueueScriptRebuild(const char* reason);        // §5-5：编译排队（先画一帧"编译中…")
     void LogCompileErrors(const std::string& dotnetOutput); // §5-6：CSxxxx 红字
 
     enum class PickerMode { Open, Save, Import, OpenProject, WizardDir };
@@ -552,6 +573,7 @@ private:
     PackageRunner pkgRunner_; // S2 批②：Windows 打包编排（Package 面板消费）
     FilePicker picker_;
     PickerMode pickerMode_ = PickerMode::Open;
+    std::string importDestDir_; // 导入模式落点（MenuImportAsset 入参；空 = 资源面板当前目录）
     std::unique_ptr<Window> window_;
     std::unique_ptr<rhi::Device> device_;
     std::unique_ptr<ImGuiBackend> ui_;

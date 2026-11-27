@@ -43,6 +43,14 @@ enum class IconKind : uint8_t {
     Cursor,                            // Select 工具（Godot 式选择模式）
     Magnet,                            // 拖拽吸附开关（Godot 磁铁语义）
     Add, Duplicate, Delete, Rename, Search, // 列表行操作（动画工作台 v3.1 左列图标化）
+    // ---- M11（ADR-024 D17）：资源面板 / 文件对话框的导航、文件夹与类型字形 ----
+    Sidebar, Back, UpDir, ChevronRight, ChevronDown, // 导航条 / 目录树（前进 = Back 镜像）
+    Folder, FolderOpen,                              // 文件夹（树行 / 卡片 / 侧栏）
+    ViewGrid, ListView,                              // 视图切换
+    Star, Check, Filter, Sort, Home, Import, Trash,  // 工具条 / 操作栏 / 侧栏（刷新 = Rotate）
+    FolderAdd, EyeOff, Clock,                        // 文件对话框（M11 批⑤）：新建文件夹 / 隐藏文件 / 最近
+    AssetClip, AssetAnimSet, AssetController, AssetTable, // 类型字形（此前共用通用件）
+    AssetTileset, AssetFont, AssetScene,
     Count
 };
 inline constexpr uint32_t kIconCount = (uint32_t)IconKind::Count;

@@ -26,6 +26,7 @@ add_library(lemon-editor-core STATIC
   Assets/PackageRunner.cpp
   Assets/ProjectWizard.cpp
   Interaction/TileBrush.cpp
+  Tooling/ItemModel.cpp
   Tooling/ThumbCache.cpp
   Tooling/UndoStack.cpp)
 target_include_directories(lemon-editor-core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
@@ -69,6 +70,7 @@ add_executable(lemon-editor
   App/EditorAppSmokeUibind.cpp
   App/EditorAppSmokeUikit.cpp
   App/EditorAppSmokeUipreview.cpp
+  App/EditorAppSmokeAssets.cpp
   App/EditorAppSmokeUiloc.cpp
   App/EditorAppSmokeAudio.cpp
   App/EditorAppSmokeLight.cpp
@@ -98,7 +100,9 @@ add_executable(lemon-editor
   Interaction/ViewportRenderer.cpp
   Templates/VsTemplateGen.cpp
   Templates/TdTemplateGen.cpp
+  Tooling/AssetView.cpp
   Tooling/FilePicker.cpp
+  Tooling/Reveal.cpp
   Tooling/Theme.cpp)
 target_include_directories(lemon-editor PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${stb_SOURCE_DIR})
 target_link_libraries(lemon-editor PRIVATE lemon-editor-core lemon-imgui)

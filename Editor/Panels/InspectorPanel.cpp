@@ -1445,7 +1445,7 @@ void InspectorPanel::OnGui(EditorApp& app) {
     // ---- 新建脚本对话框（A 件二轮重设计：类名 + 存储路径 + 预览 + 浏览钮）----
     // 目录浏览走面板私有 scriptPicker_（模态不叠加：开 picker 前先关本框，选定/
     // 取消回填后 newScriptReopen_ 重开——向导 WizardDir 同款回路）
-    if (PickerResult r = scriptPicker_.Draw(); r.action != PickerAction::None) {
+    if (PickerResult r = scriptPicker_.Draw(app); r.action != PickerAction::None) {
         if (r.action == PickerAction::Open && !r.path.empty()) {
             namespace fs = std::filesystem;
             std::error_code ec;

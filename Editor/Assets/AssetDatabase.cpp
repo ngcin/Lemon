@@ -17,6 +17,7 @@
 #include "Core/Log.h"
 #include "Assets/ScanPolicy.h" // 批⑭ #69：扫描排除表单源（FileWatcher 同走本表）
 #include "Assets/TableAsset.h" // ParseCsv/TableToJson（CSV 导入转换；M7a 批② 引擎件）
+#include "Tooling/ItemModel.h" // M11 批③：文件名校验 / 自动编号（新建文件夹、文件夹改名）
 
 namespace lemon::editor {
 namespace fs = std::filesystem;
@@ -132,16 +133,20 @@ const std::vector<std::string>& AssetDatabase::Directories() const {
     InvalidateQueryCache();
     if (!dirsCache_.empty()) return dirsCache_;
     std::vector<std::string> dirs{""};
+    // M11 批③（ADR-024 D11）：实盘目录在前（含空目录）；条目所在目录并集兜住
+    //「文件夹操作后、下轮 Rescan 前」的新目录
+    dirs.insert(dirs.end(), scannedDirs_.begin(), scannedDirs_.end());
     for (const auto& e : entries_) {
         if (e.missing) continue;
         std::string d = e.Dir();
         while (!d.empty()) {
-            if (std::find(dirs.begin(), dirs.end(), d) == dirs.end()) dirs.push_back(d);
+            dirs.push_back(d);
             size_t s = d.find_last_of('/');
             d = s == std::string::npos ? "" : d.substr(0, s);
         }
     }
     std::sort(dirs.begin() + 1, dirs.end());
+    dirs.erase(std::unique(dirs.begin() + 1, dirs.end()), dirs.end());
     dirsCache_ = std::move(dirs);
     return dirsCache_;
 }
@@ -755,6 +760,7 @@ void AssetDatabase::Rescan() {
     // 实现细节，模板分发的场景引用可复现的前提；既有项目 id 走 manifest/
     // entries 记账不受影响）。
     std::vector<fs::path> files;
+    std::vector<std::string> scanned; // M11 批③：实盘目录（未被排除表跳过的都记，含空目录）
     for (auto it = fs::recursive_directory_iterator(
              root_, fs::directory_options::skip_permission_denied, ec);
          it != fs::recursive_directory_iterator(); it.increment(ec)) {
@@ -765,12 +771,17 @@ void AssetDatabase::Rescan() {
             std::string relDir = fs::relative(de.path(), root_, ec).generic_string();
             const bool top = !ec && relDir.find('/') == std::string::npos;
             const bool skip = ec || (top ? SkipDirTop(name) : SkipDirAny(name));
-            if (skip) it.disable_recursion_pending();
+            if (skip)
+                it.disable_recursion_pending();
+            else
+                scanned.push_back(std::move(relDir));
             continue;
         }
         files.push_back(de.path());
     }
     std::sort(files.begin(), files.end());
+    std::sort(scanned.begin(), scanned.end());
+    scannedDirs_ = std::move(scanned); // Directories() 的实盘来源（06 §2.1 修订注记）
     std::unordered_set<std::string> seenPaths; // 批⑭ #35：消失判定 O(1)（原 vector +
                                                // std::find 逐轮 O(n²) 全串比较）
     for (const fs::path& file : files) {
@@ -1201,6 +1212,218 @@ const AssetEntry* AssetDatabase::ImportFile(const std::string& absSrc, const std
     Rescan();
     SaveManifest();
     return FindByPath("Assets/" + relDest);
+}
+
+// ------------------------------------------- 文件夹一等公民（M11 批③，D11）----
+// 目录此前只是「含资产的目录」的派生物：不能新建、空目录不可见、监视器只采样常规
+// 文件（空目录的增删改名不触发重扫）。本节三个接口 + Rescan 的实盘目录记录收口。
+
+bool AssetDatabase::IsLayoutRoot(const std::string& relDir) {
+    return relDir == "Assets" || relDir == "Prefabs"; // 06 §1 布局根
+}
+
+size_t AssetDatabase::CountUnder(const std::string& relDir) const {
+    if (relDir.empty()) return entries_.size();
+    const std::string prefix = relDir + "/";
+    size_t n = 0;
+    for (const AssetEntry& e : entries_)
+        if (!e.missing && e.relPath.compare(0, prefix.size(), prefix) == 0) ++n;
+    return n;
+}
+
+std::string AssetDatabase::NewFolder(const std::string& parentDir, const std::string& baseName) {
+    if (!opened_) return {};
+    std::string parent = parentDir;
+    while (!parent.empty() && parent.back() == '/') parent.pop_back();
+    if (!parent.empty() && !IsContainedRelPath(parentDir)) {
+        LEMON_WARN("新建文件夹失败：父目录越出项目根（拒绝）：%s", parent.c_str());
+        return {};
+    }
+    const std::string want = baseName.empty() ? "New Folder" : baseName;
+    if (av::CheckFileName(want) != av::FileNameIssue::Ok) {
+        LEMON_WARN("新建文件夹失败：名字非法（空名 / 路径分隔符 / Windows 非法字符）：%s",
+                   want.c_str());
+        return {};
+    }
+    const std::string absParent = root_ + (parent.empty() ? "" : "/" + parent);
+    std::error_code ec;
+    if (!fs::is_directory(absParent, ec)) {
+        LEMON_WARN("新建文件夹失败：父目录不存在：%s", parent.c_str());
+        return {};
+    }
+    std::vector<std::string> existing; // 同级现有名（文件与目录）
+    for (fs::directory_iterator it(absParent, fs::directory_options::skip_permission_denied, ec),
+         end;
+         !ec && it != end; it.increment(ec))
+        existing.push_back(it->path().filename().string());
+    const std::string name = av::UniqueName(want, existing, /*splitExtension=*/false);
+    const std::string rel = parent.empty() ? name : parent + "/" + name;
+    if (!IsContainedRelPath(rel) || !fs::create_directory(root_ + "/" + rel, ec)) {
+        LEMON_WARN("新建文件夹失败（IO）：%s", rel.c_str());
+        return {};
+    }
+    // 目录表即时更新（不待下轮 Rescan / 监视器置脏）
+    scannedDirs_.push_back(rel);
+    std::sort(scannedDirs_.begin(), scannedDirs_.end());
+    ++dataEpoch_;
+    return rel;
+}
+
+bool AssetDatabase::RelocateFolder(const std::string& relDir, const std::string& newRelDir,
+                                   std::string* outNewDir) {
+    // 整目录搬迁：.meta 在目录内，随文件一起走 → GUID 不变（06 §2.1 机制不变）
+    std::error_code ec;
+    fs::rename(root_ + "/" + relDir, root_ + "/" + newRelDir, ec);
+    if (ec) {
+        LEMON_WARN("文件夹移动失败（IO）：%s → %s（%s）", relDir.c_str(), newRelDir.c_str(),
+                   ec.message().c_str());
+        return false;
+    }
+
+    const std::string oldPrefix = relDir + "/", newPrefix = newRelDir + "/";
+    size_t moved = 0;
+    for (AssetEntry& e : entries_) {
+        if (e.relPath.compare(0, oldPrefix.size(), oldPrefix) != 0) continue;
+        e.relPath = newPrefix + e.relPath.substr(oldPrefix.size());
+        ++moved;
+    }
+    { // 内容哈希缓存键随行（否则整目录下次全量重读算哈希）
+        std::unordered_map<std::string, HashStat> rekeyed;
+        rekeyed.reserve(hashCache_.size());
+        for (auto& [path, stat] : hashCache_) {
+            std::string key = path.compare(0, oldPrefix.size(), oldPrefix) == 0
+                                  ? newPrefix + path.substr(oldPrefix.size())
+                                  : path;
+            rekeyed.emplace(std::move(key), stat);
+        }
+        hashCache_ = std::move(rekeyed);
+    }
+    for (std::string& d : scannedDirs_)
+        if (d == relDir || d.compare(0, oldPrefix.size(), oldPrefix) == 0)
+            d = newRelDir + d.substr(relDir.size());
+    std::sort(scannedDirs_.begin(), scannedDirs_.end());
+    if (moved > 0) { // 前缀变了 → 表序与索引整体重建（一次；不逐条走 Rename）
+        std::sort(entries_.begin(), entries_.end(),
+                  [](const AssetEntry& a, const AssetEntry& b) { return a.relPath < b.relPath; });
+        RebuildIndexes();
+    }
+    ++dataEpoch_;
+    SaveManifest();
+    LEMON_LOG("文件夹移动：%s → %s（%zu 个资产路径随行，GUID 不变）", relDir.c_str(),
+              newRelDir.c_str(), moved);
+    if (outNewDir) *outNewDir = newRelDir;
+    return true;
+}
+
+namespace {
+std::string_view LastSeg(std::string_view path) {
+    const size_t s = path.find_last_of('/');
+    return s == std::string_view::npos ? path : path.substr(s + 1);
+}
+bool EqualCI(std::string_view a, std::string_view b) {
+    if (a.size() != b.size()) return false;
+    for (size_t i = 0; i < a.size(); ++i)
+        if (std::tolower((unsigned char)a[i]) != std::tolower((unsigned char)b[i]))
+            return false;
+    return true;
+}
+} // namespace
+
+bool AssetDatabase::RenameFolder(const std::string& relDir, const std::string& newName,
+                                 std::string* outNewDir) {
+    if (outNewDir) outNewDir->clear();
+    if (!opened_ || relDir.empty() || !IsContainedRelPath(relDir)) return false;
+    if (IsLayoutRoot(relDir)) {
+        LEMON_WARN("文件夹改名拒绝：布局根不可改名（%s）", relDir.c_str());
+        return false;
+    }
+    if (av::CheckFileName(newName) != av::FileNameIssue::Ok) {
+        LEMON_WARN("文件夹改名拒绝：名字非法（%s）", newName.c_str());
+        return false;
+    }
+    std::error_code ec;
+    if (!fs::is_directory(root_ + "/" + relDir, ec)) return false;
+    const size_t slash = relDir.find_last_of('/');
+    const std::string parent = slash == std::string::npos ? "" : relDir.substr(0, slash);
+    const std::string newRel = parent.empty() ? newName : parent + "/" + newName;
+    if (!EqualCI(relDir, newRel) && fs::exists(root_ + "/" + newRel, ec)) {
+        LEMON_WARN("文件夹改名失败：目标已存在 %s", newRel.c_str()); // 仅改大小写 = 同一目录，不算
+        return false;
+    }
+    return RelocateFolder(relDir, newRel, outNewDir);
+}
+
+bool AssetDatabase::MoveFolder(const std::string& relDir, const std::string& newParentDir,
+                               std::string* outNewDir) {
+    if (outNewDir) outNewDir->clear();
+    if (!opened_ || relDir.empty() || !IsContainedRelPath(relDir)) return false;
+    if (IsLayoutRoot(relDir)) {
+        LEMON_WARN("文件夹移动拒绝：布局根不可移动（%s）", relDir.c_str());
+        return false;
+    }
+    std::string parent = newParentDir;
+    while (!parent.empty() && parent.back() == '/') parent.pop_back();
+    std::error_code ec;
+    if (!parent.empty() && !IsContainedRelPath(parent)) return false;
+    const std::string name(LastSeg(relDir));
+    const std::string newRel = parent.empty() ? name : parent + "/" + name;
+    if (!fs::is_directory(root_ + "/" + relDir, ec) ||
+        (parent.empty() ? false : !fs::is_directory(root_ + "/" + parent, ec))) {
+        LEMON_WARN("文件夹移动失败：源或目标目录不存在（%s → %s）", relDir.c_str(),
+                   parent.c_str());
+        return false;
+    }
+    const std::string oldPrefix = relDir + "/";
+    if (newRel.compare(0, oldPrefix.size(), oldPrefix) == 0) {
+        LEMON_WARN("文件夹移动拒绝：不能移进自己或自己的子目录（%s → %s）", relDir.c_str(),
+                   parent.c_str());
+        return false;
+    }
+    if (newRel == relDir) {
+        if (outNewDir) *outNewDir = relDir;
+        return true; // 原地 = 无操作
+    }
+    if (fs::exists(root_ + "/" + newRel, ec)) {
+        LEMON_WARN("文件夹移动失败：目标已有同名 %s", newRel.c_str());
+        return false;
+    }
+    return RelocateFolder(relDir, newRel, outNewDir);
+}
+
+size_t AssetDatabase::RemoveFolder(const std::string& relDir) {
+    if (!opened_ || relDir.empty() || !IsContainedRelPath(relDir)) return 0;
+    if (IsLayoutRoot(relDir)) {
+        LEMON_WARN("文件夹删除拒绝：布局根不可删除（%s）", relDir.c_str());
+        return 0;
+    }
+    std::error_code ec;
+    const std::string absDir = root_ + "/" + relDir;
+    if (!fs::is_directory(absDir, ec)) return 0;
+    fs::remove_all(absDir, ec);
+    if (ec) {
+        LEMON_WARN("文件夹删除失败（IO）：%s（%s）", relDir.c_str(), ec.message().c_str());
+        Rescan(); // 半途失败：表与磁盘对账
+        return 0;
+    }
+    // 条目同帧隐藏 + removed 事件即刻推送（Remove 同款：GPU 幽灵页回收即时触达）；
+    // 下轮 Rescan 出表
+    const std::string prefix = relDir + "/";
+    size_t n = 0;
+    for (AssetEntry& e : entries_) {
+        if (e.missing || e.relPath.compare(0, prefix.size(), prefix) != 0) continue;
+        e.missing = true;
+        hashCache_.erase(e.relPath);
+        lastChange_.removed.push_back(e.guid);
+        ++n;
+    }
+    std::erase_if(scannedDirs_, [&](const std::string& d) {
+        return d == relDir || d.compare(0, prefix.size(), prefix) == 0;
+    });
+    ++dataEpoch_;
+    SaveManifest();
+    LEMON_WARN("文件夹已删除：%s（%zu 个资产；引用悬空装载期告警，无法撤销）",
+               relDir.c_str(), n);
+    return n;
 }
 
 void AssetDatabase::SaveManifest() const {

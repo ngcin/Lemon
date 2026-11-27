@@ -63,6 +63,7 @@ MyGame/                                   # 用户项目（升级永不触碰）
   偏移）；区间外漂移回 cell 0（本体号与 cell 号相邻无法甄别，逐 cell guid 化
   留 M6c (guid, cell) 二元组）。作者面三口（combo/拖入/清空）双写；回归防线 =
   `--smoke-guid`（插入+改名+删 manifest 三难并发 → 重开逐实体归一断言）。
+  > **2026-11-26 修订（[ADR-024 D11](../ADR/ADR-024-AssetBrowser-And-FilePicker-Redesign.md)，M11）**：资源面板的目录来源由"含资产的目录"改为**实盘枚举**（`Rescan` 遍历时顺带记录，套 `ScanPolicy` 排除表）——**空目录可见**，文件夹可新建 / 重命名 / 删除（`NewFolder` / `RenameFolder` / `RemoveFolder`；文件夹重命名 = 目录内条目批量改路径 + 一次索引重建 + 一次 manifest 落盘）；文件监视器补目录快照（空目录的增删改名也触发重扫）。GUID + `.meta` 随行机制不变：面板里"拖到文件夹 = 移动"走的就是上文的 `Rename` 通路。按路径引用的资产（UI 文档 / UI 样式 / 脚本）在面板里禁移。
 - `.lemon/manifest.json`（项目级索引，**导入器生成物**，随状态目录 gitignore——Godot `.godot/uid_cache.bin` 同位思路；2026-09-19 定落位）：`guid → {path, type, dependencies[], hash}`；编辑器启动按 manifest 做一致性体检（孤儿 meta / 缺失依赖红字报告）。
 
 ### 2.2 导入器（编辑器侧，后台线程池）

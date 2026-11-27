@@ -34,6 +34,7 @@ static ::lemon::ui::UiSubsystem* s_gameUiForHooks = nullptr;
 #include "App/EditorAppSmoke.h"
 #include "Components/CoreComponents.h"
 #include "Components/RenderComponents.h"
+#include "Core/Process.h" // CurrentProcessId（冒烟临时设置档唯一名）
 #include "ECS/Hierarchy.h"
 #include "ECS/SceneMembership.h" // 批⑦：HookInstantiate 子树打标 active
 #include "Core/Log.h"
@@ -169,6 +170,19 @@ int EditorApp::Run(const EditorLaunch& launch) {
                          ? launch.smokeLang
                          : launch.AnySmokeMode() ? "zh-CN" : LoadEditorSettings().language);
 #endif
+    // 冒烟族：编辑器设置改道临时文件（M11 批⑤）——文件对话框会把收藏 / 最近 / 视图 / 排序
+    // 写进 editor-settings.json，回归不得写用户真设置；用户存的排序键也会改选择器显示序。
+    // 带进程号 = 并发跑的多个冒烟互不相扰；跑完即删（见帧循环后的收尾）
+    std::string smokeSettingsPath;
+    if (launch.AnySmokeMode()) {
+        std::error_code ec;
+        smokeSettingsPath =
+            (std::filesystem::temp_directory_path(ec) /
+             ("lemon-smoke-editor-settings-" + std::to_string(lemon::CurrentProcessId()) + ".json"))
+                .string();
+        std::filesystem::remove(std::filesystem::path(smokeSettingsPath), ec); // 不吃上次残留
+        SetEditorSettingsPathOverride(smokeSettingsPath);
+    }
 
     SetLogSink(&EditorLogRing::SinkThunk, &log_);
     LEMON_LOG("lemon-editor starting (validate=%s smoke=%s frames=%d)",
@@ -194,7 +208,8 @@ int EditorApp::Run(const EditorLaunch& launch) {
     ui_ = std::make_unique<ImGuiBackend>();
     // M4.8-c：注入/冒烟模式不做布局持久化（cwd 共享 ini 的状态污染 = smoke-drag
     // 间歇失败的根因）；正常会话布局持久化照旧
-    const bool persistLayout = !(launch.smoke || launch.smokeUi || launch.smokeDrag ||
+    const bool persistLayout = !(launch.smoke || launch.smokeUi || launch.smokeAssets ||
+                                 launch.smokeDrag ||
                                  launch.smokeAnim || launch.playTest || launch.finalTest ||
                                  launch.smokeTile || launch.smokeUipreview ||
                                  !launch.smokeClose.empty());
@@ -321,7 +336,7 @@ int EditorApp::Run(const EditorLaunch& launch) {
         LEMON_ERROR("--smoke-package 须配 --project");
         return 1;
     }
-    if ((launch.smoke && !launch.smokeTilemap) || launch.smokeUi) {
+    if ((launch.smoke && !launch.smokeTilemap) || launch.smokeUi || launch.smokeAssets) {
         if (!launch.projectDir.empty() && !launch.finalTest) SeedSmokeProject();
     }
     // 终验第一步：向导建项目（blank 模板；目录必须不存在 → --project 传父目录，
@@ -419,7 +434,7 @@ int EditorApp::Run(const EditorLaunch& launch) {
     } else if (launch.smokeTd) {
         // --smoke-td 场景播种（M9 批⑦ ⑦b：入口场景 = TowerDefense.scene）
         if (!SmokeTdSeedScene()) return 1;
-    } else if ((launch.smoke || launch.smokeDrag || launch.smokeUi) &&
+    } else if ((launch.smoke || launch.smokeDrag || launch.smokeUi || launch.smokeAssets) &&
                !launch.smokeTilemap) { // M9 批②：tilemap 冒烟场景 = SmokeTilemapSeed 自开
         SeedSmokeScene();
         // 冒烟不吃 ini 布局漂移账（同 smoke-drag 语义）：断言依赖 Scene 面板被绘制
@@ -546,6 +561,13 @@ int EditorApp::Run(const EditorLaunch& launch) {
         LEMON_ERROR("--smoke-ui 需要 --frames N（N>=168 看门狗）");
         return 2;
     }
+    if (launch.smokeAssets) {
+        // 须配 --project（夹具自播种口径同 smoke-ui：回归脚本的临时目录）
+        if (launch.projectDir.empty() || launch.frames < 660) {
+            LEMON_ERROR("--smoke-assets 须配 --project <空目录> 且 --frames N（N>=310 看门狗）");
+            return 2;
+        }
+    }
     if (launch.smokeAnim && launch.frames < 120) {
         LEMON_ERROR("--smoke-anim 需要 --frames N（N>=120：帧映射 24 tick + 批① 切段链"
                     "（frame 60 起 + hit 段 10 tick 回切）+ fx 余量）");
@@ -631,7 +653,7 @@ int EditorApp::Run(const EditorLaunch& launch) {
         }
         escHeld_ = esc;
         // 外部拖拽导入（M4.6 §5-3）：OS drop 文件 → 当前资产目录（无项目 = 可操作红字）
-        for (const std::string& f : window_->TakeDroppedFiles()) ImportDroppedFile(f);
+        for (const std::string& f : window_->TakeDroppedFiles()) ImportExternalFile(f);
         // 编译队列执行（M4.6 §5-5）：排队发生在上帧 → 上帧状态栏已画"编译中…"，
         // 本帧才真正阻塞构建（dotnet 1–2s 期间屏幕留提示帧）
         if (compileQueued_) {
@@ -771,7 +793,8 @@ int EditorApp::Run(const EditorLaunch& launch) {
             // 自动化链（smoke*/bench*/--frames/--final/playDiag）保持每渲染帧恰
             // 一步 + alpha=1——帧号 = tick 号，像素断言/回放口径逐位不变。
             const bool playPaced = !(launch.frames > 0 || launch.smoke || launch.smokeDrag ||
-                                     launch.smokeUi || launch.smokeAnim || launch.smokeGuid ||
+                                     launch.smokeUi || launch.smokeAssets ||
+                                     launch.smokeAnim || launch.smokeGuid ||
                                      launch.smokeUirml || launch.smokeTemplate ||
                                      launch.benchSurvivor || launch.benchScene ||
                                      launch.finalTest || playDiag_);
@@ -927,6 +950,10 @@ int EditorApp::Run(const EditorLaunch& launch) {
         //（批③c-2：帧号锚定/执行时序逐位不变，挂点原位——须在 ui_->BeginFrame 前）
         SmokeUiFrame(frame);
 
+        // --smoke-assets（ADR-024 批④）——帧链外迁 EditorAppSmokeAssets.cpp（挂点同
+        // smoke-ui：须在 ui_->BeginFrame 前）
+        SmokeAssetsFrame(frame);
+
         // --smoke-light（M8 批②）——帧链状态机外迁 EditorAppSmokeLight.cpp（挂点原位）
         SmokeLightFrame(frame);
 
@@ -1032,6 +1059,8 @@ int EditorApp::Run(const EditorLaunch& launch) {
         // --smoke-uipreview 捕获请求（M10 批①：预览 A/B + Play T3 + 归位帧 gameRT；
         // 同款仅 capFrame 帧录制）
         SmokeUipreviewCapture(cl, frame);
+        // --smoke-assets 截帧请求（ADR-024 批④：截帧表命中的帧录交换链）
+        SmokeAssetsCapture(cl, frame);
 
         bool needRe = false, lost = false;
         device_->EndFrameAndPresent(needRe, lost);
@@ -1066,6 +1095,8 @@ int EditorApp::Run(const EditorLaunch& launch) {
         SmokeTileSample(frame);
         // --smoke-uipreview 帧采样（M10 批①：捕获取回 + 热重载 diff + 点击机 + 队列探针）
         SmokeUipreviewSample(frame);
+        // --smoke-assets 帧采样（ADR-024 批④：上一帧截帧取回 + 落盘）
+        SmokeAssetsSample(frame);
         // --smoke-hidpi 稳态帧采样（review 2026-11-02 F12：像素/逻辑/密度 + 字号）
         SmokeHidpiSample(frame);
         if (firstFrameMs < 0.0)
@@ -1082,7 +1113,7 @@ int EditorApp::Run(const EditorLaunch& launch) {
         // 态 asset/uirml×2/script 四步确定性红、屏醒即绿、HEAD 基线同败 = 机器级
         // 既有敞口）。交互会话（frames==0）与 bench（Immediate 压测口径）不动。
         if (launch.frames > 0 && !launch.benchSurvivor && !launch.benchScene &&
-            (launch.smoke || launch.smokeUi || launch.smokeTemplate ||
+            (launch.smoke || launch.smokeUi || launch.smokeAssets || launch.smokeTemplate ||
              launch.smokeUirml || launch.smokeAnim || launch.smokeAudio ||
              launch.smokeTilemap || launch.smokeTile || launch.smokePackage ||
              launch.smokeUipreview)) {
@@ -1128,6 +1159,11 @@ int EditorApp::Run(const EditorLaunch& launch) {
     // --smoke-ui 裁决（裁决行已在帧 160 打印；此处只定退出码）
     // --smoke-ui 裁决（裁决行已在帧 160 打印；此处只定退出码）——外迁（批③c-2）
     if (launch.smokeUi && !SmokeUiVerdict()) exitCode = 1;
+    if (launchCopy_.smokeAssets && !SmokeAssetsVerdict()) exitCode = 1;
+    if (!smokeSettingsPath.empty()) { // 冒烟改道的临时设置档：跑完即删
+        std::error_code ec;
+        std::filesystem::remove(std::filesystem::path(smokeSettingsPath), ec);
+    }
     // --bench-survivor 裁决（M5 清障③；08 §3 判据：编辑器内 1 万怪 ≥45fps）
     // --bench 裁决——外迁 EditorAppBench.cpp（批③c-6）
     if (!BenchVerdict(frame, playAliveAtStop)) exitCode = 1;

@@ -98,6 +98,15 @@ public:
         }
     }
 
+    /// --smoke-assets：右键态注入（右键菜单冒烟）。与 SetInputOverride 同帧调用——位置
+    /// 仍由它注入；rightDown 同 leftDown 语义（-1 = 不改，1 = 按下，0 = 释放）
+    void SetRightButtonOverride(int rightDown) {
+        if (rightDown >= 0) {
+            rightBtn_ = rightDown != 0;
+            rightBtnSet_ = true;
+        }
+    }
+
     /// --smoke-drag 段 5（F 聚焦回归）：按键注入。注入帧下发 down、下一帧补 up
     /// （同帧 down+up 会在 NewFrame 排水中合并，IsKeyPressed 采样不到按下沿）。
     /// key = ImGuiKey_* 的 int 值（后端头不引 imgui.h）。
@@ -133,6 +142,7 @@ private:
     bool mouseOverrideSet_ = false;
     bool mouseBtnSet_ = false;
     bool mouseBtnLeft_ = false;
+    bool rightBtnSet_ = false, rightBtn_ = false;
     float mouseWheel_ = 0.0f;
     bool wheelSet_ = false;
     int chordMods_ = 0, chordKey_ = -1;

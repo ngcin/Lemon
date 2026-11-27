@@ -32,7 +32,7 @@ int usageExit(const char* why) {
                 "[--smoke-hidpi] [--smoke-lang zh-CN|en] [--smoke-tilemap] [--smoke-tile] "
                 "[--smoke-package] [--gen-td-template dir] [--smoke-td] "
                 "[--smoke-uibind] [--smoke-uikit] [--smoke-uipreview] [--smoke-uiloc] "
-                "[--ui-dump doc]\n");
+                "[--smoke-assets] [--ui-dump doc]\n");
     return 2;
 }
 
@@ -81,6 +81,8 @@ int main(int argc, char** argv) {
             launch.smokeUi = true; // 真人会话注入冒烟（快捷键/Undo/保存/重命名/导航等）
         else if (!std::strcmp(argv[i], "--smoke-anim"))
             launch.smokeAnim = launch.smoke = launch.playTest = true; // 动画链冒烟（M5 批③）
+        else if (!std::strcmp(argv[i], "--smoke-assets"))
+            launch.smokeAssets = true; // 资源面板 v2 真人操作链冒烟（ADR-024 批④）
         else if (!std::strcmp(argv[i], "--smoke-lang") && i + 1 < argc)
             launch.smokeLang = argv[++i]; // 冒烟语言覆写（默认钉 zh-CN；en 态宽度回归锚）
         else if (!std::strcmp(argv[i], "--bench-survivor"))

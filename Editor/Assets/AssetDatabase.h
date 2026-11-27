@@ -149,7 +149,9 @@ public:
     /// 两调原为 O(E×深度×D)/O(E) 全扫 + 每帧 vector 分配。返回常引用：调用方
     /// 即刻消费（range-for），不得跨 Rescan 持有
     const std::vector<const AssetEntry*>& EntriesInDir(const std::string& dirPrefix) const;
-    /// 全部目录表（排序；"" 恒在首位）。批⑫ #33：同款世代缓存（Rescan 时一次构建）
+    /// 全部目录表（排序；"" 恒在首位）。批⑫ #33：同款世代缓存（Rescan 时一次构建）。
+    /// M11 批③（ADR-024 D11）：数据 = 实盘枚举（Rescan 遍历时记录，套 ScanPolicy
+    /// 排除表）∪ 条目所在目录——**空目录可见**
     const std::vector<std::string>& Directories() const;
     /// 成员关系世代（Directories/EntriesInDir 缓存键；调用方一般无需直读）
     uint64_t DataEpoch() const { return dataEpoch_; }
@@ -188,8 +190,33 @@ public:
     /// 删除（文件 + .meta；条目同帧隐藏 → 下轮 Rescan 出表——墓碑 2026-10-01
     /// 退役）。undo 层面由调用方抓场景快照。
     bool Remove(AssetEntry& e);
+    /// 文件夹整目录搬迁的共用本体（RenameFolder / MoveFolder）：磁盘改名 + 表内路径
+    /// 批量随行 + 哈希缓存键随行 + 索引重建 + manifest。调用方已做全部校验
+    bool RelocateFolder(const std::string& relDir, const std::string& newRelDir,
+                        std::string* outNewDir);
     /// 导入外部文件（复制进 Assets/ 下 relDest）；返回新条目（失败 nullptr）。
     const AssetEntry* ImportFile(const std::string& absSrc, const std::string& relDest);
+
+    // ---- 文件夹一等公民（M11 批③，ADR-024 D11）----
+    /// 布局根（Assets / Prefabs，06 §1）：不可改名 / 删除
+    static bool IsLayoutRoot(const std::string& relDir);
+    /// 新建文件夹。parentDir："" = 项目根，否则项目相对目录；baseName = 想要的名字
+    ///（同目录重名自动编号）。返回新文件夹的项目相对路径（失败 = 空串）
+    std::string NewFolder(const std::string& parentDir, const std::string& baseName);
+    /// 文件夹改名（只动末段名字）。表内条目批量改路径 + 一次索引重建 + 一次 manifest
+    /// 落盘（.meta 在目录内，自然随行 → GUID 不变）；布局根拒改。成功时 outNewDir = 新路径
+    bool RenameFolder(const std::string& relDir, const std::string& newName,
+                      std::string* outNewDir = nullptr);
+    /// 移动文件夹到另一个目录（newParentDir："" = 项目根）。落点须存在、不得在源目录
+    /// 之内、不得已有同名；布局根拒移。成功时 outNewDir = 新路径
+    bool MoveFolder(const std::string& relDir, const std::string& newParentDir,
+                    std::string* outNewDir = nullptr);
+    /// 删除文件夹（整树：文件 + .meta 同删；表内条目同帧隐藏 → 下轮 Rescan 出表，
+    /// removed 事件即刻推送）。返回其中资产条数；0 = 空文件夹或失败（布局根 / IO 错，
+    /// 有黄字）。调用方负责确认框（D10）
+    size_t RemoveFolder(const std::string& relDir);
+    /// 目录下（含子目录）的资产条数——删除确认文案用
+    size_t CountUnder(const std::string& relDir) const;
 
     void SaveManifest() const;
     uint32_t HealthIssues() const { return healthIssues_; }
@@ -262,6 +289,8 @@ private:
     mutable uint64_t queryEpoch_ = 0;   // 缓存建造世代（≠ dataEpoch_ = 整体重建）
     mutable std::vector<std::string> dirsCache_;
     mutable std::unordered_map<std::string, std::vector<const AssetEntry*>> dirEntriesCache_;
+    // M11 批③：实盘目录（Rescan 遍历时记录，套 ScanPolicy；含空目录），排序
+    std::vector<std::string> scannedDirs_;
     // ---- 批⑭ #35：guid/spriteId → entries_ 下标哈希索引 ----
     // Rescan 重建 entries_ 时增量维护（扫描序 = 线性扫语义），排序/冲突重发后
     // RebuildIndexes 整体重建；Rename 的 sort 后同样重建。Remove() 的 missing

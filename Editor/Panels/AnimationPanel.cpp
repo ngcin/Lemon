@@ -687,7 +687,7 @@ void AnimationPanel::HandlePickerResult(EditorApp& app) {
     if (pickFlow_ == 0) return;
     using lemon::editor::loc::tr;
     using lemon::editor::loc::trFmt;
-    PickerResult r = picker_.Draw();
+    PickerResult r = picker_.Draw(app);
     if (r.action == PickerAction::None) return;
     const int flow = pickFlow_;
     pickFlow_ = 0;

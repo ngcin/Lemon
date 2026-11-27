@@ -85,6 +85,7 @@
 #include "EditorContext.h"
 #include "Interaction/TileBrush.h" // M9 批④：瓦片五件/差分/Undo 回写
 #include "Interaction/WheelZoom.h" // 滚轮缩放纯逻辑回放（2026-11-23 量纲返工）
+#include "Tooling/ItemModel.h" // M11 批①：条目模型（选择 / 排序 / 文件名，资源面板与对话框共用）
 #include "ECS/AutotileRule.h"       // 47 类表生成（笔刷自动瓦夹具）
 #include "SnapshotStack.h" // M8 批⑩b：面板本地撤销栈（纯逻辑，直测）
 #include "Serialization/SceneArchive.h"
@@ -2332,6 +2333,386 @@ void TestEditorScriptFieldUndo() {
     });
     Expect(found, "bag value survives save/load");
 }
+
+// ---- M11 批①：条目模型（资源面板 / 文件对话框共用件，ADR-024 D16）——选择语义 /
+// 键盘移动 / 排序 / 文件名校验与自动编号 ----
+void TestItemModel() {
+    using lemon::editor::av::CheckFileName;
+    using lemon::editor::av::ContainsCI;
+    using lemon::editor::av::FileNameIssue;
+    using lemon::editor::av::NaturalLess;
+    using lemon::editor::av::PathKey;
+    using lemon::editor::av::SelectionModel;
+    using lemon::editor::av::SortItems;
+    using lemon::editor::av::SortKey;
+    using lemon::editor::av::SortState;
+    using lemon::editor::av::SplitExt;
+    using lemon::editor::av::UniqueName;
+    using lemon::editor::av::ViewItem;
+
+    // 自然序：数字段按数值、ASCII 大小写不敏感、互为前缀短者在前
+    Expect(NaturalLess("a2", "a10"), "natural: 2 < 10");
+    Expect(!NaturalLess("a10", "a2"), "natural: 10 !< 2");
+    Expect(NaturalLess("a", "B") && !NaturalLess("B", "a"), "natural: ASCII case-insensitive");
+    Expect(NaturalLess("a02", "a10"), "natural: leading zeros ignored");
+    Expect(!NaturalLess("a02", "a2") && !NaturalLess("a2", "a02"), "natural: a02 == a2");
+    Expect(NaturalLess("abc", "abcd"), "natural: prefix first");
+    Expect(!NaturalLess("Item12", "item9"), "natural: Item12 > item9");
+    Expect(NaturalLess("x1y", "x1z"), "natural: non-digit tail");
+    Expect(!NaturalLess("", "") && !NaturalLess("a", "a"), "natural: equal = not less");
+
+    // 排序：文件夹恒在前；名称自然序；大小 / 时间键 + 升降
+    std::vector<ViewItem> items;
+    uint64_t key = 1;
+    const auto add = [&](const char* name, bool dir, uintmax_t size, int64_t mt) {
+        ViewItem v;
+        v.key = key++;
+        v.name = name;
+        v.isDir = dir;
+        v.size = size;
+        v.mtime = mt;
+        items.push_back(v);
+    };
+    add("run10.png", false, 300, 50);
+    add("Zeta", true, 0, 0);
+    add("run2.png", false, 100, 70);
+    add("alpha", true, 0, 0);
+    add("run1.png", false, 200, 60);
+    SortState s;
+    SortItems(items, s);
+    Expect(items[0].name == "alpha" && items[1].name == "Zeta", "sort: folders first (name asc)");
+    Expect(items[2].name == "run1.png" && items[3].name == "run2.png" &&
+               items[4].name == "run10.png",
+           "sort: natural name asc");
+    s.ascending = false;
+    SortItems(items, s);
+    Expect(items[0].name == "Zeta" && items[1].name == "alpha",
+           "sort: folders stay first when desc");
+    Expect(items[2].name == "run10.png" && items[4].name == "run1.png", "sort: name desc");
+    s.ClickHeader(SortKey::Size);
+    Expect(!s.ascending, "sort: size header first click = descending");
+    SortItems(items, s);
+    Expect(items[2].name == "run10.png" && items[3].name == "run1.png" &&
+               items[4].name == "run2.png",
+           "sort: size desc (300/200/100)");
+    s.ClickHeader(SortKey::Modified);
+    SortItems(items, s);
+    Expect(items[2].name == "run2.png" && items[3].name == "run1.png" &&
+               items[4].name == "run10.png",
+           "sort: modified desc (70/60/50)");
+    s.ClickHeader(SortKey::Modified);
+    Expect(s.ascending, "sort: same header second click toggles");
+    s.ClickHeader(SortKey::Name);
+    Expect(s.ascending, "sort: name header resets to ascending");
+
+    // 文件名校验（就地重命名 / 新建文件夹共用；Windows 规则跨平台取交集）
+    Expect(CheckFileName("") == FileNameIssue::Empty, "name: empty");
+    Expect(CheckFileName("hero") == FileNameIssue::Ok, "name: plain ok");
+    Expect(CheckFileName("英雄 2.png") == FileNameIssue::Ok, "name: CJK + space ok");
+    Expect(CheckFileName("a/b") == FileNameIssue::IllegalChar, "name: slash");
+    Expect(CheckFileName("a\\b") == FileNameIssue::IllegalChar, "name: backslash");
+    Expect(CheckFileName("a:b") == FileNameIssue::IllegalChar, "name: colon");
+    Expect(CheckFileName("a<b>c\"d|e?f*g") == FileNameIssue::IllegalChar, "name: windows set");
+    Expect(CheckFileName("a\nb") == FileNameIssue::IllegalChar, "name: control char");
+    Expect(CheckFileName(".") == FileNameIssue::IllegalChar &&
+               CheckFileName("..") == FileNameIssue::IllegalChar,
+           "name: dot names");
+    Expect(CheckFileName("con") == FileNameIssue::Reserved &&
+               CheckFileName("COM1.txt") == FileNameIssue::Reserved,
+           "name: reserved device names");
+    Expect(CheckFileName("console.txt") == FileNameIssue::Ok, "name: console != CON");
+    Expect(CheckFileName("a.") == FileNameIssue::TrailingDotOrSpace &&
+               CheckFileName("a ") == FileNameIssue::TrailingDotOrSpace,
+           "name: trailing dot / space");
+    Expect(CheckFileName(".gitignore") == FileNameIssue::Ok, "name: dotfile ok");
+
+    std::string_view stem, ext;
+    SplitExt("hero.png", stem, ext);
+    Expect(stem == "hero" && ext == ".png", "split: ext");
+    SplitExt(".gitignore", stem, ext);
+    Expect(stem == ".gitignore" && ext.empty(), "split: dotfile has no ext");
+    SplitExt("a.tar.gz", stem, ext);
+    Expect(stem == "a.tar" && ext == ".gz", "split: last dot");
+
+    const std::vector<std::string> existing{"New Folder", "hero.png", "HERO 2.png"};
+    Expect(UniqueName("fresh", existing, false) == "fresh", "unique: untouched");
+    Expect(UniqueName("New Folder", existing, false) == "New Folder 2", "unique: folder numbered");
+    Expect(UniqueName("hero.png", existing, true) == "hero 3.png",
+           "unique: file numbered before ext, case-insensitive");
+    Expect(UniqueName("my.folder", existing, false) == "my.folder", "unique: folder keeps dots");
+
+    Expect(ContainsCI("Sprites/Hero", "hERo"), "contains: case-insensitive");
+    Expect(ContainsCI("abc", ""), "contains: empty needle");
+    Expect(!ContainsCI("abc", "abcd") && !ContainsCI("", "a"), "contains: longer needle");
+    Expect(PathKey("Assets/a") == PathKey("Assets/a") && PathKey("Assets/a") != PathKey("Assets/b"),
+           "path key stable and distinct");
+
+    // 列表列文本
+    Expect(lemon::editor::av::FormatSize(0).empty() && lemon::editor::av::FormatSize(834) == "834 B",
+           "fmt: size zero/bytes");
+    Expect(lemon::editor::av::FormatSize(1536) == "1.5 KB" &&
+               lemon::editor::av::FormatSize(1024u * 1024 * 3) == "3.0 MB" &&
+               lemon::editor::av::FormatSize(1024ull * 1024 * 1024 * 2) == "2.0 GB" &&
+               lemon::editor::av::FormatSize(1024ull * 1024 * 1024 * 1024 * 3) == "3.0 TB",
+           "fmt: size units");
+    Expect(lemon::editor::av::FormatSize(1024ull * 12) == "12 KB", "fmt: size >= 10 drops decimal");
+    // 2026-11-26 12:00:00 UTC（取正午：UTC-12…+11 各时区都落在同一日）＝ 与 nowSec
+    // 同年 → "11-26 HH:MM"；nowSec 推到下一年 → "2026-11-26"
+    const int64_t kNov26 = 1795694400;
+    const std::string sameYear = lemon::editor::av::FormatTime(kNov26, kNov26 + 60);
+    Expect(sameYear.size() == 11 && sameYear.starts_with("11-26 "),
+           "fmt: time same year = MM-DD HH:MM");
+    const std::string nextYear = lemon::editor::av::FormatTime(kNov26, kNov26 + 366LL * 86400);
+    Expect(nextYear == "2026-11-26", "fmt: time other year = YYYY-MM-DD");
+    Expect(lemon::editor::av::FormatTime(0, kNov26).empty(), "fmt: time zero");
+
+    // 选择模型：单击 / Ctrl 切换 / Shift 范围 / 松开收敛 / 全选 / 清空 / 剔除
+    const std::vector<uint64_t> order{10, 20, 30, 40, 50};
+    const auto selIs = [&](const SelectionModel& m, std::vector<uint64_t> want) {
+        return m.SelectedInOrder(order) == want;
+    };
+    SelectionModel m;
+    Expect(m.Empty() && m.Count() == 0 && m.Sole() == 0, "sel: initial empty");
+    Expect(m.Press(20, order, false, false), "sel: plain press selects");
+    Expect(selIs(m, {20}) && m.Focus() == 20 && m.Anchor() == 20 && m.Sole() == 20,
+           "sel: single");
+    m.Press(30, order, false, false);
+    Expect(selIs(m, {30}), "sel: plain press clears the rest");
+    m.Press(40, order, true, false);
+    Expect(selIs(m, {30, 40}), "sel: ctrl adds");
+    m.Press(30, order, true, false);
+    Expect(selIs(m, {40}), "sel: ctrl removes");
+    m.Press(20, order, false, false);
+    m.Press(40, order, false, true);
+    Expect(selIs(m, {20, 30, 40}) && m.Anchor() == 20 && m.Focus() == 40, "sel: shift range");
+    m.Press(10, order, false, true);
+    Expect(selIs(m, {10, 20}) && m.Anchor() == 20, "sel: shift range backwards keeps anchor");
+    m.Press(20, order, false, false);
+    m.Press(50, order, false, true);
+    Expect(!m.Press(30, order, false, false) && selIs(m, {20, 30, 40, 50}),
+           "sel: press on selected member keeps multi (drag moves the set)");
+    Expect(m.ReleaseCollapse(30, false, false) && selIs(m, {30}) && m.Anchor() == 30,
+           "sel: release without drag collapses to that item");
+    m.SelectAll(order);
+    Expect(selIs(m, {10, 20, 30, 40, 50}) && m.Count() == 5, "sel: select all");
+    Expect(!m.ReleaseCollapse(30, false, false) && m.Count() == 5,
+           "sel: collapse only when armed by a press");
+    m.Press(30, order, false, false);
+    Expect(!m.ReleaseCollapse(30, true, false) && m.Count() == 5,
+           "sel: modifier release does not collapse");
+    m.RetainOnly({20, 40, 50});
+    Expect(selIs(m, {20, 40, 50}) && m.Anchor() == 0 && m.Focus() == 0,
+           "sel: retain prunes and clears stale anchor/focus");
+    m.Clear();
+    Expect(m.Empty() && m.Anchor() == 0 && !m.Has(20), "sel: clear");
+    m.Clear();
+    m.Press(30, order, false, true); // 无锚点：首项当锚点
+    Expect(selIs(m, {10, 20, 30}) && m.Anchor() == 10, "sel: shift with no anchor starts at first");
+
+    // 键盘：无焦点进入方向 / 网格折行 / 到头不动 / Shift 以锚点扩选
+    m.Clear();
+    Expect(m.MoveGrid(1, 0, 3, order, false) == 10, "nav: no focus enters at first");
+    m.Clear();
+    Expect(m.MoveLinear(-1, order, false) == 50, "nav: no focus backward enters at last");
+    m.SelectOnly(20);
+    Expect(m.MoveGrid(1, 0, 3, order, false) == 30, "nav: right");
+    Expect(m.MoveGrid(1, 0, 3, order, false) == 40, "nav: right wraps to next row");
+    Expect(m.MoveGrid(-1, 0, 3, order, false) == 30, "nav: left wraps back");
+    Expect(m.MoveGrid(-1, 0, 3, order, false) == 20, "nav: left");
+    Expect(m.MoveGrid(0, -1, 3, order, false) == 20, "nav: up on top row stays");
+    Expect(m.MoveGrid(0, 1, 3, order, false) == 50, "nav: down = +cols");
+    Expect(m.MoveGrid(0, 1, 3, order, false) == 50, "nav: down at end stays");
+    Expect(m.MoveGrid(0, -1, 3, order, false) == 20, "nav: up = -cols");
+    Expect(selIs(m, {20}), "nav: without shift = single select");
+    m.SelectOnly(20);
+    m.MoveGrid(0, 1, 3, order, true);
+    Expect(m.Focus() == 50 && m.Anchor() == 20 && selIs(m, {20, 30, 40, 50}),
+           "nav: shift extends from anchor");
+    m.MoveGrid(0, -1, 3, order, true);
+    Expect(selIs(m, {20}), "nav: shift back shrinks range");
+    Expect(m.MoveGrid(1, 1, 4, {}, false) == 0, "nav: empty order");
+}
+
+// ---- M11 批③：文件夹一等公民（ADR-024 D11）——目录 = 实盘枚举（空目录可见）+
+// NewFolder / RenameFolder / RemoveFolder + 监视器目录快照 ----
+void TestAssetFolderOps() {
+    namespace fs = std::filesystem;
+    using lemon::editor::AssetDatabase;
+    using lemon::editor::AssetEntry;
+    using lemon::editor::AssetType;
+    using lemon::editor::FileWatcher;
+
+    const std::string tag = std::to_string(lemon::CurrentProcessId());
+    const fs::path root = fs::temp_directory_path() / ("lemon-test-folder-" + tag);
+    std::error_code ec;
+    fs::remove_all(root, ec);
+
+    const auto has = [](const std::vector<std::string>& v, const std::string& s) {
+        return std::find(v.begin(), v.end(), s) != v.end();
+    };
+
+    AssetDatabase db;
+    Expect(db.OpenProject(root.string(), 100), "folder: open project");
+    { // 实盘枚举：OpenProject 建的空 Assets / Prefabs 可见；"" 恒在首位
+        const std::vector<std::string>& d = db.Directories();
+        Expect(!d.empty() && d.front().empty(), "folder: root sentinel first");
+        Expect(has(d, "Assets") && has(d, "Prefabs"), "folder: empty layout roots visible");
+    }
+
+    // 新建：自动编号、嵌套、即时入目录表、名字校验
+    Expect(db.NewFolder("Assets", "新建文件夹") == "Assets/新建文件夹", "folder: create");
+    Expect(has(db.Directories(), "Assets/新建文件夹"), "folder: visible before rescan");
+    Expect(db.NewFolder("Assets", "新建文件夹") == "Assets/新建文件夹 2", "folder: numbered");
+    Expect(db.NewFolder("Assets/新建文件夹/", "sub") == "Assets/新建文件夹/sub",
+           "folder: nested (trailing slash tolerated)");
+    Expect(db.NewFolder("Assets", "").empty() == false, "folder: empty base falls back");
+    Expect(db.NewFolder("Assets", "a/b").empty(), "folder: illegal name rejected");
+    Expect(db.NewFolder("../outside", "x").empty() && !fs::exists(root.parent_path() / "outside"),
+           "folder: escaping parent rejected");
+    Expect(db.NewFolder("Assets/missing", "x").empty(), "folder: missing parent rejected");
+    Expect(fs::is_directory(root / "Assets" / "新建文件夹" / "sub"), "folder: on disk");
+
+    // 目录里放两个文件后重扫 → 条目；随后整目录改名：路径随行、GUID 不变
+    {
+        std::ofstream(root / "Assets" / "新建文件夹" / "a.png", std::ios::binary) << "png-a";
+        std::ofstream(root / "Assets" / "新建文件夹" / "sub" / "b.png", std::ios::binary)
+            << "png-b";
+    }
+    db.Rescan();
+    const AssetEntry* a = db.FindByPath("Assets/新建文件夹/a.png");
+    const AssetEntry* b = db.FindByPath("Assets/新建文件夹/sub/b.png");
+    Expect(a && b && a->type == AssetType::Sprite && b->type == AssetType::Sprite,
+           "folder: files indexed");
+    const uint64_t guidA = a ? a->guid : 0, guidB = b ? b->guid : 0;
+    Expect(db.CountUnder("Assets/新建文件夹") == 2, "folder: count under");
+
+    std::string moved;
+    Expect(!db.RenameFolder("Assets", "Elsewhere", &moved) && moved.empty(),
+           "folder: layout root rename rejected");
+    Expect(!db.RenameFolder("Assets/新建文件夹", "新建文件夹 2", &moved),
+           "folder: rename onto existing rejected");
+    Expect(!db.RenameFolder("Assets/新建文件夹", "bad:name", &moved),
+           "folder: rename illegal name rejected");
+    Expect(!db.RenameFolder("Assets/nope", "x", &moved), "folder: rename missing dir rejected");
+    Expect(db.RenameFolder("Assets/新建文件夹", "Renamed", &moved) && moved == "Assets/Renamed",
+           "folder: rename ok");
+    a = db.FindByPath("Assets/Renamed/a.png");
+    b = db.FindByPath("Assets/Renamed/sub/b.png");
+    Expect(a && b && a->guid == guidA && b->guid == guidB,
+           "folder: entries follow rename with guid intact");
+    Expect(!db.FindByPath("Assets/新建文件夹/a.png") || db.FindByPath("Assets/新建文件夹/a.png")->missing,
+           "folder: old paths gone");
+    {
+        const std::vector<std::string>& d = db.Directories();
+        Expect(has(d, "Assets/Renamed") && has(d, "Assets/Renamed/sub") &&
+                   !has(d, "Assets/新建文件夹") && !has(d, "Assets/新建文件夹/sub") &&
+                   has(d, "Assets/新建文件夹 2"),
+               "folder: directory table follows rename");
+    }
+    Expect(fs::is_directory(root / "Assets" / "Renamed" / "sub") &&
+               !fs::exists(root / "Assets" / "新建文件夹", ec),
+           "folder: renamed on disk");
+
+    // 仅改大小写
+    Expect(db.RenameFolder("Assets/Renamed", "renamed", &moved) && moved == "Assets/renamed",
+           "folder: case-only rename ok");
+    Expect(db.FindByPath("Assets/renamed/a.png") != nullptr, "folder: case rename retargeted");
+    Expect(db.RenameFolder("Assets/renamed", "Renamed", &moved) && moved == "Assets/Renamed",
+           "folder: case restored");
+
+    // 移动：条目随行、GUID 不变；移进自己的子目录 / 布局根 / 越界 / 目标同名 → 拒
+    Expect(db.NewFolder("Assets", "Dest") == "Assets/Dest", "folder: create dest");
+    Expect(db.MoveFolder("Assets/Renamed/sub", "Assets/Dest", &moved) && moved == "Assets/Dest/sub",
+           "folder: move ok");
+    b = db.FindByPath("Assets/Dest/sub/b.png");
+    Expect(b && b->guid == guidB, "folder: moved entries follow with guid intact");
+    Expect(has(db.Directories(), "Assets/Dest/sub") && !has(db.Directories(), "Assets/Renamed/sub"),
+           "folder: directory table follows move");
+    Expect(db.MoveFolder("Assets/Dest/sub", "Assets/Renamed", &moved) &&
+               moved == "Assets/Renamed/sub",
+           "folder: move back");
+    Expect(!db.MoveFolder("Assets/Dest", "Assets/Dest/sub", &moved), "folder: into own descendant rejected");
+    Expect(!db.MoveFolder("Assets/Dest/sub", "../x", &moved), "folder: move outside root rejected");
+    Expect(!db.MoveFolder("Assets", "Assets/Dest", &moved), "folder: layout root move rejected");
+    Expect(db.NewFolder("Assets", "Clash") == "Assets/Clash" &&
+               db.NewFolder("Assets/Dest", "Renamed") == "Assets/Dest/Renamed",
+           "folder: set up name clash");
+    Expect(!db.MoveFolder("Assets/Renamed", "Assets/Dest", &moved),
+           "folder: move onto existing name rejected");
+    Expect(db.RemoveFolder("Assets/Dest/Renamed") == 0, "folder: clear clash");
+    Expect(db.MoveFolder("Assets/Renamed", "Assets/Dest", &moved) &&
+               moved == "Assets/Dest/Renamed" &&
+               db.FindByPath("Assets/Dest/Renamed/a.png")->guid == guidA,
+           "folder: move folder with files");
+    Expect(db.MoveFolder("Assets/Dest/Renamed", "Assets", &moved) && moved == "Assets/Renamed" &&
+               db.FindByPath("Assets/Renamed/a.png")->guid == guidA,
+           "folder: move back to restore layout");
+
+    // 跨会话：manifest 记账 = 改名后的路径 + 原 GUID
+    {
+        AssetDatabase db2;
+        Expect(db2.OpenProject(root.string(), 100), "folder: reopen project");
+        const AssetEntry* a2 = db2.FindByPath("Assets/Renamed/a.png");
+        Expect(a2 && a2->guid == guidA, "folder: renamed path persists across sessions");
+    }
+
+    // 删除：整树、条目同帧隐藏、removed 事件推送、目录表更新；布局根 / 越界 / 缺失拒
+    Expect(db.RemoveFolder("Assets") == 0 && fs::is_directory(root / "Assets"),
+           "folder: layout root delete rejected");
+    Expect(db.RemoveFolder("") == 0 && db.RemoveFolder("../x") == 0, "folder: bad target rejected");
+    Expect(db.RemoveFolder("Assets/nope") == 0, "folder: missing dir delete = 0");
+    db.ConsumeChange();
+    Expect(db.RemoveFolder("Assets/Renamed") == 2, "folder: delete reports asset count");
+    Expect(!fs::exists(root / "Assets" / "Renamed", ec), "folder: tree removed on disk");
+    Expect(!db.FindByPath("Assets/Renamed/a.png") || db.FindByPath("Assets/Renamed/a.png")->missing,
+           "folder: entries hidden same frame");
+    {
+        const std::vector<uint64_t>& rem = db.LastChange().removed;
+        const auto had = [&](uint64_t g) {
+            return std::find(rem.begin(), rem.end(), g) != rem.end();
+        };
+        Expect(had(guidA) && had(guidB), "folder: removed events pushed for both assets");
+        const std::vector<std::string>& d = db.Directories();
+        Expect(!has(d, "Assets/Renamed") && !has(d, "Assets/Renamed/sub"),
+               "folder: directory table drops deleted tree");
+    }
+    db.Rescan();
+    Expect(!db.FindByPath("Assets/Renamed/a.png") && db.CountUnder("Assets") == 0,
+           "folder: entries out of table after rescan");
+    Expect(db.RemoveFolder("Assets/新建文件夹 2") == 0 &&
+               !fs::exists(root / "Assets" / "新建文件夹 2", ec),
+           "folder: empty folder deleted (count 0)");
+
+    // 监视器目录快照：空目录的增 / 删都置脏（此前只采样常规文件 → 永不触发）
+    {
+        const fs::path wroot = fs::temp_directory_path() / ("lemon-test-watch-" + tag);
+        fs::remove_all(wroot, ec);
+        fs::create_directories(wroot / "Assets");
+        FileWatcher w;
+        w.Start(wroot.string());
+        const auto waitDirty = [&w](int maxMs) {
+            for (int ms = 0; ms < maxMs; ms += 10) {
+                if (w.ConsumeDirty()) return true;
+                std::this_thread::sleep_for(std::chrono::milliseconds(10));
+            }
+            return false;
+        };
+        // 首拍立基线（线程起步即拍，约 100ms 内完成）；立好前不得误报
+        const bool spurious = waitDirty(700);
+        fs::create_directory(wroot / "Assets" / "Empty");
+        const bool onCreate = waitDirty(2500);
+        w.ConsumeDirty();
+        fs::remove(wroot / "Assets" / "Empty", ec);
+        const bool onRemove = waitDirty(2500);
+        w.Stop();
+        fs::remove_all(wroot, ec);
+        Expect(!spurious, "watcher: baseline poll is not a change");
+        Expect(onCreate, "watcher: empty dir creation sets dirty");
+        Expect(onRemove, "watcher: empty dir removal sets dirty");
+    }
+
+    fs::remove_all(root, ec);
+}
 #endif
 
 void RunEditorTests() {
@@ -2402,6 +2783,12 @@ void RunEditorTests() {
 #endif
 #ifdef LEMON_EDITOR_CORE
     TestTileBrush();
+#endif
+#ifdef LEMON_EDITOR_CORE
+    TestItemModel();
+#endif
+#ifdef LEMON_EDITOR_CORE
+    TestAssetFolderOps();
 #endif
 }
 

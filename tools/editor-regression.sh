@@ -139,6 +139,16 @@ retry_step "smoke-drag (viewport gizmo move+rotate+resize+zoom+sling+focus injec
 retry_step "smoke-ui (real-person session: shortcuts/undo/scrub/save/play/rename/reparent/nav/layout/scene-tool-pill)" \
     "smoke-ui: .* => OK" \
     "${EDITOR}" --project "${TMP}/ui" --smoke-ui --frames 168 --no-reopen
+# smoke-assets（ADR-024 批④ + 批⑤）：资源面板 v2 真人操作链——树/前进后退/上级/类型/视图/
+# 点选·全选·方向键/搜索/右键菜单/新建文件夹/就地重命名/删除（即时 + 确认）/拖放移动，
+# 外加停靠分隔条四拖（三档密度）；f312 起接文件对话框 v2 段（Esc 取消 / Enter 确认 /
+# 类型下拉 / 收藏与最近持久化 / 覆盖确认真写盘 + 视图·排序·筛选·隐藏文件·新建文件夹·
+# 路径栏·多选；裁决行 "smoke-assets picker: N/N => OK"，任一项红 = 退出码 1）。
+# 注入抖动位同 smoke-ui（两次取优）。截帧：LEMON_SMOKE_ASSETS_SHOT_DIR=<dir> 时落 PNG
+#（观察项，不进裁决）。冒烟族的编辑器设置改道临时文件（不读写用户真设置）
+retry_step "smoke-assets (asset panel v2: tree/nav/type/view/select/keys/search/menus/new-folder/rename/delete/dnd-move + dock tiers; file dialog v2: esc/enter/type-filter/favorites+recent/overwrite/views/filter/hidden/new-folder/path-bar/multi)" \
+    "smoke-assets: .* => OK" \
+    "${EDITOR}" --project "${TMP}/assets" --smoke-assets --frames 660 --no-reopen
 # review 2026-11-02 F12：HiDPI 密度路径防回归——全步钉 1× 旁路了批⑧（2026-10-14）
 # 双修复的整条路径（恢复修复前代码回归仍全绿，只有 4K/Retina 真人可察）；本步
 # 单独放开 HIGH_PIXEL_DENSITY：交换链像素 = 逻辑×密度 + 字号 16pt 设计值两断言

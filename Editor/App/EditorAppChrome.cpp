@@ -627,7 +627,8 @@ void EditorApp::BuildUI() {
     }
     // 性能批②：仅注入会话登记矩形（smoke-ui 全面板；smoke-anim 只为热修③的
     // 新建集模态点击位——登记面 = 面板侧 Stash 调用点，无面板登记则零成本）
-    testhooks::SetEnabled(launchCopy_.smokeUi || launchCopy_.smokeAnim);
+    testhooks::SetEnabled(launchCopy_.smokeUi || launchCopy_.smokeAnim ||
+                          launchCopy_.smokeAssets);
     testhooks::ClearAll(); // 注入会话矩形登记每帧重建（防陈旧矩形误导注入）
     BuildShortcuts();
 
@@ -787,29 +788,28 @@ void EditorApp::DrawOrphanSweepReportWindow() {
 
 void EditorApp::BuildPickersAndModals() {
     using loc::tr;
-    // 快捷目录（M4.6 §5-7）：Home + 当前项目根（打开期间每帧刷新——切项目后随动）
+    // 快捷位置（M4.6 §5-7）：当前项目根（打开期间每帧刷新——切项目后随动）；主目录由
+    // 文件对话框自带（M11 批⑤：侧栏「快捷位置」首项，文案走字符串表）
     if (picker_.IsOpen()) {
         std::vector<std::pair<std::string, std::string>> qd;
-        if (const char* home = std::getenv("HOME")) qd.push_back({"Home", home});
         const std::string& root = ctx_.Assets().ProjectRoot();
         if (!root.empty()) qd.push_back({tr("picker.project_quick"), root});
         picker_.SetQuickDirs(std::move(qd));
     }
     // 文件选择器（打开/另存/导入共用；动作一次性返回）
-    if (PickerResult r = picker_.Draw(); r.action != PickerAction::None) {
-        if (r.action == PickerAction::Open || r.action == PickerAction::Save) {
+    if (PickerResult r = picker_.Draw(*this); r.action != PickerAction::None) {
+        if (launchCopy_.smokeAssets && SmokeAssetsPickerGate(r)) {
+            // --smoke-assets 对话框段的探针轮次：结果已被冒烟收走
+        } else if (r.action == PickerAction::Open || r.action == PickerAction::Save) {
             if (pickerMode_ == PickerMode::Open) {
                 if (!ctx_.OpenScene(r.path)) LEMON_WARN("打开失败：%s", r.path.c_str());
             } else if (pickerMode_ == PickerMode::Save) {
                 if (ctx_.SaveScene(r.path)) LEMON_LOG("已另存为：%s", r.path.c_str());
-            } else if (pickerMode_ == PickerMode::Import) { // 复制进 Assets/ 根 + 登记导入（M4.4）
-                std::filesystem::path src(r.path);
-                if (const AssetEntry* e = ctx_.Assets().ImportFile(
-                        r.path, src.filename().string())) {
-                    if (e->type == AssetType::Sprite) gpuAssets_.ImportSprite(*e);
-                    LEMON_LOG("已导入：%s（guid %016llx）", e->relPath.c_str(),
-                              (unsigned long long)e->guid);
-                }
+            } else if (pickerMode_ == PickerMode::Import) {
+                // 复制进资产库 + 登记导入（M4.4）。M11 批③（ADR-024 D2）：落点 = 资源
+                // 面板当前目录（或「导入文件到这里…」指定的目录），重名自动编号
+                ImportExternalFile(r.path, importDestDir_);
+                importDestDir_.clear();
             } else if (pickerMode_ == PickerMode::OpenProject) {
                 // M4.6 §4-2：目录选择模式——选项目根目录，校验 project.lemon 在内
                 namespace fs = std::filesystem;

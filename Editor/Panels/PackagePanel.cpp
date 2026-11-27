@@ -92,7 +92,7 @@ void PackagePanel::OnGui(EditorApp& app) {
     ImGui::SameLine();
     if (ImGui::Button(tr("package.pick_out")))
         picker_.OpenDir(tr("package.pick_out_title"), root.empty() ? "." : root);
-    if (PickerResult r = picker_.Draw(); r.action == PickerAction::Open)
+    if (PickerResult r = picker_.Draw(app); r.action == PickerAction::Open)
         std::snprintf(outDir_, sizeof(outDir_), "%s", r.path.c_str());
     const bool canStart = !root.empty() && (zip_ || nsi_);
     if (ImGui::Button(tr("package.start"), ImVec2(0, 0)) && canStart) {

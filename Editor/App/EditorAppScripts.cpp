@@ -146,6 +146,7 @@ bool EditorApp::OpenProjectPipeline(const std::string& projectRoot) {
     gpuAssets_.Init(*device_, ui_.get(), &viewport_->Assets().Registry(),
                     ctx_.Assets(), /*firstSlot=*/3); // 0=调色板 1=字体页 2=图标形状页(M4.7b)
     thumbcache::Init(device_.get(), ui_.get(), &ctx_.Assets(), &gpuAssets_); // T3-UX4 选择器缩略图
+    FilePicker::SetProjectRoot(ctx_.Assets().ProjectRoot()); // 文件对话框起始目录的第一回落（M11 批⑤）
     if (gameUi_) { // 批③b UI 资产通道：切项目 = 旧文档全卸（旧贴图引用随旧图集死）
         gameUi_->UnloadAllDocuments();
         gameUi_->SetTextureResolver(
@@ -219,7 +220,8 @@ bool EditorApp::OpenProjectPipeline(const std::string& projectRoot) {
     // 记最近项目用 DB 侧 root_（已绝对化）——入参可能是向导手敲的相对路径。
     // 注入/冒烟会话不记（2026-09-22 测试报告复验时发现：smoke-ui 不带 --smoke
     // 标志，回归曾把 ${TMP}/ui 推成首条；trap 删目录后成死条目并挤掉真实项目）
-    const bool injectionSession = launch_->smoke || launch_->smokeUi || launch_->smokeDrag ||
+    const bool injectionSession = launch_->smoke || launch_->smokeUi || launch_->smokeAssets ||
+                                  launch_->smokeDrag ||
                                   launch_->smokeUirml || launch_->smokeAudio ||
                                   launch_->finalTest ||
                                   !launch_->smokeClose.empty();

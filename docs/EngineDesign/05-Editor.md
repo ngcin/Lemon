@@ -50,6 +50,8 @@ v1 面板清单：
 
 布局持久化（ImGui ini + 面板开关状态进项目 `.lemon/`，不进资产目录）。
 
+> **2026-11-26 修订（[ADR-024](../ADR/ADR-024-AssetBrowser-And-FilePicker-Redesign.md)，M11 追认）**：上表 AssetBrowser 行的"项目资产树"此前只有网格里的文件夹卡片（向上靠面包屑）——M11 兑现为 **左目录树 + 顶部一行导航条 + 底部操作栏 + 右键菜单**；类型过滤由 11 个小按钮收为下拉；选择由单选扩为多选 + 键盘，面板经 `CapturesGlobalKeys` 接管 Delete（此前焦点在资源面板时 Delete 删的是场景实体）；重命名由模态（预填整条相对路径，有"只改文件名被挪到项目根"陷阱）改就地改文件名。**面板集冻结不破**——变化全部发生在 AssetBrowser 面板内部与既有 `FilePicker` 类内部，不新增面板；默认停靠布局不动。内置文件对话框（`FilePicker`，9 个入口共用）同步由"控件全叠顶部"改五区结构（导航条 / 工具条 / 侧栏 / 内容 / 底部条），仍为自绘模态（不用系统原生对话框的决策不变）。规格与决策见 ADR-024 D1–D19。
+
 > M4 决议（2026-09-19）：**面板集冻结为核心 7**（Hierarchy/Inspector/SceneView/GameView/AssetBrowser/Console/Profiler），上表 TilePalette/AnimationEditor/ParticleEditor/TeamEditor/DirectorEditor 后移 M5/M6；**窗口形态 = 单 OS 窗口 docking**（multi-viewport 与 GameView 分屏推 M5+）。见 M4.md §1/§8。
 > M4.7c 修订（2026-09-21）：GameView **Aspect 下拉**（Free/16:9/4:3/1:1 letterbox）已交付；分屏与 multi-viewport 维持 M5+。
 > M5 批①（2026-09-22）：GameView **Game RT UI 通道**已交付——Play 时画 `World.RtUi` 定长 8 槽
@@ -185,6 +187,8 @@ struct Chase { LEMON_FIELD(speed, Range{0,500}); LEMON_FIELD(aggroRange); LEMON_
   `DrawItem` 按类型分派——clip 双击 `EditorApp::OpenAnimationEditor(guid)` /
   .tab 双击浮动放大编辑器。首个"资产打开专用编辑面"机制，后续内容编辑器
   （TilePalette M6c 等）复用同一入口形态；非编辑型资产维持双击 = 无操作。
+
+  > **2026-11-26 修订（[ADR-024 D2](../ADR/ADR-024-AssetBrowser-And-FilePicker-Redesign.md)，M11）**：此通道同时成为条目右键菜单的首项（"主操作" = 该类型的双击动作，只对有双击动作的类型显示）。M6a 批② T3b-9"类型过滤小按钮"的形态改为类型下拉并补瓦片集 / 字体两类；T3-UX7"创建入口收进右键"的形态扩展为操作栏常驻「新建 ▾」（文件夹 / 脚本 / 动画集 / 动画状态机，落点 = 当前目录）——两条约定本身不变，变的是入口形态。
 
 ## 6. SceneView 视口工具
 

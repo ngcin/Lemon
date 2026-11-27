@@ -283,6 +283,10 @@ void ImGuiBackend::BeginFrame(Window& window) {
             mouseBtnSet_ = false;
             io.AddMouseButtonEvent(ImGuiMouseButton_Left, mouseBtnLeft_);
         }
+        if (rightBtnSet_) { // --smoke-assets：右键态跟随位置注入（右键菜单）
+            rightBtnSet_ = false;
+            io.AddMouseButtonEvent(ImGuiMouseButton_Right, rightBtn_);
+        }
         if (wheelSet_) { // --smoke-drag：滚轮格数注入
             wheelSet_ = false;
             io.AddMouseWheelEvent(0.0f, mouseWheel_);

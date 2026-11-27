@@ -45,6 +45,11 @@ void FileWatcher::PollLoop() {
                 const bool top = !ec && relDir.find('/') == std::string::npos;
                 if (ec || (top ? SkipDirTop(name) : SkipDirAny(name)))
                     it.disable_recursion_pending();
+                else
+                    // M11 批③（ADR-024 D11）：目录也入快照（恒 0,0——不记 mtime，
+                    // 目录内文件增删不改目录项）——空目录的增删改名同样置脏；键加
+                    // "d:" 前缀与文件键分流
+                    snap["d:" + it->path().string()] = {0, 0};
                 continue;
             }
             if (name.empty() || name[0] == '.') continue;

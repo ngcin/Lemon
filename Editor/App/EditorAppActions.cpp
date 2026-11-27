@@ -18,6 +18,7 @@
 #include "Panels/BuiltInPanels.h"
 #include "Ui/UiSubsystem.h" // 批③a（ADR-014）：游戏 UI 层（RmlUi）
 #include "Serialization/SceneArchive.h"
+#include "imgui_internal.h" // M11：FocusPanel（FindWindowByName / FocusWindow）
 
 namespace lemon::editor {
 
@@ -31,12 +32,13 @@ void EditorApp::MenuNewScene() {
 void EditorApp::MenuOpenScene() {
     if (ctx_.dirty && !ConfirmUnsaved(PendingSceneOp::OpenScene)) return;
     pickerMode_ = PickerMode::Open;
-    picker_.Open(loc::tr("picker.open_scene"), PickerStartDir(), "", ".scene");
+    picker_.Open(loc::tr("picker.open_scene"), PickerStartDir(), PickerKind::Open, "",
+                 {".scene"});
 }
 
 // 场景选择器起始目录：当前场景父目录 → 项目 Scenes/ → 项目根 → CWD（无项目）。
 // 新建场景无路径时此前退 CWD（= 启动目录），与打开的项目无关（2026-09-22 反馈）。
-// 注意只能传存在的目录：FilePicker 对不存在的默认目录会自退 CWD。
+// 仍只传存在的目录（体验最准）：对话框对不存在的起始目录会回落项目根 / 主目录（M11 批⑤）。
 std::string EditorApp::PickerStartDir() {
     std::error_code ec;
     const std::string cur = std::filesystem::path(ctx_.ScenePath()).parent_path().string();
@@ -74,7 +76,8 @@ void EditorApp::MenuSaveScene() {
 
 void EditorApp::MenuSaveSceneAs() {
     pickerMode_ = PickerMode::Save;
-    picker_.Open(loc::tr("picker.save_scene_as"), PickerStartDir(), ctx_.SceneName(), ".scene");
+    picker_.Open(loc::tr("picker.save_scene_as"), PickerStartDir(), PickerKind::Save,
+                 ctx_.SceneName(), {".scene"});
 }
 
 bool EditorApp::ConfirmUnsaved(PendingSceneOp after) {
@@ -86,14 +89,34 @@ bool EditorApp::ConfirmUnsaved(PendingSceneOp after) {
 }
 
 // ---------------------------------------------------------------- 资产 ----
-void EditorApp::MenuImportAsset() {
+void EditorApp::MenuImportAsset(const std::string& destDir) {
     // 无项目守卫：AssetsRoot() = "/Assets"（根_),拷贝必然失败且报错误导（M4.6 实测坑）
     if (ctx_.Assets().ProjectRoot().empty()) {
         LEMON_ERROR("导入失败：未打开项目。文件 → 新建项目... 或 打开项目...（也可 --project <dir> 启动）");
         return;
     }
     pickerMode_ = PickerMode::Import;
-    picker_.Open(loc::tr("picker.import_asset"), ctx_.Assets().AssetsRoot(), "", ""); // 任意扩展名
+    importDestDir_ = destDir; // M11 批③（ADR-024 D2）：落点 = 调用方指定 / 资源面板当前目录
+    // 选择的是「源文件」（磁盘任意处）；指定了落点就从落点目录看起
+    const std::string& root = ctx_.Assets().ProjectRoot();
+    const std::string start =
+        !destDir.empty() && std::filesystem::is_directory(root + "/" + destDir)
+            ? root + "/" + destDir
+            : ctx_.Assets().AssetsRoot();
+    picker_.Open(loc::tr("picker.import_asset"), start, PickerKind::Import); // 任意扩展名
+}
+
+void EditorApp::MenuNewScript() { newScriptOpen_ = true; }
+
+bool EditorApp::CanNewScript() {
+    std::string csproj, dll;
+    return !ctx_.Assets().ProjectRoot().empty() && FindGameProject(csproj, dll);
+}
+
+void EditorApp::FocusPanel(const char* name) {
+    if (PanelRegistry::Entry* en = panels_.FindEntry(name)) en->open = true;
+    // 窗口名 = 「本地化标题 ###面板名」——FindWindowByName 只取 ### 之后的稳定段
+    if (ImGuiWindow* w = ImGui::FindWindowByName(name)) ImGui::FocusWindow(w);
 }
 
 void EditorApp::MenuOpenProject() {
@@ -379,30 +402,34 @@ void EditorApp::PasteClipboard() {
     }
 }
 
-void EditorApp::ImportDroppedFile(const std::string& absPath) {
-    // §5-3：OS 拖入窗口的文件 → 当前资产目录（AssetBrowser 浏览目录；面板不可见 = 根）
+const AssetEntry* EditorApp::ImportExternalFile(const std::string& absPath,
+                                               const std::string& destDir) {
+    // §5-3：OS 拖入窗口的文件 / 菜单导入选中的源文件 → 资产库。M11 批③（ADR-024
+    // D2）合并两条入口：此前菜单导入恒落 Assets 根且同名静默覆盖，系统拖入才落
+    // 浏览器当前目录并自动编号——现统一为「落当前目录（或调用方指定目录）+ 重名
+    // 自动加序号」。
     namespace fs = std::filesystem;
     // SDL drop 路径是 UTF-8 契约；win 侧 fs::path(窄串) 按 ACP 解——中文文件名不
     // 归一会被误判"非文件"跳过（W6 2026-10-06 真机实抓，07 §3.5 ②）
     const std::string nativePath = Utf8ToAcp(absPath);
     std::error_code ec;
     if (!fs::is_regular_file(nativePath, ec)) {
-        LEMON_WARN("拖入跳过（非文件）：%s", absPath.c_str());
-        return;
+        LEMON_WARN("导入跳过（非文件）：%s", absPath.c_str());
+        return nullptr;
     }
     if (ctx_.Assets().ProjectRoot().empty()) {
-        LEMON_ERROR("拖入导入失败：未打开项目。文件 → 新建项目... 或 打开项目...");
-        return;
+        LEMON_ERROR("导入失败：未打开项目。文件 → 新建项目... 或 打开项目...");
+        return nullptr;
     }
+    // 落点：显式 destDir 优先，否则资源面板当前目录（面板不可见 = 根）；
+    // Assets 之外的目录（Prefabs/ 等根级）归 Assets 根（ImportFile 的落点恒在资产目录）
+    static const std::string kNoDir;
+    const std::string& d =
+        !destDir.empty() ? destDir : (assetPanel_ ? assetPanel_->CurrentDir() : kNoDir);
     std::string subDir; // ImportFile 的 relDest 相对 Assets/（"" = 根）
-    for (auto& en : panels_.Entries())
-        if (auto* browser = dynamic_cast<AssetBrowserPanel*>(en.panel)) {
-            const std::string& d = browser->CurrentDir(); // "" 或 "Assets[/x]"
-            if (d.rfind("Assets/", 0) == 0) subDir = d.substr(7);
-            break;
-        }
+    if (d.rfind("Assets/", 0) == 0) subDir = d.substr(7);
     if (!subDir.empty() && subDir.back() != '/') subDir += '/';
-    // 重名不覆盖：自动加序号（拖同名文件静默覆盖旧资产太危险）
+    // 重名不覆盖：自动加序号（同名文件静默覆盖旧资产太危险）
     const std::string stem = fs::path(nativePath).stem().string();
     const std::string ext = fs::path(nativePath).extension().string();
     std::string relDest = subDir + stem + ext;
@@ -410,9 +437,10 @@ void EditorApp::ImportDroppedFile(const std::string& absPath) {
         relDest = subDir + stem + " " + std::to_string(i) + ext;
     if (const AssetEntry* e = ctx_.Assets().ImportFile(nativePath, relDest)) {
         if (e->type == AssetType::Sprite) gpuAssets_.ImportSprite(*e);
-        LEMON_LOG("拖入导入：%s（guid %016llx）", e->relPath.c_str(),
-                  (unsigned long long)e->guid);
+        LEMON_LOG("已导入：%s（guid %016llx）", e->relPath.c_str(), (unsigned long long)e->guid);
+        return e;
     }
+    return nullptr;
 }
 
 } // namespace lemon::editor

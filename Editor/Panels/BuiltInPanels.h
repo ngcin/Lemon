@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdint>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -17,6 +18,9 @@
 #include "Assets/ControllerAsset.h" // assets::ControllerData（AnimControllerPanel 编辑态）
 #include "Assets/TableAsset.h" // assets::TableData（AssetBrowserPanel .tab 表格区缓存）
 #include "Assets/TilesetAsset.h" // M9 批④：TilePalettePanel 编辑态（解析/序列化）
+#include "Tooling/ItemModel.h" // av::ViewItem / SelectionModel（AssetBrowser 条目与选择，M11）
+#include "Tooling/AssetView.h" // av::CellState / ListParams（AssetBrowser 内容区单元交互，M11）
+#include "imgui_internal.h" // ImGuiID / ImRect / ImGuiPayload（AssetDragPayload 落点与预览矩形）
 #include "Components/CoreComponents.h"
 #include "ECS/ComponentRegistry.h"
 #include "ECS/Entity.h"
@@ -240,8 +244,23 @@ private:
     int aspectIdx_ = 1; // 0=Free 1=16:9 2=4:3 3=1:1
 };
 
-/// AssetBrowser（M4.4）：Assets/ 目录树 + 缩略图网格 + 拖拽（进 SceneView/Inspector
-/// sprite 槽）+ 右键导入/重命名/删除（guid 稳定 → 引用不断，06 §2）
+/// AssetBrowser（M4.4 → M11 重设计，ADR-024；规格 = docs/Plans/M11 批⓪ §4）
+/// 五区：① 导航条（树开关 · 后退 · 前进 · 上级 · 面包屑 · 搜索 · 类型▾ · 网格|列表）
+///      ② 目录树（实盘目录，空文件夹可见）③ 内容区（共用内容视图 Tooling/AssetView.h）
+///      表格预览区（选中 .tab）④ 操作栏（状态 · 新建▾ · 导入… · 重命名 · 删除）。
+/// 数据源：AssetDatabase（GUID/.meta/manifest）+ AssetGpuCache 缩略图。
+/// 交互：多选（Ctrl/Cmd 切换、Shift 范围）+ 键盘（方向键 / Enter / Backspace / F2 /
+/// Delete / Ctrl+A·F·I·[·]）；双击 = 资产主操作（建实体 / 开专用编辑器）；拖出
+/// "LemonAsset" 载荷，拖到文件夹 = 移动（.meta 随行 → 引用不断；按路径引用的类型禁移）；
+/// 右键 = 主操作 / 重命名（就地，只改文件名）/ 复制 GUID / 删除（文件夹或多选弹确认）。
+/// 目录树一行（AssetBrowserPanel 每帧重建；dir = nullptr 表示根 = 面包屑根「资源」）
+struct AssetTreeRow {
+    const std::string* dir = nullptr;
+    std::string_view name;
+    int depth = 0;               // 缩进级（根 = 0）
+    bool hasKids = false, open = false, current = false;
+};
+
 struct AssetDragPayload {         // "LemonAsset" 拖拽载荷（面板间约定）
     uint64_t guid;
     uint32_t spriteId;
@@ -249,6 +268,9 @@ struct AssetDragPayload {         // "LemonAsset" 拖拽载荷（面板间约定
                                   // 补全 6–10——此前注释停在 M6a 批②，按旧表接线会接错）：
                                   // 0=sprite 1=prefab 2=script 3=generic(兜底) 4=clip
                                   // 5=table 6=animset 7=controller 8=rml 9=rcss 10=audio
+                                  // 255=文件夹（M11：仅资源面板内部「拖到文件夹 = 移动」
+                                  // 消费；此时 guid 字段 = 目录键 ItemModel::PathKey，
+                                  // 其余消费方按 kind 分派、天然忽略）
 };
 
 class AssetBrowserPanel final : public IEditorPanel {
@@ -256,21 +278,131 @@ public:
     const char* Name() const override { return "Assets"; }
     void OnGui(EditorApp& app) override;
 
-    /// 当前浏览目录（"" = Assets/ 根；M4.6 §5-3 拖拽导入落点）
+    /// 窗口（含子窗）持焦点且有选中项时捕获 Delete / Ctrl+D（ADR-024 D7）——EditorApp
+    /// 据此跳过实体级同名键：焦点在资源面板时按 Delete 不再误删场景实体
+    bool CapturesGlobalKeys() const override { return keysFocused_ && !sel_.Empty(); }
+
+    /// 当前浏览目录（"" = 根视图：Assets/ 直下 + 顶层同级目录；M4.6 §5-3 拖拽导入落点）
     const std::string& CurrentDir() const { return currentDir_; }
 
+    // ---- 冒烟探针（--smoke-assets / --smoke-ui；只读）----
+    size_t SelCountForTest() const { return sel_.Count(); }
+    bool RenameActiveForTest() const { return renamingKey_ != 0; }
+    bool DeleteConfirmForTest() const { return deleteOpen_; }
+    int TypeFilterForTest() const { return typeFilter_; }
+    bool ListViewForTest() const { return view_ == View::List; }
+    bool TreeShownForTest() const { return treeShown_; }
+    bool CanGoBackForTest() const { return !back_.empty(); }
+    bool CanGoForwardForTest() const { return !fwd_.empty(); }
+    const std::vector<av::ViewItem>& ItemsForTest() const { return items_; }
+    /// 焦点项在显示序里的下标（无焦点项 = -1）
+    int FocusIndexForTest() const;
+    /// ImGui 自带导航是否仍挂在资源窗口的条目上（应为 0：本面板自带键位，不走 ImGui 导航）
+    ImGuiID NavIdForTest() const;
+
 private:
-    void DrawItem(EditorApp& app, const AssetEntry& e);
+    enum class View : uint8_t { Grid, List };
+    struct Metrics;   // 密度三档（按面板体高度选；数值见 .cpp MetricsFor）
+    struct Layout;    // 本帧的面板体切分
+
+    static Metrics MetricsFor(float bodyH);
+
     void DrawTableArea(EditorApp& app, const AssetEntry& e); // .tab 内嵌表格区（M6a 批② T1）
     void RenderTableGrid(EditorApp& app, const AssetEntry& e); // 内嵌区/浮动窗共用的表格渲染
     void DrawTableEditorWindow(EditorApp& app); // .tab 浮动放大编辑器（按需工具窗）
 
-    std::string currentDir_ = ""; // "" = Assets/ 根
-    std::string selectedDir_;     // 文件夹单击选中（双击进入；2026-10-13 用户口径）
-    std::string filter_;
-    int typeFilter_ = 0;          // 类型过滤（T3b-9）：0 全部/1 图/2 动画/3 Prefab/4 表/5 脚本
-    uint64_t renamingGuid_ = 0;   // 0 = 无重命名进行中
-    std::string renameBuf_;
+    // ---- 五区 ----
+    void DrawNavBar(EditorApp& app, const Layout& L);
+    void DrawTree(EditorApp& app, const Layout& L, float x, float w);
+    void DrawContent(EditorApp& app, const Layout& L, float x, float w);
+    void DrawActionBar(EditorApp& app, const Layout& L);
+    // ---- 条目交互 ----
+    bool OnCell(EditorApp& app, const av::CellState& st, const Metrics& m);
+    void DrawRenameInput(EditorApp& app, const av::CellState& st, const Metrics& m);
+    std::string AudioTip(EditorApp& app, uint64_t guid);
+    void OpenItem(EditorApp& app, const av::ViewItem& it);
+    void AssetMenu(EditorApp& app, const av::ViewItem& it);
+    void FolderMenu(EditorApp& app, const std::string& dir);
+    void NewMenu(EditorApp& app, const std::string& destDir);
+    void BlankMenu(EditorApp& app);
+    void NewFolder(EditorApp& app, const std::string& parentDir);
+    // ---- 就地重命名 ----
+    void StartRename(EditorApp& app, uint64_t key, const char* dirHint = nullptr);
+    void CommitRename(EditorApp& app);
+    void CloseRename();
+    // ---- 删除 ----
+    void RequestDelete(EditorApp& app);
+    void DoDelete(EditorApp& app);
+    // ---- 导航 ----
+    void NavigateTo(const std::string& dir); // 入历史
+    void SetDir(const std::string& dir);     // 不动历史（后退 / 前进用）
+    void GoBack();
+    void GoForward();
+    void GoUp();
+    void RemapDir(const std::string& from, const std::string& to); // 目录改名后状态随行
+    // ---- 拖放移动 ----
+    std::vector<uint64_t> DraggedKeys(const ImGuiPayload& pay) const; // 载荷项 ∪ 选区
+    int DropStateFor(EditorApp& app, const ImGuiPayload& pay, const std::string& target);
+    bool FolderHasPathAddressed(const AssetDatabase& db, const std::string& dir) const;
+    void DrawDropHighlight();
+    bool MoveKeysInto(EditorApp& app, const std::string& targetDir,
+                      const std::vector<uint64_t>& keys);
+    // ---- 杂项 ----
+    void HandleKeys(EditorApp& app);
+    void RebuildItems(const AssetDatabase& db);
+    const av::ViewItem* FindItem(uint64_t key) const;
+    std::string DestDir() const;                              // 新建 / 导入的落点目录
+    std::string DirName(const std::string& dir) const;        // 目录显示名（"" = 面包屑根）
+    const AssetEntry* SoleTable(const AssetDatabase& db) const; // 选中单个 .tab = 预览区目标
+    void SetNotice(std::string text, bool error);
+
+    std::string currentDir_ = ""; // "" = 根视图
+    std::vector<std::string> back_, fwd_; // 目录历史（上限 64）
+    std::string filter_;         // 搜索（递归当前目录及子目录）
+    int typeFilter_ = 0;         // 类型过滤：0 全部 / n+1 = 类型表下标（见 .cpp kFilterTypes）
+    View view_ = View::Grid;
+    av::SortState sort_;         // 网格与列表共用的排序状态
+    av::SelectionModel sel_;
+    std::vector<av::ViewItem> items_; // 当前视图条目（文件夹在前）
+    std::vector<uint64_t> order_;     // items_ 的键序（选择模型实参）
+    uint64_t cacheEpoch_ = 0;   // 条目缓存键：世代 + 目录 + 搜索 + 类型 + 排序 + 视图
+    std::string cacheDir_, cacheFilter_;
+    int cacheType_ = -1;
+    av::SortKey cacheSortKey_ = av::SortKey::Name;
+    bool cacheSortAsc_ = true;
+    View cacheView_ = View::Grid;
+    int gridCols_ = 0;
+    av::ListParams listP_;      // 列表视图参数（List() 回填列位置，就地重命名取用）
+    std::vector<AssetTreeRow> treeRows_; // 目录树行表（每帧重建，复用容量）
+    std::vector<uint64_t> dropKeys_;     // 送达帧先取出的拖放键（EndDragDropTarget 即清载荷）
+    bool treeShown_ = true;     // 树开关（会话内保持）
+    float treeW_ = 220.0f;      // 树宽（分隔条可拖，120–320）
+    std::unordered_set<std::string> expanded_; // 展开的树节点（根恒展开）
+    bool treeScrollToCurrent_ = false;
+    bool scrollToTop_ = false;  // 换目录 / 改搜索后内容区回顶
+    bool scrollToFocus_ = false; // 键盘移动后把焦点项滚进视野（一帧）
+    bool keysFocused_ = false;  // 键仲裁（上一帧值；EditorApp 快捷键先行一帧）
+    // 就地重命名（ADR-024 D8）：只改文件名；失败不关框、就地红字
+    uint64_t renamingKey_ = 0; // 0 = 无重命名进行中
+    std::string renameBuf_, renameErr_;
+    bool renameJustStarted_ = false; // 首帧预选主名
+    bool renameRefocus_ = false;     // 校验失败后把键盘焦点收回输入框
+    // 删除确认（ADR-024 D10）：待删清单自带条目副本（树节点可不在当前视图里）
+    bool deleteOpen_ = false;
+    std::vector<av::ViewItem> pendingDelete_;
+    // 操作栏状态行提示（成功 4 秒 / 失败 8 秒后淡出）
+    std::string notice_;
+    bool noticeErr_ = false;
+    float noticeUntil_ = 0.0f;
+    // 拖放（本帧量）：悬停的落点文件夹 + 提示
+    std::string dropHoverDir_, dropMsg_;
+    ImRect dropHoverRect_;
+    int dropState_ = 0;         // 0 无 1 可放 2 同目录 3 禁移
+    bool cellClicked_ = false;  // 本帧有单元吃到一次左键点击（空白清选让位）
+    bool mutated_ = false;      // 本帧已改库（其后的单元交互整段跳过）
+    bool focusSearchNext_ = false;
+    bool searchWasActive_ = false; // 上一帧搜索框是否持焦点（Esc 退出的清空判据）
+
     // ---- 音频参数模态（M7c 批②：loop/preload + 听感覆写三件 → SetAudioImporter）----
     uint64_t audioFxGuid_ = 0;   // 0 = 无编辑进行中
     float afxLoopStart_ = 0.0f, afxLoopEnd_ = 0.0f;
@@ -280,7 +412,6 @@ private:
     int afxCap_ = 4;
 
     // ---- .tab 表格区（M6a 批② T1 / ADR-012 D1）----
-    uint64_t selectedGuid_ = 0;  // 单击选中（表格区只在选中 Table 条目时长出）
     bool tableOpen_ = true;      // CollapsingHeader 开合（空间预留用上一帧值）
     assets::TableData table_;            // 缓存网格（键 = guid + 内容 hash，写回后失效重读）
     uint64_t tableGuid_ = 0, tableHash_ = 0;

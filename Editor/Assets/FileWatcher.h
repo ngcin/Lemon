@@ -5,6 +5,9 @@
 // 批⑭ #69：监控根 = 项目根（与 Rescan 索引范围对齐，调用方传 ProjectRoot()），
 // 排除表单源 ScanPolicy.h（顶层 Scenes/Data/Builds/Game、任意层 obj/bin、点目录
 // 不监控）——此前只盯 Assets/，根级 Prefabs/ 的外部改动不置脏。
+// M11 批③（ADR-024 D11）：未排除的目录也入快照（键 "d:<路径>"，值恒 0,0）——此前只
+// 采样常规文件，空目录的增删改名不触发重扫（面板里新建的空文件夹要等别处动一下
+// 才现身）。
 // 归属：Editor/Assets（编辑器工具；引擎运行时资产热替换经同款回调接 M6）。
 #pragma once
 
