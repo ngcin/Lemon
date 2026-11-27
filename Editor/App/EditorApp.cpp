@@ -56,6 +56,12 @@ EditorApp::~EditorApp()
     StopFontBaker();  // M7c 批①：字体 worker 同款收口
 }
 
+// ImGui 错误汇（1.92 内部回调口；DockBuilder 同源引用 imgui_internal）：ID 冲突/
+// 空标签等程序员错误在这里现形——冒烟断言清零（M4.5 修复 Inspector ##v 撞号后
+// 加的程序化防线：这类错只在交互时弹窗，无头冒烟原本测不到）。外部链接
+//（EditorAppSmoke.h 声明）：--smoke-assets 的 ID 冲突防线位在冒烟 TU 里读。
+int g_imguiErrorCount = 0;
+
 namespace {
 // C# native 资产钩子（M4.4 #8；进程一份——EditorApp 即进程单例）
 EditorApp* g_app = nullptr;
@@ -86,10 +92,6 @@ void HookSaveFlush(ecs::World& w) {
 // staging + AudioSystem #20 提交（ADR-015 M3）；guid→clipId 解析壳在
 // EditorAppScripts.cpp（TryEnterPlay 同 TU 注入 World::SetAudioBackend）。
 
-// ImGui 错误汇（1.92 内部回调口；DockBuilder 同源引用 imgui_internal）：ID 冲突/
-// 空标签等程序员错误在这里现形——冒烟断言清零（M4.5 修复 Inspector ##v 撞号后
-// 加的程序化防线：这类错只在交互时弹窗，无头冒烟原本测不到）。
-int g_imguiErrorCount = 0;
 void ImGuiErrorSink(ImGuiContext*, void* user_data, const char* msg) {
     ++*static_cast<int*>(user_data);
     LEMON_WARN("ImGui 错误：%s", msg);
@@ -1012,12 +1014,17 @@ int EditorApp::Run(const EditorLaunch& launch) {
 
         // ID 冲突信号轮询（M4.5）：冲突提示由 ImGui 直接画 tooltip、不走
         // ErrorCallback——帧末读 DebugDrawIdConflictsId（悬停扫掠命中 >1 同 ID 项
-        // 时非零）。配合扫掠 = 无头冒烟可真实抓到这类交互期错误。
-        if (launch.smoke && !imguiIdConflictSeen_ &&
+        // 时非零）。配合扫掠 = 无头冒烟可真实抓到这类交互期错误。--smoke-assets 同开
+        // （ADR-024 追记：资源面板低 32 位同值卡并排的防线①靠这一位）。
+        if (launch.AnySmokeMode() && !imguiIdConflictSeen_ &&
             ImGui::GetCurrentContext()->DebugDrawIdConflictsId != 0) {
+            ImGuiContext* g = ImGui::GetCurrentContext();
             imguiIdConflictSeen_ = true;
             ++g_imguiErrorCount;
-            LEMON_WARN("ImGui：可见控件 ID 冲突（悬停扫掠命中；循环内控件需 PushID 或 ##xx 唯一化）");
+            LEMON_WARN("ImGui：可见控件 ID 冲突 id=0x%08x 命中=%d 帧=%llu"
+                       "（悬停扫掠命中；循环内控件需 PushID 或 ##xx 唯一化）",
+                       (unsigned)g->DebugDrawIdConflictsId,
+                       g->HoveredIdPreviousFrameItemCount, (unsigned long long)frame);
         }
 
         const bool wantCapture =
@@ -1363,6 +1370,14 @@ int EditorApp::Run(const EditorLaunch& launch) {
     // "项目已换走"的会话上执行（手动组合 --smoke-template --smoke-uirml 时后者必
     // FAIL）；裁决函数应只读聚合，切项目的验收移到全部只读裁决之后。
     if (launchCopy_.smokeTemplate && !SmokeTplSecondProjectCheck()) exitCode = 1;
+
+    // 全局 ImGui 错误 gate（2026-11-27）：任一冒烟模式统一兜底——ID 冲突 / 空标签等
+    // 计数 > 0 即失败（单模式裁决未必覆盖 UI 层；--smoke 的 PASS/FAIL 行照旧打印）。
+    if (launch.AnySmokeMode() && g_imguiErrorCount > 0) {
+        std::printf("[lemon] imgui-errors: %d 条 => FAIL（任一冒烟模式：ID 冲突/空标签等）\n",
+                    g_imguiErrorCount);
+        exitCode = 1;
+    }
 
     watcher_.Stop();          // 先停 watcher 线程（此后无资产重扫）
     scriptWatcher_.Stop();    // 与 Game/ 源监视同批收尾

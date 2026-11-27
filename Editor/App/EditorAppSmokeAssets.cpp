@@ -261,6 +261,21 @@ void EditorApp::SmokeAssetsFrame(uint64_t frame) {
             std::ofstream f(dir / "tables" / "items.tab");
             f << "{\n  \"name\": \"items\",\n  \"rows\": [[\"id\", \"cost\"], [\"a\", \"1\"]]\n}\n";
         }
+        // 防线①（ADR-024 追记）：低 32 位同值并排——twin.clip 与 smoke.png 低 32 位同为
+        // 0x10e9f2c8、完整 guid 不同（异类型：同域低 32 位体检不会红）。两张卡同屏，
+        // 后续注入悬停 smoke.png 的帧即让「低 32 位 ID」冲突现形；末段 g_imguiErrorCount
+        // 清零 = 本防线断言（旧卡片 PushID((int)guid) 形态必红）。
+        {
+            std::ofstream f(dir / "twin.clip");
+            f << "{\n  \"schemaVersion\": 1,\n  \"name\": \"twin\",\n  \"fps\": 8,\n"
+                 "  \"loop\": true,\n  \"frames\": [{\"sheet\": \""
+              << AssetDatabase::GuidToHex(kSmokeSpriteGuid) << "\", \"cell\": 0}]\n}\n";
+        }
+        {
+            std::ofstream f(dir / "twin.clip.meta");
+            f << "{\n  \"guid\": \"aaaabbbb10e9f2c8\",\n  \"type\": \"clip\",\n"
+                 "  \"hash\": 0,\n  \"importedAt\": 0\n}\n";
+        }
         RescanAssets();
         // 对话框段夹具（项目根下、Assets 之外——不进资产库，不动面板段计数）：非场景文本 +
         // 隐藏文件（真场景在对话框段开头存，见 case 312）
@@ -719,23 +734,26 @@ bool EditorApp::SmokeAssetsPickerGate(const PickerResult& r) {
 bool EditorApp::SmokeAssetsVerdict() {
     const int body0 = (int)g_as.body[0], body1 = (int)g_as.body[1], body2 = (int)g_as.body[2],
               body3 = (int)g_as.body[3], body4 = (int)g_as.body[4];
+    // 防线①：twin.clip 与 smoke.png 低 32 位同值并排——任一见 ID 冲突即红
+    const bool idOk = g_imguiErrorCount == 0;
     const bool all = g_as.tabOk && g_as.treeOk && g_as.backOk && g_as.fwdOk && g_as.upOk &&
                      g_as.typeOk && g_as.typeAllOk && g_as.listOk && g_as.gridOk &&
                      g_as.selOk && g_as.allOk && g_as.escOk && g_as.keyOk && g_as.searchOk &&
                      g_as.searchClearOk && g_as.bgMenuOk && g_as.newFolderOk && g_as.newOk &&
                      g_as.renameStartOk && g_as.renameOk && g_as.assetMenuOk &&
                      g_as.renameMenuOk && g_as.renameCancelOk && g_as.delOneOk &&
-                     g_as.delModalOk && g_as.delCancelOk && g_as.delFolderOk && g_as.moveOk;
+                     g_as.delModalOk && g_as.delCancelOk && g_as.delFolderOk && g_as.moveOk &&
+                     idOk;
     std::printf("[lemon] smoke-assets: tab=%d tree=%d back=%d fwd=%d up=%d type=%d/%d "
                 "view=%d/%d sel=%d/%d/%d key=%d search=%d/%d menu=%d/%d new=%d/%d "
-                "rename=%d/%d/%d/%d del=%d/%d/%d/%d move=%d body=%d/%d/%d/%d/%d => %s\n",
+                "rename=%d/%d/%d/%d del=%d/%d/%d/%d move=%d id=%d body=%d/%d/%d/%d/%d => %s\n",
                 g_as.tabOk, g_as.treeOk, g_as.backOk, g_as.fwdOk, g_as.upOk, g_as.typeOk,
                 g_as.typeAllOk, g_as.listOk, g_as.gridOk, g_as.selOk, g_as.allOk, g_as.escOk,
                 g_as.keyOk, g_as.searchOk, g_as.searchClearOk, g_as.bgMenuOk,
                 g_as.assetMenuOk, g_as.newFolderOk, g_as.newOk, g_as.renameStartOk,
                 g_as.renameOk, g_as.renameMenuOk, g_as.renameCancelOk, g_as.delOneOk,
-                g_as.delModalOk, g_as.delCancelOk, g_as.delFolderOk, g_as.moveOk, body0, body1,
-                body2, body3, body4, all ? "OK" : "FAIL");
+                g_as.delModalOk, g_as.delCancelOk, g_as.delFolderOk, g_as.moveOk, idOk, body0,
+                body1, body2, body3, body4, all ? "OK" : "FAIL");
     // ---- 对话框段：通过数 + 失败项名（逐位打印太长）----
     const std::pair<const char*, bool> pk[] = {
         {"open", g_as.pkOpenOk},         {"grey", g_as.pkGreyOk},

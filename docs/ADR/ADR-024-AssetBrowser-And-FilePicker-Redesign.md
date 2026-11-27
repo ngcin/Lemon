@@ -59,6 +59,22 @@
 
 Inspector 资源槽「选资产」弹窗 · 默认停靠布局调整 · 框选 · 资产删除撤销 / 废纸篓 · 非精灵类型缩略图生成 · 系统原生文件对话框 · 图标字体等新依赖 · Play 态灰显规则收敛 · 拖动时悬停文件夹自动展开（登记候选）· 树宽/展开集跨会话持久化（需 imgui.ini 自定义段，登记候选）。
 
+## 追记（2026-11-27）：条目 ImGui ID 用完整 64 位键
+
+combat-test 暴露：旧面板卡片 ID 走 `PushID((int)e.guid)`（低 32 位截断），
+`arena.tileset` 与 `player.png`（同 `…00000001`）并排悬停即触发 ImGui "visible items
+with conflicting ID"。M11 v2 重写后共用视图（`Editor/Tooling/AssetView.h`）的网格 / 列表
+条目 ID 由显示序升为 **`ViewItem::key` 完整 64 位**（资产 = guid；文件夹 / 对话框 =
+`PathKey`；key 0 才回退显示序）：
+
+- 资源面板与文件对话框两消费方同时生效；文件夹树行维持 `tree.<path>`（全路径唯一）。
+- 回归钉板：`--smoke-assets` 夹具 `twin.clip` 与 `smoke.png` 低 32 位同值并排，
+  裁决位 `id = g_imguiErrorCount == 0`（旧截断形态悬停必红）。
+- 数据面：combat-test 生成器改名字哈希发号（全宽 / 低 32 位两两唯一），guid-lint R5
+  拦零填充家族 GUID；存量工程家族迁移归各自下次重生成。
+- 详见 [S1 批文件](../Plans/M11/2026-11-27-s1-id-conflict.md) 与
+  [DevLog](../DevLog/2026-11-27-asset-panel-imgui-id-conflict.md)。
+
 ## 关联
 
 - [M11.md](../Plans/M11/M11.md)（枢纽页）/ [批⓪ 设计稿](../Plans/M11/2026-11-26-b0-design-and-kickoff.md)（现状核实 ×19 + 规格细则 + 批次与验收 + 微验证 T1–T3）

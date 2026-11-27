@@ -969,7 +969,7 @@ void AssetBrowserPanel::DrawTree(EditorApp& app, const Layout& L, float x, float
                     NavigateTo(dir);
                 }
             }
-            if (!dragging && ImGui::BeginPopupContextItem("tree_ctx")) {
+            if (!dragging && ImGui::BeginPopupContextItem()) { // 弹出层 ID 跟行 ID 走
                 if (n.dir)
                     FolderMenu(app, dir);
                 else
@@ -1283,7 +1283,10 @@ bool AssetBrowserPanel::OnCell(EditorApp& app, const av::CellState& st, const Me
 
     // ---- 右键：未选中则单选它 → 上下文菜单（系统文件管理器语义）----
     if (st.rightPress && !st.selected) sel_.SelectOnly(it.key);
-    if (ImGui::BeginPopupContextItem(it.isDir ? "folder_ctx" : "asset_ctx")) {
+    // 弹出层 ID 跟条目 ID 走（无参 = LastItemData.ID）——旧的共享 "asset_ctx" 在
+    // 菜单打开时会被每张卡各 Begin 一次，菜单项重复提交 → ImGui 可见控件 ID 冲突
+    // （2026-11-27 冒烟实测 id=0xf23edba8 帧 234）。
+    if (ImGui::BeginPopupContextItem()) {
         if (it.isDir)
             FolderMenu(app, it.path);
         else

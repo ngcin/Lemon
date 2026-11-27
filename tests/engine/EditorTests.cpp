@@ -19,6 +19,7 @@
 #include <filesystem>
 #include <fstream>
 #include <thread>
+#include <unordered_set>
 #include "Audio/AudioChannel.h" // M6c 批②：命令通道（World.h 链亦达，显式声明测试意图）
 #include "Audio/AudioEngine.h"
 #include "Audio/BakedClip.h"
@@ -141,14 +142,14 @@ void TestMetaGuidRoundtrip() {
     });
     Expect(legacyZero, "legacy guid stays 0 (no implicit rewrite)");
 
-    // 生成器：连续 1000 个不撞、非全零
-    uint64_t first = lemon::GenerateGuid();
+    // 生成器：连续 1000 个两两互异、非全零（此前只与首个比较 = 空心断言）
+    std::unordered_set<uint64_t> seen;
     bool allDistinct = true;
     for (int i = 0; i < 1000; ++i) {
-        uint64_t g = lemon::GenerateGuid();
-        if (g == 0 || g == first) allDistinct = false;
+        const uint64_t g = lemon::GenerateGuid();
+        if (g == 0 || !seen.insert(g).second) allDistinct = false;
     }
-    Expect(allDistinct, "guid generator 1000 distinct");
+    Expect(allDistinct && seen.size() == 1000, "guid generator 1000 pairwise distinct");
 }
 
 // ---- M4.1：编辑器元数据健全性（内核 #6；Inspector 控件渲染的前提）----

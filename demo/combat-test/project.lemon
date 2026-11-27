@@ -1,7 +1,7 @@
 {
   "engineVersion": "0.5.0-m9",
   "entryScene": "Scenes/Combat.scene",
-  "guid": "7e5c000000000001",
+  "guid": "9449dd1188c976e6",
   "name": "combat-test",
   "schemaVersion": 1
 }

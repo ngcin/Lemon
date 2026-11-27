@@ -3,23 +3,23 @@
   "schemaVersion": 1,
   "segments": [
     {
-      "clip": "7e5c200000000001",
+      "clip": "cce9a84077dd6564",
       "name": "idle"
     },
     {
-      "clip": "7e5c200000000002",
+      "clip": "6f853b041b24d30d",
       "name": "walk"
     },
     {
-      "clip": "7e5c200000000003",
+      "clip": "105a2508b563bcfa",
       "name": "attack"
     },
     {
-      "clip": "7e5c200000000004",
+      "clip": "5586d3de51c27671",
       "name": "hurt"
     },
     {
-      "clip": "7e5c200000000005",
+      "clip": "7cc0641ba4959170",
       "name": "death"
     }
   ]

@@ -7,8 +7,11 @@
 #pragma once
 
 #include <algorithm>
+#include <cstdint>
+#include <cstdio>
 #include <string>
 #include <string_view>
+#include <unordered_set>
 
 #include "App/EditorApp.h"
 #include "Interaction/ViewportRenderer.h"
@@ -103,6 +106,56 @@ struct CellState {
 /// 单元命中：调用方刚 ItemAdd 完本单元。选择语义见 SelectionModel::Press / ReleaseCollapse
 void HitCell(const ImRect& bb, ImGuiID id, CellState& st);
 
+// ------------------------------------------------------------ ID 唯一化 ----
+/// 可见条目 ImGui ID 的硬唯一化（2026-11-27 ID 加固）：正常路径 = 完整 64 位 key
+/// 哈希；同一视图本帧已提交条目之间若撞 32 位哈希（ImGuiID 只有 32 位，理论存在），
+/// 按 index/salt 重哈希兜底直到互异。正常路径与原 ID 逐位一致；兜底只撞车时触发
+/// （进程内一次性告警）。注意：只保证本视图可见集内部，不跨窗口/不覆盖其它控件。
+struct ItemIdSet {
+    std::unordered_set<ImGuiID> used;
+
+    ItemIdSet() { used.reserve(64); }
+
+    /// 条目主键（资产 = 完整 guid；文件夹/对话框 = PathKey）；key 0 退回显示序
+    ImGuiID Make(ImGuiWindow* window, const ViewItem& it, int index) {
+        const ImGuiID raw = it.key != 0
+                                ? window->GetID((const void*)(uintptr_t)it.key)
+                                : window->GetID(index);
+        return Dedupe(window, raw, it.key, index);
+    }
+
+    /// 已算好的 ID（列表表头等）：同样参与本帧可见集去重
+    ImGuiID MakeRaw(ImGuiWindow* window, ImGuiID raw, int index) {
+        return Dedupe(window, raw, raw, index);
+    }
+
+private:
+    ImGuiID Dedupe(ImGuiWindow* window, ImGuiID raw, uint64_t key, int index) {
+        if (used.insert(raw).second) return raw;
+        static bool warned = false;
+        if (!warned) {
+            warned = true;
+            std::fprintf(stderr,
+                         "[lemon][warn] av: ImGuiID 32-bit hash collision（key=%016llx "
+                         "index=%d）——按 index 兜底（可见集内硬唯一）\n",
+                         (unsigned long long)key, index);
+        }
+        for (uint64_t salt = 1; salt <= 64; ++salt) {
+            const uint64_t mix = key ^ (0x9E3779B97F4A7C15ull * salt) ^
+                                 ((uint64_t)(uint32_t)index << 32);
+            const ImGuiID id = window->GetID((const void*)(uintptr_t)mix);
+            if (used.insert(id).second) return id;
+        }
+        for (int k = 0; k < 4096; ++k) {
+            const uint64_t mix =
+                0xA5A5A5A5A5A5A5A5ull ^ ((uint64_t)(uint32_t)index << 20) ^ (uint64_t)k;
+            const ImGuiID id = window->GetID((const void*)(uintptr_t)mix);
+            if (used.insert(id).second) return id;
+        }
+        return raw; // 理论不可达（2^32 空间内已试 >4k 个）
+    }
+};
+
 /// 填充 CellState 的选中 / 焦点位 + 命中
 inline void SetupCell(const ViewItem& it, int index, const ImRect& bb, ImGuiID id,
                       const SelectionModel* sel, CellState& st) {
@@ -146,6 +199,7 @@ void Grid(GridParams& p, FThumb&& thumb, FCell&& cell) {
     ImGuiWindow* window = ImGui::GetCurrentWindow();
     if (window->SkipItems) return;
     ImDrawList* dl = window->DrawList;
+    ItemIdSet ids; // 本帧可见集 ID 硬唯一化（先撞车才兜底）
 
     const float cellW = p.thumb + p.pad * 2.0f;
     const int cols = std::max(1, (int)((avail - p.indent * 2.0f + (p.pitchX - cellW)) / p.pitchX));
@@ -176,7 +230,8 @@ void Grid(GridParams& p, FThumb&& thumb, FCell&& cell) {
                 const ViewItem& it = (*p.items)[(size_t)i];
                 const ImVec2 pos(origin.x + (float)col * p.pitchX, origin.y + (float)row * cellH);
                 const ImRect bb(pos, ImVec2(pos.x + cellW, pos.y + cellH));
-                const ImGuiID id = window->GetID(i);
+                // ID = 完整 64 位键；同帧可见集内撞 32 位哈希时按 index 兜底（ItemIdSet）
+                const ImGuiID id = ids.Make(window, it, i);
                 ImGui::ItemAdd(bb, id, nullptr, ImGuiItemFlags_NoNav);
 
                 CellState st;
@@ -277,6 +332,7 @@ void List(ListParams& p, FCells&& cells, FIcon&& icon, FRow&& row) {
     ImGuiWindow* window = ImGui::GetCurrentWindow();
     if (window->SkipItems) return;
     ImDrawList* dl = window->DrawList;
+    ItemIdSet ids; // 本帧可见集 ID 硬唯一化（行 + 表头共用）
     const ImVec2 base = window->DC.CursorStartPos;
 
     // 列位置：内容区（不含滚动条）内、左右各留 indent
@@ -315,7 +371,8 @@ void List(ListParams& p, FCells&& cells, FIcon&& icon, FRow&& row) {
                 if (hy2 - hy1 < 1.0f) continue;
                 const ImRect bb(ImVec2(x0, y1), ImVec2(x3, y2));
                 const ImRect hit(ImVec2(x0, hy1), ImVec2(x3, hy2));
-                const ImGuiID id = window->GetID(i);
+                // 同网格：完整 64 位键 + 同帧可见集撞车兜底（ItemIdSet）
+                const ImGuiID id = ids.Make(window, it, i);
                 ImGui::ItemAdd(hit, id, nullptr, ImGuiItemFlags_NoNav);
                 CellState st;
                 SetupCell(it, i, hit, id, p.sel, st);
@@ -361,7 +418,7 @@ void List(ListParams& p, FCells&& cells, FIcon&& icon, FRow&& row) {
     const SortKey keys[4] = {SortKey::Name, SortKey::Name, SortKey::Size, SortKey::Modified};
     for (int c = 0; c < 4; ++c) {
         const ImRect hb(ImVec2(hx[c] - 4.0f, hdr.Min.y), ImVec2(hx[c] + aw[c], hdr.Max.y));
-        const ImGuiID id = window->GetID(c + 100000);
+        const ImGuiID id = ids.MakeRaw(window, window->GetID(c + 100000), 100000 + c);
         ImGui::ItemAdd(hb, id, nullptr, ImGuiItemFlags_NoNav);
         const bool hover = c != 1 && ImGui::IsItemHovered();
         const bool active = p.sort && c != 1 && p.sort->key == keys[c];

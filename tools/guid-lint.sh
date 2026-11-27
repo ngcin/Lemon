@@ -63,6 +63,30 @@ scan 'const[[:space:]]+uint[[:space:]]+[A-Za-z_]*(Low|low)[A-Za-z0-9_]*[[:space:
 scan 'const[[:space:]]+uint[[:space:]]+[A-Za-z_][A-Za-z0-9_]*[[:space:]]*=[[:space:]]*[0-9]+u?[[:space:]]*;.*低[[:space:]]*32' \
      '硬编码低 32 位常量（十进制形态）——改持 AssetRef/Anim.ClipId 全量 hex'
 
+# R5：零填充家族 GUID（M9 q2 实证：…00000001 家族里 arena.tileset 与 player.png 低 32 位
+# 同值——编辑器旧卡片 ID 只喂低 32 位即撞）。硬扫面 = 生成器真源 + combat-test（首个走
+# 名字哈希发号的工程）；存量工程（svr-test / vs-survivor / Templates）是零填充家族存量，
+# 迁移归各自下次重生成，不在本规则首班车。发号口径 = gen-project.py 的 name_guid。
+scan_family() {
+    local re='"[0-9a-fA-F]{8}0{4}[0-9a-fA-F]{4}"' hit
+    while IFS= read -r hit; do
+        [ -z "${hit}" ] && continue
+        case "${hit}" in *"${ALLOW}"*) continue ;; esac
+        local file line text rest
+        file="${hit%%:*}"
+        rest="${hit#*:}"
+        line="${rest%%:*}"
+        text="${rest#*:}"
+        report "${file}:${line}" \
+            '零填充家族 GUID（低 32 位近乎全零）——异类型资产易同低 32 位；发号改名字哈希（gen-project.py 口径）' \
+            "$(echo "${text}" | sed 's/^[[:space:]]*//')"
+    done < <( { grep -rnIE "${re}" --include='*.py' demo 2>/dev/null
+               grep -rnIE "${re}" demo/combat-test --exclude-dir=.lemon \
+                    --exclude-dir=obj --exclude-dir=bin 2>/dev/null
+               grep -HnIE "${re}" ${SCAN_FILES} 2>/dev/null; } )
+}
+scan_family
+
 if [ "${viol}" -eq 0 ]; then
     n=$(find ${SCAN_DIRS} -name '*.cs' -not -path '*/bin/*' -not -path '*/obj/*' 2>/dev/null | wc -l | tr -d ' ')
     echo "  OK   guid-lint clean (${n} 个 C# 文件 + 模板生成器嵌入源，零手填 GUID 换算)"

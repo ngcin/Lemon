@@ -16,32 +16,84 @@ ROOT = Path(__file__).resolve().parents[1]          # demo/combat-test
 LEMON = ROOT.parents[1]                              # Lemon/
 SRC = Path('/Users/ngcin/GameProjects/Games/TestDemo/Assets')
 
-# ---- GUID 分配（16 hex；低 32 位按类型内唯一）--------------------------------
+# ---- GUID 分配（16 hex；名字哈希推导——全宽/低 32 位两两唯一，重跑稳定）--------
+# 旧表 =「类型前缀 + 零填充计数器」（…00000001 / …00000002…）：异类型资产同低 32 位
+# （arena.tileset 与 player.png 即 …00000001 一对），编辑器卡片 ID 只喂低 32 位就撞
+# （ADR-024 追记 2026-11-27）。改名字 FNV-1a 64（与引擎 Core/Fnv1a64.h 同算法），
+# 并避开低 32 位 < 0x10000 的零填充家族（guid-lint R5）。
+def _fnv1a64(text):
+    h = 0xcbf29ce484222325
+    for b in text.encode('utf-8'):
+        h = ((h ^ b) * 0x100000001b3) & 0xFFFFFFFFFFFFFFFF
+    return h
+
+
+def name_guid(name):
+    h = _fnv1a64('combat-test/' + name)
+    while h == 0 or (h & 0xFFFF0000) == 0:  # 零填充家族：确定性重哈希
+        h = _fnv1a64(f'{h:016x}')
+    return f'{h:016x}'
+
+
 G = {
-    'project':      '7e5c000000000001',
-    'player_sheet': '7e5c100000000001',
-    'mob_sheet':    '7e5c100000000002',
-    'hit_sheet':    '7e5c100000000004',
-    'floor':        '7e5c100000000005',
-    'wall':         '7e5c100000000006',
-    'sword_sprite': '7e5c100000000007',
-    'orb_sheet':    '7e5c100000000008',
-    'tileset':      '7e5c400000000001',
-    'player_ani':   '7e5c300000000001',
-    'mob_ani':      '7e5c300000000002',
-    'skill_ani':    '7e5c300000000003',
+    'project':      name_guid('project'),
+    'player_sheet': name_guid('Assets/player.png'),
+    'mob_sheet':    name_guid('Assets/mob.png'),
+    'hit_sheet':    name_guid('Assets/hit.png'),
+    'floor':        name_guid('Assets/floor.png'),
+    'wall':         name_guid('Assets/wall.png'),
+    'sword_sprite': name_guid('Assets/sword.png'),
+    'orb_sheet':    name_guid('Assets/orb.png'),
+    'tileset':      name_guid('Assets/arena.tileset'),
+    'player_ani':   name_guid('Assets/Animations/player_ani.ani'),
+    'mob_ani':      name_guid('Assets/Animations/mob_ani.ani'),
+    'skill_ani':    name_guid('Assets/Animations/skill_ani.ani'),
 }
 CLIPS = {
-    'p_idle':  '7e5c200000000001', 'p_walk':  '7e5c200000000002',
-    'p_attack':'7e5c200000000003', 'p_hurt':  '7e5c200000000004',
-    'p_death': '7e5c200000000005',
-    'm_idle':  '7e5c200000000011', 'm_walk':  '7e5c200000000012',
-    'm_attack':'7e5c200000000013', 'm_hurt':  '7e5c200000000014',
-    'm_death': '7e5c200000000015',
-    'impact':  '7e5c200000000022',
-    'orb_spin':'7e5c200000000023',
+    'p_idle':  name_guid('Assets/Animations/p_idle.clip'),
+    'p_walk':  name_guid('Assets/Animations/p_walk.clip'),
+    'p_attack': name_guid('Assets/Animations/p_attack.clip'),
+    'p_hurt':  name_guid('Assets/Animations/p_hurt.clip'),
+    'p_death': name_guid('Assets/Animations/p_death.clip'),
+    'm_idle':  name_guid('Assets/Animations/m_idle.clip'),
+    'm_walk':  name_guid('Assets/Animations/m_walk.clip'),
+    'm_attack': name_guid('Assets/Animations/m_attack.clip'),
+    'm_hurt':  name_guid('Assets/Animations/m_hurt.clip'),
+    'm_death': name_guid('Assets/Animations/m_death.clip'),
+    'impact':  name_guid('Assets/Animations/impact.clip'),
+    'orb_spin': name_guid('Assets/Animations/orb_spin.clip'),
 }
 G.update(CLIPS)
+
+SCRIPT_GUIDS = {
+    'GameMain.cs': name_guid('Assets/Scripts/GameMain.cs'),
+    'CombatConfig.cs': name_guid('Assets/Scripts/CombatConfig.cs'),
+    'CombatDirector.cs': name_guid('Assets/Scripts/CombatDirector.cs'),
+    'PlayerBrain.cs': name_guid('Assets/Scripts/PlayerBrain.cs'),
+    'MobBrain.cs': name_guid('Assets/Scripts/MobBrain.cs'),
+    'SwordSystems.cs': name_guid('Assets/Scripts/SwordSystems.cs'),
+    'EffectBrain.cs': name_guid('Assets/Scripts/EffectBrain.cs'),
+    'Game.csproj': name_guid('Assets/Scripts/Game.csproj'),
+    'OrbitSystems.cs': name_guid('Assets/Scripts/OrbitSystems.cs'),
+}
+
+
+def assert_guids_unique():
+    """全宽与低 32 位两两互异 + 非零填充家族（发号面防线，重跑即验）。"""
+    full, low = {}, {}
+    groups = [(f'G.{k}', v) for k, v in G.items()] + [
+        (f'script {k}', v) for k, v in SCRIPT_GUIDS.items()]
+    for label, g in groups:
+        if len(g) != 16 or int(g, 16) == 0:
+            raise SystemExit(f'bad guid: {label} = {g}')
+        if g in full:
+            raise SystemExit(f'guid full-width duplicate: {label} vs {full[g]} = {g}')
+        lo = int(g, 16) & 0xFFFFFFFF
+        if lo in low:
+            raise SystemExit(f'guid low32 duplicate: {label} vs {low[lo]} = {g}')
+        if lo < 0x10000:
+            raise SystemExit(f'guid zero-padded low32 family: {label} = {g}')
+        full[g], low[lo] = label, label
 
 SRC_FILES = {
     'player.png': SRC / 'Dungeon Assets/dungeon_hero_3.0353d952111812c9.png',
@@ -366,18 +418,12 @@ def write_scenes():
 def write_script_metas():
     scripts = ROOT / 'Assets' / 'Scripts'
     scripts.mkdir(parents=True, exist_ok=True)
-    ids = {
-        'GameMain.cs': '7e5c500000000001', 'CombatConfig.cs': '7e5c500000000002',
-        'CombatDirector.cs': '7e5c500000000003', 'PlayerBrain.cs': '7e5c500000000004',
-        'MobBrain.cs': '7e5c500000000005', 'SwordSystems.cs': '7e5c500000000006',
-        'EffectBrain.cs': '7e5c500000000008', 'Game.csproj': '7e5c500000000009',
-        'OrbitSystems.cs': '7e5c50000000000a',
-    }
-    for name, guid in ids.items():
+    for name, guid in SCRIPT_GUIDS.items():
         dump_json(scripts / (name + '.meta'), meta(guid, 'script'))
 
 
 def main():
+    assert_guids_unique()
     copy_assets()
     write_anim_assets()
     write_script_metas()

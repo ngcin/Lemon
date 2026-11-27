@@ -5,23 +5,23 @@ using Lemon;
 
 public static class CombatConfig
 {
-    public const string MobSheet   = "7e5c100000000002";
-    public const string HitSheet   = "7e5c100000000004";
-    public const string SwordSprite= "7e5c100000000007";
-    public const string OrbSheet   = "7e5c100000000008";
+    public const string MobSheet   = "f9c7da426c2864a8";
+    public const string HitSheet   = "f11be81921828203";
+    public const string SwordSprite= "507bc4da5e96ac17";
+    public const string OrbSheet   = "79b6fc8abcfbab7b";
 
-    public const string PIdle   = "7e5c200000000001";
-    public const string PWalk   = "7e5c200000000002";
-    public const string PAttack = "7e5c200000000003";
-    public const string PHurt   = "7e5c200000000004";
-    public const string PDeath  = "7e5c200000000005";
-    public const string MIdle   = "7e5c200000000011";
-    public const string MWalk   = "7e5c200000000012";
-    public const string MAttack = "7e5c200000000013";
-    public const string MHurt   = "7e5c200000000014";
-    public const string MDeath  = "7e5c200000000015";
-    public const string ImpactClip= "7e5c200000000022";
-    public const string OrbClip   = "7e5c200000000023";
+    public const string PIdle   = "cce9a84077dd6564";
+    public const string PWalk   = "6f853b041b24d30d";
+    public const string PAttack = "105a2508b563bcfa";
+    public const string PHurt   = "5586d3de51c27671";
+    public const string PDeath  = "7cc0641ba4959170";
+    public const string MIdle   = "d4bad8286dd88b7b";
+    public const string MWalk   = "d515b23d450dfcd6";
+    public const string MAttack = "f5fd0ed93e92ef39";
+    public const string MHurt   = "372119d67d9944ba";
+    public const string MDeath  = "35e45a7bc54f6ded";
+    public const string ImpactClip= "5564b4e84c481a97";
+    public const string OrbClip   = "7e6b8d9348fe1257";
 
     public static readonly uint PIdleId   = Anim.ClipId(PIdle);
     public static readonly uint PWalkId   = Anim.ClipId(PWalk);

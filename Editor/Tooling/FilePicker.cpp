@@ -918,7 +918,7 @@ void FilePicker::DrawSidebar(EditorApp& app) {
                     av::ColorOf(current ? theme::kTextBright : theme::kText));
                 if (hover) ImGui::SetTooltip("%s", r.path.c_str());
                 if (ImGui::IsItemClicked(ImGuiMouseButton_Left)) NavigateTo(fs::path(r.path));
-                if (r.kind >= 2 && ImGui::BeginPopupContextItem("side_ctx")) {
+                if (r.kind >= 2 && ImGui::BeginPopupContextItem()) { // 弹出层 ID 跟行 ID 走
                     subPopupNow_ = true;
                     const bool fav = r.kind == 2;
                     if (MenuItemHooked(tr(fav ? "fp.unfavorite" : "fp.unrecent"), false,

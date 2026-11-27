@@ -15,6 +15,9 @@ namespace lemon::editor {
 
 class EditorContext;
 
+/// ImGui 错误汇（EditorApp.cpp 定义）：ID 冲突 / 空标签等程序员错误计数——冒烟断言清零
+extern int g_imguiErrorCount;
+
 // ---- M5 批③：--smoke-anim 固定 guid（程序化 4 帧表 + clip；yami 包同段命名）----
 // 注意：夹具 JSON 文本经 GuidToHex(常量) 插值单源化（review 2026-10-02 #81——原
 // 21 处 hex 字面量与常量平行维护，漂移即断言面错位）；新增夹具引用一律走常量
