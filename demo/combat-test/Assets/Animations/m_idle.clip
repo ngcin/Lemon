@@ -1,0 +1,24 @@
+{
+  "fps": 8,
+  "frames": [
+    {
+      "cell": 0,
+      "sheet": "7e5c100000000002"
+    },
+    {
+      "cell": 1,
+      "sheet": "7e5c100000000002"
+    },
+    {
+      "cell": 2,
+      "sheet": "7e5c100000000002"
+    },
+    {
+      "cell": 3,
+      "sheet": "7e5c100000000002"
+    }
+  ],
+  "loop": true,
+  "name": "m_idle",
+  "schemaVersion": 1
+}

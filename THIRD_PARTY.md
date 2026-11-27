@@ -22,6 +22,8 @@
 | Kenney 音频包（impact-sounds / rpg-audio / digital-audio / music-jingles / ui-audio 各取一件） | 2026-10-01 直链下载 | **CC0**（无署名义务） | `Samples/Assets/cc0-audio/` 6 件 + `demo/svr-test/Assets/Audio/ui-click.ogg`（同源 click3）；逐件来源表见包内 README | vs-survivor 模板"全程有声"事件音/UI 音（M6c 批④；模板随引擎再分发走 CC0 零负担面） | M6c 批④ |
 | Kenney Tower Defense (top-down) Pack（美术） | 2026-11-16 本机已有 game-assets-main | **CC0**（无署名义务） | `demo/td-test/Assets/kenney/` 16 件（地形 4/塔 3/敌 4/弹 1/基地 1/奖章 1/岩石 1/镐 1），逐件来源 = PNG/Default size tile 号见 DevLog 2026-11-16 | td-test 真实素材面（M9 综合测试项目） | — |
 | 5 Action Chiptunes（Juhani Junkala） | 2018（OGA 发布） | **CC0** | `Samples/Assets/cc0-audio/bgm.ogg`（取单曲 ogg 循环段；opengameart.org/content/5-chiptunes-action） | 模板 BGM 循环（M6c 批④） | M6c 批④ |
+| TestDemo 角色/地块素材（yami-rpg-editor 工程内美术） | 本机 `Games/TestDemo`（2026-11-26 取） | **CC0**（角色来自 0x72 Dungeon Tileset II，源内 `! cc0 license…txt`；地块来自 `Overworld Tileset Grass`，源内 `_cc0…txt`，均 ⇒ https://0x72.itch.io/dungeontileset-ii） | `demo/combat-test/Assets/` 4 PNG：player 144×32×9 / mob 128×32×8 / floor+wall 16×16（从 Overworld Grass 12×21 图集抠 (1,2)/(10,2)）；`tools/gen-project.py` 拷贝/抠图 | M9 插队批 q2 战斗场景验证 Demo（真实素材最小集，非游戏；地块按用户走查从 Dungeon 改为 Overworld 草地） | M9 q2 |
+| TestDemo 技能素材（Flying Sword 飞剑 sprite / 命中特效） | 同上（2026-11-26 取） | **未从文件确认**——TestDemo 技能目录无独立 LICENSE；按批文件 §8 待用户确认，暂登记不宣称 CC0/MIT | `demo/combat-test/Assets/` 2 PNG：`sword.png`（源 768×128 `Sprite - Sword…png`，生成器按 alpha 转白 + 烘焙 900px 细亮青光束/青晕为 1668×128）/ `hit.png`（224×32×7，`Sprite - Spark Hit…png`） | Flying Sword 忠实移植（环射/追踪/穿透）所需真实素材 | M9 q2（待用户确认） |
 
 ## 保留的第三方版权声明
 
@@ -42,7 +44,11 @@
   发布物致谢页保留。
 - **yami-rpg-editor 素材（MIT）**：Copyright (c) 2025 Yami & Xuran & Contributors ——
   `Samples/Assets/yami-dungeon/`（arpg-ts-chinese 模板 Dungeon Assets 拷贝，文件名去
-  yami 哈希缀）；发布物致谢页保留。
+  yami 哈希缀）；发布物致谢页保留。注意：yami 的 MIT 覆盖**编辑器代码/工程 schema**，
+  不自动覆盖工程内第三方美术——`demo/combat-test/Assets/` 中角色 2 张 + Overworld 地块 2 张许可为
+  **CC0**（0x72's Dungeon Tileset II / Overworld Grass，https://0x72.itch.io/dungeontileset-ii），
+  按其 `! cc0 license…txt` / `_cc0…txt` 登记；技能系 2 张（`sword/hit`）工程内无独立许可文件，
+  已按"未确认"登记并列入批文件 §8 待用户确认，不宣称 CC0/MIT。本项目仍致谢 0x72。
 - **Noto Sans SC（SIL OFL 1.1）**：Copyright 2014-2021 Adobe，Noto 是 Google Inc. 商标 ——
   `Engine/Ui/Fonts/`（OFL 全文同目录 `OFL.txt`；OFL 要求随字体再分发许可证文本，
   打包线归 M8 落）。

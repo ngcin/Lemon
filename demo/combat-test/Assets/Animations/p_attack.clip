@@ -1,0 +1,20 @@
+{
+  "fps": 10,
+  "frames": [
+    {
+      "cell": 8,
+      "sheet": "7e5c100000000001"
+    },
+    {
+      "cell": 0,
+      "sheet": "7e5c100000000001"
+    },
+    {
+      "cell": 8,
+      "sheet": "7e5c100000000001"
+    }
+  ],
+  "loop": false,
+  "name": "p_attack",
+  "schemaVersion": 1
+}

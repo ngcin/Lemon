@@ -1,0 +1,26 @@
+{
+  "name": "player_ani",
+  "schemaVersion": 1,
+  "segments": [
+    {
+      "clip": "7e5c200000000001",
+      "name": "idle"
+    },
+    {
+      "clip": "7e5c200000000002",
+      "name": "walk"
+    },
+    {
+      "clip": "7e5c200000000003",
+      "name": "attack"
+    },
+    {
+      "clip": "7e5c200000000004",
+      "name": "hurt"
+    },
+    {
+      "clip": "7e5c200000000005",
+      "name": "death"
+    }
+  ]
+}

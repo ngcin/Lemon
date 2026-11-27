@@ -1,0 +1,26 @@
+{
+  "name": "mob_ani",
+  "schemaVersion": 1,
+  "segments": [
+    {
+      "clip": "7e5c200000000011",
+      "name": "idle"
+    },
+    {
+      "clip": "7e5c200000000012",
+      "name": "walk"
+    },
+    {
+      "clip": "7e5c200000000013",
+      "name": "attack"
+    },
+    {
+      "clip": "7e5c200000000014",
+      "name": "hurt"
+    },
+    {
+      "clip": "7e5c200000000015",
+      "name": "death"
+    }
+  ]
+}

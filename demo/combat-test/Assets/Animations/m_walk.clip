@@ -1,0 +1,24 @@
+{
+  "fps": 12,
+  "frames": [
+    {
+      "cell": 4,
+      "sheet": "7e5c100000000002"
+    },
+    {
+      "cell": 5,
+      "sheet": "7e5c100000000002"
+    },
+    {
+      "cell": 6,
+      "sheet": "7e5c100000000002"
+    },
+    {
+      "cell": 7,
+      "sheet": "7e5c100000000002"
+    }
+  ],
+  "loop": true,
+  "name": "m_walk",
+  "schemaVersion": 1
+}

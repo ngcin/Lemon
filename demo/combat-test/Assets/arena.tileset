@@ -1,0 +1,20 @@
+{
+  "cell": [
+    16,
+    16
+  ],
+  "name": "combat-dungeon",
+  "schemaVersion": 1,
+  "tiles": [
+    {
+      "group": 0,
+      "solid": false,
+      "sprite": "7e5c100000000005"
+    },
+    {
+      "group": 0,
+      "solid": true,
+      "sprite": "7e5c100000000006"
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "fps": 14,
+  "frames": [
+    {
+      "cell": 0,
+      "sheet": "7e5c100000000004"
+    },
+    {
+      "cell": 1,
+      "sheet": "7e5c100000000004"
+    },
+    {
+      "cell": 2,
+      "sheet": "7e5c100000000004"
+    },
+    {
+      "cell": 3,
+      "sheet": "7e5c100000000004"
+    },
+    {
+      "cell": 4,
+      "sheet": "7e5c100000000004"
+    },
+    {
+      "cell": 5,
+      "sheet": "7e5c100000000004"
+    },
+    {
+      "cell": 6,
+      "sheet": "7e5c100000000004"
+    }
+  ],
+  "loop": false,
+  "name": "impact",
+  "schemaVersion": 1
+}

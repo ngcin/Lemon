@@ -1,0 +1,14 @@
+{
+  "name": "skill_ani",
+  "schemaVersion": 1,
+  "segments": [
+    {
+      "clip": "7e5c200000000022",
+      "name": "impact"
+    },
+    {
+      "clip": "7e5c200000000023",
+      "name": "orb"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "fps": 10,
+  "frames": [
+    {
+      "cell": 0,
+      "sheet": "7e5c100000000002"
+    }
+  ],
+  "loop": false,
+  "name": "m_hurt",
+  "schemaVersion": 1
+}
