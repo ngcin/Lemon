@@ -89,6 +89,8 @@ MyGame/                                   # 用户项目（升级永不触碰）
 > **M9 批④ TilePalette 注（2026-11-09，[ADR-021 S1 修订注记](../ADR/ADR-021-Tilemap-Data-Rendering-Navigation.md)）**：`.tileset` 增**可选** `"empty": <tiles 下标>`（擦除工具落点；缺省 = 无空瓦，值域越界拒载）；`SerializeTilesetJson` = 碰撞 solid/空瓦编辑回写的规范化序列化器（solid/group 恒写，autotile/empty 按在场输出）。样例 `autotile-ground` 增 48 号透明空瓦（solid=true、group=0）+ `"empty":47`；生成器产物 97→**99**（48 PNG/meta + tileset + meta + README）。面板/五工具/笔画 Undo 的编辑面口径见 05 §7 批④ 注。
 >
 > **M9 S2 瓦片类型管理注（2026-11-25，[批文件](../Plans/M9/2026-11-25-s2-tileset-add-tile-ui.md)）**：`tiles[]` 编辑全 UI 化——`assets::AppendTile`（guid 非零 + `kTilesetMaxTiles` 4096 上限校验的尾部追加单源；**append-only 契约**：场景瓦存 tiles 下标，不提供中段插删）+ 面板 `AddTile/SetTileGroup/SetTileSprite` 三操作，写回复用 `WriteTileset`（SerializeTilesetJson + 原子写 + Rescan + ResolveTilemap）。`.tileset` JSON 手改需求收窄到自动瓦表（maskToTile，生成器路线）。
+>
+> **2026-11-27 修订（[ADR-027 D4](../ADR/ADR-027-Tilemap-Layers.md)，待实施）**：`.tileset` 的 `empty` 键降为**遗留键**（照读、无行为）；「未画」改由场景数据里的哨兵 `kNoTile = UINT32_MAX` 表达，擦除恒可用，「设为空瓦 / 清除空瓦」入口移除。
 
 - **热重载**：`FileWatcher`（线程轮询，Luma 同款）触发增量导入 → 按依赖图通知（纹理变更 → 重建图集页 → 受影响场景视口刷新标记）。运行中 Play 的资产热替换（贴图/参数即时生效，音效不中断）。
 
@@ -165,6 +167,8 @@ MyGame/                                   # 用户项目（升级永不触碰）
 - 格式三处消费（编辑器、运行时、C# SDK）共用同一 C++ codec；C# 侧不需要读写场景文件（经 API）。
 
 > **2026-11-08 修订（[ADR-021 S2/D5](../ADR/ADR-021-Tilemap-Data-Rendering-Navigation.md)，M9 追认）**：tilemap 段定形 = `"tilemap":{w,h,cell,tileset:<guid hex>,tiles:<RLE>}`（**增量键，schemaVersion 维持 2**，无键 = 无 tilemap 旧档零漂移）；上草案的 **`collision` 键不落地**——碰撞派生自 `.tileset` 的 solid 标志（单层 terrain，D5）。**RLE 字母表改判**：yami base64 风格草案（`~MC#Ae`）不取，定形为十进制文本 `次数x值;次数x值;…`（单例省 `1x`，diff 友好）；解码校验展开长度 == w×h、值域越界拒载红字；引擎 C++ 单源三处共用纪律不变。
+>
+> **2026-11-27 修订（[ADR-027 D8 / S2](../ADR/ADR-027-Tilemap-Layers.md)，待实施）**：场景 schemaVersion 2 → **3**，tilemap 段改为 `layers[]`（每层 `id / name / tileset / order / collision / enabled / tiles`）；v2 单层段迁移为 `layers[0]`（Ground，order −32768），画面与碰撞不变。`Migrate` 版本戳改逐级（`fromVersion + 1`）。
 
 ## 4. Prefab
 

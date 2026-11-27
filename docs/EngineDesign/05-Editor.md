@@ -241,6 +241,8 @@ struct Chase { LEMON_FIELD(speed, Range{0,500}); LEMON_FIELD(aggroRange); LEMON_
 > 不动下标）与组 DragInt = `SetTileGroup`（两防线落盘前拦：自动瓦表引用瓦拒移出组 /
 > 空瓦拒入组）。写回复用单点 `WriteTileset`；换贴落盘延迟到 `EndCombo` 后（Rescan 在
 > `Entries()` 遍历中途重排容器——迭代器失效防线）。同 sprite 多瓦合法（透明碰撞瓦用例）。
+
+> **2026-11-27 修订（[ADR-027](../ADR/ADR-027-Tilemap-Layers.md) / [ADR-026 D3](../ADR/ADR-026-Sprite-Sort-Exact-Order.md)，待实施）**：**多层瓦片地图的编辑面**（设计稿 [`docs/TilemapLayers/`](../TilemapLayers/prototype-overview.svg)）——层级树顶「瓦片地图」合成组 + 每层一行（眼睛 = 持久化启用 / 锁 = 会话态 / 「活动」徽标）；单击 = 选中 = 活动图层 = 笔刷目标；拖序即改 order；「实体」分隔线之上 = 盖在实体上、之下 = 垫在实体下，只是编辑器对 order 取值的约定（线下自 −32768 起每层 +1、线上自 32767 起每层 −1）。选择模型新增与实体互斥的「图层选中」态；**不新增面板**（检查器加图层页、TilePalette 顶部加图层条）。精灵渲染器字段表加「按 Y 排序」勾选行。上注「擦除落点 = `empty` 键」随哨兵落地作废。实施进度见 [M12](../Plans/M12/M12.md)。
 | **AnimationEditor** | 帧序列拖拽、每帧时长、Loop 模式（Once/Loop/PingPong/Random/Queue，duality SpriteAnimator 设计）、实时预览、帧事件打点 | duality 思想 + 自研 |
 | **ParticleEditor** | 发射器全参数 + 曲线（颜色/尺寸/速率）实时预览、预设保存为资产 | Luma 思想；模拟即运行时粒子系统 |
 

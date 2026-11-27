@@ -1,0 +1,1937 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="3446" viewBox="0 0 1400 3446" font-family="-apple-system,'PingFang SC','Helvetica Neue','Microsoft YaHei',sans-serif">
+<title>Lemon 多层瓦片地图 · 瓦片面板</title>
+<rect width="1400" height="3446" fill="#0F0F11"/>
+<defs>
+<g id="grass0"><rect x="0" y="0" width="3" height="1" fill="#5FA83F"/>
+<rect x="3" y="0" width="1" height="1" fill="#4E8F33"/>
+<rect x="4" y="0" width="2" height="1" fill="#5FA83F"/>
+<rect x="6" y="0" width="1" height="1" fill="#4E8F33"/>
+<rect x="7" y="0" width="1" height="1" fill="#5FA83F"/>
+<rect x="8" y="0" width="1" height="1" fill="#4E8F33"/>
+<rect x="9" y="0" width="1" height="1" fill="#6FC34E"/>
+<rect x="10" y="0" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="1" width="8" height="1" fill="#5FA83F"/>
+<rect x="8" y="1" width="1" height="1" fill="#4E8F33"/>
+<rect x="9" y="1" width="2" height="1" fill="#5FA83F"/>
+<rect x="11" y="1" width="1" height="1" fill="#4E8F33"/>
+<rect x="0" y="2" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="2" width="1" height="1" fill="#4E8F33"/>
+<rect x="2" y="2" width="1" height="1" fill="#5FA83F"/>
+<rect x="3" y="2" width="1" height="1" fill="#4E8F33"/>
+<rect x="4" y="2" width="5" height="1" fill="#5FA83F"/>
+<rect x="9" y="2" width="1" height="1" fill="#4E8F33"/>
+<rect x="10" y="2" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="3" width="1" height="1" fill="#4E8F33"/>
+<rect x="1" y="3" width="1" height="1" fill="#6FC34E"/>
+<rect x="2" y="3" width="1" height="1" fill="#5FA83F"/>
+<rect x="3" y="3" width="1" height="1" fill="#6FC34E"/>
+<rect x="4" y="3" width="5" height="1" fill="#5FA83F"/>
+<rect x="9" y="3" width="1" height="1" fill="#6FC34E"/>
+<rect x="10" y="3" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="4" width="5" height="1" fill="#5FA83F"/>
+<rect x="5" y="4" width="1" height="1" fill="#4E8F33"/>
+<rect x="6" y="4" width="1" height="1" fill="#5FA83F"/>
+<rect x="7" y="4" width="1" height="1" fill="#6FC34E"/>
+<rect x="8" y="4" width="1" height="1" fill="#4E8F33"/>
+<rect x="9" y="4" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="5" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="5" width="2" height="1" fill="#6FC34E"/>
+<rect x="4" y="5" width="1" height="1" fill="#4E8F33"/>
+<rect x="5" y="5" width="5" height="1" fill="#5FA83F"/>
+<rect x="10" y="5" width="1" height="1" fill="#6FC34E"/>
+<rect x="11" y="5" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="6" width="1" height="1" fill="#6FC34E"/>
+<rect x="1" y="6" width="2" height="1" fill="#5FA83F"/>
+<rect x="3" y="6" width="1" height="1" fill="#6FC34E"/>
+<rect x="4" y="6" width="1" height="1" fill="#4E8F33"/>
+<rect x="5" y="6" width="2" height="1" fill="#5FA83F"/>
+<rect x="7" y="6" width="1" height="1" fill="#4E8F33"/>
+<rect x="8" y="6" width="4" height="1" fill="#5FA83F"/>
+<rect x="0" y="7" width="5" height="1" fill="#5FA83F"/>
+<rect x="5" y="7" width="1" height="1" fill="#4E8F33"/>
+<rect x="6" y="7" width="2" height="1" fill="#5FA83F"/>
+<rect x="8" y="7" width="1" height="1" fill="#6FC34E"/>
+<rect x="9" y="7" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="8" width="6" height="1" fill="#5FA83F"/>
+<rect x="6" y="8" width="1" height="1" fill="#4E8F33"/>
+<rect x="7" y="8" width="5" height="1" fill="#5FA83F"/>
+<rect x="0" y="9" width="5" height="1" fill="#5FA83F"/>
+<rect x="5" y="9" width="1" height="1" fill="#4E8F33"/>
+<rect x="6" y="9" width="3" height="1" fill="#5FA83F"/>
+<rect x="9" y="9" width="1" height="1" fill="#6FC34E"/>
+<rect x="10" y="9" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="10" width="4" height="1" fill="#4E8F33"/>
+<rect x="4" y="10" width="8" height="1" fill="#5FA83F"/>
+<rect x="0" y="11" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="11" width="1" height="1" fill="#6FC34E"/>
+<rect x="2" y="11" width="3" height="1" fill="#5FA83F"/>
+<rect x="5" y="11" width="1" height="1" fill="#6FC34E"/>
+<rect x="6" y="11" width="6" height="1" fill="#5FA83F"/></g>
+<g id="grass1"><rect x="0" y="0" width="8" height="1" fill="#5FA83F"/>
+<rect x="8" y="0" width="1" height="1" fill="#6FC34E"/>
+<rect x="9" y="0" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="1" width="1" height="1" fill="#4E8F33"/>
+<rect x="1" y="1" width="6" height="1" fill="#5FA83F"/>
+<rect x="7" y="1" width="1" height="1" fill="#4E8F33"/>
+<rect x="8" y="1" width="4" height="1" fill="#5FA83F"/>
+<rect x="0" y="2" width="4" height="1" fill="#5FA83F"/>
+<rect x="4" y="2" width="1" height="1" fill="#4E8F33"/>
+<rect x="5" y="2" width="5" height="1" fill="#5FA83F"/>
+<rect x="10" y="2" width="1" height="1" fill="#6FC34E"/>
+<rect x="11" y="2" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="3" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="3" width="1" height="1" fill="#4E8F33"/>
+<rect x="2" y="3" width="2" height="1" fill="#5FA83F"/>
+<rect x="4" y="3" width="1" height="1" fill="#4E8F33"/>
+<rect x="5" y="3" width="4" height="1" fill="#5FA83F"/>
+<rect x="9" y="3" width="1" height="1" fill="#6FC34E"/>
+<rect x="10" y="3" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="4" width="1" height="1" fill="#6FC34E"/>
+<rect x="1" y="4" width="3" height="1" fill="#5FA83F"/>
+<rect x="4" y="4" width="1" height="1" fill="#4E8F33"/>
+<rect x="5" y="4" width="2" height="1" fill="#5FA83F"/>
+<rect x="7" y="4" width="1" height="1" fill="#4E8F33"/>
+<rect x="8" y="4" width="2" height="1" fill="#5FA83F"/>
+<rect x="10" y="4" width="1" height="1" fill="#4E8F33"/>
+<rect x="11" y="4" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="5" width="1" height="1" fill="#4E8F33"/>
+<rect x="1" y="5" width="1" height="1" fill="#5FA83F"/>
+<rect x="2" y="5" width="1" height="1" fill="#6FC34E"/>
+<rect x="3" y="5" width="1" height="1" fill="#4E8F33"/>
+<rect x="4" y="5" width="3" height="1" fill="#5FA83F"/>
+<rect x="7" y="5" width="2" height="1" fill="#4E8F33"/>
+<rect x="9" y="5" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="6" width="6" height="1" fill="#5FA83F"/>
+<rect x="6" y="6" width="1" height="1" fill="#4E8F33"/>
+<rect x="7" y="6" width="5" height="1" fill="#5FA83F"/>
+<rect x="0" y="7" width="4" height="1" fill="#5FA83F"/>
+<rect x="4" y="7" width="1" height="1" fill="#4E8F33"/>
+<rect x="5" y="7" width="1" height="1" fill="#6FC34E"/>
+<rect x="6" y="7" width="2" height="1" fill="#5FA83F"/>
+<rect x="8" y="7" width="1" height="1" fill="#4E8F33"/>
+<rect x="9" y="7" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="8" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="8" width="1" height="1" fill="#4E8F33"/>
+<rect x="3" y="8" width="1" height="1" fill="#5FA83F"/>
+<rect x="4" y="8" width="1" height="1" fill="#4E8F33"/>
+<rect x="5" y="8" width="1" height="1" fill="#5FA83F"/>
+<rect x="6" y="8" width="1" height="1" fill="#4E8F33"/>
+<rect x="7" y="8" width="5" height="1" fill="#5FA83F"/>
+<rect x="0" y="9" width="2" height="1" fill="#6FC34E"/>
+<rect x="2" y="9" width="1" height="1" fill="#5FA83F"/>
+<rect x="3" y="9" width="1" height="1" fill="#4E8F33"/>
+<rect x="4" y="9" width="6" height="1" fill="#5FA83F"/>
+<rect x="10" y="9" width="1" height="1" fill="#4E8F33"/>
+<rect x="11" y="9" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="10" width="6" height="1" fill="#5FA83F"/>
+<rect x="6" y="10" width="1" height="1" fill="#4E8F33"/>
+<rect x="7" y="10" width="5" height="1" fill="#5FA83F"/>
+<rect x="0" y="11" width="10" height="1" fill="#5FA83F"/>
+<rect x="10" y="11" width="1" height="1" fill="#4E8F33"/>
+<rect x="11" y="11" width="1" height="1" fill="#5FA83F"/></g>
+<g id="grass2"><rect x="0" y="0" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="0" width="1" height="1" fill="#6FC34E"/>
+<rect x="3" y="0" width="2" height="1" fill="#4E8F33"/>
+<rect x="5" y="0" width="6" height="1" fill="#5FA83F"/>
+<rect x="11" y="0" width="1" height="1" fill="#4E8F33"/>
+<rect x="0" y="1" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="1" width="1" height="1" fill="#4E8F33"/>
+<rect x="2" y="1" width="6" height="1" fill="#5FA83F"/>
+<rect x="8" y="1" width="1" height="1" fill="#4E8F33"/>
+<rect x="9" y="1" width="1" height="1" fill="#5FA83F"/>
+<rect x="10" y="1" width="1" height="1" fill="#6FC34E"/>
+<rect x="11" y="1" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="2" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="2" width="1" height="1" fill="#6FC34E"/>
+<rect x="3" y="2" width="3" height="1" fill="#5FA83F"/>
+<rect x="6" y="2" width="1" height="1" fill="#4E8F33"/>
+<rect x="7" y="2" width="1" height="1" fill="#5FA83F"/>
+<rect x="8" y="2" width="1" height="1" fill="#4E8F33"/>
+<rect x="9" y="2" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="3" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="3" width="1" height="1" fill="#6FC34E"/>
+<rect x="3" y="3" width="2" height="1" fill="#5FA83F"/>
+<rect x="5" y="3" width="1" height="1" fill="#4E8F33"/>
+<rect x="6" y="3" width="3" height="1" fill="#5FA83F"/>
+<rect x="9" y="3" width="1" height="1" fill="#6FC34E"/>
+<rect x="10" y="3" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="4" width="8" height="1" fill="#5FA83F"/>
+<rect x="8" y="4" width="1" height="1" fill="#6FC34E"/>
+<rect x="9" y="4" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="5" width="1" height="1" fill="#4E8F33"/>
+<rect x="1" y="5" width="1" height="1" fill="#5FA83F"/>
+<rect x="2" y="5" width="2" height="1" fill="#6FC34E"/>
+<rect x="4" y="5" width="2" height="1" fill="#5FA83F"/>
+<rect x="6" y="5" width="1" height="1" fill="#6FC34E"/>
+<rect x="7" y="5" width="5" height="1" fill="#5FA83F"/>
+<rect x="0" y="6" width="4" height="1" fill="#5FA83F"/>
+<rect x="4" y="6" width="1" height="1" fill="#6FC34E"/>
+<rect x="5" y="6" width="1" height="1" fill="#5FA83F"/>
+<rect x="6" y="6" width="1" height="1" fill="#6FC34E"/>
+<rect x="7" y="6" width="1" height="1" fill="#5FA83F"/>
+<rect x="8" y="6" width="1" height="1" fill="#4E8F33"/>
+<rect x="9" y="6" width="1" height="1" fill="#5FA83F"/>
+<rect x="10" y="6" width="1" height="1" fill="#4E8F33"/>
+<rect x="11" y="6" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="7" width="8" height="1" fill="#5FA83F"/>
+<rect x="8" y="7" width="2" height="1" fill="#4E8F33"/>
+<rect x="10" y="7" width="1" height="1" fill="#5FA83F"/>
+<rect x="11" y="7" width="1" height="1" fill="#4E8F33"/>
+<rect x="0" y="8" width="11" height="1" fill="#5FA83F"/>
+<rect x="11" y="8" width="1" height="1" fill="#4E8F33"/>
+<rect x="0" y="9" width="5" height="1" fill="#5FA83F"/>
+<rect x="5" y="9" width="1" height="1" fill="#6FC34E"/>
+<rect x="6" y="9" width="6" height="1" fill="#5FA83F"/>
+<rect x="0" y="10" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="10" width="1" height="1" fill="#6FC34E"/>
+<rect x="3" y="10" width="2" height="1" fill="#5FA83F"/>
+<rect x="5" y="10" width="1" height="1" fill="#6FC34E"/>
+<rect x="6" y="10" width="2" height="1" fill="#5FA83F"/>
+<rect x="8" y="10" width="2" height="1" fill="#4E8F33"/>
+<rect x="10" y="10" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="11" width="5" height="1" fill="#5FA83F"/>
+<rect x="5" y="11" width="2" height="1" fill="#4E8F33"/>
+<rect x="7" y="11" width="3" height="1" fill="#5FA83F"/>
+<rect x="10" y="11" width="2" height="1" fill="#4E8F33"/></g>
+<g id="water0"><rect x="0" y="0" width="8" height="1" fill="#3E7FB8"/>
+<rect x="8" y="0" width="1" height="1" fill="#2F6AA0"/>
+<rect x="9" y="0" width="1" height="1" fill="#3E7FB8"/>
+<rect x="10" y="0" width="1" height="1" fill="#2F6AA0"/>
+<rect x="11" y="0" width="1" height="1" fill="#5A9BD0"/>
+<rect x="0" y="1" width="2" height="1" fill="#3E7FB8"/>
+<rect x="2" y="1" width="1" height="1" fill="#5A9BD0"/>
+<rect x="3" y="1" width="4" height="1" fill="#3E7FB8"/>
+<rect x="7" y="1" width="1" height="1" fill="#2F6AA0"/>
+<rect x="8" y="1" width="4" height="1" fill="#3E7FB8"/>
+<rect x="0" y="2" width="12" height="1" fill="#3E7FB8"/>
+<rect x="0" y="3" width="8" height="1" fill="#3E7FB8"/>
+<rect x="8" y="3" width="2" height="1" fill="#5A9BD0"/>
+<rect x="10" y="3" width="1" height="1" fill="#2F6AA0"/>
+<rect x="11" y="3" width="1" height="1" fill="#5A9BD0"/>
+<rect x="0" y="4" width="2" height="1" fill="#3E7FB8"/>
+<rect x="2" y="4" width="1" height="1" fill="#2F6AA0"/>
+<rect x="3" y="4" width="1" height="1" fill="#3E7FB8"/>
+<rect x="4" y="4" width="1" height="1" fill="#5A9BD0"/>
+<rect x="5" y="4" width="1" height="1" fill="#3E7FB8"/>
+<rect x="6" y="4" width="1" height="1" fill="#2F6AA0"/>
+<rect x="7" y="4" width="5" height="1" fill="#3E7FB8"/>
+<rect x="0" y="5" width="2" height="1" fill="#3E7FB8"/>
+<rect x="2" y="5" width="1" height="1" fill="#5A9BD0"/>
+<rect x="3" y="5" width="1" height="1" fill="#3E7FB8"/>
+<rect x="4" y="5" width="1" height="1" fill="#2F6AA0"/>
+<rect x="5" y="5" width="3" height="1" fill="#3E7FB8"/>
+<rect x="8" y="5" width="1" height="1" fill="#2F6AA0"/>
+<rect x="9" y="5" width="1" height="1" fill="#3E7FB8"/>
+<rect x="10" y="5" width="1" height="1" fill="#5A9BD0"/>
+<rect x="11" y="5" width="1" height="1" fill="#3E7FB8"/>
+<rect x="0" y="6" width="1" height="1" fill="#2F6AA0"/>
+<rect x="1" y="6" width="6" height="1" fill="#3E7FB8"/>
+<rect x="7" y="6" width="1" height="1" fill="#2F6AA0"/>
+<rect x="8" y="6" width="2" height="1" fill="#3E7FB8"/>
+<rect x="10" y="6" width="1" height="1" fill="#2F6AA0"/>
+<rect x="11" y="6" width="1" height="1" fill="#3E7FB8"/>
+<rect x="0" y="7" width="7" height="1" fill="#3E7FB8"/>
+<rect x="7" y="7" width="1" height="1" fill="#5A9BD0"/>
+<rect x="8" y="7" width="4" height="1" fill="#3E7FB8"/>
+<rect x="0" y="8" width="1" height="1" fill="#3E7FB8"/>
+<rect x="1" y="8" width="1" height="1" fill="#2F6AA0"/>
+<rect x="2" y="8" width="6" height="1" fill="#3E7FB8"/>
+<rect x="8" y="8" width="1" height="1" fill="#5A9BD0"/>
+<rect x="9" y="8" width="3" height="1" fill="#3E7FB8"/>
+<rect x="0" y="9" width="1" height="1" fill="#5A9BD0"/>
+<rect x="1" y="9" width="9" height="1" fill="#3E7FB8"/>
+<rect x="10" y="9" width="1" height="1" fill="#5A9BD0"/>
+<rect x="11" y="9" width="1" height="1" fill="#3E7FB8"/>
+<rect x="0" y="10" width="5" height="1" fill="#3E7FB8"/>
+<rect x="5" y="10" width="1" height="1" fill="#2F6AA0"/>
+<rect x="6" y="10" width="2" height="1" fill="#5A9BD0"/>
+<rect x="8" y="10" width="4" height="1" fill="#3E7FB8"/>
+<rect x="0" y="11" width="3" height="1" fill="#3E7FB8"/>
+<rect x="3" y="11" width="1" height="1" fill="#2F6AA0"/>
+<rect x="4" y="11" width="8" height="1" fill="#3E7FB8"/></g>
+<g id="water1"><rect x="0" y="0" width="1" height="1" fill="#3E7FB8"/>
+<rect x="1" y="0" width="1" height="1" fill="#2F6AA0"/>
+<rect x="2" y="0" width="2" height="1" fill="#3E7FB8"/>
+<rect x="4" y="0" width="1" height="1" fill="#2F6AA0"/>
+<rect x="5" y="0" width="2" height="1" fill="#3E7FB8"/>
+<rect x="7" y="0" width="1" height="1" fill="#2F6AA0"/>
+<rect x="8" y="0" width="4" height="1" fill="#3E7FB8"/>
+<rect x="0" y="1" width="6" height="1" fill="#3E7FB8"/>
+<rect x="6" y="1" width="1" height="1" fill="#2F6AA0"/>
+<rect x="7" y="1" width="3" height="1" fill="#3E7FB8"/>
+<rect x="10" y="1" width="1" height="1" fill="#5A9BD0"/>
+<rect x="11" y="1" width="1" height="1" fill="#3E7FB8"/>
+<rect x="0" y="2" width="11" height="1" fill="#3E7FB8"/>
+<rect x="11" y="2" width="1" height="1" fill="#5A9BD0"/>
+<rect x="0" y="3" width="2" height="1" fill="#3E7FB8"/>
+<rect x="2" y="3" width="1" height="1" fill="#2F6AA0"/>
+<rect x="3" y="3" width="1" height="1" fill="#3E7FB8"/>
+<rect x="4" y="3" width="1" height="1" fill="#5A9BD0"/>
+<rect x="5" y="3" width="4" height="1" fill="#3E7FB8"/>
+<rect x="9" y="3" width="1" height="1" fill="#5A9BD0"/>
+<rect x="10" y="3" width="2" height="1" fill="#3E7FB8"/>
+<rect x="0" y="4" width="6" height="1" fill="#3E7FB8"/>
+<rect x="6" y="4" width="1" height="1" fill="#5A9BD0"/>
+<rect x="7" y="4" width="5" height="1" fill="#3E7FB8"/>
+<rect x="0" y="5" width="2" height="1" fill="#3E7FB8"/>
+<rect x="2" y="5" width="1" height="1" fill="#5A9BD0"/>
+<rect x="3" y="5" width="3" height="1" fill="#3E7FB8"/>
+<rect x="6" y="5" width="1" height="1" fill="#2F6AA0"/>
+<rect x="7" y="5" width="1" height="1" fill="#5A9BD0"/>
+<rect x="8" y="5" width="4" height="1" fill="#3E7FB8"/>
+<rect x="0" y="6" width="1" height="1" fill="#2F6AA0"/>
+<rect x="1" y="6" width="5" height="1" fill="#3E7FB8"/>
+<rect x="6" y="6" width="1" height="1" fill="#2F6AA0"/>
+<rect x="7" y="6" width="2" height="1" fill="#3E7FB8"/>
+<rect x="9" y="6" width="1" height="1" fill="#2F6AA0"/>
+<rect x="10" y="6" width="2" height="1" fill="#3E7FB8"/>
+<rect x="0" y="7" width="11" height="1" fill="#3E7FB8"/>
+<rect x="11" y="7" width="1" height="1" fill="#2F6AA0"/>
+<rect x="0" y="8" width="3" height="1" fill="#3E7FB8"/>
+<rect x="3" y="8" width="1" height="1" fill="#2F6AA0"/>
+<rect x="4" y="8" width="5" height="1" fill="#3E7FB8"/>
+<rect x="9" y="8" width="2" height="1" fill="#5A9BD0"/>
+<rect x="11" y="8" width="1" height="1" fill="#3E7FB8"/>
+<rect x="0" y="9" width="12" height="1" fill="#3E7FB8"/>
+<rect x="0" y="10" width="12" height="1" fill="#3E7FB8"/>
+<rect x="0" y="11" width="3" height="1" fill="#3E7FB8"/>
+<rect x="3" y="11" width="2" height="1" fill="#2F6AA0"/>
+<rect x="5" y="11" width="2" height="1" fill="#3E7FB8"/>
+<rect x="7" y="11" width="1" height="1" fill="#2F6AA0"/>
+<rect x="8" y="11" width="4" height="1" fill="#3E7FB8"/></g>
+<g id="dirt0"><rect x="0" y="0" width="1" height="1" fill="#8A6A43"/>
+<rect x="1" y="0" width="1" height="1" fill="#735634"/>
+<rect x="2" y="0" width="1" height="1" fill="#8A6A43"/>
+<rect x="3" y="0" width="1" height="1" fill="#735634"/>
+<rect x="4" y="0" width="4" height="1" fill="#8A6A43"/>
+<rect x="8" y="0" width="2" height="1" fill="#735634"/>
+<rect x="10" y="0" width="2" height="1" fill="#8A6A43"/>
+<rect x="0" y="1" width="2" height="1" fill="#8A6A43"/>
+<rect x="2" y="1" width="1" height="1" fill="#735634"/>
+<rect x="3" y="1" width="1" height="1" fill="#8A6A43"/>
+<rect x="4" y="1" width="1" height="1" fill="#735634"/>
+<rect x="5" y="1" width="1" height="1" fill="#8A6A43"/>
+<rect x="6" y="1" width="1" height="1" fill="#735634"/>
+<rect x="7" y="1" width="5" height="1" fill="#8A6A43"/>
+<rect x="0" y="2" width="1" height="1" fill="#735634"/>
+<rect x="1" y="2" width="7" height="1" fill="#8A6A43"/>
+<rect x="8" y="2" width="1" height="1" fill="#735634"/>
+<rect x="9" y="2" width="3" height="1" fill="#8A6A43"/>
+<rect x="0" y="3" width="2" height="1" fill="#8A6A43"/>
+<rect x="2" y="3" width="1" height="1" fill="#735634"/>
+<rect x="3" y="3" width="2" height="1" fill="#8A6A43"/>
+<rect x="5" y="3" width="1" height="1" fill="#735634"/>
+<rect x="6" y="3" width="3" height="1" fill="#8A6A43"/>
+<rect x="9" y="3" width="1" height="1" fill="#9C7B50"/>
+<rect x="10" y="3" width="1" height="1" fill="#8A6A43"/>
+<rect x="11" y="3" width="1" height="1" fill="#735634"/>
+<rect x="0" y="4" width="6" height="1" fill="#8A6A43"/>
+<rect x="6" y="4" width="1" height="1" fill="#9C7B50"/>
+<rect x="7" y="4" width="1" height="1" fill="#8A6A43"/>
+<rect x="8" y="4" width="1" height="1" fill="#735634"/>
+<rect x="9" y="4" width="3" height="1" fill="#8A6A43"/>
+<rect x="0" y="5" width="2" height="1" fill="#8A6A43"/>
+<rect x="2" y="5" width="1" height="1" fill="#9C7B50"/>
+<rect x="3" y="5" width="2" height="1" fill="#8A6A43"/>
+<rect x="5" y="5" width="1" height="1" fill="#9C7B50"/>
+<rect x="6" y="5" width="2" height="1" fill="#8A6A43"/>
+<rect x="8" y="5" width="2" height="1" fill="#9C7B50"/>
+<rect x="10" y="5" width="2" height="1" fill="#8A6A43"/>
+<rect x="0" y="6" width="3" height="1" fill="#8A6A43"/>
+<rect x="3" y="6" width="1" height="1" fill="#735634"/>
+<rect x="4" y="6" width="1" height="1" fill="#9C7B50"/>
+<rect x="5" y="6" width="4" height="1" fill="#8A6A43"/>
+<rect x="9" y="6" width="1" height="1" fill="#9C7B50"/>
+<rect x="10" y="6" width="1" height="1" fill="#8A6A43"/>
+<rect x="11" y="6" width="1" height="1" fill="#735634"/>
+<rect x="0" y="7" width="1" height="1" fill="#8A6A43"/>
+<rect x="1" y="7" width="2" height="1" fill="#735634"/>
+<rect x="3" y="7" width="5" height="1" fill="#8A6A43"/>
+<rect x="8" y="7" width="1" height="1" fill="#735634"/>
+<rect x="9" y="7" width="3" height="1" fill="#8A6A43"/>
+<rect x="0" y="8" width="2" height="1" fill="#8A6A43"/>
+<rect x="2" y="8" width="1" height="1" fill="#9C7B50"/>
+<rect x="3" y="8" width="4" height="1" fill="#8A6A43"/>
+<rect x="7" y="8" width="1" height="1" fill="#9C7B50"/>
+<rect x="8" y="8" width="1" height="1" fill="#8A6A43"/>
+<rect x="9" y="8" width="1" height="1" fill="#735634"/>
+<rect x="10" y="8" width="1" height="1" fill="#8A6A43"/>
+<rect x="11" y="8" width="1" height="1" fill="#9C7B50"/>
+<rect x="0" y="9" width="1" height="1" fill="#735634"/>
+<rect x="1" y="9" width="8" height="1" fill="#8A6A43"/>
+<rect x="9" y="9" width="1" height="1" fill="#735634"/>
+<rect x="10" y="9" width="2" height="1" fill="#8A6A43"/>
+<rect x="0" y="10" width="1" height="1" fill="#9C7B50"/>
+<rect x="1" y="10" width="2" height="1" fill="#8A6A43"/>
+<rect x="3" y="10" width="1" height="1" fill="#735634"/>
+<rect x="4" y="10" width="8" height="1" fill="#8A6A43"/>
+<rect x="0" y="11" width="4" height="1" fill="#8A6A43"/>
+<rect x="4" y="11" width="1" height="1" fill="#9C7B50"/>
+<rect x="5" y="11" width="1" height="1" fill="#735634"/>
+<rect x="6" y="11" width="1" height="1" fill="#8A6A43"/>
+<rect x="7" y="11" width="1" height="1" fill="#9C7B50"/>
+<rect x="8" y="11" width="2" height="1" fill="#8A6A43"/>
+<rect x="10" y="11" width="1" height="1" fill="#735634"/>
+<rect x="11" y="11" width="1" height="1" fill="#8A6A43"/></g>
+<g id="tree0"><rect x="0" y="0" width="3" height="1" fill="#5FA83F"/>
+<rect x="3" y="0" width="1" height="1" fill="#4E8F33"/>
+<rect x="4" y="0" width="4" height="1" fill="#24622D"/>
+<rect x="8" y="0" width="1" height="1" fill="#4E8F33"/>
+<rect x="9" y="0" width="1" height="1" fill="#6FC34E"/>
+<rect x="10" y="0" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="1" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="1" width="2" height="1" fill="#24622D"/>
+<rect x="4" y="1" width="4" height="1" fill="#3C9449"/>
+<rect x="8" y="1" width="2" height="1" fill="#24622D"/>
+<rect x="10" y="1" width="1" height="1" fill="#5FA83F"/>
+<rect x="11" y="1" width="1" height="1" fill="#4E8F33"/>
+<rect x="0" y="2" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="2" width="1" height="1" fill="#24622D"/>
+<rect x="2" y="2" width="2" height="1" fill="#3C9449"/>
+<rect x="4" y="2" width="1" height="1" fill="#2F7A3A"/>
+<rect x="5" y="2" width="4" height="1" fill="#3C9449"/>
+<rect x="9" y="2" width="1" height="1" fill="#2F7A3A"/>
+<rect x="10" y="2" width="1" height="1" fill="#24622D"/>
+<rect x="11" y="2" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="3" width="1" height="1" fill="#4E8F33"/>
+<rect x="1" y="3" width="1" height="1" fill="#24622D"/>
+<rect x="2" y="3" width="1" height="1" fill="#3C9449"/>
+<rect x="3" y="3" width="1" height="1" fill="#2F7A3A"/>
+<rect x="4" y="3" width="6" height="1" fill="#3C9449"/>
+<rect x="10" y="3" width="1" height="1" fill="#24622D"/>
+<rect x="11" y="3" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="4" width="1" height="1" fill="#24622D"/>
+<rect x="1" y="4" width="5" height="1" fill="#3C9449"/>
+<rect x="6" y="4" width="1" height="1" fill="#2F7A3A"/>
+<rect x="7" y="4" width="4" height="1" fill="#3C9449"/>
+<rect x="11" y="4" width="1" height="1" fill="#24622D"/>
+<rect x="0" y="5" width="1" height="1" fill="#24622D"/>
+<rect x="1" y="5" width="1" height="1" fill="#3C9449"/>
+<rect x="2" y="5" width="1" height="1" fill="#2F7A3A"/>
+<rect x="3" y="5" width="8" height="1" fill="#3C9449"/>
+<rect x="11" y="5" width="1" height="1" fill="#24622D"/>
+<rect x="0" y="6" width="1" height="1" fill="#6FC34E"/>
+<rect x="1" y="6" width="1" height="1" fill="#24622D"/>
+<rect x="2" y="6" width="4" height="1" fill="#3C9449"/>
+<rect x="6" y="6" width="1" height="1" fill="#2F7A3A"/>
+<rect x="7" y="6" width="3" height="1" fill="#3C9449"/>
+<rect x="10" y="6" width="1" height="1" fill="#24622D"/>
+<rect x="11" y="6" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="7" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="7" width="2" height="1" fill="#24622D"/>
+<rect x="4" y="7" width="4" height="1" fill="#3C9449"/>
+<rect x="8" y="7" width="2" height="1" fill="#24622D"/>
+<rect x="10" y="7" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="8" width="4" height="1" fill="#5FA83F"/>
+<rect x="4" y="8" width="4" height="1" fill="#24622D"/>
+<rect x="8" y="8" width="4" height="1" fill="#5FA83F"/>
+<rect x="0" y="9" width="5" height="1" fill="#5FA83F"/>
+<rect x="5" y="9" width="2" height="1" fill="#5B3D22"/>
+<rect x="7" y="9" width="2" height="1" fill="#5FA83F"/>
+<rect x="9" y="9" width="1" height="1" fill="#6FC34E"/>
+<rect x="10" y="9" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="10" width="4" height="1" fill="#4E8F33"/>
+<rect x="4" y="10" width="1" height="1" fill="#5FA83F"/>
+<rect x="5" y="10" width="2" height="1" fill="#5B3D22"/>
+<rect x="7" y="10" width="5" height="1" fill="#5FA83F"/>
+<rect x="0" y="11" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="11" width="1" height="1" fill="#6FC34E"/>
+<rect x="2" y="11" width="2" height="1" fill="#5FA83F"/>
+<rect x="4" y="11" width="3" height="1" fill="#5B3D22"/>
+<rect x="7" y="11" width="5" height="1" fill="#5FA83F"/></g>
+<g id="tree1"><rect x="0" y="0" width="4" height="1" fill="#5FA83F"/>
+<rect x="4" y="0" width="4" height="1" fill="#24622D"/>
+<rect x="8" y="0" width="1" height="1" fill="#6FC34E"/>
+<rect x="9" y="0" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="1" width="1" height="1" fill="#4E8F33"/>
+<rect x="1" y="1" width="1" height="1" fill="#5FA83F"/>
+<rect x="2" y="1" width="2" height="1" fill="#24622D"/>
+<rect x="4" y="1" width="4" height="1" fill="#3C9449"/>
+<rect x="8" y="1" width="2" height="1" fill="#24622D"/>
+<rect x="10" y="1" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="2" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="2" width="1" height="1" fill="#24622D"/>
+<rect x="2" y="2" width="2" height="1" fill="#3C9449"/>
+<rect x="4" y="2" width="1" height="1" fill="#2F7A3A"/>
+<rect x="5" y="2" width="4" height="1" fill="#3C9449"/>
+<rect x="9" y="2" width="1" height="1" fill="#2F7A3A"/>
+<rect x="10" y="2" width="1" height="1" fill="#24622D"/>
+<rect x="11" y="2" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="3" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="3" width="1" height="1" fill="#24622D"/>
+<rect x="2" y="3" width="1" height="1" fill="#3C9449"/>
+<rect x="3" y="3" width="1" height="1" fill="#2F7A3A"/>
+<rect x="4" y="3" width="6" height="1" fill="#3C9449"/>
+<rect x="10" y="3" width="1" height="1" fill="#24622D"/>
+<rect x="11" y="3" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="4" width="1" height="1" fill="#24622D"/>
+<rect x="1" y="4" width="5" height="1" fill="#3C9449"/>
+<rect x="6" y="4" width="1" height="1" fill="#2F7A3A"/>
+<rect x="7" y="4" width="4" height="1" fill="#3C9449"/>
+<rect x="11" y="4" width="1" height="1" fill="#24622D"/>
+<rect x="0" y="5" width="1" height="1" fill="#24622D"/>
+<rect x="1" y="5" width="1" height="1" fill="#3C9449"/>
+<rect x="2" y="5" width="1" height="1" fill="#2F7A3A"/>
+<rect x="3" y="5" width="8" height="1" fill="#3C9449"/>
+<rect x="11" y="5" width="1" height="1" fill="#24622D"/>
+<rect x="0" y="6" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="6" width="1" height="1" fill="#24622D"/>
+<rect x="2" y="6" width="4" height="1" fill="#3C9449"/>
+<rect x="6" y="6" width="1" height="1" fill="#2F7A3A"/>
+<rect x="7" y="6" width="3" height="1" fill="#3C9449"/>
+<rect x="10" y="6" width="1" height="1" fill="#24622D"/>
+<rect x="11" y="6" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="7" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="7" width="2" height="1" fill="#24622D"/>
+<rect x="4" y="7" width="4" height="1" fill="#3C9449"/>
+<rect x="8" y="7" width="2" height="1" fill="#24622D"/>
+<rect x="10" y="7" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="8" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="8" width="1" height="1" fill="#4E8F33"/>
+<rect x="3" y="8" width="1" height="1" fill="#5FA83F"/>
+<rect x="4" y="8" width="4" height="1" fill="#24622D"/>
+<rect x="8" y="8" width="4" height="1" fill="#5FA83F"/>
+<rect x="0" y="9" width="2" height="1" fill="#6FC34E"/>
+<rect x="2" y="9" width="1" height="1" fill="#5FA83F"/>
+<rect x="3" y="9" width="1" height="1" fill="#4E8F33"/>
+<rect x="4" y="9" width="1" height="1" fill="#5FA83F"/>
+<rect x="5" y="9" width="2" height="1" fill="#5B3D22"/>
+<rect x="7" y="9" width="3" height="1" fill="#5FA83F"/>
+<rect x="10" y="9" width="1" height="1" fill="#4E8F33"/>
+<rect x="11" y="9" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="10" width="5" height="1" fill="#5FA83F"/>
+<rect x="5" y="10" width="2" height="1" fill="#5B3D22"/>
+<rect x="7" y="10" width="5" height="1" fill="#5FA83F"/>
+<rect x="0" y="11" width="4" height="1" fill="#5FA83F"/>
+<rect x="4" y="11" width="3" height="1" fill="#5B3D22"/>
+<rect x="7" y="11" width="3" height="1" fill="#5FA83F"/>
+<rect x="10" y="11" width="1" height="1" fill="#4E8F33"/>
+<rect x="11" y="11" width="1" height="1" fill="#5FA83F"/></g>
+<g id="bush0"><rect x="0" y="0" width="8" height="1" fill="#5FA83F"/>
+<rect x="8" y="0" width="1" height="1" fill="#6FC34E"/>
+<rect x="9" y="0" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="1" width="1" height="1" fill="#4E8F33"/>
+<rect x="1" y="1" width="6" height="1" fill="#5FA83F"/>
+<rect x="7" y="1" width="1" height="1" fill="#4E8F33"/>
+<rect x="8" y="1" width="4" height="1" fill="#5FA83F"/>
+<rect x="0" y="2" width="4" height="1" fill="#5FA83F"/>
+<rect x="4" y="2" width="1" height="1" fill="#4E8F33"/>
+<rect x="5" y="2" width="5" height="1" fill="#5FA83F"/>
+<rect x="10" y="2" width="1" height="1" fill="#6FC34E"/>
+<rect x="11" y="2" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="3" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="3" width="1" height="1" fill="#4E8F33"/>
+<rect x="2" y="3" width="2" height="1" fill="#5FA83F"/>
+<rect x="4" y="3" width="1" height="1" fill="#4E8F33"/>
+<rect x="5" y="3" width="4" height="1" fill="#5FA83F"/>
+<rect x="9" y="3" width="1" height="1" fill="#6FC34E"/>
+<rect x="10" y="3" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="4" width="1" height="1" fill="#6FC34E"/>
+<rect x="1" y="4" width="3" height="1" fill="#5FA83F"/>
+<rect x="4" y="4" width="1" height="1" fill="#4E8F33"/>
+<rect x="5" y="4" width="2" height="1" fill="#5FA83F"/>
+<rect x="7" y="4" width="1" height="1" fill="#4E8F33"/>
+<rect x="8" y="4" width="2" height="1" fill="#5FA83F"/>
+<rect x="10" y="4" width="1" height="1" fill="#4E8F33"/>
+<rect x="11" y="4" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="5" width="1" height="1" fill="#4E8F33"/>
+<rect x="1" y="5" width="1" height="1" fill="#5FA83F"/>
+<rect x="2" y="5" width="1" height="1" fill="#6FC34E"/>
+<rect x="3" y="5" width="1" height="1" fill="#4E8F33"/>
+<rect x="4" y="5" width="4" height="1" fill="#24622D"/>
+<rect x="8" y="5" width="1" height="1" fill="#4E8F33"/>
+<rect x="9" y="5" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="6" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="6" width="2" height="1" fill="#24622D"/>
+<rect x="4" y="6" width="4" height="1" fill="#3C9449"/>
+<rect x="8" y="6" width="2" height="1" fill="#24622D"/>
+<rect x="10" y="6" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="7" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="7" width="1" height="1" fill="#24622D"/>
+<rect x="2" y="7" width="2" height="1" fill="#3C9449"/>
+<rect x="4" y="7" width="1" height="1" fill="#2F7A3A"/>
+<rect x="5" y="7" width="5" height="1" fill="#3C9449"/>
+<rect x="10" y="7" width="1" height="1" fill="#24622D"/>
+<rect x="11" y="7" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="8" width="1" height="1" fill="#24622D"/>
+<rect x="1" y="8" width="6" height="1" fill="#3C9449"/>
+<rect x="7" y="8" width="1" height="1" fill="#2F7A3A"/>
+<rect x="8" y="8" width="3" height="1" fill="#3C9449"/>
+<rect x="11" y="8" width="1" height="1" fill="#24622D"/>
+<rect x="0" y="9" width="1" height="1" fill="#24622D"/>
+<rect x="1" y="9" width="1" height="1" fill="#3C9449"/>
+<rect x="2" y="9" width="1" height="1" fill="#2F7A3A"/>
+<rect x="3" y="9" width="8" height="1" fill="#3C9449"/>
+<rect x="11" y="9" width="1" height="1" fill="#24622D"/>
+<rect x="0" y="10" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="10" width="10" height="1" fill="#24622D"/>
+<rect x="11" y="10" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="11" width="10" height="1" fill="#5FA83F"/>
+<rect x="10" y="11" width="1" height="1" fill="#4E8F33"/>
+<rect x="11" y="11" width="1" height="1" fill="#5FA83F"/></g>
+<g id="bush1"><rect x="0" y="0" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="0" width="1" height="1" fill="#6FC34E"/>
+<rect x="3" y="0" width="2" height="1" fill="#4E8F33"/>
+<rect x="5" y="0" width="6" height="1" fill="#5FA83F"/>
+<rect x="11" y="0" width="1" height="1" fill="#4E8F33"/>
+<rect x="0" y="1" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="1" width="1" height="1" fill="#4E8F33"/>
+<rect x="2" y="1" width="6" height="1" fill="#5FA83F"/>
+<rect x="8" y="1" width="1" height="1" fill="#4E8F33"/>
+<rect x="9" y="1" width="1" height="1" fill="#5FA83F"/>
+<rect x="10" y="1" width="1" height="1" fill="#6FC34E"/>
+<rect x="11" y="1" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="2" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="2" width="1" height="1" fill="#6FC34E"/>
+<rect x="3" y="2" width="3" height="1" fill="#5FA83F"/>
+<rect x="6" y="2" width="1" height="1" fill="#4E8F33"/>
+<rect x="7" y="2" width="1" height="1" fill="#5FA83F"/>
+<rect x="8" y="2" width="1" height="1" fill="#4E8F33"/>
+<rect x="9" y="2" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="3" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="3" width="1" height="1" fill="#6FC34E"/>
+<rect x="3" y="3" width="2" height="1" fill="#5FA83F"/>
+<rect x="5" y="3" width="1" height="1" fill="#4E8F33"/>
+<rect x="6" y="3" width="3" height="1" fill="#5FA83F"/>
+<rect x="9" y="3" width="1" height="1" fill="#6FC34E"/>
+<rect x="10" y="3" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="4" width="8" height="1" fill="#5FA83F"/>
+<rect x="8" y="4" width="1" height="1" fill="#6FC34E"/>
+<rect x="9" y="4" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="5" width="1" height="1" fill="#4E8F33"/>
+<rect x="1" y="5" width="1" height="1" fill="#5FA83F"/>
+<rect x="2" y="5" width="2" height="1" fill="#6FC34E"/>
+<rect x="4" y="5" width="4" height="1" fill="#24622D"/>
+<rect x="8" y="5" width="4" height="1" fill="#5FA83F"/>
+<rect x="0" y="6" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="6" width="2" height="1" fill="#24622D"/>
+<rect x="4" y="6" width="4" height="1" fill="#3C9449"/>
+<rect x="8" y="6" width="2" height="1" fill="#24622D"/>
+<rect x="10" y="6" width="1" height="1" fill="#4E8F33"/>
+<rect x="11" y="6" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="7" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="7" width="1" height="1" fill="#24622D"/>
+<rect x="2" y="7" width="2" height="1" fill="#3C9449"/>
+<rect x="4" y="7" width="1" height="1" fill="#2F7A3A"/>
+<rect x="5" y="7" width="5" height="1" fill="#3C9449"/>
+<rect x="10" y="7" width="1" height="1" fill="#24622D"/>
+<rect x="11" y="7" width="1" height="1" fill="#4E8F33"/>
+<rect x="0" y="8" width="1" height="1" fill="#24622D"/>
+<rect x="1" y="8" width="6" height="1" fill="#3C9449"/>
+<rect x="7" y="8" width="1" height="1" fill="#2F7A3A"/>
+<rect x="8" y="8" width="3" height="1" fill="#3C9449"/>
+<rect x="11" y="8" width="1" height="1" fill="#24622D"/>
+<rect x="0" y="9" width="1" height="1" fill="#24622D"/>
+<rect x="1" y="9" width="1" height="1" fill="#3C9449"/>
+<rect x="2" y="9" width="1" height="1" fill="#2F7A3A"/>
+<rect x="3" y="9" width="8" height="1" fill="#3C9449"/>
+<rect x="11" y="9" width="1" height="1" fill="#24622D"/>
+<rect x="0" y="10" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="10" width="10" height="1" fill="#24622D"/>
+<rect x="11" y="10" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="11" width="5" height="1" fill="#5FA83F"/>
+<rect x="5" y="11" width="2" height="1" fill="#4E8F33"/>
+<rect x="7" y="11" width="3" height="1" fill="#5FA83F"/>
+<rect x="10" y="11" width="2" height="1" fill="#4E8F33"/></g>
+<g id="rock0"><rect x="0" y="0" width="3" height="1" fill="#5FA83F"/>
+<rect x="3" y="0" width="1" height="1" fill="#4E8F33"/>
+<rect x="4" y="0" width="2" height="1" fill="#5FA83F"/>
+<rect x="6" y="0" width="1" height="1" fill="#4E8F33"/>
+<rect x="7" y="0" width="1" height="1" fill="#5FA83F"/>
+<rect x="8" y="0" width="1" height="1" fill="#4E8F33"/>
+<rect x="9" y="0" width="1" height="1" fill="#6FC34E"/>
+<rect x="10" y="0" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="1" width="8" height="1" fill="#5FA83F"/>
+<rect x="8" y="1" width="1" height="1" fill="#4E8F33"/>
+<rect x="9" y="1" width="2" height="1" fill="#5FA83F"/>
+<rect x="11" y="1" width="1" height="1" fill="#4E8F33"/>
+<rect x="0" y="2" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="2" width="1" height="1" fill="#4E8F33"/>
+<rect x="2" y="2" width="1" height="1" fill="#5FA83F"/>
+<rect x="3" y="2" width="1" height="1" fill="#4E8F33"/>
+<rect x="4" y="2" width="5" height="1" fill="#5FA83F"/>
+<rect x="9" y="2" width="1" height="1" fill="#4E8F33"/>
+<rect x="10" y="2" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="3" width="1" height="1" fill="#4E8F33"/>
+<rect x="1" y="3" width="1" height="1" fill="#6FC34E"/>
+<rect x="2" y="3" width="1" height="1" fill="#5FA83F"/>
+<rect x="3" y="3" width="1" height="1" fill="#6FC34E"/>
+<rect x="4" y="3" width="5" height="1" fill="#5FA83F"/>
+<rect x="9" y="3" width="1" height="1" fill="#6FC34E"/>
+<rect x="10" y="3" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="4" width="5" height="1" fill="#5FA83F"/>
+<rect x="5" y="4" width="4" height="1" fill="#7A7E86"/>
+<rect x="9" y="4" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="5" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="5" width="1" height="1" fill="#6FC34E"/>
+<rect x="3" y="5" width="2" height="1" fill="#7A7E86"/>
+<rect x="5" y="5" width="3" height="1" fill="#A2A6AD"/>
+<rect x="8" y="5" width="2" height="1" fill="#7A7E86"/>
+<rect x="10" y="5" width="1" height="1" fill="#6FC34E"/>
+<rect x="11" y="5" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="6" width="1" height="1" fill="#6FC34E"/>
+<rect x="1" y="6" width="1" height="1" fill="#5FA83F"/>
+<rect x="2" y="6" width="1" height="1" fill="#7A7E86"/>
+<rect x="3" y="6" width="5" height="1" fill="#A2A6AD"/>
+<rect x="8" y="6" width="3" height="1" fill="#7A7E86"/>
+<rect x="11" y="6" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="7" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="7" width="1" height="1" fill="#7A7E86"/>
+<rect x="3" y="7" width="3" height="1" fill="#A2A6AD"/>
+<rect x="6" y="7" width="5" height="1" fill="#7A7E86"/>
+<rect x="11" y="7" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="8" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="8" width="2" height="1" fill="#7A7E86"/>
+<rect x="3" y="8" width="1" height="1" fill="#A2A6AD"/>
+<rect x="4" y="8" width="7" height="1" fill="#7A7E86"/>
+<rect x="11" y="8" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="9" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="9" width="10" height="1" fill="#7A7E86"/>
+<rect x="11" y="9" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="10" width="2" height="1" fill="#4E8F33"/>
+<rect x="2" y="10" width="8" height="1" fill="#7A7E86"/>
+<rect x="10" y="10" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="11" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="11" width="1" height="1" fill="#6FC34E"/>
+<rect x="2" y="11" width="3" height="1" fill="#5FA83F"/>
+<rect x="5" y="11" width="1" height="1" fill="#6FC34E"/>
+<rect x="6" y="11" width="6" height="1" fill="#5FA83F"/></g>
+<g id="rock1"><rect x="0" y="0" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="0" width="1" height="1" fill="#6FC34E"/>
+<rect x="3" y="0" width="2" height="1" fill="#4E8F33"/>
+<rect x="5" y="0" width="6" height="1" fill="#5FA83F"/>
+<rect x="11" y="0" width="1" height="1" fill="#4E8F33"/>
+<rect x="0" y="1" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="1" width="1" height="1" fill="#4E8F33"/>
+<rect x="2" y="1" width="6" height="1" fill="#5FA83F"/>
+<rect x="8" y="1" width="1" height="1" fill="#4E8F33"/>
+<rect x="9" y="1" width="1" height="1" fill="#5FA83F"/>
+<rect x="10" y="1" width="1" height="1" fill="#6FC34E"/>
+<rect x="11" y="1" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="2" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="2" width="1" height="1" fill="#6FC34E"/>
+<rect x="3" y="2" width="3" height="1" fill="#5FA83F"/>
+<rect x="6" y="2" width="1" height="1" fill="#4E8F33"/>
+<rect x="7" y="2" width="1" height="1" fill="#5FA83F"/>
+<rect x="8" y="2" width="1" height="1" fill="#4E8F33"/>
+<rect x="9" y="2" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="3" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="3" width="1" height="1" fill="#6FC34E"/>
+<rect x="3" y="3" width="2" height="1" fill="#5FA83F"/>
+<rect x="5" y="3" width="1" height="1" fill="#4E8F33"/>
+<rect x="6" y="3" width="3" height="1" fill="#5FA83F"/>
+<rect x="9" y="3" width="1" height="1" fill="#6FC34E"/>
+<rect x="10" y="3" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="4" width="5" height="1" fill="#5FA83F"/>
+<rect x="5" y="4" width="4" height="1" fill="#7A7E86"/>
+<rect x="9" y="4" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="5" width="1" height="1" fill="#4E8F33"/>
+<rect x="1" y="5" width="1" height="1" fill="#5FA83F"/>
+<rect x="2" y="5" width="1" height="1" fill="#6FC34E"/>
+<rect x="3" y="5" width="2" height="1" fill="#7A7E86"/>
+<rect x="5" y="5" width="3" height="1" fill="#A2A6AD"/>
+<rect x="8" y="5" width="2" height="1" fill="#7A7E86"/>
+<rect x="10" y="5" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="6" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="6" width="1" height="1" fill="#7A7E86"/>
+<rect x="3" y="6" width="5" height="1" fill="#A2A6AD"/>
+<rect x="8" y="6" width="3" height="1" fill="#7A7E86"/>
+<rect x="11" y="6" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="7" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="7" width="1" height="1" fill="#7A7E86"/>
+<rect x="3" y="7" width="3" height="1" fill="#A2A6AD"/>
+<rect x="6" y="7" width="5" height="1" fill="#7A7E86"/>
+<rect x="11" y="7" width="1" height="1" fill="#4E8F33"/>
+<rect x="0" y="8" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="8" width="2" height="1" fill="#7A7E86"/>
+<rect x="3" y="8" width="1" height="1" fill="#A2A6AD"/>
+<rect x="4" y="8" width="7" height="1" fill="#7A7E86"/>
+<rect x="11" y="8" width="1" height="1" fill="#4E8F33"/>
+<rect x="0" y="9" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="9" width="10" height="1" fill="#7A7E86"/>
+<rect x="11" y="9" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="10" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="10" width="8" height="1" fill="#7A7E86"/>
+<rect x="10" y="10" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="11" width="5" height="1" fill="#5FA83F"/>
+<rect x="5" y="11" width="2" height="1" fill="#4E8F33"/>
+<rect x="7" y="11" width="3" height="1" fill="#5FA83F"/>
+<rect x="10" y="11" width="2" height="1" fill="#4E8F33"/></g>
+<g id="flowerA0"><rect x="0" y="0" width="8" height="1" fill="#5FA83F"/>
+<rect x="8" y="0" width="1" height="1" fill="#6FC34E"/>
+<rect x="9" y="0" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="1" width="1" height="1" fill="#4E8F33"/>
+<rect x="1" y="1" width="6" height="1" fill="#5FA83F"/>
+<rect x="7" y="1" width="1" height="1" fill="#4E8F33"/>
+<rect x="8" y="1" width="4" height="1" fill="#5FA83F"/>
+<rect x="0" y="2" width="4" height="1" fill="#5FA83F"/>
+<rect x="4" y="2" width="1" height="1" fill="#F2C94C"/>
+<rect x="5" y="2" width="5" height="1" fill="#5FA83F"/>
+<rect x="10" y="2" width="1" height="1" fill="#6FC34E"/>
+<rect x="11" y="2" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="3" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="3" width="1" height="1" fill="#4E8F33"/>
+<rect x="2" y="3" width="1" height="1" fill="#5FA83F"/>
+<rect x="3" y="3" width="1" height="1" fill="#F2C94C"/>
+<rect x="4" y="3" width="1" height="1" fill="#FFFFFF"/>
+<rect x="5" y="3" width="1" height="1" fill="#F2C94C"/>
+<rect x="6" y="3" width="3" height="1" fill="#5FA83F"/>
+<rect x="9" y="3" width="1" height="1" fill="#6FC34E"/>
+<rect x="10" y="3" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="4" width="1" height="1" fill="#6FC34E"/>
+<rect x="1" y="4" width="3" height="1" fill="#5FA83F"/>
+<rect x="4" y="4" width="1" height="1" fill="#F2C94C"/>
+<rect x="5" y="4" width="2" height="1" fill="#5FA83F"/>
+<rect x="7" y="4" width="1" height="1" fill="#4E8F33"/>
+<rect x="8" y="4" width="1" height="1" fill="#5FA83F"/>
+<rect x="9" y="4" width="1" height="1" fill="#F2C94C"/>
+<rect x="10" y="4" width="1" height="1" fill="#4E8F33"/>
+<rect x="11" y="4" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="5" width="1" height="1" fill="#4E8F33"/>
+<rect x="1" y="5" width="1" height="1" fill="#5FA83F"/>
+<rect x="2" y="5" width="1" height="1" fill="#6FC34E"/>
+<rect x="3" y="5" width="1" height="1" fill="#4E8F33"/>
+<rect x="4" y="5" width="3" height="1" fill="#5FA83F"/>
+<rect x="7" y="5" width="1" height="1" fill="#4E8F33"/>
+<rect x="8" y="5" width="1" height="1" fill="#F2C94C"/>
+<rect x="9" y="5" width="1" height="1" fill="#FFFFFF"/>
+<rect x="10" y="5" width="1" height="1" fill="#F2C94C"/>
+<rect x="11" y="5" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="6" width="4" height="1" fill="#5FA83F"/>
+<rect x="4" y="6" width="1" height="1" fill="#F2C94C"/>
+<rect x="5" y="6" width="1" height="1" fill="#5FA83F"/>
+<rect x="6" y="6" width="1" height="1" fill="#4E8F33"/>
+<rect x="7" y="6" width="2" height="1" fill="#5FA83F"/>
+<rect x="9" y="6" width="1" height="1" fill="#F2C94C"/>
+<rect x="10" y="6" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="7" width="3" height="1" fill="#5FA83F"/>
+<rect x="3" y="7" width="1" height="1" fill="#F2C94C"/>
+<rect x="4" y="7" width="1" height="1" fill="#FFFFFF"/>
+<rect x="5" y="7" width="1" height="1" fill="#F2C94C"/>
+<rect x="6" y="7" width="2" height="1" fill="#5FA83F"/>
+<rect x="8" y="7" width="1" height="1" fill="#4E8F33"/>
+<rect x="9" y="7" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="8" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="8" width="1" height="1" fill="#4E8F33"/>
+<rect x="3" y="8" width="1" height="1" fill="#5FA83F"/>
+<rect x="4" y="8" width="1" height="1" fill="#F2C94C"/>
+<rect x="5" y="8" width="1" height="1" fill="#5FA83F"/>
+<rect x="6" y="8" width="1" height="1" fill="#4E8F33"/>
+<rect x="7" y="8" width="5" height="1" fill="#5FA83F"/>
+<rect x="0" y="9" width="2" height="1" fill="#6FC34E"/>
+<rect x="2" y="9" width="1" height="1" fill="#5FA83F"/>
+<rect x="3" y="9" width="1" height="1" fill="#4E8F33"/>
+<rect x="4" y="9" width="6" height="1" fill="#5FA83F"/>
+<rect x="10" y="9" width="1" height="1" fill="#4E8F33"/>
+<rect x="11" y="9" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="10" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="10" width="1" height="1" fill="#F2C94C"/>
+<rect x="3" y="10" width="3" height="1" fill="#5FA83F"/>
+<rect x="6" y="10" width="1" height="1" fill="#4E8F33"/>
+<rect x="7" y="10" width="5" height="1" fill="#5FA83F"/>
+<rect x="0" y="11" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="11" width="1" height="1" fill="#F2C94C"/>
+<rect x="2" y="11" width="1" height="1" fill="#FFFFFF"/>
+<rect x="3" y="11" width="1" height="1" fill="#F2C94C"/>
+<rect x="4" y="11" width="6" height="1" fill="#5FA83F"/>
+<rect x="10" y="11" width="1" height="1" fill="#4E8F33"/>
+<rect x="11" y="11" width="1" height="1" fill="#5FA83F"/></g>
+<g id="flowerB0"><rect x="0" y="0" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="0" width="1" height="1" fill="#6FC34E"/>
+<rect x="3" y="0" width="2" height="1" fill="#4E8F33"/>
+<rect x="5" y="0" width="6" height="1" fill="#5FA83F"/>
+<rect x="11" y="0" width="1" height="1" fill="#4E8F33"/>
+<rect x="0" y="1" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="1" width="1" height="1" fill="#4E8F33"/>
+<rect x="2" y="1" width="5" height="1" fill="#5FA83F"/>
+<rect x="7" y="1" width="1" height="1" fill="#E070A0"/>
+<rect x="8" y="1" width="1" height="1" fill="#4E8F33"/>
+<rect x="9" y="1" width="1" height="1" fill="#5FA83F"/>
+<rect x="10" y="1" width="1" height="1" fill="#6FC34E"/>
+<rect x="11" y="1" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="2" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="2" width="1" height="1" fill="#6FC34E"/>
+<rect x="3" y="2" width="3" height="1" fill="#5FA83F"/>
+<rect x="6" y="2" width="1" height="1" fill="#E070A0"/>
+<rect x="7" y="2" width="1" height="1" fill="#FFFFFF"/>
+<rect x="8" y="2" width="1" height="1" fill="#E070A0"/>
+<rect x="9" y="2" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="3" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="3" width="1" height="1" fill="#6FC34E"/>
+<rect x="3" y="3" width="2" height="1" fill="#5FA83F"/>
+<rect x="5" y="3" width="1" height="1" fill="#4E8F33"/>
+<rect x="6" y="3" width="1" height="1" fill="#5FA83F"/>
+<rect x="7" y="3" width="1" height="1" fill="#E070A0"/>
+<rect x="8" y="3" width="1" height="1" fill="#5FA83F"/>
+<rect x="9" y="3" width="1" height="1" fill="#6FC34E"/>
+<rect x="10" y="3" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="4" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="4" width="1" height="1" fill="#E070A0"/>
+<rect x="3" y="4" width="5" height="1" fill="#5FA83F"/>
+<rect x="8" y="4" width="1" height="1" fill="#6FC34E"/>
+<rect x="9" y="4" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="5" width="1" height="1" fill="#4E8F33"/>
+<rect x="1" y="5" width="1" height="1" fill="#E070A0"/>
+<rect x="2" y="5" width="1" height="1" fill="#FFFFFF"/>
+<rect x="3" y="5" width="1" height="1" fill="#E070A0"/>
+<rect x="4" y="5" width="2" height="1" fill="#5FA83F"/>
+<rect x="6" y="5" width="1" height="1" fill="#6FC34E"/>
+<rect x="7" y="5" width="5" height="1" fill="#5FA83F"/>
+<rect x="0" y="6" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="6" width="1" height="1" fill="#E070A0"/>
+<rect x="3" y="6" width="1" height="1" fill="#5FA83F"/>
+<rect x="4" y="6" width="1" height="1" fill="#6FC34E"/>
+<rect x="5" y="6" width="1" height="1" fill="#5FA83F"/>
+<rect x="6" y="6" width="1" height="1" fill="#6FC34E"/>
+<rect x="7" y="6" width="1" height="1" fill="#E070A0"/>
+<rect x="8" y="6" width="1" height="1" fill="#4E8F33"/>
+<rect x="9" y="6" width="1" height="1" fill="#5FA83F"/>
+<rect x="10" y="6" width="1" height="1" fill="#4E8F33"/>
+<rect x="11" y="6" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="7" width="7" height="1" fill="#5FA83F"/>
+<rect x="7" y="7" width="1" height="1" fill="#E070A0"/>
+<rect x="8" y="7" width="1" height="1" fill="#FFFFFF"/>
+<rect x="9" y="7" width="1" height="1" fill="#E070A0"/>
+<rect x="10" y="7" width="1" height="1" fill="#5FA83F"/>
+<rect x="11" y="7" width="1" height="1" fill="#4E8F33"/>
+<rect x="0" y="8" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="8" width="1" height="1" fill="#E070A0"/>
+<rect x="3" y="8" width="4" height="1" fill="#5FA83F"/>
+<rect x="7" y="8" width="1" height="1" fill="#E070A0"/>
+<rect x="8" y="8" width="3" height="1" fill="#5FA83F"/>
+<rect x="11" y="8" width="1" height="1" fill="#4E8F33"/>
+<rect x="0" y="9" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="9" width="1" height="1" fill="#E070A0"/>
+<rect x="2" y="9" width="1" height="1" fill="#FFFFFF"/>
+<rect x="3" y="9" width="1" height="1" fill="#E070A0"/>
+<rect x="4" y="9" width="1" height="1" fill="#5FA83F"/>
+<rect x="5" y="9" width="1" height="1" fill="#6FC34E"/>
+<rect x="6" y="9" width="6" height="1" fill="#5FA83F"/>
+<rect x="0" y="10" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="10" width="1" height="1" fill="#E070A0"/>
+<rect x="3" y="10" width="2" height="1" fill="#5FA83F"/>
+<rect x="5" y="10" width="1" height="1" fill="#6FC34E"/>
+<rect x="6" y="10" width="2" height="1" fill="#5FA83F"/>
+<rect x="8" y="10" width="2" height="1" fill="#4E8F33"/>
+<rect x="10" y="10" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="11" width="5" height="1" fill="#5FA83F"/>
+<rect x="5" y="11" width="2" height="1" fill="#4E8F33"/>
+<rect x="7" y="11" width="3" height="1" fill="#5FA83F"/>
+<rect x="10" y="11" width="2" height="1" fill="#4E8F33"/></g>
+<g id="stump0"><rect x="0" y="0" width="3" height="1" fill="#5FA83F"/>
+<rect x="3" y="0" width="1" height="1" fill="#4E8F33"/>
+<rect x="4" y="0" width="2" height="1" fill="#5FA83F"/>
+<rect x="6" y="0" width="1" height="1" fill="#4E8F33"/>
+<rect x="7" y="0" width="1" height="1" fill="#5FA83F"/>
+<rect x="8" y="0" width="1" height="1" fill="#4E8F33"/>
+<rect x="9" y="0" width="1" height="1" fill="#6FC34E"/>
+<rect x="10" y="0" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="1" width="8" height="1" fill="#5FA83F"/>
+<rect x="8" y="1" width="1" height="1" fill="#4E8F33"/>
+<rect x="9" y="1" width="2" height="1" fill="#5FA83F"/>
+<rect x="11" y="1" width="1" height="1" fill="#4E8F33"/>
+<rect x="0" y="2" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="2" width="1" height="1" fill="#4E8F33"/>
+<rect x="2" y="2" width="1" height="1" fill="#5FA83F"/>
+<rect x="3" y="2" width="1" height="1" fill="#4E8F33"/>
+<rect x="4" y="2" width="5" height="1" fill="#5FA83F"/>
+<rect x="9" y="2" width="1" height="1" fill="#4E8F33"/>
+<rect x="10" y="2" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="3" width="1" height="1" fill="#4E8F33"/>
+<rect x="1" y="3" width="1" height="1" fill="#6FC34E"/>
+<rect x="2" y="3" width="1" height="1" fill="#5FA83F"/>
+<rect x="3" y="3" width="1" height="1" fill="#6FC34E"/>
+<rect x="4" y="3" width="5" height="1" fill="#5FA83F"/>
+<rect x="9" y="3" width="1" height="1" fill="#6FC34E"/>
+<rect x="10" y="3" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="4" width="5" height="1" fill="#5FA83F"/>
+<rect x="5" y="4" width="1" height="1" fill="#4E8F33"/>
+<rect x="6" y="4" width="1" height="1" fill="#5FA83F"/>
+<rect x="7" y="4" width="1" height="1" fill="#6FC34E"/>
+<rect x="8" y="4" width="1" height="1" fill="#4E8F33"/>
+<rect x="9" y="4" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="5" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="5" width="2" height="1" fill="#6FC34E"/>
+<rect x="4" y="5" width="4" height="1" fill="#C9A44A"/>
+<rect x="8" y="5" width="2" height="1" fill="#5FA83F"/>
+<rect x="10" y="5" width="1" height="1" fill="#6FC34E"/>
+<rect x="11" y="5" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="6" width="1" height="1" fill="#6FC34E"/>
+<rect x="1" y="6" width="2" height="1" fill="#5FA83F"/>
+<rect x="3" y="6" width="1" height="1" fill="#C9A44A"/>
+<rect x="4" y="6" width="4" height="1" fill="#B08F3A"/>
+<rect x="8" y="6" width="1" height="1" fill="#C9A44A"/>
+<rect x="9" y="6" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="7" width="3" height="1" fill="#5FA83F"/>
+<rect x="3" y="7" width="1" height="1" fill="#C9A44A"/>
+<rect x="4" y="7" width="1" height="1" fill="#B08F3A"/>
+<rect x="5" y="7" width="2" height="1" fill="#6B4A2B"/>
+<rect x="7" y="7" width="1" height="1" fill="#B08F3A"/>
+<rect x="8" y="7" width="1" height="1" fill="#C9A44A"/>
+<rect x="9" y="7" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="8" width="4" height="1" fill="#5FA83F"/>
+<rect x="4" y="8" width="4" height="1" fill="#6B4A2B"/>
+<rect x="8" y="8" width="4" height="1" fill="#5FA83F"/>
+<rect x="0" y="9" width="4" height="1" fill="#5FA83F"/>
+<rect x="4" y="9" width="4" height="1" fill="#6B4A2B"/>
+<rect x="8" y="9" width="1" height="1" fill="#5FA83F"/>
+<rect x="9" y="9" width="1" height="1" fill="#6FC34E"/>
+<rect x="10" y="9" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="10" width="3" height="1" fill="#4E8F33"/>
+<rect x="3" y="10" width="6" height="1" fill="#6B4A2B"/>
+<rect x="9" y="10" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="11" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="11" width="1" height="1" fill="#6FC34E"/>
+<rect x="2" y="11" width="3" height="1" fill="#5FA83F"/>
+<rect x="5" y="11" width="1" height="1" fill="#6FC34E"/>
+<rect x="6" y="11" width="6" height="1" fill="#5FA83F"/></g>
+<g id="fence0"><rect x="0" y="0" width="8" height="1" fill="#5FA83F"/>
+<rect x="8" y="0" width="1" height="1" fill="#6FC34E"/>
+<rect x="9" y="0" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="1" width="1" height="1" fill="#4E8F33"/>
+<rect x="1" y="1" width="6" height="1" fill="#5FA83F"/>
+<rect x="7" y="1" width="1" height="1" fill="#4E8F33"/>
+<rect x="8" y="1" width="4" height="1" fill="#5FA83F"/>
+<rect x="0" y="2" width="4" height="1" fill="#5FA83F"/>
+<rect x="4" y="2" width="1" height="1" fill="#4E8F33"/>
+<rect x="5" y="2" width="5" height="1" fill="#5FA83F"/>
+<rect x="10" y="2" width="1" height="1" fill="#6FC34E"/>
+<rect x="11" y="2" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="3" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="3" width="1" height="1" fill="#4E8F33"/>
+<rect x="2" y="3" width="2" height="1" fill="#5FA83F"/>
+<rect x="4" y="3" width="1" height="1" fill="#4E8F33"/>
+<rect x="5" y="3" width="4" height="1" fill="#5FA83F"/>
+<rect x="9" y="3" width="1" height="1" fill="#6FC34E"/>
+<rect x="10" y="3" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="4" width="1" height="1" fill="#6FC34E"/>
+<rect x="1" y="4" width="2" height="1" fill="#5FA83F"/>
+<rect x="3" y="4" width="1" height="1" fill="#6B4A2B"/>
+<rect x="4" y="4" width="1" height="1" fill="#4E8F33"/>
+<rect x="5" y="4" width="2" height="1" fill="#5FA83F"/>
+<rect x="7" y="4" width="1" height="1" fill="#4E8F33"/>
+<rect x="8" y="4" width="1" height="1" fill="#6B4A2B"/>
+<rect x="9" y="4" width="1" height="1" fill="#5FA83F"/>
+<rect x="10" y="4" width="1" height="1" fill="#4E8F33"/>
+<rect x="11" y="4" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="5" width="12" height="1" fill="#6B4A2B"/>
+<rect x="0" y="6" width="3" height="1" fill="#5FA83F"/>
+<rect x="3" y="6" width="1" height="1" fill="#6B4A2B"/>
+<rect x="4" y="6" width="2" height="1" fill="#5FA83F"/>
+<rect x="6" y="6" width="1" height="1" fill="#4E8F33"/>
+<rect x="7" y="6" width="1" height="1" fill="#5FA83F"/>
+<rect x="8" y="6" width="1" height="1" fill="#6B4A2B"/>
+<rect x="9" y="6" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="7" width="4" height="1" fill="#5FA83F"/>
+<rect x="4" y="7" width="1" height="1" fill="#4E8F33"/>
+<rect x="5" y="7" width="1" height="1" fill="#6FC34E"/>
+<rect x="6" y="7" width="2" height="1" fill="#5FA83F"/>
+<rect x="8" y="7" width="1" height="1" fill="#4E8F33"/>
+<rect x="9" y="7" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="8" width="12" height="1" fill="#6B4A2B"/>
+<rect x="0" y="9" width="2" height="1" fill="#6FC34E"/>
+<rect x="2" y="9" width="1" height="1" fill="#5FA83F"/>
+<rect x="3" y="9" width="1" height="1" fill="#6B4A2B"/>
+<rect x="4" y="9" width="4" height="1" fill="#5FA83F"/>
+<rect x="8" y="9" width="1" height="1" fill="#6B4A2B"/>
+<rect x="9" y="9" width="1" height="1" fill="#5FA83F"/>
+<rect x="10" y="9" width="1" height="1" fill="#4E8F33"/>
+<rect x="11" y="9" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="10" width="3" height="1" fill="#5FA83F"/>
+<rect x="3" y="10" width="1" height="1" fill="#6B4A2B"/>
+<rect x="4" y="10" width="2" height="1" fill="#5FA83F"/>
+<rect x="6" y="10" width="1" height="1" fill="#4E8F33"/>
+<rect x="7" y="10" width="1" height="1" fill="#5FA83F"/>
+<rect x="8" y="10" width="1" height="1" fill="#6B4A2B"/>
+<rect x="9" y="10" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="11" width="10" height="1" fill="#5FA83F"/>
+<rect x="10" y="11" width="1" height="1" fill="#4E8F33"/>
+<rect x="11" y="11" width="1" height="1" fill="#5FA83F"/></g>
+<g id="wall0"><rect x="0" y="0" width="7" height="1" fill="#8C7B6B"/>
+<rect x="7" y="0" width="4" height="1" fill="#5E544B"/>
+<rect x="11" y="0" width="2" height="1" fill="#8C7B6B"/>
+<rect x="0" y="1" width="7" height="1" fill="#8C7B6B"/>
+<rect x="7" y="1" width="4" height="1" fill="#5E544B"/>
+<rect x="11" y="1" width="2" height="1" fill="#8C7B6B"/>
+<rect x="0" y="2" width="13" height="1" fill="#5E544B"/>
+<rect x="0" y="3" width="3" height="1" fill="#8C7B6B"/>
+<rect x="3" y="3" width="4" height="1" fill="#5E544B"/>
+<rect x="7" y="3" width="6" height="1" fill="#8C7B6B"/>
+<rect x="0" y="4" width="3" height="1" fill="#8C7B6B"/>
+<rect x="3" y="4" width="4" height="1" fill="#5E544B"/>
+<rect x="7" y="4" width="6" height="1" fill="#8C7B6B"/>
+<rect x="0" y="5" width="13" height="1" fill="#5E544B"/>
+<rect x="0" y="6" width="7" height="1" fill="#8C7B6B"/>
+<rect x="7" y="6" width="4" height="1" fill="#5E544B"/>
+<rect x="11" y="6" width="2" height="1" fill="#8C7B6B"/>
+<rect x="0" y="7" width="7" height="1" fill="#8C7B6B"/>
+<rect x="7" y="7" width="4" height="1" fill="#5E544B"/>
+<rect x="11" y="7" width="2" height="1" fill="#8C7B6B"/>
+<rect x="0" y="8" width="13" height="1" fill="#5E544B"/>
+<rect x="0" y="9" width="3" height="1" fill="#8C7B6B"/>
+<rect x="3" y="9" width="4" height="1" fill="#5E544B"/>
+<rect x="7" y="9" width="6" height="1" fill="#8C7B6B"/>
+<rect x="0" y="10" width="3" height="1" fill="#8C7B6B"/>
+<rect x="3" y="10" width="4" height="1" fill="#5E544B"/>
+<rect x="7" y="10" width="6" height="1" fill="#8C7B6B"/>
+<rect x="0" y="11" width="13" height="1" fill="#5E544B"/></g>
+<g id="rain0"><rect x="5" y="0" width="1" height="1" fill="#BFE3FF"/>
+<rect x="4" y="1" width="1" height="1" fill="#BFE3FF"/>
+<rect x="3" y="2" width="1" height="1" fill="#BFE3FF"/>
+<rect x="2" y="3" width="1" height="1" fill="#BFE3FF"/>
+<rect x="1" y="4" width="1" height="1" fill="#BFE3FF"/>
+<rect x="9" y="4" width="1" height="1" fill="#BFE3FF"/>
+<rect x="8" y="5" width="1" height="1" fill="#BFE3FF"/>
+<rect x="7" y="6" width="1" height="1" fill="#BFE3FF"/>
+<rect x="6" y="7" width="1" height="1" fill="#BFE3FF"/>
+<rect x="5" y="8" width="1" height="1" fill="#BFE3FF"/>
+<rect x="1" y="9" width="1" height="1" fill="#BFE3FF"/></g>
+<g id="rain1"><rect x="2" y="0" width="1" height="1" fill="#BFE3FF"/>
+<rect x="1" y="1" width="1" height="1" fill="#BFE3FF"/>
+<rect x="9" y="1" width="1" height="1" fill="#BFE3FF"/>
+<rect x="8" y="2" width="1" height="1" fill="#BFE3FF"/>
+<rect x="7" y="3" width="1" height="1" fill="#BFE3FF"/>
+<rect x="6" y="4" width="1" height="1" fill="#BFE3FF"/>
+<rect x="5" y="5" width="1" height="1" fill="#BFE3FF"/>
+<rect x="1" y="6" width="1" height="1" fill="#BFE3FF"/>
+<rect x="4" y="7" width="1" height="1" fill="#BFE3FF"/>
+<rect x="3" y="8" width="1" height="1" fill="#BFE3FF"/>
+<rect x="2" y="9" width="1" height="1" fill="#BFE3FF"/>
+<rect x="1" y="10" width="1" height="1" fill="#BFE3FF"/>
+<rect x="9" y="10" width="1" height="1" fill="#BFE3FF"/></g>
+<g id="hero0"><rect x="3" y="1" width="6" height="1" fill="#4A3123"/>
+<rect x="2" y="2" width="8" height="1" fill="#4A3123"/>
+<rect x="2" y="3" width="1" height="1" fill="#4A3123"/>
+<rect x="3" y="3" width="6" height="1" fill="#F0C69A"/>
+<rect x="9" y="3" width="1" height="1" fill="#4A3123"/>
+<rect x="2" y="4" width="1" height="1" fill="#4A3123"/>
+<rect x="3" y="4" width="1" height="1" fill="#F0C69A"/>
+<rect x="4" y="4" width="1" height="1" fill="#1B1B1F"/>
+<rect x="5" y="4" width="2" height="1" fill="#F0C69A"/>
+<rect x="7" y="4" width="1" height="1" fill="#1B1B1F"/>
+<rect x="8" y="4" width="2" height="1" fill="#F0C69A"/>
+<rect x="3" y="5" width="6" height="1" fill="#F0C69A"/>
+<rect x="4" y="6" width="4" height="1" fill="#F0C69A"/>
+<rect x="2" y="7" width="8" height="1" fill="#D9583F"/>
+<rect x="1" y="8" width="1" height="1" fill="#F0C69A"/>
+<rect x="2" y="8" width="8" height="1" fill="#D9583F"/>
+<rect x="10" y="8" width="1" height="1" fill="#F0C69A"/>
+<rect x="1" y="9" width="1" height="1" fill="#F0C69A"/>
+<rect x="2" y="9" width="8" height="1" fill="#D9583F"/>
+<rect x="10" y="9" width="1" height="1" fill="#F0C69A"/>
+<rect x="3" y="10" width="2" height="1" fill="#30435F"/>
+<rect x="7" y="10" width="2" height="1" fill="#30435F"/>
+<rect x="3" y="11" width="2" height="1" fill="#6B4A2B"/>
+<rect x="7" y="11" width="2" height="1" fill="#6B4A2B"/></g>
+</defs>
+<text x="40" y="52" font-size="30" fill="#F2F4F6" font-weight="700">瓦片面板 · 图层条</text>
+<text x="40" y="82" font-size="14" fill="#7E858E">Lemon 编辑器 / Tilemap Layers · 2026-11-27 · 状态：已裁决（2026-11-27，ADR-026 / ADR-027），未编码 · 面板宽 350（本机实测停靠宽；默认布局右栏 320）· 与检查器同属右栏标签组</text>
+<rect x="1099" y="34" width="261" height="21" rx="10.5" fill="#354D66"/>
+<text x="1106" y="49" font-size="13" fill="#F2F4F6">已选方向：紧凑图层条（列表主场在层级）</text>
+<rect x="839.18" y="34" width="249.82" height="21" rx="10.5" fill="#354D66"/>
+<text x="846.18" y="49" font-size="13" fill="#F2F4F6">已选方向：瓦片格随活动图层的 tileset</text>
+<text x="40" y="132" font-size="22" fill="#F2F4F6" font-weight="700">1 · 现状 → 新设计（同为 350 宽）</text>
+<text x="40" y="158" font-size="14" fill="#7E858E">现状：整张图一个 tileset，面板里看不出画在哪一层，也无法停用或锁定</text>
+<text x="40" y="212" font-size="14" fill="#7E858E">现状：地图行只报整图 tileset</text>
+<g transform="translate(40 222)">
+<rect x="0" y="0" width="350" height="30" fill="#161618"/>
+<text x="24" y="20" font-size="16" fill="#838588">检查器</text>
+<path d="M96 30V6q0-4 4-4h104q4 0 4 4v24z" fill="#2C2C2F"/>
+<g transform="translate(108 7) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<text x="130" y="20" font-size="16" fill="#F2F4F6">瓦片面板</text>
+<line x1="0" y1="30.5" x2="350" y2="30.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<g transform="translate(0 30)">
+<clipPath id="clip16"><rect x="0" y="0" width="350" height="570"/></clipPath><g clip-path="url(#clip16)">
+<rect x="0" y="0" width="350" height="570" fill="#1D1D1F"/>
+<text x="8" y="21" font-size="16" fill="#D7DADD">地图 64×40 · cell 32 · deco.tileset</text>
+<line x1="8" y1="36.5" x2="342" y2="36.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<rect x="8" y="43" width="48" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="16" y="60.8" font-size="16" fill="#D7DADD" opacity="1">选择</text>
+<rect x="64" y="43" width="48" height="24" rx="3" fill="#4C91D9" opacity="1"/>
+<text x="72" y="60.8" font-size="16" fill="#D7DADD" opacity="1">笔刷</text>
+<rect x="120" y="43" width="48" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="128" y="60.8" font-size="16" fill="#D7DADD" opacity="1">矩形</text>
+<rect x="176" y="43" width="48" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="184" y="60.8" font-size="16" fill="#D7DADD" opacity="1">洪水</text>
+<rect x="232" y="43" width="48" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="240" y="60.8" font-size="16" fill="#D7DADD" opacity="1">取色</text>
+<rect x="288" y="43" width="48" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="296" y="60.8" font-size="16" fill="#D7DADD" opacity="1">擦除</text>
+<text x="8" y="86" font-size="16" fill="#838588">左键在场景视口落笔 · 右键/中键/Space+左…</text>
+<rect x="8" y="95" width="334" height="196" rx="4" fill="#1D1D1F" stroke="#39393D" stroke-width="1"/>
+<text x="19" y="117" font-size="13" fill="#F2CC59">空</text>
+<use href="#tree0" transform="translate(60 103) scale(3)"/>
+<text x="62" y="135" font-size="13" fill="#8CBFF2">g1</text>
+<use href="#tree1" transform="translate(104 103) scale(3)"/>
+<text x="106" y="135" font-size="13" fill="#8CBFF2">g1</text>
+<use href="#bush0" transform="translate(148 103) scale(3)"/>
+<text x="150" y="135" font-size="13" fill="#8CBFF2">g1</text>
+<rect x="148" y="103" width="36" height="36" fill="none" stroke="#4C91D9" stroke-width="2"/>
+<use href="#bush1" transform="translate(192 103) scale(3)"/>
+<text x="194" y="135" font-size="13" fill="#8CBFF2">g1</text>
+<use href="#rock0" transform="translate(236 103) scale(3)"/>
+<text x="253" y="117" font-size="13" fill="#F26666">墙</text>
+<use href="#rock1" transform="translate(280 103) scale(3)"/>
+<text x="297" y="117" font-size="13" fill="#F26666">墙</text>
+<use href="#flowerA0" transform="translate(16 147) scale(3)"/>
+<use href="#flowerB0" transform="translate(60 147) scale(3)"/>
+<use href="#stump0" transform="translate(104 147) scale(3)"/>
+<use href="#fence0" transform="translate(148 147) scale(3)"/>
+<use href="#tree0" transform="translate(192 147) scale(3)"/>
+<text x="194" y="179" font-size="13" fill="#8CBFF2">g1</text>
+<use href="#bush0" transform="translate(236 147) scale(3)"/>
+<text x="238" y="179" font-size="13" fill="#8CBFF2">g1</text>
+<use href="#flowerA0" transform="translate(280 147) scale(3)"/>
+<use href="#rock0" transform="translate(16 191) scale(3)"/>
+<text x="33" y="205" font-size="13" fill="#F26666">墙</text>
+<use href="#tree1" transform="translate(60 191) scale(3)"/>
+<text x="62" y="223" font-size="13" fill="#8CBFF2">g1</text>
+<use href="#fence0" transform="translate(104 191) scale(3)"/>
+<use href="#bush1" transform="translate(148 191) scale(3)"/>
+<text x="150" y="223" font-size="13" fill="#8CBFF2">g1</text>
+<use href="#stump0" transform="translate(192 191) scale(3)"/>
+<use href="#flowerB0" transform="translate(236 191) scale(3)"/>
+<use href="#rock1" transform="translate(280 191) scale(3)"/>
+<text x="297" y="205" font-size="13" fill="#F26666">墙</text>
+<rect x="16" y="235" width="36" height="36" rx="4" fill="none" stroke="#738CA6" stroke-width="1.5" opacity="0.6"/>
+<text x="34" y="258.5" font-size="16" fill="#99B3CC" text-anchor="middle">+</text>
+<line x1="8" y1="303.5" x2="342" y2="303.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<text x="8" y="323" font-size="16" fill="#D7DADD">瓦 3 · 组 1</text>
+<use href="#bush0" transform="translate(8 332) scale(2.33)"/>
+<rect x="44" y="334" width="298" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="52" y="351.8" font-size="16" fill="#D7DADD" opacity="1">Assets/Sprites/Tilesets/deco/…</text>
+<path d="M326 343.5h8l-4 5z" fill="#838588"/>
+<rect x="8" y="366" width="24" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="36" y="383.8" font-size="16" fill="#D7DADD" opacity="1">碰撞（solid）</text>
+<rect x="8" y="396" width="80" height="24" rx="3" fill="#29292C"/>
+<text x="16" y="413.8" font-size="16" fill="#D7DADD">1</text>
+<text x="96" y="413.8" font-size="16" fill="#D7DADD">组</text>
+<rect x="8" y="426" width="80" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="16" y="443.8" font-size="16" fill="#D7DADD" opacity="1">设为空瓦</text>
+<rect x="96" y="426" width="80" height="24" rx="3" fill="#29292C" opacity="0.45"/>
+<text x="104" y="443.8" font-size="16" fill="#D7DADD" opacity="0.45">清除空瓦</text>
+<text x="8" y="469" font-size="16" fill="#838588">空瓦 = 0</text>
+<line x1="8" y1="484.5" x2="342" y2="484.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<rect x="8" y="491" width="24" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="36" y="508.8" font-size="16" fill="#D7DADD" opacity="1">显示流场箭头</text>
+<text x="8" y="534" font-size="16" fill="#73CC73">tileset 已写入</text>
+</g>
+</g>
+</g>
+<text x="438" y="212" font-size="14" fill="#7E858E">新设计：顶部加一行图层条</text>
+<g transform="translate(438 222)">
+<rect x="0" y="0" width="350" height="30" fill="#161618"/>
+<text x="24" y="20" font-size="16" fill="#838588">检查器</text>
+<path d="M96 30V6q0-4 4-4h104q4 0 4 4v24z" fill="#2C2C2F"/>
+<g transform="translate(108 7) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<text x="130" y="20" font-size="16" fill="#F2F4F6">瓦片面板</text>
+<line x1="0" y1="30.5" x2="350" y2="30.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<g transform="translate(0 30)">
+<clipPath id="clip17"><rect x="0" y="0" width="350" height="570"/></clipPath><g clip-path="url(#clip17)">
+<rect x="0" y="0" width="350" height="570" fill="#1D1D1F"/>
+<text x="8" y="21" font-size="16" fill="#D7DADD">地图 64×40 · 格 32 · 4 层</text>
+<text x="8" y="43" font-size="16" fill="#838588">tileset：deco.tileset · 已画 312 格</text>
+<text x="8" y="69.8" font-size="16" fill="#D7DADD">图层</text>
+<rect x="48" y="52" width="242" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="56" y="69.8" font-size="16" fill="#D7DADD" opacity="1">Decoration</text>
+<path d="M274 61.5h8l-4 5z" fill="#838588"/>
+<g transform="translate(298 56) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></g></g>
+<g transform="translate(324 56) scale(1)" color="#D7DADD" opacity="0.32"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.6-1.3"/></g></g>
+<line x1="8" y1="88.5" x2="342" y2="88.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<rect x="8" y="95" width="48" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="16" y="112.8" font-size="16" fill="#D7DADD" opacity="1">选择</text>
+<rect x="64" y="95" width="48" height="24" rx="3" fill="#4C91D9" opacity="1"/>
+<text x="72" y="112.8" font-size="16" fill="#D7DADD" opacity="1">笔刷</text>
+<rect x="120" y="95" width="48" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="128" y="112.8" font-size="16" fill="#D7DADD" opacity="1">矩形</text>
+<rect x="176" y="95" width="48" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="184" y="112.8" font-size="16" fill="#D7DADD" opacity="1">洪水</text>
+<rect x="232" y="95" width="48" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="240" y="112.8" font-size="16" fill="#D7DADD" opacity="1">取色</text>
+<rect x="288" y="95" width="48" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="296" y="112.8" font-size="16" fill="#D7DADD" opacity="1">擦除</text>
+<text x="8" y="138" font-size="16" fill="#838588">绘制到图层「Decoration」</text>
+<text x="8" y="160" font-size="16" fill="#D7DADD">左键在场景视口落笔</text>
+<text x="8" y="182" font-size="16" fill="#838588">右键 / 中键 / Space+左键平移</text>
+<rect x="8" y="191" width="334" height="196" rx="4" fill="#1D1D1F" stroke="#39393D" stroke-width="1"/>
+<text x="19" y="213" font-size="13" fill="#F2CC59">空</text>
+<use href="#tree0" transform="translate(60 199) scale(3)"/>
+<text x="62" y="231" font-size="13" fill="#8CBFF2">g1</text>
+<use href="#tree1" transform="translate(104 199) scale(3)"/>
+<text x="106" y="231" font-size="13" fill="#8CBFF2">g1</text>
+<use href="#bush0" transform="translate(148 199) scale(3)"/>
+<text x="150" y="231" font-size="13" fill="#8CBFF2">g1</text>
+<rect x="148" y="199" width="36" height="36" fill="none" stroke="#4C91D9" stroke-width="2"/>
+<use href="#bush1" transform="translate(192 199) scale(3)"/>
+<text x="194" y="231" font-size="13" fill="#8CBFF2">g1</text>
+<use href="#rock0" transform="translate(236 199) scale(3)"/>
+<text x="253" y="213" font-size="13" fill="#F26666">墙</text>
+<use href="#rock1" transform="translate(280 199) scale(3)"/>
+<text x="297" y="213" font-size="13" fill="#F26666">墙</text>
+<use href="#flowerA0" transform="translate(16 243) scale(3)"/>
+<use href="#flowerB0" transform="translate(60 243) scale(3)"/>
+<use href="#stump0" transform="translate(104 243) scale(3)"/>
+<use href="#fence0" transform="translate(148 243) scale(3)"/>
+<use href="#tree0" transform="translate(192 243) scale(3)"/>
+<text x="194" y="275" font-size="13" fill="#8CBFF2">g1</text>
+<use href="#bush0" transform="translate(236 243) scale(3)"/>
+<text x="238" y="275" font-size="13" fill="#8CBFF2">g1</text>
+<use href="#flowerA0" transform="translate(280 243) scale(3)"/>
+<use href="#rock0" transform="translate(16 287) scale(3)"/>
+<text x="33" y="301" font-size="13" fill="#F26666">墙</text>
+<use href="#tree1" transform="translate(60 287) scale(3)"/>
+<text x="62" y="319" font-size="13" fill="#8CBFF2">g1</text>
+<use href="#fence0" transform="translate(104 287) scale(3)"/>
+<use href="#bush1" transform="translate(148 287) scale(3)"/>
+<text x="150" y="319" font-size="13" fill="#8CBFF2">g1</text>
+<use href="#stump0" transform="translate(192 287) scale(3)"/>
+<use href="#flowerB0" transform="translate(236 287) scale(3)"/>
+<use href="#rock1" transform="translate(280 287) scale(3)"/>
+<text x="297" y="301" font-size="13" fill="#F26666">墙</text>
+<rect x="16" y="331" width="36" height="36" rx="4" fill="none" stroke="#738CA6" stroke-width="1.5" opacity="0.6"/>
+<text x="34" y="354.5" font-size="16" fill="#99B3CC" text-anchor="middle">+</text>
+<line x1="8" y1="399.5" x2="342" y2="399.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<text x="8" y="419" font-size="16" fill="#D7DADD">瓦 3 · 组 1</text>
+<use href="#bush0" transform="translate(8 428) scale(2.33)"/>
+<rect x="44" y="430" width="298" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="52" y="447.8" font-size="16" fill="#D7DADD" opacity="1">Assets/Sprites/Tilesets/deco/…</text>
+<path d="M326 439.5h8l-4 5z" fill="#838588"/>
+<rect x="8" y="462" width="24" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="36" y="479.8" font-size="16" fill="#D7DADD" opacity="1">碰撞（solid）</text>
+<rect x="8" y="492" width="80" height="24" rx="3" fill="#29292C"/>
+<text x="16" y="509.8" font-size="16" fill="#D7DADD">1</text>
+<text x="96" y="509.8" font-size="16" fill="#D7DADD">组</text>
+<rect x="8" y="522" width="80" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="16" y="539.8" font-size="16" fill="#D7DADD" opacity="1">设为空瓦</text>
+<rect x="96" y="522" width="80" height="24" rx="3" fill="#29292C" opacity="0.45"/>
+<text x="104" y="539.8" font-size="16" fill="#D7DADD" opacity="0.45">清除空瓦</text>
+<text x="8" y="565" font-size="16" fill="#838588">空瓦 = 0</text>
+<text x="8" y="587" font-size="16" fill="#838588">瓦片属性属于 tileset 资产</text>
+<text x="8" y="609" font-size="16" fill="#838588">多个图层共用时，改动共享</text>
+<line x1="8" y1="624.5" x2="342" y2="624.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<rect x="8" y="631" width="24" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="36" y="648.8" font-size="16" fill="#D7DADD" opacity="1">显示流场箭头</text>
+<text x="8" y="674" font-size="16" fill="#73CC73">tileset 已写入</text>
+</g>
+</g>
+</g>
+<text x="852" y="226" font-size="14" fill="#7E858E">图层条</text>
+<text x="852" y="250" font-size="15" fill="#C9CED4">一行解决：下拉切活动图层 + 眼睛 / 锁（作用于活动图层）。下拉列表即叠</text>
+<text x="852" y="274" font-size="15" fill="#C9CED4">放序，带「实体」分隔线、行尾眼睛 / 锁和底部「新建图层…」</text>
+<text x="852" y="328" font-size="14" fill="#7E858E">地图行</text>
+<text x="852" y="352" font-size="15" fill="#C9CED4">报层数，以及活动图层的 tileset 与已画格数（现状只报整图 tileset）</text>
+<text x="852" y="406" font-size="14" fill="#7E858E">工具行</text>
+<text x="852" y="430" font-size="15" fill="#C9CED4">不变，但只作用于活动图层；活动图层锁定 / 停用时，笔刷 / 矩形 / 洪水 /</text>
+<text x="852" y="454" font-size="15" fill="#C9CED4">擦除禁用并黄字说明原因</text>
+<text x="852" y="508" font-size="14" fill="#7E858E">瓦片格</text>
+<text x="852" y="532" font-size="15" fill="#C9CED4">显示活动图层的 tileset（每层独立 tileset）</text>
+<text x="852" y="586" font-size="14" fill="#7E858E">瓦详情</text>
+<text x="852" y="610" font-size="15" fill="#C9CED4">属于 tileset 资产：多个图层共用同一 tileset 时改动共享，加一行灰字</text>
+<text x="852" y="634" font-size="15" fill="#C9CED4">提示</text>
+<text x="40" y="894" font-size="22" fill="#F2F4F6" font-weight="700">2 · 主视图（350×750）</text>
+<text x="40" y="920" font-size="14" fill="#7E858E">面板右侧编号 ①–⑤ 对应说明</text>
+<g transform="translate(40 980)">
+<rect x="0" y="0" width="350" height="30" fill="#161618"/>
+<text x="24" y="20" font-size="16" fill="#838588">检查器</text>
+<path d="M96 30V6q0-4 4-4h104q4 0 4 4v24z" fill="#2C2C2F"/>
+<g transform="translate(108 7) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<text x="130" y="20" font-size="16" fill="#F2F4F6">瓦片面板</text>
+<line x1="0" y1="30.5" x2="350" y2="30.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<g transform="translate(0 30)">
+<clipPath id="clip18"><rect x="0" y="0" width="350" height="720"/></clipPath><g clip-path="url(#clip18)">
+<rect x="0" y="0" width="350" height="720" fill="#1D1D1F"/>
+<text x="8" y="21" font-size="16" fill="#D7DADD">地图 64×40 · 格 32 · 4 层</text>
+<text x="8" y="43" font-size="16" fill="#838588">tileset：deco.tileset · 已画 312 格</text>
+<text x="8" y="69.8" font-size="16" fill="#D7DADD">图层</text>
+<rect x="48" y="52" width="242" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="56" y="69.8" font-size="16" fill="#D7DADD" opacity="1">Decoration</text>
+<path d="M274 61.5h8l-4 5z" fill="#838588"/>
+<g transform="translate(298 56) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></g></g>
+<g transform="translate(324 56) scale(1)" color="#D7DADD" opacity="0.32"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.6-1.3"/></g></g>
+<line x1="8" y1="88.5" x2="342" y2="88.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<rect x="8" y="95" width="48" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="16" y="112.8" font-size="16" fill="#D7DADD" opacity="1">选择</text>
+<rect x="64" y="95" width="48" height="24" rx="3" fill="#4C91D9" opacity="1"/>
+<text x="72" y="112.8" font-size="16" fill="#D7DADD" opacity="1">笔刷</text>
+<rect x="120" y="95" width="48" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="128" y="112.8" font-size="16" fill="#D7DADD" opacity="1">矩形</text>
+<rect x="176" y="95" width="48" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="184" y="112.8" font-size="16" fill="#D7DADD" opacity="1">洪水</text>
+<rect x="232" y="95" width="48" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="240" y="112.8" font-size="16" fill="#D7DADD" opacity="1">取色</text>
+<rect x="288" y="95" width="48" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="296" y="112.8" font-size="16" fill="#D7DADD" opacity="1">擦除</text>
+<text x="8" y="138" font-size="16" fill="#838588">绘制到图层「Decoration」</text>
+<text x="8" y="160" font-size="16" fill="#D7DADD">左键在场景视口落笔</text>
+<text x="8" y="182" font-size="16" fill="#838588">右键 / 中键 / Space+左键平移</text>
+<rect x="8" y="191" width="334" height="196" rx="4" fill="#1D1D1F" stroke="#39393D" stroke-width="1"/>
+<text x="19" y="213" font-size="13" fill="#F2CC59">空</text>
+<use href="#tree0" transform="translate(60 199) scale(3)"/>
+<text x="62" y="231" font-size="13" fill="#8CBFF2">g1</text>
+<use href="#tree1" transform="translate(104 199) scale(3)"/>
+<text x="106" y="231" font-size="13" fill="#8CBFF2">g1</text>
+<use href="#bush0" transform="translate(148 199) scale(3)"/>
+<text x="150" y="231" font-size="13" fill="#8CBFF2">g1</text>
+<rect x="148" y="199" width="36" height="36" fill="none" stroke="#4C91D9" stroke-width="2"/>
+<use href="#bush1" transform="translate(192 199) scale(3)"/>
+<text x="194" y="231" font-size="13" fill="#8CBFF2">g1</text>
+<use href="#rock0" transform="translate(236 199) scale(3)"/>
+<text x="253" y="213" font-size="13" fill="#F26666">墙</text>
+<use href="#rock1" transform="translate(280 199) scale(3)"/>
+<text x="297" y="213" font-size="13" fill="#F26666">墙</text>
+<use href="#flowerA0" transform="translate(16 243) scale(3)"/>
+<use href="#flowerB0" transform="translate(60 243) scale(3)"/>
+<use href="#stump0" transform="translate(104 243) scale(3)"/>
+<use href="#fence0" transform="translate(148 243) scale(3)"/>
+<use href="#tree0" transform="translate(192 243) scale(3)"/>
+<text x="194" y="275" font-size="13" fill="#8CBFF2">g1</text>
+<use href="#bush0" transform="translate(236 243) scale(3)"/>
+<text x="238" y="275" font-size="13" fill="#8CBFF2">g1</text>
+<use href="#flowerA0" transform="translate(280 243) scale(3)"/>
+<use href="#rock0" transform="translate(16 287) scale(3)"/>
+<text x="33" y="301" font-size="13" fill="#F26666">墙</text>
+<use href="#tree1" transform="translate(60 287) scale(3)"/>
+<text x="62" y="319" font-size="13" fill="#8CBFF2">g1</text>
+<use href="#fence0" transform="translate(104 287) scale(3)"/>
+<use href="#bush1" transform="translate(148 287) scale(3)"/>
+<text x="150" y="319" font-size="13" fill="#8CBFF2">g1</text>
+<use href="#stump0" transform="translate(192 287) scale(3)"/>
+<use href="#flowerB0" transform="translate(236 287) scale(3)"/>
+<use href="#rock1" transform="translate(280 287) scale(3)"/>
+<text x="297" y="301" font-size="13" fill="#F26666">墙</text>
+<rect x="16" y="331" width="36" height="36" rx="4" fill="none" stroke="#738CA6" stroke-width="1.5" opacity="0.6"/>
+<text x="34" y="354.5" font-size="16" fill="#99B3CC" text-anchor="middle">+</text>
+<line x1="8" y1="399.5" x2="342" y2="399.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<text x="8" y="419" font-size="16" fill="#D7DADD">瓦 3 · 组 1</text>
+<use href="#bush0" transform="translate(8 428) scale(2.33)"/>
+<rect x="44" y="430" width="298" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="52" y="447.8" font-size="16" fill="#D7DADD" opacity="1">Assets/Sprites/Tilesets/deco/…</text>
+<path d="M326 439.5h8l-4 5z" fill="#838588"/>
+<rect x="8" y="462" width="24" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="36" y="479.8" font-size="16" fill="#D7DADD" opacity="1">碰撞（solid）</text>
+<rect x="8" y="492" width="80" height="24" rx="3" fill="#29292C"/>
+<text x="16" y="509.8" font-size="16" fill="#D7DADD">1</text>
+<text x="96" y="509.8" font-size="16" fill="#D7DADD">组</text>
+<rect x="8" y="522" width="80" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="16" y="539.8" font-size="16" fill="#D7DADD" opacity="1">设为空瓦</text>
+<rect x="96" y="522" width="80" height="24" rx="3" fill="#29292C" opacity="0.45"/>
+<text x="104" y="539.8" font-size="16" fill="#D7DADD" opacity="0.45">清除空瓦</text>
+<text x="8" y="565" font-size="16" fill="#838588">空瓦 = 0</text>
+<text x="8" y="587" font-size="16" fill="#838588">瓦片属性属于 tileset 资产</text>
+<text x="8" y="609" font-size="16" fill="#838588">多个图层共用时，改动共享</text>
+<line x1="8" y1="624.5" x2="342" y2="624.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<rect x="8" y="631" width="24" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="36" y="648.8" font-size="16" fill="#D7DADD" opacity="1">显示流场箭头</text>
+<text x="8" y="674" font-size="16" fill="#73CC73">tileset 已写入</text>
+</g>
+</g>
+</g>
+<line x1="393" y1="1026" x2="405" y2="1026" stroke="#4C92D9" stroke-width="1" opacity="0.7" stroke-linecap="butt"/>
+<path d="M427 1026H450V1040H494" fill="none" stroke="#4C92D9" stroke-width="1" opacity="0.45"/>
+<circle cx="416" cy="1026" r="11" fill="#4C92D9"/>
+<text x="416" y="1031" font-size="13" fill="#FFFFFF" text-anchor="middle" font-weight="700">1</text>
+<text x="508" y="1045" font-size="15" fill="#C9CED4">① 地图行：层数 + 活动图层的 tileset 与已画格数</text>
+<line x1="393" y1="1074" x2="405" y2="1074" stroke="#4C92D9" stroke-width="1" opacity="0.7" stroke-linecap="butt"/>
+<path d="M427 1074H450V1076H494" fill="none" stroke="#4C92D9" stroke-width="1" opacity="0.45"/>
+<circle cx="416" cy="1074" r="11" fill="#4C92D9"/>
+<text x="416" y="1079" font-size="13" fill="#FFFFFF" text-anchor="middle" font-weight="700">2</text>
+<text x="508" y="1081" font-size="15" fill="#C9CED4">② 图层条：下拉切活动图层；眼睛 / 锁作用于活动图层（与层级行尾同一状态）</text>
+<line x1="393" y1="1117" x2="405" y2="1117" stroke="#4C92D9" stroke-width="1" opacity="0.7" stroke-linecap="butt"/>
+<path d="M427 1117H450V1112H494" fill="none" stroke="#4C92D9" stroke-width="1" opacity="0.45"/>
+<circle cx="416" cy="1117" r="11" fill="#4C92D9"/>
+<text x="416" y="1122" font-size="13" fill="#FFFFFF" text-anchor="middle" font-weight="700">3</text>
+<text x="508" y="1117" font-size="15" fill="#C9CED4">③ 工具行不变，但只作用于活动图层；下一行明示「绘制到图层「Decoration」」</text>
+<line x1="393" y1="1241" x2="405" y2="1241" stroke="#4C92D9" stroke-width="1" opacity="0.7" stroke-linecap="butt"/>
+<path d="M427 1241H450V1148H494" fill="none" stroke="#4C92D9" stroke-width="1" opacity="0.45"/>
+<circle cx="416" cy="1241" r="11" fill="#4C92D9"/>
+<text x="416" y="1246" font-size="13" fill="#FFFFFF" text-anchor="middle" font-weight="700">4</text>
+<text x="508" y="1153" font-size="15" fill="#C9CED4">④ 瓦片格 = 活动图层的 tileset；角标 空 / 墙 / g1 照旧</text>
+<line x1="393" y1="1592" x2="405" y2="1592" stroke="#4C92D9" stroke-width="1" opacity="0.7" stroke-linecap="butt"/>
+<path d="M427 1592H450V1184H494" fill="none" stroke="#4C92D9" stroke-width="1" opacity="0.45"/>
+<circle cx="416" cy="1592" r="11" fill="#4C92D9"/>
+<text x="416" y="1597" font-size="13" fill="#FFFFFF" text-anchor="middle" font-weight="700">5</text>
+<text x="508" y="1189" font-size="15" fill="#C9CED4">⑤ 瓦详情属于 tileset 资产，多图层共用时改动共享</text>
+<text x="40" y="1802" font-size="22" fill="#F2F4F6" font-weight="700">3 · 状态</text>
+<text x="40" y="1866" font-size="15" fill="#C9CED4">3.1 图层下拉展开：叠放序 + 「实体」分隔线 + 行尾眼睛 / 锁 +</text>
+<text x="40" y="1888" font-size="15" fill="#C9CED4">底部「新建图层…」</text>
+<g transform="translate(40 1900)">
+<rect x="0" y="0" width="350" height="30" fill="#161618"/>
+<text x="24" y="20" font-size="16" fill="#838588">检查器</text>
+<path d="M96 30V6q0-4 4-4h104q4 0 4 4v24z" fill="#2C2C2F"/>
+<g transform="translate(108 7) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<text x="130" y="20" font-size="16" fill="#F2F4F6">瓦片面板</text>
+<line x1="0" y1="30.5" x2="350" y2="30.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<g transform="translate(0 30)">
+<clipPath id="clip19"><rect x="0" y="0" width="350" height="530"/></clipPath><g clip-path="url(#clip19)">
+<rect x="0" y="0" width="350" height="530" fill="#1D1D1F"/>
+<text x="8" y="21" font-size="16" fill="#D7DADD">地图 64×40 · 格 32 · 4 层</text>
+<text x="8" y="43" font-size="16" fill="#838588">tileset：deco.tileset · 已画 312 格</text>
+<text x="8" y="69.8" font-size="16" fill="#D7DADD">图层</text>
+<rect x="48" y="52" width="242" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="56" y="69.8" font-size="16" fill="#D7DADD" opacity="1">Decoration</text>
+<path d="M274 61.5h8l-4 5z" fill="#838588"/>
+<g transform="translate(298 56) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></g></g>
+<g transform="translate(324 56) scale(1)" color="#D7DADD" opacity="0.32"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.6-1.3"/></g></g>
+<line x1="8" y1="88.5" x2="342" y2="88.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<rect x="8" y="95" width="48" height="24" rx="3" fill="#4C91D9" opacity="1"/>
+<text x="16" y="112.8" font-size="16" fill="#D7DADD" opacity="1">选择</text>
+<rect x="64" y="95" width="48" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="72" y="112.8" font-size="16" fill="#D7DADD" opacity="1">笔刷</text>
+<rect x="120" y="95" width="48" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="128" y="112.8" font-size="16" fill="#D7DADD" opacity="1">矩形</text>
+<rect x="176" y="95" width="48" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="184" y="112.8" font-size="16" fill="#D7DADD" opacity="1">洪水</text>
+<rect x="232" y="95" width="48" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="240" y="112.8" font-size="16" fill="#D7DADD" opacity="1">取色</text>
+<rect x="288" y="95" width="48" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="296" y="112.8" font-size="16" fill="#D7DADD" opacity="1">擦除</text>
+<text x="8" y="138" font-size="16" fill="#838588">绘制到图层「Decoration」</text>
+<text x="8" y="160" font-size="16" fill="#D7DADD">左键在场景视口落笔</text>
+<text x="8" y="182" font-size="16" fill="#838588">右键 / 中键 / Space+左键平移</text>
+<rect x="8" y="191" width="334" height="196" rx="4" fill="#1D1D1F" stroke="#39393D" stroke-width="1"/>
+<text x="19" y="213" font-size="13" fill="#F2CC59">空</text>
+<use href="#tree0" transform="translate(60 199) scale(3)"/>
+<text x="62" y="231" font-size="13" fill="#8CBFF2">g1</text>
+<use href="#tree1" transform="translate(104 199) scale(3)"/>
+<text x="106" y="231" font-size="13" fill="#8CBFF2">g1</text>
+<use href="#bush0" transform="translate(148 199) scale(3)"/>
+<text x="150" y="231" font-size="13" fill="#8CBFF2">g1</text>
+<rect x="148" y="199" width="36" height="36" fill="none" stroke="#4C91D9" stroke-width="2"/>
+<use href="#bush1" transform="translate(192 199) scale(3)"/>
+<text x="194" y="231" font-size="13" fill="#8CBFF2">g1</text>
+<use href="#rock0" transform="translate(236 199) scale(3)"/>
+<text x="253" y="213" font-size="13" fill="#F26666">墙</text>
+<use href="#rock1" transform="translate(280 199) scale(3)"/>
+<text x="297" y="213" font-size="13" fill="#F26666">墙</text>
+<use href="#flowerA0" transform="translate(16 243) scale(3)"/>
+<use href="#flowerB0" transform="translate(60 243) scale(3)"/>
+<use href="#stump0" transform="translate(104 243) scale(3)"/>
+<use href="#fence0" transform="translate(148 243) scale(3)"/>
+<use href="#tree0" transform="translate(192 243) scale(3)"/>
+<text x="194" y="275" font-size="13" fill="#8CBFF2">g1</text>
+<use href="#bush0" transform="translate(236 243) scale(3)"/>
+<text x="238" y="275" font-size="13" fill="#8CBFF2">g1</text>
+<use href="#flowerA0" transform="translate(280 243) scale(3)"/>
+<use href="#rock0" transform="translate(16 287) scale(3)"/>
+<text x="33" y="301" font-size="13" fill="#F26666">墙</text>
+<use href="#tree1" transform="translate(60 287) scale(3)"/>
+<text x="62" y="319" font-size="13" fill="#8CBFF2">g1</text>
+<use href="#fence0" transform="translate(104 287) scale(3)"/>
+<use href="#bush1" transform="translate(148 287) scale(3)"/>
+<text x="150" y="319" font-size="13" fill="#8CBFF2">g1</text>
+<use href="#stump0" transform="translate(192 287) scale(3)"/>
+<use href="#flowerB0" transform="translate(236 287) scale(3)"/>
+<use href="#rock1" transform="translate(280 287) scale(3)"/>
+<text x="297" y="301" font-size="13" fill="#F26666">墙</text>
+<rect x="16" y="331" width="36" height="36" rx="4" fill="none" stroke="#738CA6" stroke-width="1.5" opacity="0.6"/>
+<text x="34" y="354.5" font-size="16" fill="#99B3CC" text-anchor="middle">+</text>
+<line x1="8" y1="399.5" x2="342" y2="399.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<text x="8" y="419" font-size="16" fill="#D7DADD">瓦 3 · 组 1</text>
+<use href="#bush0" transform="translate(8 428) scale(2.33)"/>
+<rect x="44" y="430" width="298" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="52" y="447.8" font-size="16" fill="#D7DADD" opacity="1">Assets/Sprites/Tilesets/deco/…</text>
+<path d="M326 439.5h8l-4 5z" fill="#838588"/>
+<rect x="8" y="462" width="24" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="36" y="479.8" font-size="16" fill="#D7DADD" opacity="1">碰撞（solid）</text>
+<rect x="8" y="492" width="80" height="24" rx="3" fill="#29292C"/>
+<text x="16" y="509.8" font-size="16" fill="#D7DADD">1</text>
+<text x="96" y="509.8" font-size="16" fill="#D7DADD">组</text>
+<rect x="8" y="522" width="80" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="16" y="539.8" font-size="16" fill="#D7DADD" opacity="1">设为空瓦</text>
+<rect x="96" y="522" width="80" height="24" rx="3" fill="#29292C" opacity="0.45"/>
+<text x="104" y="539.8" font-size="16" fill="#D7DADD" opacity="0.45">清除空瓦</text>
+<text x="8" y="565" font-size="16" fill="#838588">空瓦 = 0</text>
+<text x="8" y="587" font-size="16" fill="#838588">瓦片属性属于 tileset 资产</text>
+<text x="8" y="609" font-size="16" fill="#838588">多个图层共用时，改动共享</text>
+<line x1="8" y1="624.5" x2="342" y2="624.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<rect x="8" y="631" width="24" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="36" y="648.8" font-size="16" fill="#D7DADD" opacity="1">显示流场箭头</text>
+<text x="8" y="674" font-size="16" fill="#73CC73">tileset 已写入</text>
+</g>
+</g>
+<rect x="50" y="113" width="260" height="165" rx="4" fill="#000000" opacity="0.35"/>
+<rect x="48" y="110" width="260" height="165" rx="3" fill="#1C1C1E" stroke="#39393D" stroke-width="1"/>
+<g transform="translate(58 118) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5 13.5 7.5 8 10.5 2.5 7.5z"/></g></g>
+<text x="82" y="130.8" font-size="16" fill="#D7DADD">Weather</text>
+<g transform="translate(252 118) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></g></g>
+<g transform="translate(278 118) scale(1)" color="#D7DADD" opacity="0.32"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.6-1.3"/></g></g>
+<line x1="56" y1="145.5" x2="157" y2="145.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<line x1="199" y1="145.5" x2="300" y2="145.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<text x="178" y="149.5" font-size="13" fill="#838588" text-anchor="middle">实体</text>
+<g transform="translate(58 158) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5 13.5 7.5 8 10.5 2.5 7.5z"/></g></g>
+<text x="82" y="170.8" font-size="16" fill="#D7DADD">Collision</text>
+<g transform="translate(252 158) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></g></g>
+<g transform="translate(278 158) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></g></g>
+<rect x="51" y="179" width="254" height="26" rx="2" fill="#263D56"/>
+<g transform="translate(58 184) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5 13.5 7.5 8 10.5 2.5 7.5z"/></g></g>
+<text x="82" y="196.8" font-size="16" fill="#F2F4F6">Decoration</text>
+<g transform="translate(252 184) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></g></g>
+<g transform="translate(278 184) scale(1)" color="#D7DADD" opacity="0.32"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.6-1.3"/></g></g>
+<g transform="translate(58 210) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5 13.5 7.5 8 10.5 2.5 7.5z"/></g></g>
+<text x="82" y="222.8" font-size="16" fill="#D7DADD">Ground</text>
+<g transform="translate(252 210) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></g></g>
+<g transform="translate(278 210) scale(1)" color="#D7DADD" opacity="0.32"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.6-1.3"/></g></g>
+<line x1="52" y1="235" x2="304" y2="235" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<g transform="translate(58 245) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3.5" x2="8" y2="12.5"/><line x1="3.5" y1="8" x2="12.5" y2="8"/></g></g>
+<text x="82" y="257.8" font-size="16" fill="#D7DADD">新建图层…</text>
+</g>
+<text x="490" y="1866" font-size="15" fill="#C9CED4">3.2 活动图层已锁定：笔刷 / 矩形 / 洪水 / 擦除禁用，黄字说</text>
+<text x="490" y="1888" font-size="15" fill="#C9CED4">明；选择与取色仍可用</text>
+<g transform="translate(490 1900)">
+<rect x="0" y="0" width="350" height="30" fill="#161618"/>
+<text x="24" y="20" font-size="16" fill="#838588">检查器</text>
+<path d="M96 30V6q0-4 4-4h104q4 0 4 4v24z" fill="#2C2C2F"/>
+<g transform="translate(108 7) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<text x="130" y="20" font-size="16" fill="#F2F4F6">瓦片面板</text>
+<line x1="0" y1="30.5" x2="350" y2="30.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<g transform="translate(0 30)">
+<clipPath id="clip20"><rect x="0" y="0" width="350" height="320"/></clipPath><g clip-path="url(#clip20)">
+<rect x="0" y="0" width="350" height="320" fill="#1D1D1F"/>
+<text x="8" y="21" font-size="16" fill="#D7DADD">地图 64×40 · 格 32 · 4 层</text>
+<text x="8" y="43" font-size="16" fill="#838588">tileset：walls.tileset · 已画 148 格</text>
+<text x="8" y="69.8" font-size="16" fill="#D7DADD">图层</text>
+<rect x="48" y="52" width="242" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="56" y="69.8" font-size="16" fill="#D7DADD" opacity="1">Collision</text>
+<path d="M274 61.5h8l-4 5z" fill="#838588"/>
+<g transform="translate(298 56) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></g></g>
+<g transform="translate(324 56) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></g></g>
+<line x1="8" y1="88.5" x2="342" y2="88.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<rect x="8" y="95" width="48" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="16" y="112.8" font-size="16" fill="#D7DADD" opacity="1">选择</text>
+<rect x="64" y="95" width="48" height="24" rx="3" fill="#4C91D9" opacity="0.45"/>
+<text x="72" y="112.8" font-size="16" fill="#D7DADD" opacity="0.45">笔刷</text>
+<rect x="120" y="95" width="48" height="24" rx="3" fill="#29292C" opacity="0.45"/>
+<text x="128" y="112.8" font-size="16" fill="#D7DADD" opacity="0.45">矩形</text>
+<rect x="176" y="95" width="48" height="24" rx="3" fill="#29292C" opacity="0.45"/>
+<text x="184" y="112.8" font-size="16" fill="#D7DADD" opacity="0.45">洪水</text>
+<rect x="232" y="95" width="48" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="240" y="112.8" font-size="16" fill="#D7DADD" opacity="1">取色</text>
+<rect x="288" y="95" width="48" height="24" rx="3" fill="#29292C" opacity="0.45"/>
+<text x="296" y="112.8" font-size="16" fill="#D7DADD" opacity="0.45">擦除</text>
+<text x="8" y="138" font-size="16" fill="#838588">绘制到图层「Collision」</text>
+<text x="8" y="160" font-size="16" fill="#F0C759">「Collision」已锁定，解锁后可绘制</text>
+<rect x="8" y="169" width="334" height="196" rx="4" fill="#1D1D1F" stroke="#39393D" stroke-width="1"/>
+<text x="19" y="191" font-size="13" fill="#F2CC59">空</text>
+<use href="#wall0" transform="translate(60 177) scale(3)"/>
+<text x="77" y="191" font-size="13" fill="#F26666">墙</text>
+<use href="#wall0" transform="translate(104 177) scale(3)"/>
+<text x="121" y="191" font-size="13" fill="#F26666">墙</text>
+<use href="#wall0" transform="translate(148 177) scale(3)"/>
+<text x="165" y="191" font-size="13" fill="#F26666">墙</text>
+<rect x="148" y="177" width="36" height="36" fill="none" stroke="#4C91D9" stroke-width="2"/>
+<use href="#wall0" transform="translate(192 177) scale(3)"/>
+<text x="209" y="191" font-size="13" fill="#F26666">墙</text>
+<use href="#wall0" transform="translate(236 177) scale(3)"/>
+<text x="253" y="191" font-size="13" fill="#F26666">墙</text>
+<use href="#wall0" transform="translate(280 177) scale(3)"/>
+<text x="297" y="191" font-size="13" fill="#F26666">墙</text>
+<use href="#wall0" transform="translate(16 221) scale(3)"/>
+<text x="33" y="235" font-size="13" fill="#F26666">墙</text>
+<use href="#wall0" transform="translate(60 221) scale(3)"/>
+<text x="77" y="235" font-size="13" fill="#F26666">墙</text>
+<use href="#wall0" transform="translate(104 221) scale(3)"/>
+<text x="121" y="235" font-size="13" fill="#F26666">墙</text>
+<use href="#wall0" transform="translate(148 221) scale(3)"/>
+<text x="165" y="235" font-size="13" fill="#F26666">墙</text>
+<use href="#wall0" transform="translate(192 221) scale(3)"/>
+<text x="209" y="235" font-size="13" fill="#F26666">墙</text>
+<use href="#wall0" transform="translate(236 221) scale(3)"/>
+<text x="253" y="235" font-size="13" fill="#F26666">墙</text>
+<use href="#wall0" transform="translate(280 221) scale(3)"/>
+<text x="297" y="235" font-size="13" fill="#F26666">墙</text>
+<use href="#wall0" transform="translate(16 265) scale(3)"/>
+<text x="33" y="279" font-size="13" fill="#F26666">墙</text>
+<use href="#wall0" transform="translate(60 265) scale(3)"/>
+<text x="77" y="279" font-size="13" fill="#F26666">墙</text>
+<use href="#wall0" transform="translate(104 265) scale(3)"/>
+<text x="121" y="279" font-size="13" fill="#F26666">墙</text>
+<use href="#wall0" transform="translate(148 265) scale(3)"/>
+<text x="165" y="279" font-size="13" fill="#F26666">墙</text>
+<use href="#wall0" transform="translate(192 265) scale(3)"/>
+<text x="209" y="279" font-size="13" fill="#F26666">墙</text>
+<use href="#wall0" transform="translate(236 265) scale(3)"/>
+<text x="253" y="279" font-size="13" fill="#F26666">墙</text>
+<use href="#wall0" transform="translate(280 265) scale(3)"/>
+<text x="297" y="279" font-size="13" fill="#F26666">墙</text>
+<rect x="16" y="309" width="36" height="36" rx="4" fill="none" stroke="#738CA6" stroke-width="1.5" opacity="0.6"/>
+<text x="34" y="332.5" font-size="16" fill="#99B3CC" text-anchor="middle">+</text>
+<line x1="8" y1="377.5" x2="342" y2="377.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<text x="8" y="397" font-size="16" fill="#D7DADD">瓦 3 · 组 0</text>
+<use href="#wall0" transform="translate(8 406) scale(2.33)"/>
+<rect x="44" y="408" width="298" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="52" y="425.8" font-size="16" fill="#D7DADD" opacity="1">Assets/Sprites/Tilesets/walls…</text>
+<path d="M326 417.5h8l-4 5z" fill="#838588"/>
+<rect x="8" y="440" width="24" height="24" rx="3" fill="#29292C" opacity="1"/>
+<g transform="translate(11 443) scale(1.13)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="2.31" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,8.5 6.5,11.5 12.5,4.5"/></g></g>
+<text x="36" y="457.8" font-size="16" fill="#D7DADD" opacity="1">碰撞（solid）</text>
+<rect x="8" y="470" width="80" height="24" rx="3" fill="#29292C"/>
+<text x="16" y="487.8" font-size="16" fill="#D7DADD">0</text>
+<text x="96" y="487.8" font-size="16" fill="#D7DADD">组</text>
+<rect x="8" y="500" width="80" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="16" y="517.8" font-size="16" fill="#D7DADD" opacity="1">设为空瓦</text>
+<rect x="96" y="500" width="80" height="24" rx="3" fill="#29292C" opacity="0.45"/>
+<text x="104" y="517.8" font-size="16" fill="#D7DADD" opacity="0.45">清除空瓦</text>
+<text x="8" y="543" font-size="16" fill="#838588">空瓦 = 0</text>
+<text x="8" y="565" font-size="16" fill="#838588">瓦片属性属于 tileset 资产</text>
+<text x="8" y="587" font-size="16" fill="#838588">多个图层共用时，改动共享</text>
+<line x1="8" y1="602.5" x2="342" y2="602.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<rect x="8" y="609" width="24" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="36" y="626.8" font-size="16" fill="#D7DADD" opacity="1">显示流场箭头</text>
+<text x="8" y="652" font-size="16" fill="#73CC73">tileset 已写入</text>
+</g>
+</g>
+</g>
+<text x="940" y="1866" font-size="15" fill="#C9CED4">3.3 活动图层已停用：同上禁用；眼睛为划线形，运行时该层也</text>
+<text x="940" y="1888" font-size="15" fill="#C9CED4">不渲染、不碰撞</text>
+<g transform="translate(940 1900)">
+<rect x="0" y="0" width="350" height="30" fill="#161618"/>
+<text x="24" y="20" font-size="16" fill="#838588">检查器</text>
+<path d="M96 30V6q0-4 4-4h104q4 0 4 4v24z" fill="#2C2C2F"/>
+<g transform="translate(108 7) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<text x="130" y="20" font-size="16" fill="#F2F4F6">瓦片面板</text>
+<line x1="0" y1="30.5" x2="350" y2="30.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<g transform="translate(0 30)">
+<clipPath id="clip21"><rect x="0" y="0" width="350" height="320"/></clipPath><g clip-path="url(#clip21)">
+<rect x="0" y="0" width="350" height="320" fill="#1D1D1F"/>
+<text x="8" y="21" font-size="16" fill="#D7DADD">地图 64×40 · 格 32 · 4 层</text>
+<text x="8" y="43" font-size="16" fill="#838588">tileset：weather.tileset · 已画 640 格</text>
+<text x="8" y="69.8" font-size="16" fill="#D7DADD">图层</text>
+<rect x="48" y="52" width="242" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="56" y="69.8" font-size="16" fill="#D7DADD" opacity="1">Weather</text>
+<path d="M274 61.5h8l-4 5z" fill="#838588"/>
+<g transform="translate(298 56) scale(1)" color="#838588" opacity="0.6"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/><line x1="2.5" y1="13.5" x2="13.5" y2="2.5"/></g></g>
+<g transform="translate(324 56) scale(1)" color="#D7DADD" opacity="0.32"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.6-1.3"/></g></g>
+<line x1="8" y1="88.5" x2="342" y2="88.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<rect x="8" y="95" width="48" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="16" y="112.8" font-size="16" fill="#D7DADD" opacity="1">选择</text>
+<rect x="64" y="95" width="48" height="24" rx="3" fill="#4C91D9" opacity="0.45"/>
+<text x="72" y="112.8" font-size="16" fill="#D7DADD" opacity="0.45">笔刷</text>
+<rect x="120" y="95" width="48" height="24" rx="3" fill="#29292C" opacity="0.45"/>
+<text x="128" y="112.8" font-size="16" fill="#D7DADD" opacity="0.45">矩形</text>
+<rect x="176" y="95" width="48" height="24" rx="3" fill="#29292C" opacity="0.45"/>
+<text x="184" y="112.8" font-size="16" fill="#D7DADD" opacity="0.45">洪水</text>
+<rect x="232" y="95" width="48" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="240" y="112.8" font-size="16" fill="#D7DADD" opacity="1">取色</text>
+<rect x="288" y="95" width="48" height="24" rx="3" fill="#29292C" opacity="0.45"/>
+<text x="296" y="112.8" font-size="16" fill="#D7DADD" opacity="0.45">擦除</text>
+<text x="8" y="138" font-size="16" fill="#838588">绘制到图层「Weather」</text>
+<text x="8" y="160" font-size="16" fill="#F0C759">「Weather」已停用，启用后可绘制</text>
+<rect x="8" y="169" width="334" height="196" rx="4" fill="#1D1D1F" stroke="#39393D" stroke-width="1"/>
+<text x="19" y="191" font-size="13" fill="#F2CC59">空</text>
+<use href="#rain0" transform="translate(60 177) scale(3)"/>
+<use href="#rain1" transform="translate(104 177) scale(3)"/>
+<use href="#rain0" transform="translate(148 177) scale(3)"/>
+<rect x="148" y="177" width="36" height="36" fill="none" stroke="#4C91D9" stroke-width="2"/>
+<use href="#rain1" transform="translate(192 177) scale(3)"/>
+<use href="#rain0" transform="translate(236 177) scale(3)"/>
+<use href="#rain1" transform="translate(280 177) scale(3)"/>
+<use href="#rain0" transform="translate(16 221) scale(3)"/>
+<use href="#rain1" transform="translate(60 221) scale(3)"/>
+<use href="#rain0" transform="translate(104 221) scale(3)"/>
+<use href="#rain1" transform="translate(148 221) scale(3)"/>
+<use href="#rain0" transform="translate(192 221) scale(3)"/>
+<use href="#rain1" transform="translate(236 221) scale(3)"/>
+<use href="#rain0" transform="translate(280 221) scale(3)"/>
+<use href="#rain1" transform="translate(16 265) scale(3)"/>
+<use href="#rain0" transform="translate(60 265) scale(3)"/>
+<use href="#rain1" transform="translate(104 265) scale(3)"/>
+<use href="#rain0" transform="translate(148 265) scale(3)"/>
+<use href="#rain1" transform="translate(192 265) scale(3)"/>
+<use href="#rain0" transform="translate(236 265) scale(3)"/>
+<use href="#rain1" transform="translate(280 265) scale(3)"/>
+<rect x="16" y="309" width="36" height="36" rx="4" fill="none" stroke="#738CA6" stroke-width="1.5" opacity="0.6"/>
+<text x="34" y="332.5" font-size="16" fill="#99B3CC" text-anchor="middle">+</text>
+<line x1="8" y1="377.5" x2="342" y2="377.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<text x="8" y="397" font-size="16" fill="#D7DADD">瓦 3 · 组 0</text>
+<use href="#rain0" transform="translate(8 406) scale(2.33)"/>
+<rect x="44" y="408" width="298" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="52" y="425.8" font-size="16" fill="#D7DADD" opacity="1">Assets/Sprites/Tilesets/weath…</text>
+<path d="M326 417.5h8l-4 5z" fill="#838588"/>
+<rect x="8" y="440" width="24" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="36" y="457.8" font-size="16" fill="#D7DADD" opacity="1">碰撞（solid）</text>
+<rect x="8" y="470" width="80" height="24" rx="3" fill="#29292C"/>
+<text x="16" y="487.8" font-size="16" fill="#D7DADD">0</text>
+<text x="96" y="487.8" font-size="16" fill="#D7DADD">组</text>
+<rect x="8" y="500" width="80" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="16" y="517.8" font-size="16" fill="#D7DADD" opacity="1">设为空瓦</text>
+<rect x="96" y="500" width="80" height="24" rx="3" fill="#29292C" opacity="0.45"/>
+<text x="104" y="517.8" font-size="16" fill="#D7DADD" opacity="0.45">清除空瓦</text>
+<text x="8" y="543" font-size="16" fill="#838588">空瓦 = 0</text>
+<text x="8" y="565" font-size="16" fill="#838588">瓦片属性属于 tileset 资产</text>
+<text x="8" y="587" font-size="16" fill="#838588">多个图层共用时，改动共享</text>
+<line x1="8" y1="602.5" x2="342" y2="602.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<rect x="8" y="609" width="24" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="36" y="626.8" font-size="16" fill="#D7DADD" opacity="1">显示流场箭头</text>
+<text x="8" y="652" font-size="16" fill="#73CC73">tileset 已写入</text>
+</g>
+</g>
+</g>
+<text x="40" y="2528" font-size="15" fill="#C9CED4">3.4 场景没有瓦片地图：新建表单不变；新建后自动生成首层</text>
+<text x="40" y="2550" font-size="15" fill="#C9CED4">Ground 并成为活动图层</text>
+<g transform="translate(40 2562)">
+<rect x="0" y="0" width="350" height="30" fill="#161618"/>
+<text x="24" y="20" font-size="16" fill="#838588">检查器</text>
+<path d="M96 30V6q0-4 4-4h104q4 0 4 4v24z" fill="#2C2C2F"/>
+<g transform="translate(108 7) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<text x="130" y="20" font-size="16" fill="#F2F4F6">瓦片面板</text>
+<line x1="0" y1="30.5" x2="350" y2="30.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<g transform="translate(0 30)">
+<clipPath id="clip22"><rect x="0" y="0" width="350" height="300"/></clipPath><g clip-path="url(#clip22)">
+<rect x="0" y="0" width="350" height="300" fill="#1D1D1F"/>
+<line x1="8" y1="14.5" x2="342" y2="14.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<text x="8" y="34" font-size="16" fill="#838588">新建 Tilemap</text>
+<rect x="8" y="43" width="220" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="16" y="60.8" font-size="16" fill="#D7DADD" opacity="1">ground.tileset</text>
+<path d="M212 52.5h8l-4 5z" fill="#838588"/>
+<text x="232" y="60.8" font-size="16" fill="#D7DADD">tileset</text>
+<rect x="8" y="73" width="110" height="24" rx="3" fill="#29292C"/>
+<text x="16" y="90.8" font-size="16" fill="#D7DADD">64</text>
+<text x="122" y="90.8" font-size="16" fill="#D7DADD">宽</text>
+<rect x="146" y="73" width="110" height="24" rx="3" fill="#29292C"/>
+<text x="154" y="90.8" font-size="16" fill="#D7DADD">40</text>
+<text x="260" y="90.8" font-size="16" fill="#D7DADD">高</text>
+<rect x="284" y="73" width="110" height="24" rx="3" fill="#29292C"/>
+<text x="292" y="90.8" font-size="16" fill="#D7DADD">32</text>
+<text x="398" y="90.8" font-size="16" fill="#D7DADD">格大小</text>
+<rect x="8" y="103" width="48" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="16" y="120.8" font-size="16" fill="#D7DADD" opacity="1">新建</text>
+<text x="8" y="146" font-size="16" fill="#838588">新建后左键在场景视口绘制；工具切回「选择…</text>
+</g>
+</g>
+</g>
+<text x="490" y="2528" font-size="15" fill="#C9CED4">3.5 Play 态：只读横幅不变；图层条与工具禁用，眼睛 / 锁仍</text>
+<text x="490" y="2550" font-size="15" fill="#C9CED4">可切换（随 Stop 丢弃）</text>
+<g transform="translate(490 2562)">
+<rect x="0" y="0" width="350" height="30" fill="#161618"/>
+<text x="24" y="20" font-size="16" fill="#838588">检查器</text>
+<path d="M96 30V6q0-4 4-4h104q4 0 4 4v24z" fill="#2C2C2F"/>
+<g transform="translate(108 7) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<text x="130" y="20" font-size="16" fill="#F2F4F6">瓦片面板</text>
+<line x1="0" y1="30.5" x2="350" y2="30.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<g transform="translate(0 30)">
+<clipPath id="clip23"><rect x="0" y="0" width="350" height="320"/></clipPath><g clip-path="url(#clip23)">
+<rect x="0" y="0" width="350" height="320" fill="#1D1D1F"/>
+<text x="8" y="21" font-size="16" fill="#F0C759">Play 中只读（停止后可编辑）</text>
+<text x="8" y="43" font-size="16" fill="#D7DADD">地图 64×40 · 格 32 · 4 层</text>
+<text x="8" y="65" font-size="16" fill="#838588">tileset：deco.tileset · 已画 312 格</text>
+<text x="8" y="91.8" font-size="16" fill="#D7DADD">图层</text>
+<rect x="48" y="74" width="242" height="24" rx="3" fill="#29292C" opacity="0.45"/>
+<text x="56" y="91.8" font-size="16" fill="#D7DADD" opacity="0.45">Decoration</text>
+<path d="M274 83.5h8l-4 5z" fill="#838588"/>
+<g transform="translate(298 78) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></g></g>
+<g transform="translate(324 78) scale(1)" color="#D7DADD" opacity="0.32"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.6-1.3"/></g></g>
+<line x1="8" y1="110.5" x2="342" y2="110.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<rect x="8" y="117" width="48" height="24" rx="3" fill="#29292C" opacity="0.45"/>
+<text x="16" y="134.8" font-size="16" fill="#D7DADD" opacity="0.45">选择</text>
+<rect x="64" y="117" width="48" height="24" rx="3" fill="#4C91D9" opacity="0.45"/>
+<text x="72" y="134.8" font-size="16" fill="#D7DADD" opacity="0.45">笔刷</text>
+<rect x="120" y="117" width="48" height="24" rx="3" fill="#29292C" opacity="0.45"/>
+<text x="128" y="134.8" font-size="16" fill="#D7DADD" opacity="0.45">矩形</text>
+<rect x="176" y="117" width="48" height="24" rx="3" fill="#29292C" opacity="0.45"/>
+<text x="184" y="134.8" font-size="16" fill="#D7DADD" opacity="0.45">洪水</text>
+<rect x="232" y="117" width="48" height="24" rx="3" fill="#29292C" opacity="0.45"/>
+<text x="240" y="134.8" font-size="16" fill="#D7DADD" opacity="0.45">取色</text>
+<rect x="288" y="117" width="48" height="24" rx="3" fill="#29292C" opacity="0.45"/>
+<text x="296" y="134.8" font-size="16" fill="#D7DADD" opacity="0.45">擦除</text>
+<text x="8" y="160" font-size="16" fill="#838588">绘制到图层「Decoration」</text>
+<text x="8" y="182" font-size="16" fill="#D7DADD">左键在场景视口落笔</text>
+<text x="8" y="204" font-size="16" fill="#838588">右键 / 中键 / Space+左键平移</text>
+<rect x="8" y="213" width="334" height="196" rx="4" fill="#1D1D1F" stroke="#39393D" stroke-width="1"/>
+<text x="19" y="235" font-size="13" fill="#F2CC59">空</text>
+<use href="#tree0" transform="translate(60 221) scale(3)"/>
+<text x="62" y="253" font-size="13" fill="#8CBFF2">g1</text>
+<use href="#tree1" transform="translate(104 221) scale(3)"/>
+<text x="106" y="253" font-size="13" fill="#8CBFF2">g1</text>
+<use href="#bush0" transform="translate(148 221) scale(3)"/>
+<text x="150" y="253" font-size="13" fill="#8CBFF2">g1</text>
+<rect x="148" y="221" width="36" height="36" fill="none" stroke="#4C91D9" stroke-width="2"/>
+<use href="#bush1" transform="translate(192 221) scale(3)"/>
+<text x="194" y="253" font-size="13" fill="#8CBFF2">g1</text>
+<use href="#rock0" transform="translate(236 221) scale(3)"/>
+<text x="253" y="235" font-size="13" fill="#F26666">墙</text>
+<use href="#rock1" transform="translate(280 221) scale(3)"/>
+<text x="297" y="235" font-size="13" fill="#F26666">墙</text>
+<use href="#flowerA0" transform="translate(16 265) scale(3)"/>
+<use href="#flowerB0" transform="translate(60 265) scale(3)"/>
+<use href="#stump0" transform="translate(104 265) scale(3)"/>
+<use href="#fence0" transform="translate(148 265) scale(3)"/>
+<use href="#tree0" transform="translate(192 265) scale(3)"/>
+<text x="194" y="297" font-size="13" fill="#8CBFF2">g1</text>
+<use href="#bush0" transform="translate(236 265) scale(3)"/>
+<text x="238" y="297" font-size="13" fill="#8CBFF2">g1</text>
+<use href="#flowerA0" transform="translate(280 265) scale(3)"/>
+<use href="#rock0" transform="translate(16 309) scale(3)"/>
+<text x="33" y="323" font-size="13" fill="#F26666">墙</text>
+<use href="#tree1" transform="translate(60 309) scale(3)"/>
+<text x="62" y="341" font-size="13" fill="#8CBFF2">g1</text>
+<use href="#fence0" transform="translate(104 309) scale(3)"/>
+<use href="#bush1" transform="translate(148 309) scale(3)"/>
+<text x="150" y="341" font-size="13" fill="#8CBFF2">g1</text>
+<use href="#stump0" transform="translate(192 309) scale(3)"/>
+<use href="#flowerB0" transform="translate(236 309) scale(3)"/>
+<use href="#rock1" transform="translate(280 309) scale(3)"/>
+<text x="297" y="323" font-size="13" fill="#F26666">墙</text>
+<rect x="16" y="353" width="36" height="36" rx="4" fill="none" stroke="#738CA6" stroke-width="1.5" opacity="0.6"/>
+<text x="34" y="376.5" font-size="16" fill="#99B3CC" text-anchor="middle">+</text>
+<line x1="8" y1="421.5" x2="342" y2="421.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<text x="8" y="441" font-size="16" fill="#D7DADD">瓦 3 · 组 1</text>
+<g opacity="0.45">
+<use href="#bush0" transform="translate(8 450) scale(2.33)"/>
+<rect x="44" y="452" width="298" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="52" y="469.8" font-size="16" fill="#D7DADD" opacity="1">Assets/Sprites/Tilesets/deco/…</text>
+<path d="M326 461.5h8l-4 5z" fill="#838588"/>
+<rect x="8" y="484" width="24" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="36" y="501.8" font-size="16" fill="#D7DADD" opacity="1">碰撞（solid）</text>
+<rect x="8" y="514" width="80" height="24" rx="3" fill="#29292C"/>
+<text x="16" y="531.8" font-size="16" fill="#D7DADD">1</text>
+<text x="96" y="531.8" font-size="16" fill="#D7DADD">组</text>
+<rect x="8" y="544" width="80" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="16" y="561.8" font-size="16" fill="#D7DADD" opacity="1">设为空瓦</text>
+<rect x="96" y="544" width="80" height="24" rx="3" fill="#29292C" opacity="0.45"/>
+<text x="104" y="561.8" font-size="16" fill="#D7DADD" opacity="0.45">清除空瓦</text>
+</g>
+<text x="8" y="587" font-size="16" fill="#838588">空瓦 = 0</text>
+<text x="8" y="609" font-size="16" fill="#838588">瓦片属性属于 tileset 资产</text>
+<text x="8" y="631" font-size="16" fill="#838588">多个图层共用时，改动共享</text>
+<line x1="8" y1="646.5" x2="342" y2="646.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<rect x="8" y="653" width="24" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="36" y="670.8" font-size="16" fill="#D7DADD" opacity="1">显示流场箭头</text>
+<text x="8" y="696" font-size="16" fill="#73CC73">tileset 已写入</text>
+</g>
+</g>
+</g>
+<text x="40" y="2980" font-size="22" fill="#F2F4F6" font-weight="700">图例 · 对应设计点</text>
+<text x="40" y="3024" font-size="14" fill="#C9CED4">取色（U9）：自顶层向下取第一个非空格的瓦，停用（不可见）的层跳过；命中后把该层设为活动图层并</text>
+<text x="40" y="3046" font-size="14" fill="#C9CED4">选中该瓦——所见即所得</text>
+<text x="40" y="3072" font-size="14" fill="#C9CED4">落笔目标始终 = 活动图层；场景视口的格悬停框、矩形预览、自动瓦重算都只作用在该层</text>
+<text x="40" y="3098" font-size="14" fill="#C9CED4">锁定 / 停用的提示同时出现在工具行下方与层级行（锁亮 / 眼睛暗），两处状态同源</text>
+<text x="40" y="3124" font-size="14" fill="#C9CED4">擦除写入「未画」哨兵（kNoTile），不再依赖 tileset 是否定义空瓦；未画格不建渲染实例</text>
+<text x="40" y="3150" font-size="14" fill="#C9CED4">工具行：面板内容宽窄于 328px（默认布局右栏 320）时六个文字按钮一行放不下，折成 3×2；落笔提示</text>
+<text x="40" y="3172" font-size="14" fill="#C9CED4">同理拆两行。现状两者都被窗口右缘裁掉</text>
+<text x="40" y="3198" font-size="14" fill="#C9CED4">新建表单保持现状：「格大小」字段在 350 宽下溢出被裁是既有问题，不在本稿范围，登记为后续小修</text>
+<text x="40" y="3224" font-size="14" fill="#C9CED4">设计点 U* 的权威文本 = ADR-027 D10（U18 = ADR-026 D3）</text>
+<rect x="740" y="3010" width="30.12" height="21" rx="10.5" fill="#354D66"/>
+<text x="747" y="3025" font-size="13" fill="#F2F4F6">U9</text>
+<text x="792" y="3024" font-size="14" fill="#C9CED4">取色跨层命中并切换活动图层</text>
+<rect x="740" y="3036" width="37.79" height="21" rx="10.5" fill="#354D66"/>
+<text x="747" y="3051" font-size="13" fill="#F2F4F6">U10</text>
+<text x="792" y="3050" font-size="14" fill="#C9CED4">活动图层锁定 / 停用 → 绘制类工具禁用 + 黄字</text>
+<rect x="740" y="3062" width="37.79" height="21" rx="10.5" fill="#354D66"/>
+<text x="747" y="3077" font-size="13" fill="#F2F4F6">U11</text>
+<text x="792" y="3076" font-size="14" fill="#C9CED4">瓦详情加「tileset 资产共享」灰字提示</text>
+<rect x="740" y="3088" width="37.79" height="21" rx="10.5" fill="#354D66"/>
+<text x="747" y="3103" font-size="13" fill="#F2F4F6">U12</text>
+<text x="792" y="3102" font-size="14" fill="#C9CED4">新建表单不变；首层自动命名 Ground</text>
+<rect x="740" y="3114" width="37.79" height="21" rx="10.5" fill="#354D66"/>
+<text x="747" y="3129" font-size="13" fill="#F2F4F6">U17</text>
+<text x="792" y="3128" font-size="14" fill="#C9CED4">窄面板工具行 3×2；落笔提示拆两行</text>
+<text x="40" y="3280" font-size="22" fill="#F2F4F6" font-weight="700">已裁决（2026-11-27 用户拍板「都按推荐」）</text>
+<rect x="40" y="3310" width="30.12" height="21" rx="10.5" fill="#1F3D2A"/>
+<text x="47" y="3325" font-size="13" fill="#8AD591">R3</text>
+<text x="92" y="3324" font-size="14" fill="#C9CED4">取色自顶层向下命中第一个非空格，并自动把命中层设为活动图层（本稿）</text>
+<text x="92" y="3348" font-size="14" fill="#7E858E">落点 ADR-027 D10 · 未取：只在活动图层内取色（更可预测，但对着可见的树却取不到，需先切层）</text>
+<rect x="40" y="3366" width="30.12" height="21" rx="10.5" fill="#1F3D2A"/>
+<text x="47" y="3381" font-size="13" fill="#8AD591">R6</text>
+<text x="92" y="3380" font-size="14" fill="#C9CED4">擦除 = 写入「未画」，新图整图未画；tileset 里的空瓦降为普通瓦（本稿，Unity / Godot 同款）</text>
+<text x="92" y="3404" font-size="14" fill="#7E858E">落点 ADR-027 D4 · 未取：兼容沿用：定义了空瓦的 tileset 擦除和新图仍用它，没有才落「未画」——td-autotile「新图全是墙、擦除即补墙」的流程不变，但保留「擦除会画墙」和两种「空」</text>
+</svg>

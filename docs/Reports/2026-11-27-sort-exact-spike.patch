@@ -1,0 +1,391 @@
+diff --git a/Editor/App/EditorAppBench.cpp b/Editor/App/EditorAppBench.cpp
+index 3cca8f1..a624ee1 100644
+--- a/Editor/App/EditorAppBench.cpp
++++ b/Editor/App/EditorAppBench.cpp
+@@ -4,6 +4,7 @@
+ // 是 Run 帧局部（每帧 epoch 重置——结构体化会跨帧残留，故 BenchSample 十参数
+ // 直传；段界戳赋值语句零改动）。
+ 
++#include <cstdlib>
+ #include "App/EditorApp.h"
+ #include "App/EditorAppSmoke.h"
+ #include <algorithm>
+@@ -385,6 +386,14 @@ bool EditorApp::BenchVerdict(uint64_t frame, uint32_t playAliveAtStop) {
+     // --bench-scene 裁决（2026-09-25）：无场景特定判据——只报数，退出码恒 0
+     //（测量工具；判读归调用方/README 口径）。分解块与 survivor 同构、前缀独立。
+     if (Launch().benchScene) {
++    // SPIKE(sort-exact)：RESULT 行追加绘制段数 / 可见包数 / order 值域 / 排序开关
++    const auto& spikeSt = Viewport().Renderables().LastStats();
++    const char* spikeExact = std::getenv("LEMON_SORT_EXACT");
++    const char* spikeY = std::getenv("LEMON_SORT_YSORT");
++    std::printf("[bench-scene] SPIKE exact=%s ysort=%s vis=%u segs=%u fast=%d order=[%u..%u]\n",
++                spikeExact ? spikeExact : "0", spikeY ? spikeY : "0", spikeSt.visible,
++                spikeSt.segments, spikeSt.sortedFastPath ? 1 : 0, spikeSt.orderLo,
++                spikeSt.orderHi);
+     const double bAvg = g_bench.benchFrameN ? g_bench.benchFrameSum / (double)g_bench.benchFrameN : 0.0;
+     const double bFps = bAvg > 0.0 ? 1000.0 / bAvg : 0.0;
+     const double bSegN = g_bench.benchFrameN ? (double)g_bench.benchFrameN : 1.0;
+diff --git a/Engine/Renderer/Renderable.cpp b/Engine/Renderer/Renderable.cpp
+index 2541064..b3d0643 100644
+--- a/Engine/Renderer/Renderable.cpp
++++ b/Engine/Renderer/Renderable.cpp
+@@ -1,6 +1,8 @@
+ #include "Renderer/Renderable.h"
+ 
+ #include <algorithm>
++#include <cstdlib>
++#include <cstring>
+ 
+ #include "Core/JobSystem.h"
+ #include "Core/Log.h"
+@@ -12,6 +14,34 @@ namespace {
+ // E5：并行提取的 chunk 粒度——256 实体一 chunk（局部键表 64 键）；每任务吃 8 个
+ // chunk（≈2048 实体），任务数 ~25 @50k，远低于逐 chunk 的 196 个 packaged_task 开销
+ constexpr uint32_t kChunkGrain = 8;
++
++// ---- SPIKE（sort-exact，测完即删，不入库）----
++// LEMON_SORT_EXACT=1：包序列全局按（sortingLayer, order）排，并列保持原序（原序 = 桶
++//   连续、桶内创建序 → 同 (layer, order) 的包仍按桶成段）——最朴素的全量 std::sort
++//   （成本上界）；=2：同一实现目标，改用按 16 位 order 的稳定计数排序（O(N + 值域)）。
++//   两档都先把批键里的 orderTier 钉成 16（= 精确排序下不再有档位），并带快路径：
++//   序列已按（layer, order）非降 → 不动（order 全同场景零成本）。
++// LEMON_SORT_STATS=1：统计绘制段数（相邻包批键不同 = Bake 换段 = 多一次绘制）。
++int SortExactMode() {
++    static const int mode = [] {
++        const char* e = std::getenv("LEMON_SORT_EXACT");
++        return e ? std::atoi(e) : 0;
++    }();
++    return mode;
++}
++bool SortStatsOn() {
++    static const bool on = [] { return std::getenv("LEMON_SORT_STATS") != nullptr; }();
++    return on;
++}
++// 精确排序的比较键：(layer, order) —— sortKey 布局 layer<<56 | 桶摘要<<40 | order+32768<<24 | seq
++inline uint64_t SortLayerOrder(const SpritePacket& p) {
++    return ((p.sortKey >> 56) & 0xFFull) << 16 | ((p.sortKey >> 24) & 0xFFFFull);
++}
++// 全序键（仅 std::sort 档用）：layer | order | 桶摘要 | seq
++inline uint64_t SortFullKey(const SpritePacket& p) {
++    return ((p.sortKey >> 56) & 0xFFull) << 56 | ((p.sortKey >> 24) & 0xFFFFull) << 40 |
++           ((p.sortKey >> 40) & 0xFFFFull) << 24 | (p.sortKey & 0xFFFFFFull);
++}
+ } // namespace
+ 
+ uint32_t RenderableManager::Create(const RenderableDesc& desc) {
+@@ -211,7 +241,9 @@ std::span<const SpritePacket> RenderableManager::Extract(const AtlasRegistry& at
+                         }
+                     }
+ 
+-                    const uint32_t tier = OrderTierOf(e.desc.order);
++                    // SPIKE(sort-exact)：精确排序下批键不再带档位（tier 钉 16），桶 = 图集页×混合×过滤×层
++                    const uint32_t tier =
++                        SortExactMode() ? 16u : OrderTierOf(e.desc.order);
+ 
+                     uint32_t li = 0;
+                     while (li < ch.keyCount) {
+@@ -290,6 +322,8 @@ std::span<const SpritePacket> RenderableManager::Extract(const AtlasRegistry& at
+                     slots_[si].firstOrder = 0;
+                     slots_[si].seqMonotonic = true;
+                     slots_[si].orderUniform = true;
++                    slots_[si].minOrder = 0xFFFF;
++                    slots_[si].maxOrder = 0;
+                     ++slotCount_;
+                 }
+                 localToGlobal[li] = (uint8_t)si;
+@@ -318,6 +352,8 @@ std::span<const SpritePacket> RenderableManager::Extract(const AtlasRegistry& at
+                     if (ord != sl.firstOrder) sl.orderUniform = false;
+                 }
+                 sl.lastSeq = seq;
++                if (ord < sl.minOrder) sl.minOrder = ord; // SPIKE(sort-exact)
++                if (ord > sl.maxOrder) sl.maxOrder = ord;
+                 ++sl.count;
+             }
+         }
+@@ -395,9 +431,16 @@ std::span<const SpritePacket> RenderableManager::Extract(const AtlasRegistry& at
+     // （批连续性约束下单包排序无法跨批插序；tier 间不混批 = 同批内序不受扰）
+     uint8_t order[kMaxSpriteKeys];
+     for (uint32_t si = 0; si < slotCount_; ++si) order[si] = (uint8_t)si;
++    const bool spikeExact = SortExactMode() != 0;
+     std::sort(order, order + slotCount_, [&](uint8_t a, uint8_t b) {
+         const KeySlot& sa = slots_[a];
+         const KeySlot& sb = slots_[b];
++        // SPIKE(sort-exact)：桶按（层, 桶内最小 order, hash）排——桶内 order 全同时
++        // （不开 Y 排序的常态）包序列天然按 (layer, order) 非降 → 下方快路径命中，零重排
++        if (spikeExact)
++            return sa.key.layer != sb.key.layer   ? sa.key.layer < sb.key.layer
++                   : sa.minOrder != sb.minOrder   ? sa.minOrder < sb.minOrder
++                                                 : sa.key.hash < sb.key.hash;
+         return sa.key.layer != sb.key.layer   ? sa.key.layer < sb.key.layer
+                : sa.key.orderTier != sb.key.orderTier
+                    ? sa.key.orderTier < sb.key.orderTier
+@@ -450,6 +493,7 @@ std::span<const SpritePacket> RenderableManager::Extract(const AtlasRegistry& at
+     // order 语义存在时桶内补排；全零且 seq 单调（排序恒等）的桶跳过
+     for (uint32_t si = 0; si < slotCount_; ++si) {
+         const KeySlot& sl = slots_[si];
++        if (SortExactMode() == 3) break; // SPIKE：=3 精简档——桶内排序整个让给下方全局计数排序
+         if (sl.seqMonotonic && sl.orderUniform) continue;
+         const uint32_t s0 = sl.cursor;
+         const uint32_t s1 = s0 + sl.count;
+@@ -461,6 +505,80 @@ std::span<const SpritePacket> RenderableManager::Extract(const AtlasRegistry& at
+                          });
+     }
+ 
++    // ---- SPIKE（sort-exact）：全局按（sortingLayer, order）精确排序 ----
++    // 现网：桶序即绘制序，同档位跨图集页先后由批哈希定。此处把桶内已排好的包序列
++    // 整体重排成 (layer, order) 序；并列项保持原相对次序（= 同桶相邻、桶内创建序），
++    // 所以同 (layer, order) 的包仍成段，Bake 的「连续同键段」照常合批。
++    {
++        const int mode = SortExactMode();
++        if (mode || SortStatsOn()) { // 两开关都关 = 原路径逐位不变（跳过整段）
++        SpritePacket* pk = packets_.data();
++        const uint32_t n = packetsVisible_;
++        // 快路径：已按 (layer, order) 非降（order 全同 / 桶序恰好吻合）→ 不动
++        bool sorted = true;
++        uint32_t lo = 0xFFFFu, hi = 0u;
++        for (uint32_t i = 0; i < n; ++i) {
++            const uint32_t o = (uint32_t)((pk[i].sortKey >> 24) & 0xFFFFull);
++            lo = std::min(lo, o);
++            hi = std::max(hi, o);
++            if (i && SortLayerOrder(pk[i - 1]) > SortLayerOrder(pk[i])) sorted = false;
++        }
++        stats_.sortedFastPath = sorted;
++        if (!sorted && n > 1) {
++            if (mode == 1) {
++                // 并列按 64 位桶哈希成段（sortKey 里的 16 位摘要对只差图集页的批不唯一，
++                // 首轮实测把并列包交错成 220 段——已改）
++                std::sort(pk, pk + n, [](const SpritePacket& a, const SpritePacket& b) {
++                    const uint64_t la = a.sortKey >> 56, lb = b.sortKey >> 56;
++                    if (la != lb) return la < lb;
++                    const uint64_t oa = SortLayerOrder(a), ob = SortLayerOrder(b);
++                    if (oa != ob) return oa < ob;
++                    if (a.key.hash != b.key.hash) return a.key.hash < b.key.hash;
++                    return (a.sortKey & 0xFFFFFFull) < (b.sortKey & 0xFFFFFFull);
++                });
++            } else {
++                // 稳定计数排序（按 order；只扫实际值域 [lo, hi]）。多个 sortingLayer 在场
++                // 时值域会重叠 → 回退全序键 std::sort（spike 不为多层做两遍计数）
++                const uint64_t layer0 = pk[0].sortKey >> 56;
++                bool oneLayer = true;
++                for (uint32_t i = 1; i < n; ++i)
++                    if ((pk[i].sortKey >> 56) != layer0) { oneLayer = false; break; }
++                if (!oneLayer) {
++                    std::sort(pk, pk + n, [](const SpritePacket& a, const SpritePacket& b) {
++                        return SortFullKey(a) < SortFullKey(b); // 多层回退（摘要并列，spike 不修）
++                    });
++                } else {
++                    static thread_local uint32_t hist[65536];
++                    static thread_local std::vector<SpritePacket> tmp;
++                    const uint32_t span = hi - lo + 1;
++                    std::memset(hist + lo, 0, span * sizeof(uint32_t));
++                    for (uint32_t i = 0; i < n; ++i)
++                        ++hist[(uint32_t)((pk[i].sortKey >> 24) & 0xFFFFull)];
++                    uint32_t sum = 0;
++                    for (uint32_t b = lo; b <= hi; ++b) {
++                        const uint32_t c = hist[b];
++                        hist[b] = sum;
++                        sum += c;
++                    }
++                    if (tmp.size() < n) tmp.resize(n);
++                    for (uint32_t i = 0; i < n; ++i)
++                        tmp[hist[(uint32_t)((pk[i].sortKey >> 24) & 0xFFFFull)]++] = pk[i];
++                    std::memcpy(pk, tmp.data(), (size_t)n * sizeof(SpritePacket));
++                }
++            }
++        }
++        // 绘制段数：相邻包批键不同 = 换段（Bake 同判据）
++        {
++            uint32_t segs = n ? 1u : 0u;
++            for (uint32_t i = 1; i < n; ++i)
++                if (!pk[i].key.SameBatch(pk[i - 1].key)) ++segs;
++            stats_.segments = segs;
++            stats_.orderLo = lo;
++            stats_.orderHi = hi;
++        }
++        } // if (mode || SortStatsOn())
++    }
++
+     stats_.visible = packetsVisible_;
+     builtSimVersion_ = simVersion_;
+     builtViewportVersion_ = viewportVersion_;
+diff --git a/Engine/Renderer/Renderable.h b/Engine/Renderer/Renderable.h
+index eb1f983..ccd24ec 100644
+--- a/Engine/Renderer/Renderable.h
++++ b/Engine/Renderer/Renderable.h
+@@ -165,6 +165,9 @@ public:
+         uint32_t visible = 0;
+         uint32_t culled = 0;
+         uint32_t droppedSprites = 0; // 键表满（kMaxSpriteKeys）：超限键的精灵不渲染
++        uint32_t segments = 0;       // SPIKE(sort-exact)：绘制段数（相邻包批键不同 = 换段）
++        bool sortedFastPath = false; // SPIKE：本帧包序列本已按 (layer, order) 非降（未重排）
++        uint32_t orderLo = 0, orderHi = 0; // SPIKE：可见包 order+32768 的值域
+     };
+     const Stats& LastStats() const { return stats_; }
+ 
+@@ -237,6 +240,7 @@ private:
+         uint32_t firstOrder = 0;
+         bool seqMonotonic = true;
+         bool orderUniform = true;
++        uint32_t minOrder = 0xFFFF, maxOrder = 0; // SPIKE(sort-exact)：桶内 order 值域（桶序用）
+     };
+     // E5 并行准备：固定 256 实体一 chunk，各 chunk 独立键表（≤64 键），串行归并
+     // 到 slots_；归并按 chunk 序 = 实体序 → 槽号/包序与串行逐位相同。
+diff --git a/Engine/Renderer/SceneExtractor.cpp b/Engine/Renderer/SceneExtractor.cpp
+index 8db72aa..5a8818b 100644
+--- a/Engine/Renderer/SceneExtractor.cpp
++++ b/Engine/Renderer/SceneExtractor.cpp
+@@ -3,6 +3,7 @@
+ #include "Renderer/SceneExtractor.h"
+ 
+ #include <algorithm>
++#include <cstdlib>
+ 
+ #include "Components/CoreComponents.h"
+ #include "Components/LightComponents.h"
+@@ -20,6 +21,12 @@ namespace {
+ constexpr int16_t kTerrainOrder = -32768;
+ /// 脏 chunk 重建预算（ADR-021 D1：≤4/帧防尖峰；02 §5 口径平移）
+ constexpr uint32_t kChunkRebuildBudget = 4;
++/// SPIKE（sort-ysort，测完即删）：LEMON_SORT_YSORT=1 → 实体 order 改由世界 Y 推导
++///（世界 Y 向下 → 屏幕越靠下 order 越大 = 后画 = 在前），1 单位 = 1px，夹到 int16
++bool YSortSpike() {
++    static const bool on = [] { return std::getenv("LEMON_SORT_YSORT") != nullptr; }();
++    return on;
++}
+ } // namespace
+ 
+ void SceneExtractor::Extract(ecs::Scene& s, const AtlasRegistry& atlas,
+@@ -66,6 +73,9 @@ void SceneExtractor::Extract(ecs::Scene& s, const AtlasRegistry& atlas,
+             wt.rot = tf.rot;
+             wt.scale = tf.scale;
+         }
++        int16_t order = sr.sortOrder; // SPIKE(sort-ysort)：见 YSortSpike()
++        if (YSortSpike()) order = (int16_t)std::clamp((int)wt.pos.y, -32768, 32767);
++
+         // 位索引映射（2026-09-26 渲染提取批）：unordered_map find（五万实体 ~1ms/帧）
+         // → 直下标 + version 校验。同槽 version 不同 = 回收后的新一代实体：上一代
+         // 已死但其 rid 尚未走差集释放，就地回收防泄漏
+@@ -79,7 +89,7 @@ void SceneExtractor::Extract(ecs::Scene& s, const AtlasRegistry& atlas,
+             slot.rid = rm.Create({.spriteId = sr.spriteId,
+                                   .colorBits = sr.colorRGBA,
+                                   .sortingLayer = sr.sortingLayer,
+-                                  .order = sr.sortOrder,
++                                  .order = order,
+                                   .blend = (uint8_t)renderer::BlendKind::Alpha,
+                                   .filter = (uint8_t)renderer::FilterKind::Linear,
+                                   .flags = (uint8_t)(sr.flags & ecs::kSrFlipMask)});
+@@ -87,7 +97,7 @@ void SceneExtractor::Extract(ecs::Scene& s, const AtlasRegistry& atlas,
+         }
+         slot.lastSeen = epoch;
+         // 整包一次寻址推送：逐 setter ×N 实体是大场提取的纯耗成分
+-        rm.SetAll(slot.rid, sr.spriteId, sr.colorRGBA, sr.sortingLayer, sr.sortOrder,
++        rm.SetAll(slot.rid, sr.spriteId, sr.colorRGBA, sr.sortingLayer, order,
+                   wt.pos, wt.rot, wt.scale,
+                   (uint8_t)(sr.flags & ecs::kSrFlipMask)); // M8.5 批⑰ G-21：翻面位
+         // 每帧随推——原只在 freshSlot Create 采样一次，运行时改朝向被冻结
+diff --git a/tests/engine/RendererTests.cpp b/tests/engine/RendererTests.cpp
+index dc8bbd7..de9e10c 100644
+--- a/tests/engine/RendererTests.cpp
++++ b/tests/engine/RendererTests.cpp
+@@ -1128,9 +1128,101 @@ void TestTilemapChunkRender() {
+     Expect(ex.LastChunkRebuilds() == 0, "chunk: unresolved tilemap bakes nothing");
+ }
+ 
++// ---- SPIKE（sort-exact，测完即删）：精确排序 + Y 排序的数值验证 ----
++// 进程环境：LEMON_SORT_SPIKE_TEST=1 时只跑本函数；LEMON_SORT_EXACT / LEMON_SORT_YSORT
++// 决定期望（见 Renderable.cpp / SceneExtractor.cpp 的 spike 段）。
++void TestSortSpikeExact() {
++    const char* exactEnv = std::getenv("LEMON_SORT_EXACT");
++    const int exact = exactEnv ? std::atoi(exactEnv) : 0;
++    const bool ysort = std::getenv("LEMON_SORT_YSORT") != nullptr;
++    auto orderOf = [](const renderer::SpritePacket& p) {
++        return (int)((p.sortKey >> 24) & 0xFFFFull) - 32768;
++    };
++    auto pageOf = [](const renderer::SpritePacket& p) { return (int)p.key.textureAtlas; };
++    auto dump = [&](const char* tag, std::span<const renderer::SpritePacket> pk) {
++        std::printf("SORT-SPIKE %s:", tag);
++        for (const auto& p : pk) std::printf(" p%d/o%d", pageOf(p), orderOf(p));
++        std::printf("\n");
++    };
++
++    // ① 跨图集页交错 order：A0 B1 A2 B3（现网 = 桶连续，跨页先后由批哈希定）
++    {
++        AtlasRegistry atlas;
++        atlas.RegisterAtlas(0, rhi::Texture{1}, 64, 64);
++        atlas.RegisterAtlas(1, rhi::Texture{1}, 64, 64);
++        const uint32_t sprA = atlas.AddSprite(0, 0, 0, 16, 16);
++        const uint32_t sprB = atlas.AddSprite(1, 0, 0, 16, 16);
++        struct F { uint32_t spr; int16_t order; };
++        const F f[4] = {{sprA, 0}, {sprB, 1}, {sprA, 2}, {sprB, 3}};
++        renderer::RenderableManager rm;
++        for (int i = 0; i < 4; ++i) {
++            renderer::RenderableDesc d;
++            d.spriteId = f[i].spr;
++            d.order = f[i].order;
++            rm.Create(d);
++        }
++        const auto pk = rm.Extract(atlas, 1.0f);
++        Expect(pk.size() == 4, "spike: 4 packets");
++        dump("cross-page", pk);
++        if (exact) {
++            for (int i = 0; i < 4; ++i)
++                Expect(orderOf(pk[i]) == i && pageOf(pk[i]) == (i & 1),
++                       "spike: cross-atlas packets ordered purely by order");
++        }
++        // ② 同 order 跨页并列：A0 B0 A0 → 精确排序下仍按桶成段（不交错）
++        renderer::RenderableManager rm2;
++        for (int i = 0; i < 3; ++i) {
++            renderer::RenderableDesc d;
++            d.spriteId = (i & 1) ? sprB : sprA;
++            d.order = 0;
++            rm2.Create(d);
++        }
++        const auto pk2 = rm2.Extract(atlas, 1.0f);
++        dump("tie", pk2);
++        if (exact) {
++            int changes = 0;
++            for (size_t i = 1; i < pk2.size(); ++i) changes += pageOf(pk2[i]) != pageOf(pk2[i - 1]);
++            Expect(changes <= 1, "spike: equal (layer, order) packets stay grouped per atlas page");
++        }
++    }
++
++    // ③ Y 排序：实体 order := 世界 Y（世界 Y 向下 → 屏幕越靠下 order 越大 = 后画）
++    {
++        AtlasRegistry atlas;
++        atlas.RegisterAtlas(0, rhi::Texture{1}, 64, 64);
++        const uint32_t spr = atlas.AddSprite(0, 0, 0, 16, 16);
++        Scene s("sort-spike");
++        const float ys[3] = {100.f, -50.f, 300.f};
++        for (int i = 0; i < 3; ++i) {
++            Entity e = s.Create();
++            s.Emplace<Transform2D>(e, Transform2D{{10.f * i, ys[i]}});
++            s.Emplace<SpriteRenderer>(e).spriteId = spr;
++        }
++        renderer::RenderableManager rm;
++        renderer::SceneExtractor ex;
++        rm.ClearViewport();
++        ex.Extract(s, atlas, rm);
++        const auto pk = rm.Extract(atlas, 1.0f);
++        Expect(pk.size() == 3, "spike: 3 entity packets");
++        dump("ysort", pk);
++        if (ysort) {
++            Expect(orderOf(pk[0]) == -50 && orderOf(pk[1]) == 100 && orderOf(pk[2]) == 300,
++                   "spike: entity order == world Y, drawn bottom-last (in front)");
++        } else {
++            Expect(orderOf(pk[0]) == 0 && orderOf(pk[1]) == 0 && orderOf(pk[2]) == 0,
++                   "spike: without ysort, sortOrder stays 0");
++        }
++    }
++}
++
+ } // namespace
+ 
+ void RunRendererTests() {
++    if (std::getenv("LEMON_SORT_SPIKE_TEST")) { // SPIKE：只跑排序 spike 验证后退出
++        TestSortSpikeExact();
++        std::printf("SORT-SPIKE-TEST OK checks=%d\n", g_checks);
++        std::exit(0);
++    }
+     TestAtlasUV();
+     TestVerifyAddSpriteAtHolesAndConflict();
+     TestBatchKey();

@@ -59,6 +59,8 @@ struct ParticleEmitterRef { uint32_t emitterId; uint8_t playing:1, /*...*/; };
 struct SortingOverride { int16_t order; };                               // 运行时覆盖（血条永远压怪物）
 ```
 
+> **2026-11-27 修订（[ADR-026 D3](../ADR/ADR-026-Sprite-Sort-Exact-Order.md)，待实施）**：`SpriteRenderer.flags` 增 **bit3 ySort**（按 Y 排序，默认 0）——提取时 order = 世界 Y（像素，世界 Y 向下 = 屏幕靠下的画在前面），手填 sortOrder 失效；零布局变化、既有哈希零漂移。
+
 ### 3.3 Behavior（无代码玩法面 —— 编辑器摆放即生效）
 
 ```cpp
@@ -163,6 +165,8 @@ Neighbors(pos, radius, cb)                  // 分离力专用（迭代器形式
 | 单向平台/重力跳跃 | **不做**（明确排除，原则 5） | — |
 
 > **2026-11-08 落地注（[ADR-021 D5](../ADR/ADR-021-Tilemap-Data-Rendering-Navigation.md)，M9 追认）**：地形碰撞 M9 落地口径 = **tilemap 网格直查**——walkable 派生自 `.tileset` 资产 solid 标志（单层 terrain，碰撞不另存网格），MovementSystem 积分时查格滑墙钳制（批②）。上表"合并静态矩形（duality 32×32 扇区）"留触发登记：网格直查钳制实测成热点再立 ADR。TilemapData 挂 Scene 级（D3，避 #L39 第 9 通道触发线）。
+>
+> **2026-11-27 修订（[ADR-027](../ADR/ADR-027-Tilemap-Layers.md)，待实施；[ADR-021 D5](../ADR/ADR-021-Tilemap-Data-Rendering-Navigation.md) 推翻）**：tilemap 演进为**多层**——`TilemapData.layers[]`（每层独立 tileset / order / 碰撞开关 / 启用开关），一格可走 = 所有「参与碰撞 ∧ 启用 ∧ 已解析」层在该格都非 solid；某层 tileset 缺失只降级该层。擦除改写「未画」哨兵 `kNoTile = UINT32_MAX`（未画格可走、不建渲染实例）。实施进度见 [M12](../Plans/M12/M12.md)。
 
 ## 7. 寻路：FlowField 为主，A* 为辅
 

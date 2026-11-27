@@ -166,3 +166,12 @@ struct NavField {              // 派生，不序列化
 - **积分场 u16 → u32**：D2/S3 原定 u16（65534 饱和）。实测饱和区四邻积分相同 → `dir` 全零 = 远处单位**停住**（批⑤ DevLog 旧记「方向可能非最优」属低估），且 `kTilemapMaxDim=1024²` 允许大图、ARPG 是目标品类 → 改 u32、不可达 `UINT32_MAX`、无饱和；600×256 蛇形迷宫（路径 ≈76672）夹具钉板。S3 代码框已同步。
 - **NavInputs 规范化**：`NavSignature` / `BuildNavField` 内部排序去重，`NavInputs` 不再要求调用方有序（`BlockedContains` 的 binary_search 前提由入口保证）；正常路径零分配、mix 序列逐位不变，金回放零漂移。
 - **S4 `Lemon.Nav` 挂起**：批⑥ 的 A*/FindPath/IsReachable SDK 面**没有 TD 模板消费者**（怪全走 FlowFollower 流场），且 vtable 63 距拆表线 72 仅 9 槽；批⑦ 改用生成器固定建造台 + 预铺开放通道防封路。S4 SDK 面与「后果③」FindPath 三态契约**保留为设计登记，但不在 M9 关键链实施**；未来出现真实消费者（如 ARPG 单体寻路）再按该契约开工。[批⑦ 批文件](../Plans/M9/2026-11-10-b7-td-template.md)
+### 2026-11-27 修订注记（[ADR-026](./ADR-026-Sprite-Sort-Exact-Order.md) 排序改版 / [ADR-027](./ADR-027-Tilemap-Layers.md) 多层瓦片地图，用户同日拍板）
+
+- **D5 推翻**：「多层 / 逐格碰撞覆写 / 运行时改图 API 裁剪」的触发条件已满足——多层瓦片地图立项（M12 批③–⑥）。`TilemapData` 原位演进为 `layers[]`，`Scene::Tilemap()` 不变；逐格碰撞覆写与运行时改图 API 仍不做（ADR-027 D13）。
+- **D1 排序句修订**：「地形 chunk 走专属 sortingLayer + orderTier 垫底」改为地形 / 图层渲染实例带普通 order，与其他精灵同规则（ADR-026 D5）。现网地形 order = −32768 数值不变。
+- **D6 擦除落点修订**：擦除不再依赖 tileset 的空瓦，改为写入「未画」哨兵 `kNoTile = UINT32_MAX`，恒可用（ADR-027 D4）。`td-autotile` 这类「空瓦 = 墙」的 tileset，作者流程变为先洪水填墙再刻路面。
+- **S1 `empty` 键**：降为遗留键，照读但不再有任何行为；「设为空瓦 / 清除空瓦」入口移除。
+- **S2 段形状**：场景 schemaVersion 2 → 3，单层段包成 `layers[0]`（ADR-027 S2）；v2 档迁移后画面与碰撞不变。
+- **S3 结构 / S4 SDK 面**：以 ADR-027 S1 / S4 为准（`tilemapInfo` 增 `layerCount` 出参、`tilemapGetTile` 增 `layerId` 参数、新增 `tilemapLayerId`；vtable 61 → 62）。
+- 两份 ADR 均为**已采纳、待实施**；实施进度以 [M12.md](../Plans/M12/M12.md) 为准。

@@ -261,6 +261,8 @@ public readonly struct Transform               // 视图结构：逐属性访问
 > v1 不加，anchor 同款触发式纪律）。script-tests TestLightSdk 帧链实证（号段
 > 1900..1919：op2 两拍/整写落地/开关翻转/昼夜双补间逐拍与终值）。
 
+> **2026-11-27 修订（[ADR-027 D9](../ADR/ADR-027-Tilemap-Layers.md)，待实施）**：`Lemon.Tilemap` 随多层瓦片扩展——`TryGetInfo` 增 `layerCount` 出参、`GetTile` 增 `layerId` 参数（两参重载保留 = 数组首层）、新增 `LayerId(name)`；native vtable 61 → 62（拆表线 72）。`IsWalkable` 签名与语义不变（多碰撞层合并）。另 `SpriteRenderer` 增 `YSort` 属性（[ADR-026 D3](../ADR/ADR-026-Sprite-Sort-Exact-Order.md)，读写 flags bit3，不进布局表）。
+
 ### 3.1 协程替代：async/await + C++ 定时器（ADR-009 基调——表面像 Unity，机器走 C++）
 
 - Unity `StartCoroutine/WaitForSeconds` → C# `async/await` + **Lemon 主线程同步上下文**（Prowl2D `Tasks/MainThreadContext` 思想）：

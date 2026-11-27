@@ -1,0 +1,2161 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="3596" viewBox="0 0 1400 3596" font-family="-apple-system,'PingFang SC','Helvetica Neue','Microsoft YaHei',sans-serif">
+<title>Lemon 多层瓦片地图 · 层级面板</title>
+<rect width="1400" height="3596" fill="#0F0F11"/>
+<defs>
+<g id="grass0"><rect x="0" y="0" width="3" height="1" fill="#5FA83F"/>
+<rect x="3" y="0" width="1" height="1" fill="#4E8F33"/>
+<rect x="4" y="0" width="2" height="1" fill="#5FA83F"/>
+<rect x="6" y="0" width="1" height="1" fill="#4E8F33"/>
+<rect x="7" y="0" width="1" height="1" fill="#5FA83F"/>
+<rect x="8" y="0" width="1" height="1" fill="#4E8F33"/>
+<rect x="9" y="0" width="1" height="1" fill="#6FC34E"/>
+<rect x="10" y="0" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="1" width="8" height="1" fill="#5FA83F"/>
+<rect x="8" y="1" width="1" height="1" fill="#4E8F33"/>
+<rect x="9" y="1" width="2" height="1" fill="#5FA83F"/>
+<rect x="11" y="1" width="1" height="1" fill="#4E8F33"/>
+<rect x="0" y="2" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="2" width="1" height="1" fill="#4E8F33"/>
+<rect x="2" y="2" width="1" height="1" fill="#5FA83F"/>
+<rect x="3" y="2" width="1" height="1" fill="#4E8F33"/>
+<rect x="4" y="2" width="5" height="1" fill="#5FA83F"/>
+<rect x="9" y="2" width="1" height="1" fill="#4E8F33"/>
+<rect x="10" y="2" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="3" width="1" height="1" fill="#4E8F33"/>
+<rect x="1" y="3" width="1" height="1" fill="#6FC34E"/>
+<rect x="2" y="3" width="1" height="1" fill="#5FA83F"/>
+<rect x="3" y="3" width="1" height="1" fill="#6FC34E"/>
+<rect x="4" y="3" width="5" height="1" fill="#5FA83F"/>
+<rect x="9" y="3" width="1" height="1" fill="#6FC34E"/>
+<rect x="10" y="3" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="4" width="5" height="1" fill="#5FA83F"/>
+<rect x="5" y="4" width="1" height="1" fill="#4E8F33"/>
+<rect x="6" y="4" width="1" height="1" fill="#5FA83F"/>
+<rect x="7" y="4" width="1" height="1" fill="#6FC34E"/>
+<rect x="8" y="4" width="1" height="1" fill="#4E8F33"/>
+<rect x="9" y="4" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="5" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="5" width="2" height="1" fill="#6FC34E"/>
+<rect x="4" y="5" width="1" height="1" fill="#4E8F33"/>
+<rect x="5" y="5" width="5" height="1" fill="#5FA83F"/>
+<rect x="10" y="5" width="1" height="1" fill="#6FC34E"/>
+<rect x="11" y="5" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="6" width="1" height="1" fill="#6FC34E"/>
+<rect x="1" y="6" width="2" height="1" fill="#5FA83F"/>
+<rect x="3" y="6" width="1" height="1" fill="#6FC34E"/>
+<rect x="4" y="6" width="1" height="1" fill="#4E8F33"/>
+<rect x="5" y="6" width="2" height="1" fill="#5FA83F"/>
+<rect x="7" y="6" width="1" height="1" fill="#4E8F33"/>
+<rect x="8" y="6" width="4" height="1" fill="#5FA83F"/>
+<rect x="0" y="7" width="5" height="1" fill="#5FA83F"/>
+<rect x="5" y="7" width="1" height="1" fill="#4E8F33"/>
+<rect x="6" y="7" width="2" height="1" fill="#5FA83F"/>
+<rect x="8" y="7" width="1" height="1" fill="#6FC34E"/>
+<rect x="9" y="7" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="8" width="6" height="1" fill="#5FA83F"/>
+<rect x="6" y="8" width="1" height="1" fill="#4E8F33"/>
+<rect x="7" y="8" width="5" height="1" fill="#5FA83F"/>
+<rect x="0" y="9" width="5" height="1" fill="#5FA83F"/>
+<rect x="5" y="9" width="1" height="1" fill="#4E8F33"/>
+<rect x="6" y="9" width="3" height="1" fill="#5FA83F"/>
+<rect x="9" y="9" width="1" height="1" fill="#6FC34E"/>
+<rect x="10" y="9" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="10" width="4" height="1" fill="#4E8F33"/>
+<rect x="4" y="10" width="8" height="1" fill="#5FA83F"/>
+<rect x="0" y="11" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="11" width="1" height="1" fill="#6FC34E"/>
+<rect x="2" y="11" width="3" height="1" fill="#5FA83F"/>
+<rect x="5" y="11" width="1" height="1" fill="#6FC34E"/>
+<rect x="6" y="11" width="6" height="1" fill="#5FA83F"/></g>
+<g id="grass1"><rect x="0" y="0" width="8" height="1" fill="#5FA83F"/>
+<rect x="8" y="0" width="1" height="1" fill="#6FC34E"/>
+<rect x="9" y="0" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="1" width="1" height="1" fill="#4E8F33"/>
+<rect x="1" y="1" width="6" height="1" fill="#5FA83F"/>
+<rect x="7" y="1" width="1" height="1" fill="#4E8F33"/>
+<rect x="8" y="1" width="4" height="1" fill="#5FA83F"/>
+<rect x="0" y="2" width="4" height="1" fill="#5FA83F"/>
+<rect x="4" y="2" width="1" height="1" fill="#4E8F33"/>
+<rect x="5" y="2" width="5" height="1" fill="#5FA83F"/>
+<rect x="10" y="2" width="1" height="1" fill="#6FC34E"/>
+<rect x="11" y="2" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="3" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="3" width="1" height="1" fill="#4E8F33"/>
+<rect x="2" y="3" width="2" height="1" fill="#5FA83F"/>
+<rect x="4" y="3" width="1" height="1" fill="#4E8F33"/>
+<rect x="5" y="3" width="4" height="1" fill="#5FA83F"/>
+<rect x="9" y="3" width="1" height="1" fill="#6FC34E"/>
+<rect x="10" y="3" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="4" width="1" height="1" fill="#6FC34E"/>
+<rect x="1" y="4" width="3" height="1" fill="#5FA83F"/>
+<rect x="4" y="4" width="1" height="1" fill="#4E8F33"/>
+<rect x="5" y="4" width="2" height="1" fill="#5FA83F"/>
+<rect x="7" y="4" width="1" height="1" fill="#4E8F33"/>
+<rect x="8" y="4" width="2" height="1" fill="#5FA83F"/>
+<rect x="10" y="4" width="1" height="1" fill="#4E8F33"/>
+<rect x="11" y="4" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="5" width="1" height="1" fill="#4E8F33"/>
+<rect x="1" y="5" width="1" height="1" fill="#5FA83F"/>
+<rect x="2" y="5" width="1" height="1" fill="#6FC34E"/>
+<rect x="3" y="5" width="1" height="1" fill="#4E8F33"/>
+<rect x="4" y="5" width="3" height="1" fill="#5FA83F"/>
+<rect x="7" y="5" width="2" height="1" fill="#4E8F33"/>
+<rect x="9" y="5" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="6" width="6" height="1" fill="#5FA83F"/>
+<rect x="6" y="6" width="1" height="1" fill="#4E8F33"/>
+<rect x="7" y="6" width="5" height="1" fill="#5FA83F"/>
+<rect x="0" y="7" width="4" height="1" fill="#5FA83F"/>
+<rect x="4" y="7" width="1" height="1" fill="#4E8F33"/>
+<rect x="5" y="7" width="1" height="1" fill="#6FC34E"/>
+<rect x="6" y="7" width="2" height="1" fill="#5FA83F"/>
+<rect x="8" y="7" width="1" height="1" fill="#4E8F33"/>
+<rect x="9" y="7" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="8" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="8" width="1" height="1" fill="#4E8F33"/>
+<rect x="3" y="8" width="1" height="1" fill="#5FA83F"/>
+<rect x="4" y="8" width="1" height="1" fill="#4E8F33"/>
+<rect x="5" y="8" width="1" height="1" fill="#5FA83F"/>
+<rect x="6" y="8" width="1" height="1" fill="#4E8F33"/>
+<rect x="7" y="8" width="5" height="1" fill="#5FA83F"/>
+<rect x="0" y="9" width="2" height="1" fill="#6FC34E"/>
+<rect x="2" y="9" width="1" height="1" fill="#5FA83F"/>
+<rect x="3" y="9" width="1" height="1" fill="#4E8F33"/>
+<rect x="4" y="9" width="6" height="1" fill="#5FA83F"/>
+<rect x="10" y="9" width="1" height="1" fill="#4E8F33"/>
+<rect x="11" y="9" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="10" width="6" height="1" fill="#5FA83F"/>
+<rect x="6" y="10" width="1" height="1" fill="#4E8F33"/>
+<rect x="7" y="10" width="5" height="1" fill="#5FA83F"/>
+<rect x="0" y="11" width="10" height="1" fill="#5FA83F"/>
+<rect x="10" y="11" width="1" height="1" fill="#4E8F33"/>
+<rect x="11" y="11" width="1" height="1" fill="#5FA83F"/></g>
+<g id="grass2"><rect x="0" y="0" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="0" width="1" height="1" fill="#6FC34E"/>
+<rect x="3" y="0" width="2" height="1" fill="#4E8F33"/>
+<rect x="5" y="0" width="6" height="1" fill="#5FA83F"/>
+<rect x="11" y="0" width="1" height="1" fill="#4E8F33"/>
+<rect x="0" y="1" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="1" width="1" height="1" fill="#4E8F33"/>
+<rect x="2" y="1" width="6" height="1" fill="#5FA83F"/>
+<rect x="8" y="1" width="1" height="1" fill="#4E8F33"/>
+<rect x="9" y="1" width="1" height="1" fill="#5FA83F"/>
+<rect x="10" y="1" width="1" height="1" fill="#6FC34E"/>
+<rect x="11" y="1" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="2" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="2" width="1" height="1" fill="#6FC34E"/>
+<rect x="3" y="2" width="3" height="1" fill="#5FA83F"/>
+<rect x="6" y="2" width="1" height="1" fill="#4E8F33"/>
+<rect x="7" y="2" width="1" height="1" fill="#5FA83F"/>
+<rect x="8" y="2" width="1" height="1" fill="#4E8F33"/>
+<rect x="9" y="2" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="3" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="3" width="1" height="1" fill="#6FC34E"/>
+<rect x="3" y="3" width="2" height="1" fill="#5FA83F"/>
+<rect x="5" y="3" width="1" height="1" fill="#4E8F33"/>
+<rect x="6" y="3" width="3" height="1" fill="#5FA83F"/>
+<rect x="9" y="3" width="1" height="1" fill="#6FC34E"/>
+<rect x="10" y="3" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="4" width="8" height="1" fill="#5FA83F"/>
+<rect x="8" y="4" width="1" height="1" fill="#6FC34E"/>
+<rect x="9" y="4" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="5" width="1" height="1" fill="#4E8F33"/>
+<rect x="1" y="5" width="1" height="1" fill="#5FA83F"/>
+<rect x="2" y="5" width="2" height="1" fill="#6FC34E"/>
+<rect x="4" y="5" width="2" height="1" fill="#5FA83F"/>
+<rect x="6" y="5" width="1" height="1" fill="#6FC34E"/>
+<rect x="7" y="5" width="5" height="1" fill="#5FA83F"/>
+<rect x="0" y="6" width="4" height="1" fill="#5FA83F"/>
+<rect x="4" y="6" width="1" height="1" fill="#6FC34E"/>
+<rect x="5" y="6" width="1" height="1" fill="#5FA83F"/>
+<rect x="6" y="6" width="1" height="1" fill="#6FC34E"/>
+<rect x="7" y="6" width="1" height="1" fill="#5FA83F"/>
+<rect x="8" y="6" width="1" height="1" fill="#4E8F33"/>
+<rect x="9" y="6" width="1" height="1" fill="#5FA83F"/>
+<rect x="10" y="6" width="1" height="1" fill="#4E8F33"/>
+<rect x="11" y="6" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="7" width="8" height="1" fill="#5FA83F"/>
+<rect x="8" y="7" width="2" height="1" fill="#4E8F33"/>
+<rect x="10" y="7" width="1" height="1" fill="#5FA83F"/>
+<rect x="11" y="7" width="1" height="1" fill="#4E8F33"/>
+<rect x="0" y="8" width="11" height="1" fill="#5FA83F"/>
+<rect x="11" y="8" width="1" height="1" fill="#4E8F33"/>
+<rect x="0" y="9" width="5" height="1" fill="#5FA83F"/>
+<rect x="5" y="9" width="1" height="1" fill="#6FC34E"/>
+<rect x="6" y="9" width="6" height="1" fill="#5FA83F"/>
+<rect x="0" y="10" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="10" width="1" height="1" fill="#6FC34E"/>
+<rect x="3" y="10" width="2" height="1" fill="#5FA83F"/>
+<rect x="5" y="10" width="1" height="1" fill="#6FC34E"/>
+<rect x="6" y="10" width="2" height="1" fill="#5FA83F"/>
+<rect x="8" y="10" width="2" height="1" fill="#4E8F33"/>
+<rect x="10" y="10" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="11" width="5" height="1" fill="#5FA83F"/>
+<rect x="5" y="11" width="2" height="1" fill="#4E8F33"/>
+<rect x="7" y="11" width="3" height="1" fill="#5FA83F"/>
+<rect x="10" y="11" width="2" height="1" fill="#4E8F33"/></g>
+<g id="water0"><rect x="0" y="0" width="8" height="1" fill="#3E7FB8"/>
+<rect x="8" y="0" width="1" height="1" fill="#2F6AA0"/>
+<rect x="9" y="0" width="1" height="1" fill="#3E7FB8"/>
+<rect x="10" y="0" width="1" height="1" fill="#2F6AA0"/>
+<rect x="11" y="0" width="1" height="1" fill="#5A9BD0"/>
+<rect x="0" y="1" width="2" height="1" fill="#3E7FB8"/>
+<rect x="2" y="1" width="1" height="1" fill="#5A9BD0"/>
+<rect x="3" y="1" width="4" height="1" fill="#3E7FB8"/>
+<rect x="7" y="1" width="1" height="1" fill="#2F6AA0"/>
+<rect x="8" y="1" width="4" height="1" fill="#3E7FB8"/>
+<rect x="0" y="2" width="12" height="1" fill="#3E7FB8"/>
+<rect x="0" y="3" width="8" height="1" fill="#3E7FB8"/>
+<rect x="8" y="3" width="2" height="1" fill="#5A9BD0"/>
+<rect x="10" y="3" width="1" height="1" fill="#2F6AA0"/>
+<rect x="11" y="3" width="1" height="1" fill="#5A9BD0"/>
+<rect x="0" y="4" width="2" height="1" fill="#3E7FB8"/>
+<rect x="2" y="4" width="1" height="1" fill="#2F6AA0"/>
+<rect x="3" y="4" width="1" height="1" fill="#3E7FB8"/>
+<rect x="4" y="4" width="1" height="1" fill="#5A9BD0"/>
+<rect x="5" y="4" width="1" height="1" fill="#3E7FB8"/>
+<rect x="6" y="4" width="1" height="1" fill="#2F6AA0"/>
+<rect x="7" y="4" width="5" height="1" fill="#3E7FB8"/>
+<rect x="0" y="5" width="2" height="1" fill="#3E7FB8"/>
+<rect x="2" y="5" width="1" height="1" fill="#5A9BD0"/>
+<rect x="3" y="5" width="1" height="1" fill="#3E7FB8"/>
+<rect x="4" y="5" width="1" height="1" fill="#2F6AA0"/>
+<rect x="5" y="5" width="3" height="1" fill="#3E7FB8"/>
+<rect x="8" y="5" width="1" height="1" fill="#2F6AA0"/>
+<rect x="9" y="5" width="1" height="1" fill="#3E7FB8"/>
+<rect x="10" y="5" width="1" height="1" fill="#5A9BD0"/>
+<rect x="11" y="5" width="1" height="1" fill="#3E7FB8"/>
+<rect x="0" y="6" width="1" height="1" fill="#2F6AA0"/>
+<rect x="1" y="6" width="6" height="1" fill="#3E7FB8"/>
+<rect x="7" y="6" width="1" height="1" fill="#2F6AA0"/>
+<rect x="8" y="6" width="2" height="1" fill="#3E7FB8"/>
+<rect x="10" y="6" width="1" height="1" fill="#2F6AA0"/>
+<rect x="11" y="6" width="1" height="1" fill="#3E7FB8"/>
+<rect x="0" y="7" width="7" height="1" fill="#3E7FB8"/>
+<rect x="7" y="7" width="1" height="1" fill="#5A9BD0"/>
+<rect x="8" y="7" width="4" height="1" fill="#3E7FB8"/>
+<rect x="0" y="8" width="1" height="1" fill="#3E7FB8"/>
+<rect x="1" y="8" width="1" height="1" fill="#2F6AA0"/>
+<rect x="2" y="8" width="6" height="1" fill="#3E7FB8"/>
+<rect x="8" y="8" width="1" height="1" fill="#5A9BD0"/>
+<rect x="9" y="8" width="3" height="1" fill="#3E7FB8"/>
+<rect x="0" y="9" width="1" height="1" fill="#5A9BD0"/>
+<rect x="1" y="9" width="9" height="1" fill="#3E7FB8"/>
+<rect x="10" y="9" width="1" height="1" fill="#5A9BD0"/>
+<rect x="11" y="9" width="1" height="1" fill="#3E7FB8"/>
+<rect x="0" y="10" width="5" height="1" fill="#3E7FB8"/>
+<rect x="5" y="10" width="1" height="1" fill="#2F6AA0"/>
+<rect x="6" y="10" width="2" height="1" fill="#5A9BD0"/>
+<rect x="8" y="10" width="4" height="1" fill="#3E7FB8"/>
+<rect x="0" y="11" width="3" height="1" fill="#3E7FB8"/>
+<rect x="3" y="11" width="1" height="1" fill="#2F6AA0"/>
+<rect x="4" y="11" width="8" height="1" fill="#3E7FB8"/></g>
+<g id="water1"><rect x="0" y="0" width="1" height="1" fill="#3E7FB8"/>
+<rect x="1" y="0" width="1" height="1" fill="#2F6AA0"/>
+<rect x="2" y="0" width="2" height="1" fill="#3E7FB8"/>
+<rect x="4" y="0" width="1" height="1" fill="#2F6AA0"/>
+<rect x="5" y="0" width="2" height="1" fill="#3E7FB8"/>
+<rect x="7" y="0" width="1" height="1" fill="#2F6AA0"/>
+<rect x="8" y="0" width="4" height="1" fill="#3E7FB8"/>
+<rect x="0" y="1" width="6" height="1" fill="#3E7FB8"/>
+<rect x="6" y="1" width="1" height="1" fill="#2F6AA0"/>
+<rect x="7" y="1" width="3" height="1" fill="#3E7FB8"/>
+<rect x="10" y="1" width="1" height="1" fill="#5A9BD0"/>
+<rect x="11" y="1" width="1" height="1" fill="#3E7FB8"/>
+<rect x="0" y="2" width="11" height="1" fill="#3E7FB8"/>
+<rect x="11" y="2" width="1" height="1" fill="#5A9BD0"/>
+<rect x="0" y="3" width="2" height="1" fill="#3E7FB8"/>
+<rect x="2" y="3" width="1" height="1" fill="#2F6AA0"/>
+<rect x="3" y="3" width="1" height="1" fill="#3E7FB8"/>
+<rect x="4" y="3" width="1" height="1" fill="#5A9BD0"/>
+<rect x="5" y="3" width="4" height="1" fill="#3E7FB8"/>
+<rect x="9" y="3" width="1" height="1" fill="#5A9BD0"/>
+<rect x="10" y="3" width="2" height="1" fill="#3E7FB8"/>
+<rect x="0" y="4" width="6" height="1" fill="#3E7FB8"/>
+<rect x="6" y="4" width="1" height="1" fill="#5A9BD0"/>
+<rect x="7" y="4" width="5" height="1" fill="#3E7FB8"/>
+<rect x="0" y="5" width="2" height="1" fill="#3E7FB8"/>
+<rect x="2" y="5" width="1" height="1" fill="#5A9BD0"/>
+<rect x="3" y="5" width="3" height="1" fill="#3E7FB8"/>
+<rect x="6" y="5" width="1" height="1" fill="#2F6AA0"/>
+<rect x="7" y="5" width="1" height="1" fill="#5A9BD0"/>
+<rect x="8" y="5" width="4" height="1" fill="#3E7FB8"/>
+<rect x="0" y="6" width="1" height="1" fill="#2F6AA0"/>
+<rect x="1" y="6" width="5" height="1" fill="#3E7FB8"/>
+<rect x="6" y="6" width="1" height="1" fill="#2F6AA0"/>
+<rect x="7" y="6" width="2" height="1" fill="#3E7FB8"/>
+<rect x="9" y="6" width="1" height="1" fill="#2F6AA0"/>
+<rect x="10" y="6" width="2" height="1" fill="#3E7FB8"/>
+<rect x="0" y="7" width="11" height="1" fill="#3E7FB8"/>
+<rect x="11" y="7" width="1" height="1" fill="#2F6AA0"/>
+<rect x="0" y="8" width="3" height="1" fill="#3E7FB8"/>
+<rect x="3" y="8" width="1" height="1" fill="#2F6AA0"/>
+<rect x="4" y="8" width="5" height="1" fill="#3E7FB8"/>
+<rect x="9" y="8" width="2" height="1" fill="#5A9BD0"/>
+<rect x="11" y="8" width="1" height="1" fill="#3E7FB8"/>
+<rect x="0" y="9" width="12" height="1" fill="#3E7FB8"/>
+<rect x="0" y="10" width="12" height="1" fill="#3E7FB8"/>
+<rect x="0" y="11" width="3" height="1" fill="#3E7FB8"/>
+<rect x="3" y="11" width="2" height="1" fill="#2F6AA0"/>
+<rect x="5" y="11" width="2" height="1" fill="#3E7FB8"/>
+<rect x="7" y="11" width="1" height="1" fill="#2F6AA0"/>
+<rect x="8" y="11" width="4" height="1" fill="#3E7FB8"/></g>
+<g id="dirt0"><rect x="0" y="0" width="1" height="1" fill="#8A6A43"/>
+<rect x="1" y="0" width="1" height="1" fill="#735634"/>
+<rect x="2" y="0" width="1" height="1" fill="#8A6A43"/>
+<rect x="3" y="0" width="1" height="1" fill="#735634"/>
+<rect x="4" y="0" width="4" height="1" fill="#8A6A43"/>
+<rect x="8" y="0" width="2" height="1" fill="#735634"/>
+<rect x="10" y="0" width="2" height="1" fill="#8A6A43"/>
+<rect x="0" y="1" width="2" height="1" fill="#8A6A43"/>
+<rect x="2" y="1" width="1" height="1" fill="#735634"/>
+<rect x="3" y="1" width="1" height="1" fill="#8A6A43"/>
+<rect x="4" y="1" width="1" height="1" fill="#735634"/>
+<rect x="5" y="1" width="1" height="1" fill="#8A6A43"/>
+<rect x="6" y="1" width="1" height="1" fill="#735634"/>
+<rect x="7" y="1" width="5" height="1" fill="#8A6A43"/>
+<rect x="0" y="2" width="1" height="1" fill="#735634"/>
+<rect x="1" y="2" width="7" height="1" fill="#8A6A43"/>
+<rect x="8" y="2" width="1" height="1" fill="#735634"/>
+<rect x="9" y="2" width="3" height="1" fill="#8A6A43"/>
+<rect x="0" y="3" width="2" height="1" fill="#8A6A43"/>
+<rect x="2" y="3" width="1" height="1" fill="#735634"/>
+<rect x="3" y="3" width="2" height="1" fill="#8A6A43"/>
+<rect x="5" y="3" width="1" height="1" fill="#735634"/>
+<rect x="6" y="3" width="3" height="1" fill="#8A6A43"/>
+<rect x="9" y="3" width="1" height="1" fill="#9C7B50"/>
+<rect x="10" y="3" width="1" height="1" fill="#8A6A43"/>
+<rect x="11" y="3" width="1" height="1" fill="#735634"/>
+<rect x="0" y="4" width="6" height="1" fill="#8A6A43"/>
+<rect x="6" y="4" width="1" height="1" fill="#9C7B50"/>
+<rect x="7" y="4" width="1" height="1" fill="#8A6A43"/>
+<rect x="8" y="4" width="1" height="1" fill="#735634"/>
+<rect x="9" y="4" width="3" height="1" fill="#8A6A43"/>
+<rect x="0" y="5" width="2" height="1" fill="#8A6A43"/>
+<rect x="2" y="5" width="1" height="1" fill="#9C7B50"/>
+<rect x="3" y="5" width="2" height="1" fill="#8A6A43"/>
+<rect x="5" y="5" width="1" height="1" fill="#9C7B50"/>
+<rect x="6" y="5" width="2" height="1" fill="#8A6A43"/>
+<rect x="8" y="5" width="2" height="1" fill="#9C7B50"/>
+<rect x="10" y="5" width="2" height="1" fill="#8A6A43"/>
+<rect x="0" y="6" width="3" height="1" fill="#8A6A43"/>
+<rect x="3" y="6" width="1" height="1" fill="#735634"/>
+<rect x="4" y="6" width="1" height="1" fill="#9C7B50"/>
+<rect x="5" y="6" width="4" height="1" fill="#8A6A43"/>
+<rect x="9" y="6" width="1" height="1" fill="#9C7B50"/>
+<rect x="10" y="6" width="1" height="1" fill="#8A6A43"/>
+<rect x="11" y="6" width="1" height="1" fill="#735634"/>
+<rect x="0" y="7" width="1" height="1" fill="#8A6A43"/>
+<rect x="1" y="7" width="2" height="1" fill="#735634"/>
+<rect x="3" y="7" width="5" height="1" fill="#8A6A43"/>
+<rect x="8" y="7" width="1" height="1" fill="#735634"/>
+<rect x="9" y="7" width="3" height="1" fill="#8A6A43"/>
+<rect x="0" y="8" width="2" height="1" fill="#8A6A43"/>
+<rect x="2" y="8" width="1" height="1" fill="#9C7B50"/>
+<rect x="3" y="8" width="4" height="1" fill="#8A6A43"/>
+<rect x="7" y="8" width="1" height="1" fill="#9C7B50"/>
+<rect x="8" y="8" width="1" height="1" fill="#8A6A43"/>
+<rect x="9" y="8" width="1" height="1" fill="#735634"/>
+<rect x="10" y="8" width="1" height="1" fill="#8A6A43"/>
+<rect x="11" y="8" width="1" height="1" fill="#9C7B50"/>
+<rect x="0" y="9" width="1" height="1" fill="#735634"/>
+<rect x="1" y="9" width="8" height="1" fill="#8A6A43"/>
+<rect x="9" y="9" width="1" height="1" fill="#735634"/>
+<rect x="10" y="9" width="2" height="1" fill="#8A6A43"/>
+<rect x="0" y="10" width="1" height="1" fill="#9C7B50"/>
+<rect x="1" y="10" width="2" height="1" fill="#8A6A43"/>
+<rect x="3" y="10" width="1" height="1" fill="#735634"/>
+<rect x="4" y="10" width="8" height="1" fill="#8A6A43"/>
+<rect x="0" y="11" width="4" height="1" fill="#8A6A43"/>
+<rect x="4" y="11" width="1" height="1" fill="#9C7B50"/>
+<rect x="5" y="11" width="1" height="1" fill="#735634"/>
+<rect x="6" y="11" width="1" height="1" fill="#8A6A43"/>
+<rect x="7" y="11" width="1" height="1" fill="#9C7B50"/>
+<rect x="8" y="11" width="2" height="1" fill="#8A6A43"/>
+<rect x="10" y="11" width="1" height="1" fill="#735634"/>
+<rect x="11" y="11" width="1" height="1" fill="#8A6A43"/></g>
+<g id="tree0"><rect x="0" y="0" width="3" height="1" fill="#5FA83F"/>
+<rect x="3" y="0" width="1" height="1" fill="#4E8F33"/>
+<rect x="4" y="0" width="4" height="1" fill="#24622D"/>
+<rect x="8" y="0" width="1" height="1" fill="#4E8F33"/>
+<rect x="9" y="0" width="1" height="1" fill="#6FC34E"/>
+<rect x="10" y="0" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="1" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="1" width="2" height="1" fill="#24622D"/>
+<rect x="4" y="1" width="4" height="1" fill="#3C9449"/>
+<rect x="8" y="1" width="2" height="1" fill="#24622D"/>
+<rect x="10" y="1" width="1" height="1" fill="#5FA83F"/>
+<rect x="11" y="1" width="1" height="1" fill="#4E8F33"/>
+<rect x="0" y="2" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="2" width="1" height="1" fill="#24622D"/>
+<rect x="2" y="2" width="2" height="1" fill="#3C9449"/>
+<rect x="4" y="2" width="1" height="1" fill="#2F7A3A"/>
+<rect x="5" y="2" width="4" height="1" fill="#3C9449"/>
+<rect x="9" y="2" width="1" height="1" fill="#2F7A3A"/>
+<rect x="10" y="2" width="1" height="1" fill="#24622D"/>
+<rect x="11" y="2" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="3" width="1" height="1" fill="#4E8F33"/>
+<rect x="1" y="3" width="1" height="1" fill="#24622D"/>
+<rect x="2" y="3" width="1" height="1" fill="#3C9449"/>
+<rect x="3" y="3" width="1" height="1" fill="#2F7A3A"/>
+<rect x="4" y="3" width="6" height="1" fill="#3C9449"/>
+<rect x="10" y="3" width="1" height="1" fill="#24622D"/>
+<rect x="11" y="3" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="4" width="1" height="1" fill="#24622D"/>
+<rect x="1" y="4" width="5" height="1" fill="#3C9449"/>
+<rect x="6" y="4" width="1" height="1" fill="#2F7A3A"/>
+<rect x="7" y="4" width="4" height="1" fill="#3C9449"/>
+<rect x="11" y="4" width="1" height="1" fill="#24622D"/>
+<rect x="0" y="5" width="1" height="1" fill="#24622D"/>
+<rect x="1" y="5" width="1" height="1" fill="#3C9449"/>
+<rect x="2" y="5" width="1" height="1" fill="#2F7A3A"/>
+<rect x="3" y="5" width="8" height="1" fill="#3C9449"/>
+<rect x="11" y="5" width="1" height="1" fill="#24622D"/>
+<rect x="0" y="6" width="1" height="1" fill="#6FC34E"/>
+<rect x="1" y="6" width="1" height="1" fill="#24622D"/>
+<rect x="2" y="6" width="4" height="1" fill="#3C9449"/>
+<rect x="6" y="6" width="1" height="1" fill="#2F7A3A"/>
+<rect x="7" y="6" width="3" height="1" fill="#3C9449"/>
+<rect x="10" y="6" width="1" height="1" fill="#24622D"/>
+<rect x="11" y="6" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="7" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="7" width="2" height="1" fill="#24622D"/>
+<rect x="4" y="7" width="4" height="1" fill="#3C9449"/>
+<rect x="8" y="7" width="2" height="1" fill="#24622D"/>
+<rect x="10" y="7" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="8" width="4" height="1" fill="#5FA83F"/>
+<rect x="4" y="8" width="4" height="1" fill="#24622D"/>
+<rect x="8" y="8" width="4" height="1" fill="#5FA83F"/>
+<rect x="0" y="9" width="5" height="1" fill="#5FA83F"/>
+<rect x="5" y="9" width="2" height="1" fill="#5B3D22"/>
+<rect x="7" y="9" width="2" height="1" fill="#5FA83F"/>
+<rect x="9" y="9" width="1" height="1" fill="#6FC34E"/>
+<rect x="10" y="9" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="10" width="4" height="1" fill="#4E8F33"/>
+<rect x="4" y="10" width="1" height="1" fill="#5FA83F"/>
+<rect x="5" y="10" width="2" height="1" fill="#5B3D22"/>
+<rect x="7" y="10" width="5" height="1" fill="#5FA83F"/>
+<rect x="0" y="11" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="11" width="1" height="1" fill="#6FC34E"/>
+<rect x="2" y="11" width="2" height="1" fill="#5FA83F"/>
+<rect x="4" y="11" width="3" height="1" fill="#5B3D22"/>
+<rect x="7" y="11" width="5" height="1" fill="#5FA83F"/></g>
+<g id="tree1"><rect x="0" y="0" width="4" height="1" fill="#5FA83F"/>
+<rect x="4" y="0" width="4" height="1" fill="#24622D"/>
+<rect x="8" y="0" width="1" height="1" fill="#6FC34E"/>
+<rect x="9" y="0" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="1" width="1" height="1" fill="#4E8F33"/>
+<rect x="1" y="1" width="1" height="1" fill="#5FA83F"/>
+<rect x="2" y="1" width="2" height="1" fill="#24622D"/>
+<rect x="4" y="1" width="4" height="1" fill="#3C9449"/>
+<rect x="8" y="1" width="2" height="1" fill="#24622D"/>
+<rect x="10" y="1" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="2" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="2" width="1" height="1" fill="#24622D"/>
+<rect x="2" y="2" width="2" height="1" fill="#3C9449"/>
+<rect x="4" y="2" width="1" height="1" fill="#2F7A3A"/>
+<rect x="5" y="2" width="4" height="1" fill="#3C9449"/>
+<rect x="9" y="2" width="1" height="1" fill="#2F7A3A"/>
+<rect x="10" y="2" width="1" height="1" fill="#24622D"/>
+<rect x="11" y="2" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="3" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="3" width="1" height="1" fill="#24622D"/>
+<rect x="2" y="3" width="1" height="1" fill="#3C9449"/>
+<rect x="3" y="3" width="1" height="1" fill="#2F7A3A"/>
+<rect x="4" y="3" width="6" height="1" fill="#3C9449"/>
+<rect x="10" y="3" width="1" height="1" fill="#24622D"/>
+<rect x="11" y="3" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="4" width="1" height="1" fill="#24622D"/>
+<rect x="1" y="4" width="5" height="1" fill="#3C9449"/>
+<rect x="6" y="4" width="1" height="1" fill="#2F7A3A"/>
+<rect x="7" y="4" width="4" height="1" fill="#3C9449"/>
+<rect x="11" y="4" width="1" height="1" fill="#24622D"/>
+<rect x="0" y="5" width="1" height="1" fill="#24622D"/>
+<rect x="1" y="5" width="1" height="1" fill="#3C9449"/>
+<rect x="2" y="5" width="1" height="1" fill="#2F7A3A"/>
+<rect x="3" y="5" width="8" height="1" fill="#3C9449"/>
+<rect x="11" y="5" width="1" height="1" fill="#24622D"/>
+<rect x="0" y="6" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="6" width="1" height="1" fill="#24622D"/>
+<rect x="2" y="6" width="4" height="1" fill="#3C9449"/>
+<rect x="6" y="6" width="1" height="1" fill="#2F7A3A"/>
+<rect x="7" y="6" width="3" height="1" fill="#3C9449"/>
+<rect x="10" y="6" width="1" height="1" fill="#24622D"/>
+<rect x="11" y="6" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="7" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="7" width="2" height="1" fill="#24622D"/>
+<rect x="4" y="7" width="4" height="1" fill="#3C9449"/>
+<rect x="8" y="7" width="2" height="1" fill="#24622D"/>
+<rect x="10" y="7" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="8" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="8" width="1" height="1" fill="#4E8F33"/>
+<rect x="3" y="8" width="1" height="1" fill="#5FA83F"/>
+<rect x="4" y="8" width="4" height="1" fill="#24622D"/>
+<rect x="8" y="8" width="4" height="1" fill="#5FA83F"/>
+<rect x="0" y="9" width="2" height="1" fill="#6FC34E"/>
+<rect x="2" y="9" width="1" height="1" fill="#5FA83F"/>
+<rect x="3" y="9" width="1" height="1" fill="#4E8F33"/>
+<rect x="4" y="9" width="1" height="1" fill="#5FA83F"/>
+<rect x="5" y="9" width="2" height="1" fill="#5B3D22"/>
+<rect x="7" y="9" width="3" height="1" fill="#5FA83F"/>
+<rect x="10" y="9" width="1" height="1" fill="#4E8F33"/>
+<rect x="11" y="9" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="10" width="5" height="1" fill="#5FA83F"/>
+<rect x="5" y="10" width="2" height="1" fill="#5B3D22"/>
+<rect x="7" y="10" width="5" height="1" fill="#5FA83F"/>
+<rect x="0" y="11" width="4" height="1" fill="#5FA83F"/>
+<rect x="4" y="11" width="3" height="1" fill="#5B3D22"/>
+<rect x="7" y="11" width="3" height="1" fill="#5FA83F"/>
+<rect x="10" y="11" width="1" height="1" fill="#4E8F33"/>
+<rect x="11" y="11" width="1" height="1" fill="#5FA83F"/></g>
+<g id="bush0"><rect x="0" y="0" width="8" height="1" fill="#5FA83F"/>
+<rect x="8" y="0" width="1" height="1" fill="#6FC34E"/>
+<rect x="9" y="0" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="1" width="1" height="1" fill="#4E8F33"/>
+<rect x="1" y="1" width="6" height="1" fill="#5FA83F"/>
+<rect x="7" y="1" width="1" height="1" fill="#4E8F33"/>
+<rect x="8" y="1" width="4" height="1" fill="#5FA83F"/>
+<rect x="0" y="2" width="4" height="1" fill="#5FA83F"/>
+<rect x="4" y="2" width="1" height="1" fill="#4E8F33"/>
+<rect x="5" y="2" width="5" height="1" fill="#5FA83F"/>
+<rect x="10" y="2" width="1" height="1" fill="#6FC34E"/>
+<rect x="11" y="2" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="3" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="3" width="1" height="1" fill="#4E8F33"/>
+<rect x="2" y="3" width="2" height="1" fill="#5FA83F"/>
+<rect x="4" y="3" width="1" height="1" fill="#4E8F33"/>
+<rect x="5" y="3" width="4" height="1" fill="#5FA83F"/>
+<rect x="9" y="3" width="1" height="1" fill="#6FC34E"/>
+<rect x="10" y="3" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="4" width="1" height="1" fill="#6FC34E"/>
+<rect x="1" y="4" width="3" height="1" fill="#5FA83F"/>
+<rect x="4" y="4" width="1" height="1" fill="#4E8F33"/>
+<rect x="5" y="4" width="2" height="1" fill="#5FA83F"/>
+<rect x="7" y="4" width="1" height="1" fill="#4E8F33"/>
+<rect x="8" y="4" width="2" height="1" fill="#5FA83F"/>
+<rect x="10" y="4" width="1" height="1" fill="#4E8F33"/>
+<rect x="11" y="4" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="5" width="1" height="1" fill="#4E8F33"/>
+<rect x="1" y="5" width="1" height="1" fill="#5FA83F"/>
+<rect x="2" y="5" width="1" height="1" fill="#6FC34E"/>
+<rect x="3" y="5" width="1" height="1" fill="#4E8F33"/>
+<rect x="4" y="5" width="4" height="1" fill="#24622D"/>
+<rect x="8" y="5" width="1" height="1" fill="#4E8F33"/>
+<rect x="9" y="5" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="6" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="6" width="2" height="1" fill="#24622D"/>
+<rect x="4" y="6" width="4" height="1" fill="#3C9449"/>
+<rect x="8" y="6" width="2" height="1" fill="#24622D"/>
+<rect x="10" y="6" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="7" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="7" width="1" height="1" fill="#24622D"/>
+<rect x="2" y="7" width="2" height="1" fill="#3C9449"/>
+<rect x="4" y="7" width="1" height="1" fill="#2F7A3A"/>
+<rect x="5" y="7" width="5" height="1" fill="#3C9449"/>
+<rect x="10" y="7" width="1" height="1" fill="#24622D"/>
+<rect x="11" y="7" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="8" width="1" height="1" fill="#24622D"/>
+<rect x="1" y="8" width="6" height="1" fill="#3C9449"/>
+<rect x="7" y="8" width="1" height="1" fill="#2F7A3A"/>
+<rect x="8" y="8" width="3" height="1" fill="#3C9449"/>
+<rect x="11" y="8" width="1" height="1" fill="#24622D"/>
+<rect x="0" y="9" width="1" height="1" fill="#24622D"/>
+<rect x="1" y="9" width="1" height="1" fill="#3C9449"/>
+<rect x="2" y="9" width="1" height="1" fill="#2F7A3A"/>
+<rect x="3" y="9" width="8" height="1" fill="#3C9449"/>
+<rect x="11" y="9" width="1" height="1" fill="#24622D"/>
+<rect x="0" y="10" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="10" width="10" height="1" fill="#24622D"/>
+<rect x="11" y="10" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="11" width="10" height="1" fill="#5FA83F"/>
+<rect x="10" y="11" width="1" height="1" fill="#4E8F33"/>
+<rect x="11" y="11" width="1" height="1" fill="#5FA83F"/></g>
+<g id="bush1"><rect x="0" y="0" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="0" width="1" height="1" fill="#6FC34E"/>
+<rect x="3" y="0" width="2" height="1" fill="#4E8F33"/>
+<rect x="5" y="0" width="6" height="1" fill="#5FA83F"/>
+<rect x="11" y="0" width="1" height="1" fill="#4E8F33"/>
+<rect x="0" y="1" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="1" width="1" height="1" fill="#4E8F33"/>
+<rect x="2" y="1" width="6" height="1" fill="#5FA83F"/>
+<rect x="8" y="1" width="1" height="1" fill="#4E8F33"/>
+<rect x="9" y="1" width="1" height="1" fill="#5FA83F"/>
+<rect x="10" y="1" width="1" height="1" fill="#6FC34E"/>
+<rect x="11" y="1" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="2" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="2" width="1" height="1" fill="#6FC34E"/>
+<rect x="3" y="2" width="3" height="1" fill="#5FA83F"/>
+<rect x="6" y="2" width="1" height="1" fill="#4E8F33"/>
+<rect x="7" y="2" width="1" height="1" fill="#5FA83F"/>
+<rect x="8" y="2" width="1" height="1" fill="#4E8F33"/>
+<rect x="9" y="2" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="3" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="3" width="1" height="1" fill="#6FC34E"/>
+<rect x="3" y="3" width="2" height="1" fill="#5FA83F"/>
+<rect x="5" y="3" width="1" height="1" fill="#4E8F33"/>
+<rect x="6" y="3" width="3" height="1" fill="#5FA83F"/>
+<rect x="9" y="3" width="1" height="1" fill="#6FC34E"/>
+<rect x="10" y="3" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="4" width="8" height="1" fill="#5FA83F"/>
+<rect x="8" y="4" width="1" height="1" fill="#6FC34E"/>
+<rect x="9" y="4" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="5" width="1" height="1" fill="#4E8F33"/>
+<rect x="1" y="5" width="1" height="1" fill="#5FA83F"/>
+<rect x="2" y="5" width="2" height="1" fill="#6FC34E"/>
+<rect x="4" y="5" width="4" height="1" fill="#24622D"/>
+<rect x="8" y="5" width="4" height="1" fill="#5FA83F"/>
+<rect x="0" y="6" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="6" width="2" height="1" fill="#24622D"/>
+<rect x="4" y="6" width="4" height="1" fill="#3C9449"/>
+<rect x="8" y="6" width="2" height="1" fill="#24622D"/>
+<rect x="10" y="6" width="1" height="1" fill="#4E8F33"/>
+<rect x="11" y="6" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="7" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="7" width="1" height="1" fill="#24622D"/>
+<rect x="2" y="7" width="2" height="1" fill="#3C9449"/>
+<rect x="4" y="7" width="1" height="1" fill="#2F7A3A"/>
+<rect x="5" y="7" width="5" height="1" fill="#3C9449"/>
+<rect x="10" y="7" width="1" height="1" fill="#24622D"/>
+<rect x="11" y="7" width="1" height="1" fill="#4E8F33"/>
+<rect x="0" y="8" width="1" height="1" fill="#24622D"/>
+<rect x="1" y="8" width="6" height="1" fill="#3C9449"/>
+<rect x="7" y="8" width="1" height="1" fill="#2F7A3A"/>
+<rect x="8" y="8" width="3" height="1" fill="#3C9449"/>
+<rect x="11" y="8" width="1" height="1" fill="#24622D"/>
+<rect x="0" y="9" width="1" height="1" fill="#24622D"/>
+<rect x="1" y="9" width="1" height="1" fill="#3C9449"/>
+<rect x="2" y="9" width="1" height="1" fill="#2F7A3A"/>
+<rect x="3" y="9" width="8" height="1" fill="#3C9449"/>
+<rect x="11" y="9" width="1" height="1" fill="#24622D"/>
+<rect x="0" y="10" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="10" width="10" height="1" fill="#24622D"/>
+<rect x="11" y="10" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="11" width="5" height="1" fill="#5FA83F"/>
+<rect x="5" y="11" width="2" height="1" fill="#4E8F33"/>
+<rect x="7" y="11" width="3" height="1" fill="#5FA83F"/>
+<rect x="10" y="11" width="2" height="1" fill="#4E8F33"/></g>
+<g id="rock0"><rect x="0" y="0" width="3" height="1" fill="#5FA83F"/>
+<rect x="3" y="0" width="1" height="1" fill="#4E8F33"/>
+<rect x="4" y="0" width="2" height="1" fill="#5FA83F"/>
+<rect x="6" y="0" width="1" height="1" fill="#4E8F33"/>
+<rect x="7" y="0" width="1" height="1" fill="#5FA83F"/>
+<rect x="8" y="0" width="1" height="1" fill="#4E8F33"/>
+<rect x="9" y="0" width="1" height="1" fill="#6FC34E"/>
+<rect x="10" y="0" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="1" width="8" height="1" fill="#5FA83F"/>
+<rect x="8" y="1" width="1" height="1" fill="#4E8F33"/>
+<rect x="9" y="1" width="2" height="1" fill="#5FA83F"/>
+<rect x="11" y="1" width="1" height="1" fill="#4E8F33"/>
+<rect x="0" y="2" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="2" width="1" height="1" fill="#4E8F33"/>
+<rect x="2" y="2" width="1" height="1" fill="#5FA83F"/>
+<rect x="3" y="2" width="1" height="1" fill="#4E8F33"/>
+<rect x="4" y="2" width="5" height="1" fill="#5FA83F"/>
+<rect x="9" y="2" width="1" height="1" fill="#4E8F33"/>
+<rect x="10" y="2" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="3" width="1" height="1" fill="#4E8F33"/>
+<rect x="1" y="3" width="1" height="1" fill="#6FC34E"/>
+<rect x="2" y="3" width="1" height="1" fill="#5FA83F"/>
+<rect x="3" y="3" width="1" height="1" fill="#6FC34E"/>
+<rect x="4" y="3" width="5" height="1" fill="#5FA83F"/>
+<rect x="9" y="3" width="1" height="1" fill="#6FC34E"/>
+<rect x="10" y="3" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="4" width="5" height="1" fill="#5FA83F"/>
+<rect x="5" y="4" width="4" height="1" fill="#7A7E86"/>
+<rect x="9" y="4" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="5" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="5" width="1" height="1" fill="#6FC34E"/>
+<rect x="3" y="5" width="2" height="1" fill="#7A7E86"/>
+<rect x="5" y="5" width="3" height="1" fill="#A2A6AD"/>
+<rect x="8" y="5" width="2" height="1" fill="#7A7E86"/>
+<rect x="10" y="5" width="1" height="1" fill="#6FC34E"/>
+<rect x="11" y="5" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="6" width="1" height="1" fill="#6FC34E"/>
+<rect x="1" y="6" width="1" height="1" fill="#5FA83F"/>
+<rect x="2" y="6" width="1" height="1" fill="#7A7E86"/>
+<rect x="3" y="6" width="5" height="1" fill="#A2A6AD"/>
+<rect x="8" y="6" width="3" height="1" fill="#7A7E86"/>
+<rect x="11" y="6" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="7" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="7" width="1" height="1" fill="#7A7E86"/>
+<rect x="3" y="7" width="3" height="1" fill="#A2A6AD"/>
+<rect x="6" y="7" width="5" height="1" fill="#7A7E86"/>
+<rect x="11" y="7" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="8" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="8" width="2" height="1" fill="#7A7E86"/>
+<rect x="3" y="8" width="1" height="1" fill="#A2A6AD"/>
+<rect x="4" y="8" width="7" height="1" fill="#7A7E86"/>
+<rect x="11" y="8" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="9" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="9" width="10" height="1" fill="#7A7E86"/>
+<rect x="11" y="9" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="10" width="2" height="1" fill="#4E8F33"/>
+<rect x="2" y="10" width="8" height="1" fill="#7A7E86"/>
+<rect x="10" y="10" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="11" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="11" width="1" height="1" fill="#6FC34E"/>
+<rect x="2" y="11" width="3" height="1" fill="#5FA83F"/>
+<rect x="5" y="11" width="1" height="1" fill="#6FC34E"/>
+<rect x="6" y="11" width="6" height="1" fill="#5FA83F"/></g>
+<g id="rock1"><rect x="0" y="0" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="0" width="1" height="1" fill="#6FC34E"/>
+<rect x="3" y="0" width="2" height="1" fill="#4E8F33"/>
+<rect x="5" y="0" width="6" height="1" fill="#5FA83F"/>
+<rect x="11" y="0" width="1" height="1" fill="#4E8F33"/>
+<rect x="0" y="1" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="1" width="1" height="1" fill="#4E8F33"/>
+<rect x="2" y="1" width="6" height="1" fill="#5FA83F"/>
+<rect x="8" y="1" width="1" height="1" fill="#4E8F33"/>
+<rect x="9" y="1" width="1" height="1" fill="#5FA83F"/>
+<rect x="10" y="1" width="1" height="1" fill="#6FC34E"/>
+<rect x="11" y="1" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="2" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="2" width="1" height="1" fill="#6FC34E"/>
+<rect x="3" y="2" width="3" height="1" fill="#5FA83F"/>
+<rect x="6" y="2" width="1" height="1" fill="#4E8F33"/>
+<rect x="7" y="2" width="1" height="1" fill="#5FA83F"/>
+<rect x="8" y="2" width="1" height="1" fill="#4E8F33"/>
+<rect x="9" y="2" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="3" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="3" width="1" height="1" fill="#6FC34E"/>
+<rect x="3" y="3" width="2" height="1" fill="#5FA83F"/>
+<rect x="5" y="3" width="1" height="1" fill="#4E8F33"/>
+<rect x="6" y="3" width="3" height="1" fill="#5FA83F"/>
+<rect x="9" y="3" width="1" height="1" fill="#6FC34E"/>
+<rect x="10" y="3" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="4" width="5" height="1" fill="#5FA83F"/>
+<rect x="5" y="4" width="4" height="1" fill="#7A7E86"/>
+<rect x="9" y="4" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="5" width="1" height="1" fill="#4E8F33"/>
+<rect x="1" y="5" width="1" height="1" fill="#5FA83F"/>
+<rect x="2" y="5" width="1" height="1" fill="#6FC34E"/>
+<rect x="3" y="5" width="2" height="1" fill="#7A7E86"/>
+<rect x="5" y="5" width="3" height="1" fill="#A2A6AD"/>
+<rect x="8" y="5" width="2" height="1" fill="#7A7E86"/>
+<rect x="10" y="5" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="6" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="6" width="1" height="1" fill="#7A7E86"/>
+<rect x="3" y="6" width="5" height="1" fill="#A2A6AD"/>
+<rect x="8" y="6" width="3" height="1" fill="#7A7E86"/>
+<rect x="11" y="6" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="7" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="7" width="1" height="1" fill="#7A7E86"/>
+<rect x="3" y="7" width="3" height="1" fill="#A2A6AD"/>
+<rect x="6" y="7" width="5" height="1" fill="#7A7E86"/>
+<rect x="11" y="7" width="1" height="1" fill="#4E8F33"/>
+<rect x="0" y="8" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="8" width="2" height="1" fill="#7A7E86"/>
+<rect x="3" y="8" width="1" height="1" fill="#A2A6AD"/>
+<rect x="4" y="8" width="7" height="1" fill="#7A7E86"/>
+<rect x="11" y="8" width="1" height="1" fill="#4E8F33"/>
+<rect x="0" y="9" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="9" width="10" height="1" fill="#7A7E86"/>
+<rect x="11" y="9" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="10" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="10" width="8" height="1" fill="#7A7E86"/>
+<rect x="10" y="10" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="11" width="5" height="1" fill="#5FA83F"/>
+<rect x="5" y="11" width="2" height="1" fill="#4E8F33"/>
+<rect x="7" y="11" width="3" height="1" fill="#5FA83F"/>
+<rect x="10" y="11" width="2" height="1" fill="#4E8F33"/></g>
+<g id="flowerA0"><rect x="0" y="0" width="8" height="1" fill="#5FA83F"/>
+<rect x="8" y="0" width="1" height="1" fill="#6FC34E"/>
+<rect x="9" y="0" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="1" width="1" height="1" fill="#4E8F33"/>
+<rect x="1" y="1" width="6" height="1" fill="#5FA83F"/>
+<rect x="7" y="1" width="1" height="1" fill="#4E8F33"/>
+<rect x="8" y="1" width="4" height="1" fill="#5FA83F"/>
+<rect x="0" y="2" width="4" height="1" fill="#5FA83F"/>
+<rect x="4" y="2" width="1" height="1" fill="#F2C94C"/>
+<rect x="5" y="2" width="5" height="1" fill="#5FA83F"/>
+<rect x="10" y="2" width="1" height="1" fill="#6FC34E"/>
+<rect x="11" y="2" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="3" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="3" width="1" height="1" fill="#4E8F33"/>
+<rect x="2" y="3" width="1" height="1" fill="#5FA83F"/>
+<rect x="3" y="3" width="1" height="1" fill="#F2C94C"/>
+<rect x="4" y="3" width="1" height="1" fill="#FFFFFF"/>
+<rect x="5" y="3" width="1" height="1" fill="#F2C94C"/>
+<rect x="6" y="3" width="3" height="1" fill="#5FA83F"/>
+<rect x="9" y="3" width="1" height="1" fill="#6FC34E"/>
+<rect x="10" y="3" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="4" width="1" height="1" fill="#6FC34E"/>
+<rect x="1" y="4" width="3" height="1" fill="#5FA83F"/>
+<rect x="4" y="4" width="1" height="1" fill="#F2C94C"/>
+<rect x="5" y="4" width="2" height="1" fill="#5FA83F"/>
+<rect x="7" y="4" width="1" height="1" fill="#4E8F33"/>
+<rect x="8" y="4" width="1" height="1" fill="#5FA83F"/>
+<rect x="9" y="4" width="1" height="1" fill="#F2C94C"/>
+<rect x="10" y="4" width="1" height="1" fill="#4E8F33"/>
+<rect x="11" y="4" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="5" width="1" height="1" fill="#4E8F33"/>
+<rect x="1" y="5" width="1" height="1" fill="#5FA83F"/>
+<rect x="2" y="5" width="1" height="1" fill="#6FC34E"/>
+<rect x="3" y="5" width="1" height="1" fill="#4E8F33"/>
+<rect x="4" y="5" width="3" height="1" fill="#5FA83F"/>
+<rect x="7" y="5" width="1" height="1" fill="#4E8F33"/>
+<rect x="8" y="5" width="1" height="1" fill="#F2C94C"/>
+<rect x="9" y="5" width="1" height="1" fill="#FFFFFF"/>
+<rect x="10" y="5" width="1" height="1" fill="#F2C94C"/>
+<rect x="11" y="5" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="6" width="4" height="1" fill="#5FA83F"/>
+<rect x="4" y="6" width="1" height="1" fill="#F2C94C"/>
+<rect x="5" y="6" width="1" height="1" fill="#5FA83F"/>
+<rect x="6" y="6" width="1" height="1" fill="#4E8F33"/>
+<rect x="7" y="6" width="2" height="1" fill="#5FA83F"/>
+<rect x="9" y="6" width="1" height="1" fill="#F2C94C"/>
+<rect x="10" y="6" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="7" width="3" height="1" fill="#5FA83F"/>
+<rect x="3" y="7" width="1" height="1" fill="#F2C94C"/>
+<rect x="4" y="7" width="1" height="1" fill="#FFFFFF"/>
+<rect x="5" y="7" width="1" height="1" fill="#F2C94C"/>
+<rect x="6" y="7" width="2" height="1" fill="#5FA83F"/>
+<rect x="8" y="7" width="1" height="1" fill="#4E8F33"/>
+<rect x="9" y="7" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="8" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="8" width="1" height="1" fill="#4E8F33"/>
+<rect x="3" y="8" width="1" height="1" fill="#5FA83F"/>
+<rect x="4" y="8" width="1" height="1" fill="#F2C94C"/>
+<rect x="5" y="8" width="1" height="1" fill="#5FA83F"/>
+<rect x="6" y="8" width="1" height="1" fill="#4E8F33"/>
+<rect x="7" y="8" width="5" height="1" fill="#5FA83F"/>
+<rect x="0" y="9" width="2" height="1" fill="#6FC34E"/>
+<rect x="2" y="9" width="1" height="1" fill="#5FA83F"/>
+<rect x="3" y="9" width="1" height="1" fill="#4E8F33"/>
+<rect x="4" y="9" width="6" height="1" fill="#5FA83F"/>
+<rect x="10" y="9" width="1" height="1" fill="#4E8F33"/>
+<rect x="11" y="9" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="10" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="10" width="1" height="1" fill="#F2C94C"/>
+<rect x="3" y="10" width="3" height="1" fill="#5FA83F"/>
+<rect x="6" y="10" width="1" height="1" fill="#4E8F33"/>
+<rect x="7" y="10" width="5" height="1" fill="#5FA83F"/>
+<rect x="0" y="11" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="11" width="1" height="1" fill="#F2C94C"/>
+<rect x="2" y="11" width="1" height="1" fill="#FFFFFF"/>
+<rect x="3" y="11" width="1" height="1" fill="#F2C94C"/>
+<rect x="4" y="11" width="6" height="1" fill="#5FA83F"/>
+<rect x="10" y="11" width="1" height="1" fill="#4E8F33"/>
+<rect x="11" y="11" width="1" height="1" fill="#5FA83F"/></g>
+<g id="flowerB0"><rect x="0" y="0" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="0" width="1" height="1" fill="#6FC34E"/>
+<rect x="3" y="0" width="2" height="1" fill="#4E8F33"/>
+<rect x="5" y="0" width="6" height="1" fill="#5FA83F"/>
+<rect x="11" y="0" width="1" height="1" fill="#4E8F33"/>
+<rect x="0" y="1" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="1" width="1" height="1" fill="#4E8F33"/>
+<rect x="2" y="1" width="5" height="1" fill="#5FA83F"/>
+<rect x="7" y="1" width="1" height="1" fill="#E070A0"/>
+<rect x="8" y="1" width="1" height="1" fill="#4E8F33"/>
+<rect x="9" y="1" width="1" height="1" fill="#5FA83F"/>
+<rect x="10" y="1" width="1" height="1" fill="#6FC34E"/>
+<rect x="11" y="1" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="2" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="2" width="1" height="1" fill="#6FC34E"/>
+<rect x="3" y="2" width="3" height="1" fill="#5FA83F"/>
+<rect x="6" y="2" width="1" height="1" fill="#E070A0"/>
+<rect x="7" y="2" width="1" height="1" fill="#FFFFFF"/>
+<rect x="8" y="2" width="1" height="1" fill="#E070A0"/>
+<rect x="9" y="2" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="3" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="3" width="1" height="1" fill="#6FC34E"/>
+<rect x="3" y="3" width="2" height="1" fill="#5FA83F"/>
+<rect x="5" y="3" width="1" height="1" fill="#4E8F33"/>
+<rect x="6" y="3" width="1" height="1" fill="#5FA83F"/>
+<rect x="7" y="3" width="1" height="1" fill="#E070A0"/>
+<rect x="8" y="3" width="1" height="1" fill="#5FA83F"/>
+<rect x="9" y="3" width="1" height="1" fill="#6FC34E"/>
+<rect x="10" y="3" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="4" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="4" width="1" height="1" fill="#E070A0"/>
+<rect x="3" y="4" width="5" height="1" fill="#5FA83F"/>
+<rect x="8" y="4" width="1" height="1" fill="#6FC34E"/>
+<rect x="9" y="4" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="5" width="1" height="1" fill="#4E8F33"/>
+<rect x="1" y="5" width="1" height="1" fill="#E070A0"/>
+<rect x="2" y="5" width="1" height="1" fill="#FFFFFF"/>
+<rect x="3" y="5" width="1" height="1" fill="#E070A0"/>
+<rect x="4" y="5" width="2" height="1" fill="#5FA83F"/>
+<rect x="6" y="5" width="1" height="1" fill="#6FC34E"/>
+<rect x="7" y="5" width="5" height="1" fill="#5FA83F"/>
+<rect x="0" y="6" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="6" width="1" height="1" fill="#E070A0"/>
+<rect x="3" y="6" width="1" height="1" fill="#5FA83F"/>
+<rect x="4" y="6" width="1" height="1" fill="#6FC34E"/>
+<rect x="5" y="6" width="1" height="1" fill="#5FA83F"/>
+<rect x="6" y="6" width="1" height="1" fill="#6FC34E"/>
+<rect x="7" y="6" width="1" height="1" fill="#E070A0"/>
+<rect x="8" y="6" width="1" height="1" fill="#4E8F33"/>
+<rect x="9" y="6" width="1" height="1" fill="#5FA83F"/>
+<rect x="10" y="6" width="1" height="1" fill="#4E8F33"/>
+<rect x="11" y="6" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="7" width="7" height="1" fill="#5FA83F"/>
+<rect x="7" y="7" width="1" height="1" fill="#E070A0"/>
+<rect x="8" y="7" width="1" height="1" fill="#FFFFFF"/>
+<rect x="9" y="7" width="1" height="1" fill="#E070A0"/>
+<rect x="10" y="7" width="1" height="1" fill="#5FA83F"/>
+<rect x="11" y="7" width="1" height="1" fill="#4E8F33"/>
+<rect x="0" y="8" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="8" width="1" height="1" fill="#E070A0"/>
+<rect x="3" y="8" width="4" height="1" fill="#5FA83F"/>
+<rect x="7" y="8" width="1" height="1" fill="#E070A0"/>
+<rect x="8" y="8" width="3" height="1" fill="#5FA83F"/>
+<rect x="11" y="8" width="1" height="1" fill="#4E8F33"/>
+<rect x="0" y="9" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="9" width="1" height="1" fill="#E070A0"/>
+<rect x="2" y="9" width="1" height="1" fill="#FFFFFF"/>
+<rect x="3" y="9" width="1" height="1" fill="#E070A0"/>
+<rect x="4" y="9" width="1" height="1" fill="#5FA83F"/>
+<rect x="5" y="9" width="1" height="1" fill="#6FC34E"/>
+<rect x="6" y="9" width="6" height="1" fill="#5FA83F"/>
+<rect x="0" y="10" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="10" width="1" height="1" fill="#E070A0"/>
+<rect x="3" y="10" width="2" height="1" fill="#5FA83F"/>
+<rect x="5" y="10" width="1" height="1" fill="#6FC34E"/>
+<rect x="6" y="10" width="2" height="1" fill="#5FA83F"/>
+<rect x="8" y="10" width="2" height="1" fill="#4E8F33"/>
+<rect x="10" y="10" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="11" width="5" height="1" fill="#5FA83F"/>
+<rect x="5" y="11" width="2" height="1" fill="#4E8F33"/>
+<rect x="7" y="11" width="3" height="1" fill="#5FA83F"/>
+<rect x="10" y="11" width="2" height="1" fill="#4E8F33"/></g>
+<g id="stump0"><rect x="0" y="0" width="3" height="1" fill="#5FA83F"/>
+<rect x="3" y="0" width="1" height="1" fill="#4E8F33"/>
+<rect x="4" y="0" width="2" height="1" fill="#5FA83F"/>
+<rect x="6" y="0" width="1" height="1" fill="#4E8F33"/>
+<rect x="7" y="0" width="1" height="1" fill="#5FA83F"/>
+<rect x="8" y="0" width="1" height="1" fill="#4E8F33"/>
+<rect x="9" y="0" width="1" height="1" fill="#6FC34E"/>
+<rect x="10" y="0" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="1" width="8" height="1" fill="#5FA83F"/>
+<rect x="8" y="1" width="1" height="1" fill="#4E8F33"/>
+<rect x="9" y="1" width="2" height="1" fill="#5FA83F"/>
+<rect x="11" y="1" width="1" height="1" fill="#4E8F33"/>
+<rect x="0" y="2" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="2" width="1" height="1" fill="#4E8F33"/>
+<rect x="2" y="2" width="1" height="1" fill="#5FA83F"/>
+<rect x="3" y="2" width="1" height="1" fill="#4E8F33"/>
+<rect x="4" y="2" width="5" height="1" fill="#5FA83F"/>
+<rect x="9" y="2" width="1" height="1" fill="#4E8F33"/>
+<rect x="10" y="2" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="3" width="1" height="1" fill="#4E8F33"/>
+<rect x="1" y="3" width="1" height="1" fill="#6FC34E"/>
+<rect x="2" y="3" width="1" height="1" fill="#5FA83F"/>
+<rect x="3" y="3" width="1" height="1" fill="#6FC34E"/>
+<rect x="4" y="3" width="5" height="1" fill="#5FA83F"/>
+<rect x="9" y="3" width="1" height="1" fill="#6FC34E"/>
+<rect x="10" y="3" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="4" width="5" height="1" fill="#5FA83F"/>
+<rect x="5" y="4" width="1" height="1" fill="#4E8F33"/>
+<rect x="6" y="4" width="1" height="1" fill="#5FA83F"/>
+<rect x="7" y="4" width="1" height="1" fill="#6FC34E"/>
+<rect x="8" y="4" width="1" height="1" fill="#4E8F33"/>
+<rect x="9" y="4" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="5" width="2" height="1" fill="#5FA83F"/>
+<rect x="2" y="5" width="2" height="1" fill="#6FC34E"/>
+<rect x="4" y="5" width="4" height="1" fill="#C9A44A"/>
+<rect x="8" y="5" width="2" height="1" fill="#5FA83F"/>
+<rect x="10" y="5" width="1" height="1" fill="#6FC34E"/>
+<rect x="11" y="5" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="6" width="1" height="1" fill="#6FC34E"/>
+<rect x="1" y="6" width="2" height="1" fill="#5FA83F"/>
+<rect x="3" y="6" width="1" height="1" fill="#C9A44A"/>
+<rect x="4" y="6" width="4" height="1" fill="#B08F3A"/>
+<rect x="8" y="6" width="1" height="1" fill="#C9A44A"/>
+<rect x="9" y="6" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="7" width="3" height="1" fill="#5FA83F"/>
+<rect x="3" y="7" width="1" height="1" fill="#C9A44A"/>
+<rect x="4" y="7" width="1" height="1" fill="#B08F3A"/>
+<rect x="5" y="7" width="2" height="1" fill="#6B4A2B"/>
+<rect x="7" y="7" width="1" height="1" fill="#B08F3A"/>
+<rect x="8" y="7" width="1" height="1" fill="#C9A44A"/>
+<rect x="9" y="7" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="8" width="4" height="1" fill="#5FA83F"/>
+<rect x="4" y="8" width="4" height="1" fill="#6B4A2B"/>
+<rect x="8" y="8" width="4" height="1" fill="#5FA83F"/>
+<rect x="0" y="9" width="4" height="1" fill="#5FA83F"/>
+<rect x="4" y="9" width="4" height="1" fill="#6B4A2B"/>
+<rect x="8" y="9" width="1" height="1" fill="#5FA83F"/>
+<rect x="9" y="9" width="1" height="1" fill="#6FC34E"/>
+<rect x="10" y="9" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="10" width="3" height="1" fill="#4E8F33"/>
+<rect x="3" y="10" width="6" height="1" fill="#6B4A2B"/>
+<rect x="9" y="10" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="11" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="11" width="1" height="1" fill="#6FC34E"/>
+<rect x="2" y="11" width="3" height="1" fill="#5FA83F"/>
+<rect x="5" y="11" width="1" height="1" fill="#6FC34E"/>
+<rect x="6" y="11" width="6" height="1" fill="#5FA83F"/></g>
+<g id="fence0"><rect x="0" y="0" width="8" height="1" fill="#5FA83F"/>
+<rect x="8" y="0" width="1" height="1" fill="#6FC34E"/>
+<rect x="9" y="0" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="1" width="1" height="1" fill="#4E8F33"/>
+<rect x="1" y="1" width="6" height="1" fill="#5FA83F"/>
+<rect x="7" y="1" width="1" height="1" fill="#4E8F33"/>
+<rect x="8" y="1" width="4" height="1" fill="#5FA83F"/>
+<rect x="0" y="2" width="4" height="1" fill="#5FA83F"/>
+<rect x="4" y="2" width="1" height="1" fill="#4E8F33"/>
+<rect x="5" y="2" width="5" height="1" fill="#5FA83F"/>
+<rect x="10" y="2" width="1" height="1" fill="#6FC34E"/>
+<rect x="11" y="2" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="3" width="1" height="1" fill="#5FA83F"/>
+<rect x="1" y="3" width="1" height="1" fill="#4E8F33"/>
+<rect x="2" y="3" width="2" height="1" fill="#5FA83F"/>
+<rect x="4" y="3" width="1" height="1" fill="#4E8F33"/>
+<rect x="5" y="3" width="4" height="1" fill="#5FA83F"/>
+<rect x="9" y="3" width="1" height="1" fill="#6FC34E"/>
+<rect x="10" y="3" width="2" height="1" fill="#5FA83F"/>
+<rect x="0" y="4" width="1" height="1" fill="#6FC34E"/>
+<rect x="1" y="4" width="2" height="1" fill="#5FA83F"/>
+<rect x="3" y="4" width="1" height="1" fill="#6B4A2B"/>
+<rect x="4" y="4" width="1" height="1" fill="#4E8F33"/>
+<rect x="5" y="4" width="2" height="1" fill="#5FA83F"/>
+<rect x="7" y="4" width="1" height="1" fill="#4E8F33"/>
+<rect x="8" y="4" width="1" height="1" fill="#6B4A2B"/>
+<rect x="9" y="4" width="1" height="1" fill="#5FA83F"/>
+<rect x="10" y="4" width="1" height="1" fill="#4E8F33"/>
+<rect x="11" y="4" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="5" width="12" height="1" fill="#6B4A2B"/>
+<rect x="0" y="6" width="3" height="1" fill="#5FA83F"/>
+<rect x="3" y="6" width="1" height="1" fill="#6B4A2B"/>
+<rect x="4" y="6" width="2" height="1" fill="#5FA83F"/>
+<rect x="6" y="6" width="1" height="1" fill="#4E8F33"/>
+<rect x="7" y="6" width="1" height="1" fill="#5FA83F"/>
+<rect x="8" y="6" width="1" height="1" fill="#6B4A2B"/>
+<rect x="9" y="6" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="7" width="4" height="1" fill="#5FA83F"/>
+<rect x="4" y="7" width="1" height="1" fill="#4E8F33"/>
+<rect x="5" y="7" width="1" height="1" fill="#6FC34E"/>
+<rect x="6" y="7" width="2" height="1" fill="#5FA83F"/>
+<rect x="8" y="7" width="1" height="1" fill="#4E8F33"/>
+<rect x="9" y="7" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="8" width="12" height="1" fill="#6B4A2B"/>
+<rect x="0" y="9" width="2" height="1" fill="#6FC34E"/>
+<rect x="2" y="9" width="1" height="1" fill="#5FA83F"/>
+<rect x="3" y="9" width="1" height="1" fill="#6B4A2B"/>
+<rect x="4" y="9" width="4" height="1" fill="#5FA83F"/>
+<rect x="8" y="9" width="1" height="1" fill="#6B4A2B"/>
+<rect x="9" y="9" width="1" height="1" fill="#5FA83F"/>
+<rect x="10" y="9" width="1" height="1" fill="#4E8F33"/>
+<rect x="11" y="9" width="1" height="1" fill="#5FA83F"/>
+<rect x="0" y="10" width="3" height="1" fill="#5FA83F"/>
+<rect x="3" y="10" width="1" height="1" fill="#6B4A2B"/>
+<rect x="4" y="10" width="2" height="1" fill="#5FA83F"/>
+<rect x="6" y="10" width="1" height="1" fill="#4E8F33"/>
+<rect x="7" y="10" width="1" height="1" fill="#5FA83F"/>
+<rect x="8" y="10" width="1" height="1" fill="#6B4A2B"/>
+<rect x="9" y="10" width="3" height="1" fill="#5FA83F"/>
+<rect x="0" y="11" width="10" height="1" fill="#5FA83F"/>
+<rect x="10" y="11" width="1" height="1" fill="#4E8F33"/>
+<rect x="11" y="11" width="1" height="1" fill="#5FA83F"/></g>
+<g id="wall0"><rect x="0" y="0" width="7" height="1" fill="#8C7B6B"/>
+<rect x="7" y="0" width="4" height="1" fill="#5E544B"/>
+<rect x="11" y="0" width="2" height="1" fill="#8C7B6B"/>
+<rect x="0" y="1" width="7" height="1" fill="#8C7B6B"/>
+<rect x="7" y="1" width="4" height="1" fill="#5E544B"/>
+<rect x="11" y="1" width="2" height="1" fill="#8C7B6B"/>
+<rect x="0" y="2" width="13" height="1" fill="#5E544B"/>
+<rect x="0" y="3" width="3" height="1" fill="#8C7B6B"/>
+<rect x="3" y="3" width="4" height="1" fill="#5E544B"/>
+<rect x="7" y="3" width="6" height="1" fill="#8C7B6B"/>
+<rect x="0" y="4" width="3" height="1" fill="#8C7B6B"/>
+<rect x="3" y="4" width="4" height="1" fill="#5E544B"/>
+<rect x="7" y="4" width="6" height="1" fill="#8C7B6B"/>
+<rect x="0" y="5" width="13" height="1" fill="#5E544B"/>
+<rect x="0" y="6" width="7" height="1" fill="#8C7B6B"/>
+<rect x="7" y="6" width="4" height="1" fill="#5E544B"/>
+<rect x="11" y="6" width="2" height="1" fill="#8C7B6B"/>
+<rect x="0" y="7" width="7" height="1" fill="#8C7B6B"/>
+<rect x="7" y="7" width="4" height="1" fill="#5E544B"/>
+<rect x="11" y="7" width="2" height="1" fill="#8C7B6B"/>
+<rect x="0" y="8" width="13" height="1" fill="#5E544B"/>
+<rect x="0" y="9" width="3" height="1" fill="#8C7B6B"/>
+<rect x="3" y="9" width="4" height="1" fill="#5E544B"/>
+<rect x="7" y="9" width="6" height="1" fill="#8C7B6B"/>
+<rect x="0" y="10" width="3" height="1" fill="#8C7B6B"/>
+<rect x="3" y="10" width="4" height="1" fill="#5E544B"/>
+<rect x="7" y="10" width="6" height="1" fill="#8C7B6B"/>
+<rect x="0" y="11" width="13" height="1" fill="#5E544B"/></g>
+<g id="rain0"><rect x="5" y="0" width="1" height="1" fill="#BFE3FF"/>
+<rect x="4" y="1" width="1" height="1" fill="#BFE3FF"/>
+<rect x="3" y="2" width="1" height="1" fill="#BFE3FF"/>
+<rect x="2" y="3" width="1" height="1" fill="#BFE3FF"/>
+<rect x="1" y="4" width="1" height="1" fill="#BFE3FF"/>
+<rect x="9" y="4" width="1" height="1" fill="#BFE3FF"/>
+<rect x="8" y="5" width="1" height="1" fill="#BFE3FF"/>
+<rect x="7" y="6" width="1" height="1" fill="#BFE3FF"/>
+<rect x="6" y="7" width="1" height="1" fill="#BFE3FF"/>
+<rect x="5" y="8" width="1" height="1" fill="#BFE3FF"/>
+<rect x="1" y="9" width="1" height="1" fill="#BFE3FF"/></g>
+<g id="rain1"><rect x="2" y="0" width="1" height="1" fill="#BFE3FF"/>
+<rect x="1" y="1" width="1" height="1" fill="#BFE3FF"/>
+<rect x="9" y="1" width="1" height="1" fill="#BFE3FF"/>
+<rect x="8" y="2" width="1" height="1" fill="#BFE3FF"/>
+<rect x="7" y="3" width="1" height="1" fill="#BFE3FF"/>
+<rect x="6" y="4" width="1" height="1" fill="#BFE3FF"/>
+<rect x="5" y="5" width="1" height="1" fill="#BFE3FF"/>
+<rect x="1" y="6" width="1" height="1" fill="#BFE3FF"/>
+<rect x="4" y="7" width="1" height="1" fill="#BFE3FF"/>
+<rect x="3" y="8" width="1" height="1" fill="#BFE3FF"/>
+<rect x="2" y="9" width="1" height="1" fill="#BFE3FF"/>
+<rect x="1" y="10" width="1" height="1" fill="#BFE3FF"/>
+<rect x="9" y="10" width="1" height="1" fill="#BFE3FF"/></g>
+<g id="hero0"><rect x="3" y="1" width="6" height="1" fill="#4A3123"/>
+<rect x="2" y="2" width="8" height="1" fill="#4A3123"/>
+<rect x="2" y="3" width="1" height="1" fill="#4A3123"/>
+<rect x="3" y="3" width="6" height="1" fill="#F0C69A"/>
+<rect x="9" y="3" width="1" height="1" fill="#4A3123"/>
+<rect x="2" y="4" width="1" height="1" fill="#4A3123"/>
+<rect x="3" y="4" width="1" height="1" fill="#F0C69A"/>
+<rect x="4" y="4" width="1" height="1" fill="#1B1B1F"/>
+<rect x="5" y="4" width="2" height="1" fill="#F0C69A"/>
+<rect x="7" y="4" width="1" height="1" fill="#1B1B1F"/>
+<rect x="8" y="4" width="2" height="1" fill="#F0C69A"/>
+<rect x="3" y="5" width="6" height="1" fill="#F0C69A"/>
+<rect x="4" y="6" width="4" height="1" fill="#F0C69A"/>
+<rect x="2" y="7" width="8" height="1" fill="#D9583F"/>
+<rect x="1" y="8" width="1" height="1" fill="#F0C69A"/>
+<rect x="2" y="8" width="8" height="1" fill="#D9583F"/>
+<rect x="10" y="8" width="1" height="1" fill="#F0C69A"/>
+<rect x="1" y="9" width="1" height="1" fill="#F0C69A"/>
+<rect x="2" y="9" width="8" height="1" fill="#D9583F"/>
+<rect x="10" y="9" width="1" height="1" fill="#F0C69A"/>
+<rect x="3" y="10" width="2" height="1" fill="#30435F"/>
+<rect x="7" y="10" width="2" height="1" fill="#30435F"/>
+<rect x="3" y="11" width="2" height="1" fill="#6B4A2B"/>
+<rect x="7" y="11" width="2" height="1" fill="#6B4A2B"/></g>
+</defs>
+<text x="40" y="52" font-size="30" fill="#F2F4F6" font-weight="700">层级面板 · 图层组与层行</text>
+<text x="40" y="82" font-size="14" fill="#7E858E">Lemon 编辑器 / Tilemap Layers · 2026-11-27 · 状态：已裁决（2026-11-27，ADR-026 / ADR-027），未编码 · 面板宽 320 = 默认布局左栏 20% · 行高 24 / 行距 30 · 文字 = 现行 16px（徽标与分隔线 13px）</text>
+<rect x="1138" y="34" width="222" height="21" rx="10.5" fill="#354D66"/>
+<text x="1145" y="49" font-size="13" fill="#F2F4F6">已选方向：树顶合成组（不实体化）</text>
+<rect x="916.92" y="34" width="211.08" height="21" rx="10.5" fill="#354D66"/>
+<text x="923.92" y="49" font-size="13" fill="#F2F4F6">已选方向：选中 = 活动 = 笔刷目标</text>
+<text x="40" y="132" font-size="22" fill="#F2F4F6" font-weight="700">1 · 现状 → 新设计（同为 320 宽）</text>
+<text x="40" y="158" font-size="14" fill="#7E858E">现状：瓦片地图是场景级数据而非实体，层级里完全看不到；要操作它只能先双击 .tileset 打开瓦片面板</text>
+<text x="40" y="212" font-size="14" fill="#7E858E">现状：只有实体树</text>
+<g transform="translate(40 222)">
+<rect x="0" y="0" width="320" height="30" fill="#161618"/>
+<path d="M0 30V6q0-4 4-4h72q4 0 4 4v24z" fill="#2C2C2F"/>
+<g transform="translate(12 7) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<text x="34" y="20" font-size="16" fill="#F2F4F6">层级</text>
+<line x1="0" y1="30.5" x2="320" y2="30.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<g transform="translate(0 30)">
+<rect x="0" y="0" width="320" height="440" fill="#1D1D1F"/>
+<rect x="8" y="8" width="186" height="24" rx="3" fill="#29292C"/>
+<text x="16" y="25.8" font-size="16" fill="#838588">搜索实体名…</text>
+<rect x="202" y="8" width="60.64" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="210" y="25.8" font-size="16" fill="#D7DADD" opacity="1">+ 创建</text>
+<line x1="4" y1="44.5" x2="316" y2="44.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<clipPath id="clip4"><rect x="8" y="45" width="304" height="387"/></clipPath><g clip-path="url(#clip4)">
+<g transform="translate(24 57) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<g transform="translate(40.6 57.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="6" height="6"/></g></g>
+<text x="57" y="70.8" font-size="16" fill="#D7DADD">Player</text>
+<g transform="translate(61.6 87.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5 13.5 8 8 13.5 2.5 8z"/></g></g>
+<text x="78" y="100.8" font-size="16" fill="#D7DADD">Camera</text>
+<g transform="translate(61.6 117.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="6" height="6"/></g></g>
+<text x="78" y="130.8" font-size="16" fill="#D7DADD">Weapon</text>
+<g transform="translate(24 147) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<g transform="translate(40.6 147.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5 13.5 8 8 13.5 2.5 8z"/></g></g>
+<text x="57" y="160.8" font-size="16" fill="#D7DADD">Enemies</text>
+<g transform="translate(61.6 177.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="6" height="6"/></g></g>
+<text x="78" y="190.8" font-size="16" fill="#D7DADD">Slime</text>
+<g transform="translate(61.6 207.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="6" height="6"/></g></g>
+<text x="78" y="220.8" font-size="16" fill="#D7DADD">Bat</text>
+<g transform="translate(40.6 237.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h5.5L13 5.5V14H4z"/><polyline points="9.5,2 9.5,5.5 13,5.5"/><polyline points="7,8 5.5,10 7,12"/><polyline points="9.5,8 11,10 9.5,12"/></g></g>
+<text x="57" y="250.8" font-size="16" fill="#D7DADD">GameFlow</text>
+<g transform="translate(40.6 267.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h5.5L13 5.5V14H4z"/><polyline points="9.5,2 9.5,5.5 13,5.5"/><polyline points="7,8 5.5,10 7,12"/><polyline points="9.5,8 11,10 9.5,12"/></g></g>
+<text x="57" y="280.8" font-size="16" fill="#D7DADD">WaveDirector</text>
+<g transform="translate(40.6 297.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><polyline points="5.5,4.5 2,8 5.5,11.5"/><polyline points="10.5,4.5 14,8 10.5,11.5"/></g></g>
+<text x="57" y="310.8" font-size="16" fill="#D7DADD">HUD</text>
+<g transform="translate(40.6 327.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5 13.5 8 8 13.5 2.5 8z"/></g></g>
+<text x="57" y="340.8" font-size="16" fill="#D7DADD">Light</text>
+</g>
+</g>
+</g>
+<text x="408" y="212" font-size="14" fill="#7E858E">新设计：树顶「瓦片地图」组 + 每层一行</text>
+<g transform="translate(408 222)">
+<rect x="0" y="0" width="320" height="30" fill="#161618"/>
+<path d="M0 30V6q0-4 4-4h72q4 0 4 4v24z" fill="#2C2C2F"/>
+<g transform="translate(12 7) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<text x="34" y="20" font-size="16" fill="#F2F4F6">层级</text>
+<line x1="0" y1="30.5" x2="320" y2="30.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<g transform="translate(0 30)">
+<rect x="0" y="0" width="320" height="440" fill="#1D1D1F"/>
+<rect x="8" y="8" width="186" height="24" rx="3" fill="#29292C"/>
+<text x="16" y="25.8" font-size="16" fill="#838588">搜索实体名…</text>
+<rect x="202" y="8" width="60.64" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="210" y="25.8" font-size="16" fill="#D7DADD" opacity="1">+ 创建</text>
+<line x1="4" y1="44.5" x2="316" y2="44.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<clipPath id="clip5"><rect x="8" y="45" width="304" height="387"/></clipPath><g clip-path="url(#clip5)">
+<g transform="translate(24 57) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<g transform="translate(40.6 57.8) scale(0.9)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5.2 8 8.4 2 5.2z"/><polyline points="2,8.2 8,11.4 14,8.2"/><polyline points="2,11 8,14.2 14,11"/></g></g>
+<text x="57" y="70.8" font-size="16" fill="#D7DADD">瓦片地图</text>
+<text x="129" y="70.8" font-size="16" fill="#838588">(4)</text>
+<rect x="280" y="55" width="22" height="20" rx="3" fill="#29292C"/>
+<g transform="translate(283 58) scale(0.88)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.71" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3.5" x2="8" y2="12.5"/><line x1="3.5" y1="8" x2="12.5" y2="8"/></g></g>
+<g opacity="1">
+<g transform="translate(61.6 87.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5 13.5 7.5 8 10.5 2.5 7.5z"/></g></g>
+<text x="78" y="100.8" font-size="16" fill="#D7DADD">Weather</text>
+<g transform="translate(258 87) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></g></g>
+<g transform="translate(282 87) scale(1)" color="#D7DADD" opacity="0.32"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.6-1.3"/></g></g>
+</g>
+<line x1="41" y1="119.5" x2="149.5" y2="119.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<line x1="191.5" y1="119.5" x2="300" y2="119.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<text x="170.5" y="123.5" font-size="13" fill="#838588" text-anchor="middle">实体</text>
+<g opacity="1">
+<g transform="translate(61.6 135.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5 13.5 7.5 8 10.5 2.5 7.5z"/></g></g>
+<text x="78" y="148.8" font-size="16" fill="#D7DADD">Collision</text>
+<g transform="translate(258 135) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></g></g>
+<g transform="translate(282 135) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></g></g>
+</g>
+<rect x="37" y="161" width="267" height="24" rx="3" fill="#263D56"/>
+<g opacity="1">
+<g transform="translate(61.6 165.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5 13.5 7.5 8 10.5 2.5 7.5z"/></g></g>
+<text x="78" y="178.8" font-size="16" fill="#F2F4F6">Decoration</text>
+<rect x="210" y="165" width="38" height="16" rx="3" fill="#4C92D9" opacity="0.22"/>
+<text x="229" y="177.7" font-size="13" fill="#4C92D9" text-anchor="middle">活动</text>
+<g transform="translate(258 165) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></g></g>
+<g transform="translate(282 165) scale(1)" color="#D7DADD" opacity="0.32"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.6-1.3"/></g></g>
+</g>
+<g opacity="1">
+<g transform="translate(61.6 195.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5 13.5 7.5 8 10.5 2.5 7.5z"/></g></g>
+<text x="78" y="208.8" font-size="16" fill="#D7DADD">Ground</text>
+<g transform="translate(258 195) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></g></g>
+<g transform="translate(282 195) scale(1)" color="#D7DADD" opacity="0.32"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.6-1.3"/></g></g>
+</g>
+<g transform="translate(24 225) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<g transform="translate(40.6 225.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="6" height="6"/></g></g>
+<text x="57" y="238.8" font-size="16" fill="#D7DADD">Player</text>
+<g transform="translate(61.6 255.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5 13.5 8 8 13.5 2.5 8z"/></g></g>
+<text x="78" y="268.8" font-size="16" fill="#D7DADD">Camera</text>
+<g transform="translate(61.6 285.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="6" height="6"/></g></g>
+<text x="78" y="298.8" font-size="16" fill="#D7DADD">Weapon</text>
+<g transform="translate(24 315) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<g transform="translate(40.6 315.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5 13.5 8 8 13.5 2.5 8z"/></g></g>
+<text x="57" y="328.8" font-size="16" fill="#D7DADD">Enemies</text>
+<g transform="translate(61.6 345.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="6" height="6"/></g></g>
+<text x="78" y="358.8" font-size="16" fill="#D7DADD">Slime</text>
+<g transform="translate(61.6 375.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="6" height="6"/></g></g>
+<text x="78" y="388.8" font-size="16" fill="#D7DADD">Bat</text>
+<g transform="translate(40.6 405.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h5.5L13 5.5V14H4z"/><polyline points="9.5,2 9.5,5.5 13,5.5"/><polyline points="7,8 5.5,10 7,12"/><polyline points="9.5,8 11,10 9.5,12"/></g></g>
+<text x="57" y="418.8" font-size="16" fill="#D7DADD">GameFlow</text>
+<g transform="translate(40.6 435.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h5.5L13 5.5V14H4z"/><polyline points="9.5,2 9.5,5.5 13,5.5"/><polyline points="7,8 5.5,10 7,12"/><polyline points="9.5,8 11,10 9.5,12"/></g></g>
+<text x="57" y="448.8" font-size="16" fill="#D7DADD">WaveDirector</text>
+<g transform="translate(40.6 465.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><polyline points="5.5,4.5 2,8 5.5,11.5"/><polyline points="10.5,4.5 14,8 10.5,11.5"/></g></g>
+<text x="57" y="478.8" font-size="16" fill="#D7DADD">HUD</text>
+<g transform="translate(40.6 495.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5 13.5 8 8 13.5 2.5 8z"/></g></g>
+<text x="57" y="508.8" font-size="16" fill="#D7DADD">Light</text>
+</g>
+</g>
+</g>
+<text x="792" y="226" font-size="14" fill="#7E858E">合成组</text>
+<text x="792" y="250" font-size="15" fill="#C9CED4">仅场景有瓦片地图时出现；单击折叠，行尾 + 新建图层；右键 = 新建图层… / 全部</text>
+<text x="792" y="274" font-size="15" fill="#C9CED4">显示 / 全部解锁</text>
+<text x="792" y="328" font-size="14" fill="#7E858E">层行</text>
+<text x="792" y="352" font-size="15" fill="#C9CED4">单击 = 选中 = 活动图层（笔刷目标，行尾「活动」徽标）；双击 / F2 重命名，</text>
+<text x="792" y="376" font-size="15" fill="#C9CED4">Ctrl+D 复制，Del 删除</text>
+<text x="792" y="430" font-size="14" fill="#7E858E">眼睛 / 锁</text>
+<text x="792" y="454" font-size="15" fill="#C9CED4">眼睛 = 持久化「启用」，运行时同样不渲染、不碰撞；锁 = 会话态，禁笔刷，不</text>
+<text x="792" y="478" font-size="15" fill="#C9CED4">禁选中 / 重命名 / 排序</text>
+<text x="792" y="532" font-size="14" fill="#7E858E">「实体」分隔线</text>
+<text x="792" y="556" font-size="15" fill="#C9CED4">线上的层盖在角色上，线下的层垫在角色下；列表序即叠放序，order 由编辑器</text>
+<text x="792" y="580" font-size="15" fill="#C9CED4">维护</text>
+<text x="792" y="634" font-size="14" fill="#7E858E">不引入实体语义</text>
+<text x="792" y="658" font-size="15" fill="#C9CED4">图层不能挂脚本 / 变换 / 组件，不进 Play 态实体流；只新增一个与实体选中互</text>
+<text x="792" y="682" font-size="15" fill="#C9CED4">斥的「图层选中」态</text>
+<text x="40" y="764" font-size="22" fill="#F2F4F6" font-weight="700">2 · 主视图（320×560）</text>
+<text x="40" y="790" font-size="14" fill="#7E858E">面板右侧编号 ①–⑥ 对应说明</text>
+<g transform="translate(40 850)">
+<rect x="0" y="0" width="320" height="30" fill="#161618"/>
+<path d="M0 30V6q0-4 4-4h72q4 0 4 4v24z" fill="#2C2C2F"/>
+<g transform="translate(12 7) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<text x="34" y="20" font-size="16" fill="#F2F4F6">层级</text>
+<line x1="0" y1="30.5" x2="320" y2="30.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<g transform="translate(0 30)">
+<rect x="0" y="0" width="320" height="530" fill="#1D1D1F"/>
+<rect x="8" y="8" width="186" height="24" rx="3" fill="#29292C"/>
+<text x="16" y="25.8" font-size="16" fill="#838588">搜索实体名…</text>
+<rect x="202" y="8" width="60.64" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="210" y="25.8" font-size="16" fill="#D7DADD" opacity="1">+ 创建</text>
+<line x1="4" y1="44.5" x2="316" y2="44.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<clipPath id="clip6"><rect x="8" y="45" width="304" height="477"/></clipPath><g clip-path="url(#clip6)">
+<g transform="translate(24 57) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<g transform="translate(40.6 57.8) scale(0.9)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5.2 8 8.4 2 5.2z"/><polyline points="2,8.2 8,11.4 14,8.2"/><polyline points="2,11 8,14.2 14,11"/></g></g>
+<text x="57" y="70.8" font-size="16" fill="#D7DADD">瓦片地图</text>
+<text x="129" y="70.8" font-size="16" fill="#838588">(4)</text>
+<rect x="280" y="55" width="22" height="20" rx="3" fill="#29292C"/>
+<g transform="translate(283 58) scale(0.88)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.71" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3.5" x2="8" y2="12.5"/><line x1="3.5" y1="8" x2="12.5" y2="8"/></g></g>
+<g opacity="1">
+<g transform="translate(61.6 87.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5 13.5 7.5 8 10.5 2.5 7.5z"/></g></g>
+<text x="78" y="100.8" font-size="16" fill="#D7DADD">Weather</text>
+<g transform="translate(258 87) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></g></g>
+<g transform="translate(282 87) scale(1)" color="#D7DADD" opacity="0.32"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.6-1.3"/></g></g>
+</g>
+<line x1="41" y1="119.5" x2="149.5" y2="119.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<line x1="191.5" y1="119.5" x2="300" y2="119.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<text x="170.5" y="123.5" font-size="13" fill="#838588" text-anchor="middle">实体</text>
+<g opacity="1">
+<g transform="translate(61.6 135.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5 13.5 7.5 8 10.5 2.5 7.5z"/></g></g>
+<text x="78" y="148.8" font-size="16" fill="#D7DADD">Collision</text>
+<g transform="translate(258 135) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></g></g>
+<g transform="translate(282 135) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></g></g>
+</g>
+<rect x="37" y="161" width="267" height="24" rx="3" fill="#263D56"/>
+<g opacity="1">
+<g transform="translate(61.6 165.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5 13.5 7.5 8 10.5 2.5 7.5z"/></g></g>
+<text x="78" y="178.8" font-size="16" fill="#F2F4F6">Decoration</text>
+<rect x="210" y="165" width="38" height="16" rx="3" fill="#4C92D9" opacity="0.22"/>
+<text x="229" y="177.7" font-size="13" fill="#4C92D9" text-anchor="middle">活动</text>
+<g transform="translate(258 165) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></g></g>
+<g transform="translate(282 165) scale(1)" color="#D7DADD" opacity="0.32"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.6-1.3"/></g></g>
+</g>
+<g opacity="1">
+<g transform="translate(61.6 195.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5 13.5 7.5 8 10.5 2.5 7.5z"/></g></g>
+<text x="78" y="208.8" font-size="16" fill="#D7DADD">Ground</text>
+<g transform="translate(258 195) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></g></g>
+<g transform="translate(282 195) scale(1)" color="#D7DADD" opacity="0.32"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.6-1.3"/></g></g>
+</g>
+<g transform="translate(24 225) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<g transform="translate(40.6 225.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="6" height="6"/></g></g>
+<text x="57" y="238.8" font-size="16" fill="#D7DADD">Player</text>
+<g transform="translate(61.6 255.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5 13.5 8 8 13.5 2.5 8z"/></g></g>
+<text x="78" y="268.8" font-size="16" fill="#D7DADD">Camera</text>
+<g transform="translate(61.6 285.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="6" height="6"/></g></g>
+<text x="78" y="298.8" font-size="16" fill="#D7DADD">Weapon</text>
+<g transform="translate(24 315) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<g transform="translate(40.6 315.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5 13.5 8 8 13.5 2.5 8z"/></g></g>
+<text x="57" y="328.8" font-size="16" fill="#D7DADD">Enemies</text>
+<g transform="translate(61.6 345.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="6" height="6"/></g></g>
+<text x="78" y="358.8" font-size="16" fill="#D7DADD">Slime</text>
+<g transform="translate(61.6 375.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="6" height="6"/></g></g>
+<text x="78" y="388.8" font-size="16" fill="#D7DADD">Bat</text>
+<g transform="translate(40.6 405.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h5.5L13 5.5V14H4z"/><polyline points="9.5,2 9.5,5.5 13,5.5"/><polyline points="7,8 5.5,10 7,12"/><polyline points="9.5,8 11,10 9.5,12"/></g></g>
+<text x="57" y="418.8" font-size="16" fill="#D7DADD">GameFlow</text>
+<g transform="translate(40.6 435.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h5.5L13 5.5V14H4z"/><polyline points="9.5,2 9.5,5.5 13,5.5"/><polyline points="7,8 5.5,10 7,12"/><polyline points="9.5,8 11,10 9.5,12"/></g></g>
+<text x="57" y="448.8" font-size="16" fill="#D7DADD">WaveDirector</text>
+<g transform="translate(40.6 465.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><polyline points="5.5,4.5 2,8 5.5,11.5"/><polyline points="10.5,4.5 14,8 10.5,11.5"/></g></g>
+<text x="57" y="478.8" font-size="16" fill="#D7DADD">HUD</text>
+<g transform="translate(40.6 495.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5 13.5 8 8 13.5 2.5 8z"/></g></g>
+<text x="57" y="508.8" font-size="16" fill="#D7DADD">Light</text>
+</g>
+</g>
+</g>
+<line x1="363" y1="945" x2="375" y2="945" stroke="#4C92D9" stroke-width="1" opacity="0.7" stroke-linecap="butt"/>
+<path d="M397 945H420V910H464" fill="none" stroke="#4C92D9" stroke-width="1" opacity="0.45"/>
+<circle cx="386" cy="945" r="11" fill="#4C92D9"/>
+<text x="386" y="950" font-size="13" fill="#FFFFFF" text-anchor="middle" font-weight="700">1</text>
+<text x="478" y="915" font-size="15" fill="#C9CED4">① 「瓦片地图」组行：主强调色图层图标 + 层数；单击折叠；行尾 + = 新建图层</text>
+<line x1="363" y1="975" x2="375" y2="975" stroke="#4C92D9" stroke-width="1" opacity="0.7" stroke-linecap="butt"/>
+<path d="M397 975H420V946H464" fill="none" stroke="#4C92D9" stroke-width="1" opacity="0.45"/>
+<circle cx="386" cy="975" r="11" fill="#4C92D9"/>
+<text x="386" y="980" font-size="13" fill="#FFFFFF" text-anchor="middle" font-weight="700">2</text>
+<text x="478" y="951" font-size="15" fill="#C9CED4">② 层行：「实体」线之上的 Weather 运行时盖在角色身上</text>
+<line x1="363" y1="999" x2="375" y2="999" stroke="#4C92D9" stroke-width="1" opacity="0.7" stroke-linecap="butt"/>
+<path d="M397 999H420V982H464" fill="none" stroke="#4C92D9" stroke-width="1" opacity="0.45"/>
+<circle cx="386" cy="999" r="11" fill="#4C92D9"/>
+<text x="386" y="1004" font-size="13" fill="#FFFFFF" text-anchor="middle" font-weight="700">3</text>
+<text x="478" y="987" font-size="15" fill="#C9CED4">③ 「实体」分隔线：线上 / 线下 = 实体之上 / 之下；两段都有图层时才显示</text>
+<line x1="363" y1="1023" x2="375" y2="1023" stroke="#4C92D9" stroke-width="1" opacity="0.7" stroke-linecap="butt"/>
+<path d="M397 1023H420V1018H464" fill="none" stroke="#4C92D9" stroke-width="1" opacity="0.45"/>
+<circle cx="386" cy="1023" r="11" fill="#4C92D9"/>
+<text x="386" y="1028" font-size="13" fill="#FFFFFF" text-anchor="middle" font-weight="700">4</text>
+<text x="478" y="1023" font-size="15" fill="#C9CED4">④ 眼睛 / 锁：未激活态低不透明度但位置固定（命中框不随悬停位移）；锁亮 = 禁笔刷</text>
+<line x1="363" y1="1053" x2="375" y2="1053" stroke="#4C92D9" stroke-width="1" opacity="0.7" stroke-linecap="butt"/>
+<path d="M397 1053H420V1054H464" fill="none" stroke="#4C92D9" stroke-width="1" opacity="0.45"/>
+<circle cx="386" cy="1053" r="11" fill="#4C92D9"/>
+<text x="386" y="1058" font-size="13" fill="#FFFFFF" text-anchor="middle" font-weight="700">5</text>
+<text x="478" y="1059" font-size="15" fill="#C9CED4">⑤ 选中行 = 活动图层 = 笔刷目标；「活动」徽标常驻，选中实体后仍留在该行</text>
+<line x1="363" y1="1113" x2="375" y2="1113" stroke="#4C92D9" stroke-width="1" opacity="0.7" stroke-linecap="butt"/>
+<path d="M397 1113H420V1090H464" fill="none" stroke="#4C92D9" stroke-width="1" opacity="0.45"/>
+<circle cx="386" cy="1113" r="11" fill="#4C92D9"/>
+<text x="386" y="1118" font-size="13" fill="#FFFFFF" text-anchor="middle" font-weight="700">6</text>
+<text x="478" y="1095" font-size="15" fill="#C9CED4">⑥ 实体行不变：拖放挂接父子、右键菜单、+ 创建照旧；图层不参与实体拖放</text>
+<text x="40" y="1482" font-size="22" fill="#F2F4F6" font-weight="700">3 · 状态与交互</text>
+<text x="40" y="1546" font-size="15" fill="#C9CED4">3.1 层行右键：首项 = 新建图层；打开菜单即选</text>
+<text x="40" y="1568" font-size="15" fill="#C9CED4">中该层（与实体右键一致）</text>
+<g transform="translate(40 1580)">
+<rect x="0" y="0" width="320" height="30" fill="#161618"/>
+<path d="M0 30V6q0-4 4-4h72q4 0 4 4v24z" fill="#2C2C2F"/>
+<g transform="translate(12 7) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<text x="34" y="20" font-size="16" fill="#F2F4F6">层级</text>
+<line x1="0" y1="30.5" x2="320" y2="30.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<g transform="translate(0 30)">
+<rect x="0" y="0" width="320" height="470" fill="#1D1D1F"/>
+<rect x="8" y="8" width="186" height="24" rx="3" fill="#29292C"/>
+<text x="16" y="25.8" font-size="16" fill="#838588">搜索实体名…</text>
+<rect x="202" y="8" width="60.64" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="210" y="25.8" font-size="16" fill="#D7DADD" opacity="1">+ 创建</text>
+<line x1="4" y1="44.5" x2="316" y2="44.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<clipPath id="clip7"><rect x="8" y="45" width="304" height="417"/></clipPath><g clip-path="url(#clip7)">
+<g transform="translate(24 57) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<g transform="translate(40.6 57.8) scale(0.9)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5.2 8 8.4 2 5.2z"/><polyline points="2,8.2 8,11.4 14,8.2"/><polyline points="2,11 8,14.2 14,11"/></g></g>
+<text x="57" y="70.8" font-size="16" fill="#D7DADD">瓦片地图</text>
+<text x="129" y="70.8" font-size="16" fill="#838588">(4)</text>
+<rect x="280" y="55" width="22" height="20" rx="3" fill="#29292C"/>
+<g transform="translate(283 58) scale(0.88)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.71" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3.5" x2="8" y2="12.5"/><line x1="3.5" y1="8" x2="12.5" y2="8"/></g></g>
+<g opacity="1">
+<g transform="translate(61.6 87.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5 13.5 7.5 8 10.5 2.5 7.5z"/></g></g>
+<text x="78" y="100.8" font-size="16" fill="#D7DADD">Weather</text>
+<g transform="translate(258 87) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></g></g>
+<g transform="translate(282 87) scale(1)" color="#D7DADD" opacity="0.32"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.6-1.3"/></g></g>
+</g>
+<line x1="41" y1="119.5" x2="149.5" y2="119.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<line x1="191.5" y1="119.5" x2="300" y2="119.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<text x="170.5" y="123.5" font-size="13" fill="#838588" text-anchor="middle">实体</text>
+<rect x="37" y="131" width="267" height="24" rx="3" fill="#263D56"/>
+<g opacity="1">
+<g transform="translate(61.6 135.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5 13.5 7.5 8 10.5 2.5 7.5z"/></g></g>
+<text x="78" y="148.8" font-size="16" fill="#F2F4F6">Collision</text>
+<rect x="210" y="135" width="38" height="16" rx="3" fill="#4C92D9" opacity="0.22"/>
+<text x="229" y="147.7" font-size="13" fill="#4C92D9" text-anchor="middle">活动</text>
+<g transform="translate(258 135) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></g></g>
+<g transform="translate(282 135) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></g></g>
+</g>
+<g opacity="1">
+<g transform="translate(61.6 165.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5 13.5 7.5 8 10.5 2.5 7.5z"/></g></g>
+<text x="78" y="178.8" font-size="16" fill="#D7DADD">Decoration</text>
+<g transform="translate(258 165) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></g></g>
+<g transform="translate(282 165) scale(1)" color="#D7DADD" opacity="0.32"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.6-1.3"/></g></g>
+</g>
+<g opacity="1">
+<g transform="translate(61.6 195.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5 13.5 7.5 8 10.5 2.5 7.5z"/></g></g>
+<text x="78" y="208.8" font-size="16" fill="#D7DADD">Ground</text>
+<g transform="translate(258 195) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></g></g>
+<g transform="translate(282 195) scale(1)" color="#D7DADD" opacity="0.32"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.6-1.3"/></g></g>
+</g>
+<g transform="translate(24 225) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<g transform="translate(40.6 225.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="6" height="6"/></g></g>
+<text x="57" y="238.8" font-size="16" fill="#D7DADD">Player</text>
+<g transform="translate(61.6 255.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5 13.5 8 8 13.5 2.5 8z"/></g></g>
+<text x="78" y="268.8" font-size="16" fill="#D7DADD">Camera</text>
+<g transform="translate(61.6 285.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="6" height="6"/></g></g>
+<text x="78" y="298.8" font-size="16" fill="#D7DADD">Weapon</text>
+<g transform="translate(24 315) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<g transform="translate(40.6 315.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5 13.5 8 8 13.5 2.5 8z"/></g></g>
+<text x="57" y="328.8" font-size="16" fill="#D7DADD">Enemies</text>
+<g transform="translate(61.6 345.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="6" height="6"/></g></g>
+<text x="78" y="358.8" font-size="16" fill="#D7DADD">Slime</text>
+<g transform="translate(61.6 375.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="6" height="6"/></g></g>
+<text x="78" y="388.8" font-size="16" fill="#D7DADD">Bat</text>
+<g transform="translate(40.6 405.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h5.5L13 5.5V14H4z"/><polyline points="9.5,2 9.5,5.5 13,5.5"/><polyline points="7,8 5.5,10 7,12"/><polyline points="9.5,8 11,10 9.5,12"/></g></g>
+<text x="57" y="418.8" font-size="16" fill="#D7DADD">GameFlow</text>
+<g transform="translate(40.6 435.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h5.5L13 5.5V14H4z"/><polyline points="9.5,2 9.5,5.5 13,5.5"/><polyline points="7,8 5.5,10 7,12"/><polyline points="9.5,8 11,10 9.5,12"/></g></g>
+<text x="57" y="448.8" font-size="16" fill="#D7DADD">WaveDirector</text>
+<g transform="translate(40.6 465.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><polyline points="5.5,4.5 2,8 5.5,11.5"/><polyline points="10.5,4.5 14,8 10.5,11.5"/></g></g>
+<text x="57" y="478.8" font-size="16" fill="#D7DADD">HUD</text>
+<g transform="translate(40.6 495.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5 13.5 8 8 13.5 2.5 8z"/></g></g>
+<text x="57" y="508.8" font-size="16" fill="#D7DADD">Light</text>
+</g>
+<g transform="translate(150 143) scale(1.13)" color="#F2F4F6" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.33" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2l8 7-4.2.6 2.4 4.4-1.8 1-2.4-4.5L3.5 13z" fill="currentColor" stroke="none"/></g></g>
+<rect x="162" y="142" width="186" height="227" rx="4" fill="#000000" opacity="0.35"/>
+<rect x="160" y="139" width="186" height="227" rx="3" fill="#1C1C1E" stroke="#39393D" stroke-width="1"/>
+<text x="172" y="160.8" font-size="16" fill="#D7DADD" opacity="1">新建图层…</text>
+<line x1="168" y1="171" x2="338" y2="171" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<text x="172" y="193.8" font-size="16" fill="#D7DADD" opacity="1">重命名 (F2)</text>
+<text x="172" y="217.8" font-size="16" fill="#D7DADD" opacity="1">复制图层 (Ctrl+D)</text>
+<line x1="168" y1="228" x2="338" y2="228" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<text x="172" y="250.8" font-size="16" fill="#D7DADD" opacity="1">移到实体之上</text>
+<text x="172" y="274.8" font-size="16" fill="#D7DADD" opacity="1">上移</text>
+<text x="172" y="298.8" font-size="16" fill="#D7DADD" opacity="1">下移</text>
+<line x1="168" y1="309" x2="338" y2="309" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<text x="172" y="331.8" font-size="16" fill="#D7DADD" opacity="1">清空图层…</text>
+<text x="172" y="355.8" font-size="16" fill="#EF5858" opacity="1">删除图层…</text>
+</g>
+</g>
+<text x="386.67" y="1546" font-size="15" fill="#C9CED4">3.2 拖序：按住层行拖动出现插入线；拖过「实</text>
+<text x="386.67" y="1568" font-size="15" fill="#C9CED4">体」分隔线落下即换段</text>
+<g transform="translate(386.67 1580)">
+<rect x="0" y="0" width="320" height="30" fill="#161618"/>
+<path d="M0 30V6q0-4 4-4h72q4 0 4 4v24z" fill="#2C2C2F"/>
+<g transform="translate(12 7) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<text x="34" y="20" font-size="16" fill="#F2F4F6">层级</text>
+<line x1="0" y1="30.5" x2="320" y2="30.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<g transform="translate(0 30)">
+<rect x="0" y="0" width="320" height="310" fill="#1D1D1F"/>
+<rect x="8" y="8" width="186" height="24" rx="3" fill="#29292C"/>
+<text x="16" y="25.8" font-size="16" fill="#838588">搜索实体名…</text>
+<rect x="202" y="8" width="60.64" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="210" y="25.8" font-size="16" fill="#D7DADD" opacity="1">+ 创建</text>
+<line x1="4" y1="44.5" x2="316" y2="44.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<clipPath id="clip8"><rect x="8" y="45" width="304" height="257"/></clipPath><g clip-path="url(#clip8)">
+<g transform="translate(24 57) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<g transform="translate(40.6 57.8) scale(0.9)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5.2 8 8.4 2 5.2z"/><polyline points="2,8.2 8,11.4 14,8.2"/><polyline points="2,11 8,14.2 14,11"/></g></g>
+<text x="57" y="70.8" font-size="16" fill="#D7DADD">瓦片地图</text>
+<text x="129" y="70.8" font-size="16" fill="#838588">(4)</text>
+<rect x="280" y="55" width="22" height="20" rx="3" fill="#29292C"/>
+<g transform="translate(283 58) scale(0.88)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.71" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3.5" x2="8" y2="12.5"/><line x1="3.5" y1="8" x2="12.5" y2="8"/></g></g>
+<g opacity="0.4">
+<g transform="translate(61.6 87.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5 13.5 7.5 8 10.5 2.5 7.5z"/></g></g>
+<text x="78" y="100.8" font-size="16" fill="#D7DADD">Weather</text>
+<g transform="translate(258 87) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></g></g>
+<g transform="translate(282 87) scale(1)" color="#D7DADD" opacity="0.32"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.6-1.3"/></g></g>
+</g>
+<line x1="41" y1="119.5" x2="149.5" y2="119.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<line x1="191.5" y1="119.5" x2="300" y2="119.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<text x="170.5" y="123.5" font-size="13" fill="#838588" text-anchor="middle">实体</text>
+<line x1="37" y1="134" x2="304" y2="134" stroke="#4C92D9" stroke-width="2" stroke-linecap="butt"/>
+<path d="M37 130l-5 4 5 4z" fill="#4C92D9"/><path d="M304 130l5 4-5 4z" fill="#4C92D9"/>
+<g opacity="1">
+<g transform="translate(61.6 141.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5 13.5 7.5 8 10.5 2.5 7.5z"/></g></g>
+<text x="78" y="154.8" font-size="16" fill="#D7DADD">Collision</text>
+<g transform="translate(258 141) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></g></g>
+<g transform="translate(282 141) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></g></g>
+</g>
+<rect x="37" y="167" width="267" height="24" rx="3" fill="#263D56"/>
+<g opacity="1">
+<g transform="translate(61.6 171.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5 13.5 7.5 8 10.5 2.5 7.5z"/></g></g>
+<text x="78" y="184.8" font-size="16" fill="#F2F4F6">Decoration</text>
+<rect x="210" y="171" width="38" height="16" rx="3" fill="#4C92D9" opacity="0.22"/>
+<text x="229" y="183.7" font-size="13" fill="#4C92D9" text-anchor="middle">活动</text>
+<g transform="translate(258 171) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></g></g>
+<g transform="translate(282 171) scale(1)" color="#D7DADD" opacity="0.32"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.6-1.3"/></g></g>
+</g>
+<g opacity="1">
+<g transform="translate(61.6 201.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5 13.5 7.5 8 10.5 2.5 7.5z"/></g></g>
+<text x="78" y="214.8" font-size="16" fill="#D7DADD">Ground</text>
+<g transform="translate(258 201) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></g></g>
+<g transform="translate(282 201) scale(1)" color="#D7DADD" opacity="0.32"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.6-1.3"/></g></g>
+</g>
+<g transform="translate(24 231) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<g transform="translate(40.6 231.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="6" height="6"/></g></g>
+<text x="57" y="244.8" font-size="16" fill="#D7DADD">Player</text>
+<g transform="translate(61.6 261.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5 13.5 8 8 13.5 2.5 8z"/></g></g>
+<text x="78" y="274.8" font-size="16" fill="#D7DADD">Camera</text>
+<g transform="translate(61.6 291.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="6" height="6"/></g></g>
+<text x="78" y="304.8" font-size="16" fill="#D7DADD">Weapon</text>
+<g transform="translate(24 321) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<g transform="translate(40.6 321.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5 13.5 8 8 13.5 2.5 8z"/></g></g>
+<text x="57" y="334.8" font-size="16" fill="#D7DADD">Enemies</text>
+<g transform="translate(61.6 351.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="6" height="6"/></g></g>
+<text x="78" y="364.8" font-size="16" fill="#D7DADD">Slime</text>
+<g transform="translate(61.6 381.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="6" height="6"/></g></g>
+<text x="78" y="394.8" font-size="16" fill="#D7DADD">Bat</text>
+<g transform="translate(40.6 411.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h5.5L13 5.5V14H4z"/><polyline points="9.5,2 9.5,5.5 13,5.5"/><polyline points="7,8 5.5,10 7,12"/><polyline points="9.5,8 11,10 9.5,12"/></g></g>
+<text x="57" y="424.8" font-size="16" fill="#D7DADD">GameFlow</text>
+<g transform="translate(40.6 441.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h5.5L13 5.5V14H4z"/><polyline points="9.5,2 9.5,5.5 13,5.5"/><polyline points="7,8 5.5,10 7,12"/><polyline points="9.5,8 11,10 9.5,12"/></g></g>
+<text x="57" y="454.8" font-size="16" fill="#D7DADD">WaveDirector</text>
+<g transform="translate(40.6 471.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><polyline points="5.5,4.5 2,8 5.5,11.5"/><polyline points="10.5,4.5 14,8 10.5,11.5"/></g></g>
+<text x="57" y="484.8" font-size="16" fill="#D7DADD">HUD</text>
+<g transform="translate(40.6 501.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5 13.5 8 8 13.5 2.5 8z"/></g></g>
+<text x="57" y="514.8" font-size="16" fill="#D7DADD">Light</text>
+</g>
+<g transform="translate(206 120) scale(1.13)" color="#F2F4F6" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.33" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2l8 7-4.2.6 2.4 4.4-1.8 1-2.4-4.5L3.5 13z" fill="currentColor" stroke="none"/></g></g>
+<rect x="222" y="135" width="79.2" height="22" rx="3" fill="#000000" opacity="0.4"/>
+<rect x="220" y="132" width="79.2" height="22" rx="3" fill="#1C1C1E" stroke="#39393D" stroke-width="1"/>
+<text x="228" y="148" font-size="16" fill="#D7DADD">Weather</text>
+</g>
+</g>
+<text x="733.33" y="1546" font-size="15" fill="#C9CED4">3.3 重命名：F2 / 双击 / 右键；行下内联输入（</text>
+<text x="733.33" y="1568" font-size="15" fill="#C9CED4">与实体一致），重名或空名红字</text>
+<g transform="translate(733.33 1580)">
+<rect x="0" y="0" width="320" height="30" fill="#161618"/>
+<path d="M0 30V6q0-4 4-4h72q4 0 4 4v24z" fill="#2C2C2F"/>
+<g transform="translate(12 7) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<text x="34" y="20" font-size="16" fill="#F2F4F6">层级</text>
+<line x1="0" y1="30.5" x2="320" y2="30.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<g transform="translate(0 30)">
+<rect x="0" y="0" width="320" height="310" fill="#1D1D1F"/>
+<rect x="8" y="8" width="186" height="24" rx="3" fill="#29292C"/>
+<text x="16" y="25.8" font-size="16" fill="#838588">搜索实体名…</text>
+<rect x="202" y="8" width="60.64" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="210" y="25.8" font-size="16" fill="#D7DADD" opacity="1">+ 创建</text>
+<line x1="4" y1="44.5" x2="316" y2="44.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<clipPath id="clip9"><rect x="8" y="45" width="304" height="257"/></clipPath><g clip-path="url(#clip9)">
+<g transform="translate(24 57) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<g transform="translate(40.6 57.8) scale(0.9)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5.2 8 8.4 2 5.2z"/><polyline points="2,8.2 8,11.4 14,8.2"/><polyline points="2,11 8,14.2 14,11"/></g></g>
+<text x="57" y="70.8" font-size="16" fill="#D7DADD">瓦片地图</text>
+<text x="129" y="70.8" font-size="16" fill="#838588">(4)</text>
+<rect x="280" y="55" width="22" height="20" rx="3" fill="#29292C"/>
+<g transform="translate(283 58) scale(0.88)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.71" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3.5" x2="8" y2="12.5"/><line x1="3.5" y1="8" x2="12.5" y2="8"/></g></g>
+<g opacity="1">
+<g transform="translate(61.6 87.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5 13.5 7.5 8 10.5 2.5 7.5z"/></g></g>
+<text x="78" y="100.8" font-size="16" fill="#D7DADD">Weather</text>
+<g transform="translate(258 87) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></g></g>
+<g transform="translate(282 87) scale(1)" color="#D7DADD" opacity="0.32"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.6-1.3"/></g></g>
+</g>
+<line x1="41" y1="119.5" x2="149.5" y2="119.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<line x1="191.5" y1="119.5" x2="300" y2="119.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<text x="170.5" y="123.5" font-size="13" fill="#838588" text-anchor="middle">实体</text>
+<g opacity="1">
+<g transform="translate(61.6 135.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5 13.5 7.5 8 10.5 2.5 7.5z"/></g></g>
+<text x="78" y="148.8" font-size="16" fill="#D7DADD">Collision</text>
+<g transform="translate(258 135) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></g></g>
+<g transform="translate(282 135) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></g></g>
+</g>
+<rect x="37" y="161" width="267" height="24" rx="3" fill="#263D56"/>
+<g opacity="1">
+<g transform="translate(61.6 165.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5 13.5 7.5 8 10.5 2.5 7.5z"/></g></g>
+<text x="78" y="178.8" font-size="16" fill="#F2F4F6">Decoration</text>
+<rect x="210" y="165" width="38" height="16" rx="3" fill="#4C92D9" opacity="0.22"/>
+<text x="229" y="177.7" font-size="13" fill="#4C92D9" text-anchor="middle">活动</text>
+<g transform="translate(258 165) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></g></g>
+<g transform="translate(282 165) scale(1)" color="#D7DADD" opacity="0.32"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.6-1.3"/></g></g>
+</g>
+<rect x="37" y="191" width="267" height="24" rx="3" fill="#29292C" stroke="#4C92D9" stroke-width="1.2" opacity="1"/>
+<rect x="44" y="194" width="91.6" height="18" fill="#354D66"/>
+<text x="45" y="208.8" font-size="16" fill="#F2F4F6" opacity="1">Decoration</text>
+<g opacity="1">
+<g transform="translate(61.6 225.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5 13.5 7.5 8 10.5 2.5 7.5z"/></g></g>
+<text x="78" y="238.8" font-size="16" fill="#D7DADD">Ground</text>
+<g transform="translate(258 225) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></g></g>
+<g transform="translate(282 225) scale(1)" color="#D7DADD" opacity="0.32"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.6-1.3"/></g></g>
+</g>
+<g transform="translate(24 255) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<g transform="translate(40.6 255.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="6" height="6"/></g></g>
+<text x="57" y="268.8" font-size="16" fill="#D7DADD">Player</text>
+<g transform="translate(61.6 285.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5 13.5 8 8 13.5 2.5 8z"/></g></g>
+<text x="78" y="298.8" font-size="16" fill="#D7DADD">Camera</text>
+<g transform="translate(61.6 315.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="6" height="6"/></g></g>
+<text x="78" y="328.8" font-size="16" fill="#D7DADD">Weapon</text>
+<g transform="translate(24 345) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<g transform="translate(40.6 345.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5 13.5 8 8 13.5 2.5 8z"/></g></g>
+<text x="57" y="358.8" font-size="16" fill="#D7DADD">Enemies</text>
+<g transform="translate(61.6 375.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="6" height="6"/></g></g>
+<text x="78" y="388.8" font-size="16" fill="#D7DADD">Slime</text>
+<g transform="translate(61.6 405.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="6" height="6"/></g></g>
+<text x="78" y="418.8" font-size="16" fill="#D7DADD">Bat</text>
+<g transform="translate(40.6 435.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h5.5L13 5.5V14H4z"/><polyline points="9.5,2 9.5,5.5 13,5.5"/><polyline points="7,8 5.5,10 7,12"/><polyline points="9.5,8 11,10 9.5,12"/></g></g>
+<text x="57" y="448.8" font-size="16" fill="#D7DADD">GameFlow</text>
+<g transform="translate(40.6 465.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h5.5L13 5.5V14H4z"/><polyline points="9.5,2 9.5,5.5 13,5.5"/><polyline points="7,8 5.5,10 7,12"/><polyline points="9.5,8 11,10 9.5,12"/></g></g>
+<text x="57" y="478.8" font-size="16" fill="#D7DADD">WaveDirector</text>
+<g transform="translate(40.6 495.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><polyline points="5.5,4.5 2,8 5.5,11.5"/><polyline points="10.5,4.5 14,8 10.5,11.5"/></g></g>
+<text x="57" y="508.8" font-size="16" fill="#D7DADD">HUD</text>
+<g transform="translate(40.6 525.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5 13.5 8 8 13.5 2.5 8z"/></g></g>
+<text x="57" y="538.8" font-size="16" fill="#D7DADD">Light</text>
+</g>
+</g>
+</g>
+<text x="1080" y="1546" font-size="15" fill="#C9CED4">3.4 状态：停用（Weather）· 锁定（</text>
+<text x="1080" y="1568" font-size="15" fill="#C9CED4">Collision）· 活动但未选中（选中实体</text>
+<text x="1080" y="1590" font-size="15" fill="#C9CED4">Player）</text>
+<g transform="translate(1080 1602)">
+<rect x="0" y="0" width="320" height="30" fill="#161618"/>
+<path d="M0 30V6q0-4 4-4h72q4 0 4 4v24z" fill="#2C2C2F"/>
+<g transform="translate(12 7) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<text x="34" y="20" font-size="16" fill="#F2F4F6">层级</text>
+<line x1="0" y1="30.5" x2="320" y2="30.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<g transform="translate(0 30)">
+<rect x="0" y="0" width="320" height="390" fill="#1D1D1F"/>
+<rect x="8" y="8" width="186" height="24" rx="3" fill="#29292C"/>
+<text x="16" y="25.8" font-size="16" fill="#838588">搜索实体名…</text>
+<rect x="202" y="8" width="60.64" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="210" y="25.8" font-size="16" fill="#D7DADD" opacity="1">+ 创建</text>
+<line x1="4" y1="44.5" x2="316" y2="44.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<clipPath id="clip10"><rect x="8" y="45" width="304" height="337"/></clipPath><g clip-path="url(#clip10)">
+<g transform="translate(24 57) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<g transform="translate(40.6 57.8) scale(0.9)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5.2 8 8.4 2 5.2z"/><polyline points="2,8.2 8,11.4 14,8.2"/><polyline points="2,11 8,14.2 14,11"/></g></g>
+<text x="57" y="70.8" font-size="16" fill="#D7DADD">瓦片地图</text>
+<text x="129" y="70.8" font-size="16" fill="#838588">(4)</text>
+<rect x="280" y="55" width="22" height="20" rx="3" fill="#29292C"/>
+<g transform="translate(283 58) scale(0.88)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.71" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3.5" x2="8" y2="12.5"/><line x1="3.5" y1="8" x2="12.5" y2="8"/></g></g>
+<g opacity="1">
+<g transform="translate(61.6 87.8) scale(0.9)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5 13.5 7.5 8 10.5 2.5 7.5z"/></g></g>
+<text x="78" y="100.8" font-size="16" fill="#838588">Weather</text>
+<g transform="translate(258 87) scale(1)" color="#838588" opacity="0.6"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/><line x1="2.5" y1="13.5" x2="13.5" y2="2.5"/></g></g>
+<g transform="translate(282 87) scale(1)" color="#D7DADD" opacity="0.32"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.6-1.3"/></g></g>
+</g>
+<line x1="41" y1="119.5" x2="149.5" y2="119.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<line x1="191.5" y1="119.5" x2="300" y2="119.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<text x="170.5" y="123.5" font-size="13" fill="#838588" text-anchor="middle">实体</text>
+<g opacity="1">
+<g transform="translate(61.6 135.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5 13.5 7.5 8 10.5 2.5 7.5z"/></g></g>
+<text x="78" y="148.8" font-size="16" fill="#D7DADD">Collision</text>
+<g transform="translate(258 135) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></g></g>
+<g transform="translate(282 135) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></g></g>
+</g>
+<g opacity="1">
+<g transform="translate(61.6 165.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5 13.5 7.5 8 10.5 2.5 7.5z"/></g></g>
+<text x="78" y="178.8" font-size="16" fill="#D7DADD">Decoration</text>
+<rect x="210" y="165" width="38" height="16" rx="3" fill="#4C92D9" opacity="0.22"/>
+<text x="229" y="177.7" font-size="13" fill="#4C92D9" text-anchor="middle">活动</text>
+<g transform="translate(258 165) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></g></g>
+<g transform="translate(282 165) scale(1)" color="#D7DADD" opacity="0.32"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.6-1.3"/></g></g>
+</g>
+<g opacity="1">
+<g transform="translate(61.6 195.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5 13.5 7.5 8 10.5 2.5 7.5z"/></g></g>
+<text x="78" y="208.8" font-size="16" fill="#D7DADD">Ground</text>
+<g transform="translate(258 195) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></g></g>
+<g transform="translate(282 195) scale(1)" color="#D7DADD" opacity="0.32"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.6-1.3"/></g></g>
+</g>
+<rect x="16" y="221" width="288" height="24" rx="3" fill="#263D56"/>
+<g transform="translate(24 225) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<g transform="translate(40.6 225.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="6" height="6"/></g></g>
+<text x="57" y="238.8" font-size="16" fill="#F2F4F6">Player</text>
+<g transform="translate(61.6 255.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5 13.5 8 8 13.5 2.5 8z"/></g></g>
+<text x="78" y="268.8" font-size="16" fill="#D7DADD">Camera</text>
+<g transform="translate(61.6 285.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="6" height="6"/></g></g>
+<text x="78" y="298.8" font-size="16" fill="#D7DADD">Weapon</text>
+<g transform="translate(24 315) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<g transform="translate(40.6 315.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5 13.5 8 8 13.5 2.5 8z"/></g></g>
+<text x="57" y="328.8" font-size="16" fill="#D7DADD">Enemies</text>
+<g transform="translate(61.6 345.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="6" height="6"/></g></g>
+<text x="78" y="358.8" font-size="16" fill="#D7DADD">Slime</text>
+<g transform="translate(61.6 375.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="6" height="6"/></g></g>
+<text x="78" y="388.8" font-size="16" fill="#D7DADD">Bat</text>
+<g transform="translate(40.6 405.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h5.5L13 5.5V14H4z"/><polyline points="9.5,2 9.5,5.5 13,5.5"/><polyline points="7,8 5.5,10 7,12"/><polyline points="9.5,8 11,10 9.5,12"/></g></g>
+<text x="57" y="418.8" font-size="16" fill="#D7DADD">GameFlow</text>
+<g transform="translate(40.6 435.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h5.5L13 5.5V14H4z"/><polyline points="9.5,2 9.5,5.5 13,5.5"/><polyline points="7,8 5.5,10 7,12"/><polyline points="9.5,8 11,10 9.5,12"/></g></g>
+<text x="57" y="448.8" font-size="16" fill="#D7DADD">WaveDirector</text>
+<g transform="translate(40.6 465.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><polyline points="5.5,4.5 2,8 5.5,11.5"/><polyline points="10.5,4.5 14,8 10.5,11.5"/></g></g>
+<text x="57" y="478.8" font-size="16" fill="#D7DADD">HUD</text>
+<g transform="translate(40.6 495.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5 13.5 8 8 13.5 2.5 8z"/></g></g>
+<text x="57" y="508.8" font-size="16" fill="#D7DADD">Light</text>
+</g>
+</g>
+</g>
+<text x="40" y="2170" font-size="15" fill="#C9CED4">3.5 新建图层（组行 + / 右键 / 瓦片面板下拉底部）：名称 ·</text>
+<text x="40" y="2192" font-size="15" fill="#C9CED4">tileset · 位置 · 参与碰撞；Enter = 创建，Esc = 取消</text>
+<g transform="translate(40 2204)">
+<rect x="0" y="0" width="320" height="30" fill="#161618"/>
+<path d="M0 30V6q0-4 4-4h72q4 0 4 4v24z" fill="#2C2C2F"/>
+<g transform="translate(12 7) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<text x="34" y="20" font-size="16" fill="#F2F4F6">层级</text>
+<line x1="0" y1="30.5" x2="320" y2="30.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<g transform="translate(0 30)">
+<rect x="0" y="0" width="320" height="270" fill="#1D1D1F"/>
+<rect x="8" y="8" width="186" height="24" rx="3" fill="#29292C"/>
+<text x="16" y="25.8" font-size="16" fill="#838588">搜索实体名…</text>
+<rect x="202" y="8" width="60.64" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="210" y="25.8" font-size="16" fill="#D7DADD" opacity="1">+ 创建</text>
+<line x1="4" y1="44.5" x2="316" y2="44.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<clipPath id="clip11"><rect x="8" y="45" width="304" height="217"/></clipPath><g clip-path="url(#clip11)">
+<g transform="translate(24 57) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<g transform="translate(40.6 57.8) scale(0.9)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5.2 8 8.4 2 5.2z"/><polyline points="2,8.2 8,11.4 14,8.2"/><polyline points="2,11 8,14.2 14,11"/></g></g>
+<text x="57" y="70.8" font-size="16" fill="#D7DADD">瓦片地图</text>
+<text x="129" y="70.8" font-size="16" fill="#838588">(4)</text>
+<rect x="280" y="55" width="22" height="20" rx="3" fill="#29292C"/>
+<g transform="translate(283 58) scale(0.88)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.71" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3.5" x2="8" y2="12.5"/><line x1="3.5" y1="8" x2="12.5" y2="8"/></g></g>
+<g opacity="1">
+<g transform="translate(61.6 87.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5 13.5 7.5 8 10.5 2.5 7.5z"/></g></g>
+<text x="78" y="100.8" font-size="16" fill="#D7DADD">Weather</text>
+<g transform="translate(258 87) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></g></g>
+<g transform="translate(282 87) scale(1)" color="#D7DADD" opacity="0.32"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.6-1.3"/></g></g>
+</g>
+<line x1="41" y1="119.5" x2="149.5" y2="119.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<line x1="191.5" y1="119.5" x2="300" y2="119.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<text x="170.5" y="123.5" font-size="13" fill="#838588" text-anchor="middle">实体</text>
+<g opacity="1">
+<g transform="translate(61.6 135.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5 13.5 7.5 8 10.5 2.5 7.5z"/></g></g>
+<text x="78" y="148.8" font-size="16" fill="#D7DADD">Collision</text>
+<g transform="translate(258 135) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></g></g>
+<g transform="translate(282 135) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></g></g>
+</g>
+<rect x="37" y="161" width="267" height="24" rx="3" fill="#263D56"/>
+<g opacity="1">
+<g transform="translate(61.6 165.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5 13.5 7.5 8 10.5 2.5 7.5z"/></g></g>
+<text x="78" y="178.8" font-size="16" fill="#F2F4F6">Decoration</text>
+<rect x="210" y="165" width="38" height="16" rx="3" fill="#4C92D9" opacity="0.22"/>
+<text x="229" y="177.7" font-size="13" fill="#4C92D9" text-anchor="middle">活动</text>
+<g transform="translate(258 165) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></g></g>
+<g transform="translate(282 165) scale(1)" color="#D7DADD" opacity="0.32"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.6-1.3"/></g></g>
+</g>
+<g opacity="1">
+<g transform="translate(61.6 195.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5 13.5 7.5 8 10.5 2.5 7.5z"/></g></g>
+<text x="78" y="208.8" font-size="16" fill="#D7DADD">Ground</text>
+<g transform="translate(258 195) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></g></g>
+<g transform="translate(282 195) scale(1)" color="#D7DADD" opacity="0.32"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.6-1.3"/></g></g>
+</g>
+<g transform="translate(24 225) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<g transform="translate(40.6 225.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="6" height="6"/></g></g>
+<text x="57" y="238.8" font-size="16" fill="#D7DADD">Player</text>
+<g transform="translate(61.6 255.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5 13.5 8 8 13.5 2.5 8z"/></g></g>
+<text x="78" y="268.8" font-size="16" fill="#D7DADD">Camera</text>
+<g transform="translate(61.6 285.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="6" height="6"/></g></g>
+<text x="78" y="298.8" font-size="16" fill="#D7DADD">Weapon</text>
+<g transform="translate(24 315) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<g transform="translate(40.6 315.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5 13.5 8 8 13.5 2.5 8z"/></g></g>
+<text x="57" y="328.8" font-size="16" fill="#D7DADD">Enemies</text>
+<g transform="translate(61.6 345.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="6" height="6"/></g></g>
+<text x="78" y="358.8" font-size="16" fill="#D7DADD">Slime</text>
+<g transform="translate(61.6 375.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="6" height="6"/></g></g>
+<text x="78" y="388.8" font-size="16" fill="#D7DADD">Bat</text>
+<g transform="translate(40.6 405.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h5.5L13 5.5V14H4z"/><polyline points="9.5,2 9.5,5.5 13,5.5"/><polyline points="7,8 5.5,10 7,12"/><polyline points="9.5,8 11,10 9.5,12"/></g></g>
+<text x="57" y="418.8" font-size="16" fill="#D7DADD">GameFlow</text>
+<g transform="translate(40.6 435.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h5.5L13 5.5V14H4z"/><polyline points="9.5,2 9.5,5.5 13,5.5"/><polyline points="7,8 5.5,10 7,12"/><polyline points="9.5,8 11,10 9.5,12"/></g></g>
+<text x="57" y="448.8" font-size="16" fill="#D7DADD">WaveDirector</text>
+<g transform="translate(40.6 465.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><polyline points="5.5,4.5 2,8 5.5,11.5"/><polyline points="10.5,4.5 14,8 10.5,11.5"/></g></g>
+<text x="57" y="478.8" font-size="16" fill="#D7DADD">HUD</text>
+<g transform="translate(40.6 495.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5 13.5 8 8 13.5 2.5 8z"/></g></g>
+<text x="57" y="508.8" font-size="16" fill="#D7DADD">Light</text>
+</g>
+</g>
+<rect x="0" y="0" width="320" height="300" fill="#0A0A0D" opacity="0.6"/>
+<rect x="33" y="41" width="360" height="224" rx="4" fill="#000000" opacity="0.4"/>
+<rect x="30" y="36" width="360" height="224" rx="4" fill="#1C1C1E" stroke="#39393D" stroke-width="1"/>
+<rect x="30" y="36" width="360" height="28" rx="4" fill="#161618"/>
+<rect x="30" y="50" width="360" height="14" fill="#161618"/>
+<text x="210" y="55" font-size="16" fill="#F2F4F6" text-anchor="middle">新建图层</text>
+<g transform="translate(366 42) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4.5" y1="4.5" x2="11.5" y2="11.5"/><line x1="11.5" y1="4.5" x2="4.5" y2="11.5"/></g></g>
+<text x="38" y="89.8" font-size="16" fill="#D7DADD">名称</text>
+<rect x="94" y="72" width="288" height="24" rx="3" fill="#29292C" stroke="#4C92D9" stroke-width="1.2" opacity="1"/>
+<text x="102" y="89.8" font-size="16" fill="#F2F4F6" opacity="1">Layer 5</text>
+<line x1="163.68" y1="76" x2="163.68" y2="92" stroke="#F2F4F6" stroke-width="1.2" stroke-linecap="butt"/>
+<text x="38" y="119.8" font-size="16" fill="#D7DADD">tileset</text>
+<rect x="94" y="102" width="288" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="102" y="119.8" font-size="16" fill="#D7DADD" opacity="1">deco.tileset</text>
+<path d="M366 111.5h8l-4 5z" fill="#838588"/>
+<text x="38" y="149.8" font-size="16" fill="#D7DADD">位置</text>
+<circle cx="100" cy="144" r="5.5" fill="none" stroke="#D7DADD" stroke-width="1.4"/>
+<circle cx="100" cy="144" r="2.8" fill="#4C92D9"/>
+<text x="113" y="149.8" font-size="16" fill="#D7DADD">实体之下</text>
+<circle cx="200" cy="144" r="5.5" fill="none" stroke="#D7DADD" stroke-width="1.4"/>
+<text x="213" y="149.8" font-size="16" fill="#D7DADD">实体之上</text>
+<rect x="94" y="162" width="24" height="24" rx="3" fill="#29292C" opacity="1"/>
+<g transform="translate(97 165) scale(1.13)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="2.31" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,8.5 6.5,11.5 12.5,4.5"/></g></g>
+<text x="122" y="179.8" font-size="16" fill="#D7DADD" opacity="1">参与碰撞</text>
+<text x="94" y="222" font-size="13" fill="#838588">创建后紧贴实体（order −32765），可再拖动</text>
+<rect x="298" y="228" width="84" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="324" y="245.8" font-size="16" fill="#D7DADD" opacity="1">取消</text>
+<rect x="190" y="228" width="100" height="24" rx="3" fill="#354D66" opacity="1"/>
+<text x="224" y="245.8" font-size="16" fill="#F2F4F6" opacity="1">创建</text>
+</g>
+<text x="490" y="2170" font-size="15" fill="#C9CED4">3.6 新建图层 · 校验失败：红字 + 主按钮禁用（重名 / 空名 /</text>
+<text x="490" y="2192" font-size="15" fill="#C9CED4">未选 tileset）</text>
+<g transform="translate(490 2204)">
+<rect x="0" y="0" width="320" height="30" fill="#161618"/>
+<path d="M0 30V6q0-4 4-4h72q4 0 4 4v24z" fill="#2C2C2F"/>
+<g transform="translate(12 7) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<text x="34" y="20" font-size="16" fill="#F2F4F6">层级</text>
+<line x1="0" y1="30.5" x2="320" y2="30.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<g transform="translate(0 30)">
+<rect x="0" y="0" width="320" height="270" fill="#1D1D1F"/>
+<rect x="8" y="8" width="186" height="24" rx="3" fill="#29292C"/>
+<text x="16" y="25.8" font-size="16" fill="#838588">搜索实体名…</text>
+<rect x="202" y="8" width="60.64" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="210" y="25.8" font-size="16" fill="#D7DADD" opacity="1">+ 创建</text>
+<line x1="4" y1="44.5" x2="316" y2="44.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<clipPath id="clip12"><rect x="8" y="45" width="304" height="217"/></clipPath><g clip-path="url(#clip12)">
+<g transform="translate(24 57) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<g transform="translate(40.6 57.8) scale(0.9)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5.2 8 8.4 2 5.2z"/><polyline points="2,8.2 8,11.4 14,8.2"/><polyline points="2,11 8,14.2 14,11"/></g></g>
+<text x="57" y="70.8" font-size="16" fill="#D7DADD">瓦片地图</text>
+<text x="129" y="70.8" font-size="16" fill="#838588">(4)</text>
+<rect x="280" y="55" width="22" height="20" rx="3" fill="#29292C"/>
+<g transform="translate(283 58) scale(0.88)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.71" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3.5" x2="8" y2="12.5"/><line x1="3.5" y1="8" x2="12.5" y2="8"/></g></g>
+<g opacity="1">
+<g transform="translate(61.6 87.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5 13.5 7.5 8 10.5 2.5 7.5z"/></g></g>
+<text x="78" y="100.8" font-size="16" fill="#D7DADD">Weather</text>
+<g transform="translate(258 87) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></g></g>
+<g transform="translate(282 87) scale(1)" color="#D7DADD" opacity="0.32"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.6-1.3"/></g></g>
+</g>
+<line x1="41" y1="119.5" x2="149.5" y2="119.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<line x1="191.5" y1="119.5" x2="300" y2="119.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<text x="170.5" y="123.5" font-size="13" fill="#838588" text-anchor="middle">实体</text>
+<g opacity="1">
+<g transform="translate(61.6 135.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5 13.5 7.5 8 10.5 2.5 7.5z"/></g></g>
+<text x="78" y="148.8" font-size="16" fill="#D7DADD">Collision</text>
+<g transform="translate(258 135) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></g></g>
+<g transform="translate(282 135) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></g></g>
+</g>
+<rect x="37" y="161" width="267" height="24" rx="3" fill="#263D56"/>
+<g opacity="1">
+<g transform="translate(61.6 165.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5 13.5 7.5 8 10.5 2.5 7.5z"/></g></g>
+<text x="78" y="178.8" font-size="16" fill="#F2F4F6">Decoration</text>
+<rect x="210" y="165" width="38" height="16" rx="3" fill="#4C92D9" opacity="0.22"/>
+<text x="229" y="177.7" font-size="13" fill="#4C92D9" text-anchor="middle">活动</text>
+<g transform="translate(258 165) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></g></g>
+<g transform="translate(282 165) scale(1)" color="#D7DADD" opacity="0.32"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.6-1.3"/></g></g>
+</g>
+<g opacity="1">
+<g transform="translate(61.6 195.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5 13.5 7.5 8 10.5 2.5 7.5z"/></g></g>
+<text x="78" y="208.8" font-size="16" fill="#D7DADD">Ground</text>
+<g transform="translate(258 195) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></g></g>
+<g transform="translate(282 195) scale(1)" color="#D7DADD" opacity="0.32"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.6-1.3"/></g></g>
+</g>
+<g transform="translate(24 225) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<g transform="translate(40.6 225.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="6" height="6"/></g></g>
+<text x="57" y="238.8" font-size="16" fill="#D7DADD">Player</text>
+<g transform="translate(61.6 255.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5 13.5 8 8 13.5 2.5 8z"/></g></g>
+<text x="78" y="268.8" font-size="16" fill="#D7DADD">Camera</text>
+<g transform="translate(61.6 285.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="6" height="6"/></g></g>
+<text x="78" y="298.8" font-size="16" fill="#D7DADD">Weapon</text>
+<g transform="translate(24 315) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<g transform="translate(40.6 315.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5 13.5 8 8 13.5 2.5 8z"/></g></g>
+<text x="57" y="328.8" font-size="16" fill="#D7DADD">Enemies</text>
+<g transform="translate(61.6 345.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="6" height="6"/></g></g>
+<text x="78" y="358.8" font-size="16" fill="#D7DADD">Slime</text>
+<g transform="translate(61.6 375.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="6" height="6"/></g></g>
+<text x="78" y="388.8" font-size="16" fill="#D7DADD">Bat</text>
+<g transform="translate(40.6 405.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h5.5L13 5.5V14H4z"/><polyline points="9.5,2 9.5,5.5 13,5.5"/><polyline points="7,8 5.5,10 7,12"/><polyline points="9.5,8 11,10 9.5,12"/></g></g>
+<text x="57" y="418.8" font-size="16" fill="#D7DADD">GameFlow</text>
+<g transform="translate(40.6 435.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h5.5L13 5.5V14H4z"/><polyline points="9.5,2 9.5,5.5 13,5.5"/><polyline points="7,8 5.5,10 7,12"/><polyline points="9.5,8 11,10 9.5,12"/></g></g>
+<text x="57" y="448.8" font-size="16" fill="#D7DADD">WaveDirector</text>
+<g transform="translate(40.6 465.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><polyline points="5.5,4.5 2,8 5.5,11.5"/><polyline points="10.5,4.5 14,8 10.5,11.5"/></g></g>
+<text x="57" y="478.8" font-size="16" fill="#D7DADD">HUD</text>
+<g transform="translate(40.6 495.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5 13.5 8 8 13.5 2.5 8z"/></g></g>
+<text x="57" y="508.8" font-size="16" fill="#D7DADD">Light</text>
+</g>
+</g>
+<rect x="0" y="0" width="320" height="300" fill="#0A0A0D" opacity="0.6"/>
+<rect x="33" y="41" width="360" height="224" rx="4" fill="#000000" opacity="0.4"/>
+<rect x="30" y="36" width="360" height="224" rx="4" fill="#1C1C1E" stroke="#39393D" stroke-width="1"/>
+<rect x="30" y="36" width="360" height="28" rx="4" fill="#161618"/>
+<rect x="30" y="50" width="360" height="14" fill="#161618"/>
+<text x="210" y="55" font-size="16" fill="#F2F4F6" text-anchor="middle">新建图层</text>
+<g transform="translate(366 42) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4.5" y1="4.5" x2="11.5" y2="11.5"/><line x1="11.5" y1="4.5" x2="4.5" y2="11.5"/></g></g>
+<text x="38" y="89.8" font-size="16" fill="#D7DADD">名称</text>
+<rect x="94" y="72" width="288" height="24" rx="3" fill="#29292C" stroke="#EF5858" stroke-width="1.2" opacity="1"/>
+<text x="102" y="89.8" font-size="16" fill="#EF5858" opacity="1">Ground</text>
+<line x1="158.4" y1="76" x2="158.4" y2="92" stroke="#F2F4F6" stroke-width="1.2" stroke-linecap="butt"/>
+<text x="38" y="119.8" font-size="16" fill="#D7DADD">tileset</text>
+<rect x="94" y="102" width="288" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="102" y="119.8" font-size="16" fill="#F05959" opacity="1">(未选择)</text>
+<path d="M366 111.5h8l-4 5z" fill="#838588"/>
+<text x="38" y="149.8" font-size="16" fill="#D7DADD">位置</text>
+<circle cx="100" cy="144" r="5.5" fill="none" stroke="#D7DADD" stroke-width="1.4"/>
+<circle cx="100" cy="144" r="2.8" fill="#4C92D9"/>
+<text x="113" y="149.8" font-size="16" fill="#D7DADD">实体之下</text>
+<circle cx="200" cy="144" r="5.5" fill="none" stroke="#D7DADD" stroke-width="1.4"/>
+<text x="213" y="149.8" font-size="16" fill="#D7DADD">实体之上</text>
+<rect x="94" y="162" width="24" height="24" rx="3" fill="#29292C" opacity="1"/>
+<g transform="translate(97 165) scale(1.13)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="2.31" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,8.5 6.5,11.5 12.5,4.5"/></g></g>
+<text x="122" y="179.8" font-size="16" fill="#D7DADD" opacity="1">参与碰撞</text>
+<text x="94" y="222" font-size="13" fill="#EF5858">图层名「Ground」已存在；必须选择 tileset</text>
+<rect x="298" y="228" width="84" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="324" y="245.8" font-size="16" fill="#D7DADD" opacity="1">取消</text>
+<rect x="190" y="228" width="100" height="24" rx="3" fill="#354D66" opacity="0.45"/>
+<text x="224" y="245.8" font-size="16" fill="#F2F4F6" opacity="0.45">创建</text>
+</g>
+<text x="940" y="2170" font-size="15" fill="#C9CED4">3.7 删除图层：空层直接删（可撤销）；非空层弹确认并报格数</text>
+<g transform="translate(940 2182)">
+<rect x="0" y="0" width="320" height="30" fill="#161618"/>
+<path d="M0 30V6q0-4 4-4h72q4 0 4 4v24z" fill="#2C2C2F"/>
+<g transform="translate(12 7) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<text x="34" y="20" font-size="16" fill="#F2F4F6">层级</text>
+<line x1="0" y1="30.5" x2="320" y2="30.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<g transform="translate(0 30)">
+<rect x="0" y="0" width="320" height="270" fill="#1D1D1F"/>
+<rect x="8" y="8" width="186" height="24" rx="3" fill="#29292C"/>
+<text x="16" y="25.8" font-size="16" fill="#838588">搜索实体名…</text>
+<rect x="202" y="8" width="60.64" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="210" y="25.8" font-size="16" fill="#D7DADD" opacity="1">+ 创建</text>
+<line x1="4" y1="44.5" x2="316" y2="44.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<clipPath id="clip13"><rect x="8" y="45" width="304" height="217"/></clipPath><g clip-path="url(#clip13)">
+<g transform="translate(24 57) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<g transform="translate(40.6 57.8) scale(0.9)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5.2 8 8.4 2 5.2z"/><polyline points="2,8.2 8,11.4 14,8.2"/><polyline points="2,11 8,14.2 14,11"/></g></g>
+<text x="57" y="70.8" font-size="16" fill="#D7DADD">瓦片地图</text>
+<text x="129" y="70.8" font-size="16" fill="#838588">(4)</text>
+<rect x="280" y="55" width="22" height="20" rx="3" fill="#29292C"/>
+<g transform="translate(283 58) scale(0.88)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.71" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3.5" x2="8" y2="12.5"/><line x1="3.5" y1="8" x2="12.5" y2="8"/></g></g>
+<g opacity="1">
+<g transform="translate(61.6 87.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5 13.5 7.5 8 10.5 2.5 7.5z"/></g></g>
+<text x="78" y="100.8" font-size="16" fill="#D7DADD">Weather</text>
+<g transform="translate(258 87) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></g></g>
+<g transform="translate(282 87) scale(1)" color="#D7DADD" opacity="0.32"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.6-1.3"/></g></g>
+</g>
+<line x1="41" y1="119.5" x2="149.5" y2="119.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<line x1="191.5" y1="119.5" x2="300" y2="119.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<text x="170.5" y="123.5" font-size="13" fill="#838588" text-anchor="middle">实体</text>
+<g opacity="1">
+<g transform="translate(61.6 135.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5 13.5 7.5 8 10.5 2.5 7.5z"/></g></g>
+<text x="78" y="148.8" font-size="16" fill="#D7DADD">Collision</text>
+<g transform="translate(258 135) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></g></g>
+<g transform="translate(282 135) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></g></g>
+</g>
+<g opacity="1">
+<g transform="translate(61.6 165.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5 13.5 7.5 8 10.5 2.5 7.5z"/></g></g>
+<text x="78" y="178.8" font-size="16" fill="#D7DADD">Decoration</text>
+<rect x="210" y="165" width="38" height="16" rx="3" fill="#4C92D9" opacity="0.22"/>
+<text x="229" y="177.7" font-size="13" fill="#4C92D9" text-anchor="middle">活动</text>
+<g transform="translate(258 165) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></g></g>
+<g transform="translate(282 165) scale(1)" color="#D7DADD" opacity="0.32"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.6-1.3"/></g></g>
+</g>
+<rect x="37" y="191" width="267" height="24" rx="3" fill="#263D56"/>
+<g opacity="1">
+<g transform="translate(61.6 195.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5 13.5 7.5 8 10.5 2.5 7.5z"/></g></g>
+<text x="78" y="208.8" font-size="16" fill="#F2F4F6">Ground</text>
+<g transform="translate(258 195) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></g></g>
+<g transform="translate(282 195) scale(1)" color="#D7DADD" opacity="0.32"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.6-1.3"/></g></g>
+</g>
+<g transform="translate(24 225) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<g transform="translate(40.6 225.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="6" height="6"/></g></g>
+<text x="57" y="238.8" font-size="16" fill="#D7DADD">Player</text>
+<g transform="translate(61.6 255.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5 13.5 8 8 13.5 2.5 8z"/></g></g>
+<text x="78" y="268.8" font-size="16" fill="#D7DADD">Camera</text>
+<g transform="translate(61.6 285.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="6" height="6"/></g></g>
+<text x="78" y="298.8" font-size="16" fill="#D7DADD">Weapon</text>
+<g transform="translate(24 315) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<g transform="translate(40.6 315.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5 13.5 8 8 13.5 2.5 8z"/></g></g>
+<text x="57" y="328.8" font-size="16" fill="#D7DADD">Enemies</text>
+<g transform="translate(61.6 345.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="6" height="6"/></g></g>
+<text x="78" y="358.8" font-size="16" fill="#D7DADD">Slime</text>
+<g transform="translate(61.6 375.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="6" height="6"/></g></g>
+<text x="78" y="388.8" font-size="16" fill="#D7DADD">Bat</text>
+<g transform="translate(40.6 405.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h5.5L13 5.5V14H4z"/><polyline points="9.5,2 9.5,5.5 13,5.5"/><polyline points="7,8 5.5,10 7,12"/><polyline points="9.5,8 11,10 9.5,12"/></g></g>
+<text x="57" y="418.8" font-size="16" fill="#D7DADD">GameFlow</text>
+<g transform="translate(40.6 435.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h5.5L13 5.5V14H4z"/><polyline points="9.5,2 9.5,5.5 13,5.5"/><polyline points="7,8 5.5,10 7,12"/><polyline points="9.5,8 11,10 9.5,12"/></g></g>
+<text x="57" y="448.8" font-size="16" fill="#D7DADD">WaveDirector</text>
+<g transform="translate(40.6 465.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><polyline points="5.5,4.5 2,8 5.5,11.5"/><polyline points="10.5,4.5 14,8 10.5,11.5"/></g></g>
+<text x="57" y="478.8" font-size="16" fill="#D7DADD">HUD</text>
+<g transform="translate(40.6 495.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5 13.5 8 8 13.5 2.5 8z"/></g></g>
+<text x="57" y="508.8" font-size="16" fill="#D7DADD">Light</text>
+</g>
+</g>
+<rect x="0" y="0" width="320" height="300" fill="#0A0A0D" opacity="0.6"/>
+<rect x="33" y="57" width="360" height="130" rx="4" fill="#000000" opacity="0.4"/>
+<rect x="30" y="52" width="360" height="130" rx="4" fill="#1C1C1E" stroke="#39393D" stroke-width="1"/>
+<rect x="30" y="52" width="360" height="28" rx="4" fill="#161618"/>
+<rect x="30" y="66" width="360" height="14" fill="#161618"/>
+<text x="210" y="71" font-size="16" fill="#F2F4F6" text-anchor="middle">删除图层</text>
+<g transform="translate(366 58) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4.5" y1="4.5" x2="11.5" y2="11.5"/><line x1="11.5" y1="4.5" x2="4.5" y2="11.5"/></g></g>
+<text x="38" y="101" font-size="16" fill="#D7DADD">删除图层「Ground」？</text>
+<text x="38" y="127" font-size="16" fill="#D7DADD">该层有 2,560 格瓦片。删除后可用 Ctrl+Z 撤销。</text>
+<rect x="298" y="150" width="84" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="324" y="167.8" font-size="16" fill="#D7DADD" opacity="1">取消</text>
+<rect x="190" y="150" width="100" height="24" rx="3" fill="#AD3D36" opacity="1"/>
+<text x="224" y="167.8" font-size="16" fill="#FFFFFF" opacity="1">删除</text>
+</g>
+<text x="40" y="2572" font-size="15" fill="#C9CED4">3.8 旧档迁移后只有一层 Ground：分隔线不显</text>
+<text x="40" y="2594" font-size="15" fill="#C9CED4">示，外观与单层时代等价（order 仍是</text>
+<text x="40" y="2616" font-size="15" fill="#C9CED4">−32768，画面不变）；场景没有瓦片地图时整</text>
+<text x="40" y="2638" font-size="15" fill="#C9CED4">组不显示</text>
+<g transform="translate(40 2650)">
+<rect x="0" y="0" width="320" height="30" fill="#161618"/>
+<path d="M0 30V6q0-4 4-4h72q4 0 4 4v24z" fill="#2C2C2F"/>
+<g transform="translate(12 7) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<text x="34" y="20" font-size="16" fill="#F2F4F6">层级</text>
+<line x1="0" y1="30.5" x2="320" y2="30.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<g transform="translate(0 30)">
+<rect x="0" y="0" width="320" height="220" fill="#1D1D1F"/>
+<rect x="8" y="8" width="186" height="24" rx="3" fill="#29292C"/>
+<text x="16" y="25.8" font-size="16" fill="#838588">搜索实体名…</text>
+<rect x="202" y="8" width="60.64" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="210" y="25.8" font-size="16" fill="#D7DADD" opacity="1">+ 创建</text>
+<line x1="4" y1="44.5" x2="316" y2="44.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<clipPath id="clip14"><rect x="8" y="45" width="304" height="167"/></clipPath><g clip-path="url(#clip14)">
+<g transform="translate(24 57) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<g transform="translate(40.6 57.8) scale(0.9)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5.2 8 8.4 2 5.2z"/><polyline points="2,8.2 8,11.4 14,8.2"/><polyline points="2,11 8,14.2 14,11"/></g></g>
+<text x="57" y="70.8" font-size="16" fill="#D7DADD">瓦片地图</text>
+<text x="129" y="70.8" font-size="16" fill="#838588">(1)</text>
+<rect x="280" y="55" width="22" height="20" rx="3" fill="#29292C"/>
+<g transform="translate(283 58) scale(0.88)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.71" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3.5" x2="8" y2="12.5"/><line x1="3.5" y1="8" x2="12.5" y2="8"/></g></g>
+<rect x="37" y="83" width="267" height="24" rx="3" fill="#263D56"/>
+<g opacity="1">
+<g transform="translate(61.6 87.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5 13.5 7.5 8 10.5 2.5 7.5z"/></g></g>
+<text x="78" y="100.8" font-size="16" fill="#F2F4F6">Ground</text>
+<rect x="210" y="87" width="38" height="16" rx="3" fill="#4C92D9" opacity="0.22"/>
+<text x="229" y="99.7" font-size="13" fill="#4C92D9" text-anchor="middle">活动</text>
+<g transform="translate(258 87) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></g></g>
+<g transform="translate(282 87) scale(1)" color="#D7DADD" opacity="0.32"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.6-1.3"/></g></g>
+</g>
+<g transform="translate(24 117) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<g transform="translate(40.6 117.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="6" height="6"/></g></g>
+<text x="57" y="130.8" font-size="16" fill="#D7DADD">Player</text>
+<g transform="translate(61.6 147.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5 13.5 8 8 13.5 2.5 8z"/></g></g>
+<text x="78" y="160.8" font-size="16" fill="#D7DADD">Camera</text>
+<g transform="translate(61.6 177.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="6" height="6"/></g></g>
+<text x="78" y="190.8" font-size="16" fill="#D7DADD">Weapon</text>
+<g transform="translate(24 207) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<g transform="translate(40.6 207.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5 13.5 8 8 13.5 2.5 8z"/></g></g>
+<text x="57" y="220.8" font-size="16" fill="#D7DADD">Enemies</text>
+<g transform="translate(61.6 237.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="6" height="6"/></g></g>
+<text x="78" y="250.8" font-size="16" fill="#D7DADD">Slime</text>
+</g>
+</g>
+</g>
+<text x="386.67" y="2572" font-size="15" fill="#C9CED4">3.9 Play 态：组置顶只读（拖序 / 重命名 / 删</text>
+<text x="386.67" y="2594" font-size="15" fill="#C9CED4">除禁用），眼睛与锁定仍可切换，随 Stop 丢弃</text>
+<g transform="translate(386.67 2606)">
+<rect x="0" y="0" width="320" height="30" fill="#161618"/>
+<path d="M0 30V6q0-4 4-4h72q4 0 4 4v24z" fill="#2C2C2F"/>
+<g transform="translate(12 7) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<text x="34" y="20" font-size="16" fill="#F2F4F6">层级</text>
+<line x1="0" y1="30.5" x2="320" y2="30.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<g transform="translate(0 30)">
+<rect x="0" y="0" width="320" height="400" fill="#1D1D1F"/>
+<rect x="8" y="8" width="186" height="24" rx="3" fill="#29292C"/>
+<text x="16" y="25.8" font-size="16" fill="#838588">搜索实体名…</text>
+<rect x="202" y="8" width="60.64" height="24" rx="3" fill="#29292C" opacity="1"/>
+<text x="210" y="25.8" font-size="16" fill="#D7DADD" opacity="1">+ 创建</text>
+<line x1="4" y1="44.5" x2="316" y2="44.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<clipPath id="clip15"><rect x="8" y="45" width="304" height="347"/></clipPath><g clip-path="url(#clip15)">
+<g transform="translate(24 57) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<g transform="translate(40.6 57.8) scale(0.9)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5.2 8 8.4 2 5.2z"/><polyline points="2,8.2 8,11.4 14,8.2"/><polyline points="2,11 8,14.2 14,11"/></g></g>
+<text x="57" y="70.8" font-size="16" fill="#D7DADD">瓦片地图</text>
+<text x="129" y="70.8" font-size="16" fill="#838588">(4)</text>
+<g opacity="1">
+<g transform="translate(61.6 87.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5 13.5 7.5 8 10.5 2.5 7.5z"/></g></g>
+<text x="78" y="100.8" font-size="16" fill="#D7DADD">Weather</text>
+<g transform="translate(258 87) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></g></g>
+<g transform="translate(282 87) scale(1)" color="#D7DADD" opacity="0.32"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.6-1.3"/></g></g>
+</g>
+<line x1="41" y1="119.5" x2="149.5" y2="119.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<line x1="191.5" y1="119.5" x2="300" y2="119.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<text x="170.5" y="123.5" font-size="13" fill="#838588" text-anchor="middle">实体</text>
+<g opacity="1">
+<g transform="translate(61.6 135.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5 13.5 7.5 8 10.5 2.5 7.5z"/></g></g>
+<text x="78" y="148.8" font-size="16" fill="#D7DADD">Collision</text>
+<g transform="translate(258 135) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></g></g>
+<g transform="translate(282 135) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></g></g>
+</g>
+<rect x="37" y="161" width="267" height="24" rx="3" fill="#263D56"/>
+<g opacity="1">
+<g transform="translate(61.6 165.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5 13.5 7.5 8 10.5 2.5 7.5z"/></g></g>
+<text x="78" y="178.8" font-size="16" fill="#F2F4F6">Decoration</text>
+<rect x="210" y="165" width="38" height="16" rx="3" fill="#4C92D9" opacity="0.22"/>
+<text x="229" y="177.7" font-size="13" fill="#4C92D9" text-anchor="middle">活动</text>
+<g transform="translate(258 165) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></g></g>
+<g transform="translate(282 165) scale(1)" color="#D7DADD" opacity="0.32"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.6-1.3"/></g></g>
+</g>
+<g opacity="1">
+<g transform="translate(61.6 195.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5 13.5 7.5 8 10.5 2.5 7.5z"/></g></g>
+<text x="78" y="208.8" font-size="16" fill="#D7DADD">Ground</text>
+<g transform="translate(258 195) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></g></g>
+<g transform="translate(282 195) scale(1)" color="#D7DADD" opacity="0.32"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.6-1.3"/></g></g>
+</g>
+<text x="16" y="234" font-size="16" fill="#4C92D9" opacity="0.9">DontDestroyOnLoad（跨场幸存）</text>
+<line x1="16" y1="246.5" x2="304" y2="246.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<text x="16" y="266" font-size="16" fill="#4C92D9" opacity="0.9">Grass（根 6）</text>
+<line x1="16" y1="278.5" x2="304" y2="278.5" stroke="#39393D" stroke-width="1" stroke-linecap="butt"/>
+<g transform="translate(24 289) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></g></g>
+<g transform="translate(40.6 289.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="6" height="6"/></g></g>
+<text x="57" y="302.8" font-size="16" fill="#D7DADD">Player</text>
+<g transform="translate(61.6 319.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5 13.5 8 8 13.5 2.5 8z"/></g></g>
+<text x="78" y="332.8" font-size="16" fill="#D7DADD">Camera</text>
+<g transform="translate(61.6 349.8) scale(0.9)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.89" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="6" height="6"/></g></g>
+<text x="78" y="362.8" font-size="16" fill="#D7DADD">Weapon</text>
+</g>
+</g>
+</g>
+<text x="40" y="3148" font-size="22" fill="#F2F4F6" font-weight="700">图例 · 对应设计点</text>
+<text x="40" y="3192" font-size="14" fill="#C9CED4">层行单击 = 选中 = 活动图层；选中实体不清除活动图层（「活动」徽标留在原行）</text>
+<text x="40" y="3218" font-size="14" fill="#C9CED4">拖序 = 改 order：插入线处落下；跨「实体」分隔线落下 = 换到另一段，编辑器按新列表序重排 order</text>
+<text x="40" y="3244" font-size="14" fill="#C9CED4">上移 / 下移 / 移到实体之上（下）= 不用拖拽的等价操作；键盘：F2 重命名 · Ctrl+D 复制 · Del 删除</text>
+<text x="40" y="3270" font-size="14" fill="#C9CED4">新建层落在所选段里最靠近实体的一端，order 顺延，其他层的 order 不变；复制层紧贴源层、靠实体一</text>
+<text x="40" y="3292" font-size="14" fill="#C9CED4">侧</text>
+<text x="40" y="3318" font-size="14" fill="#C9CED4">图层操作（新建 / 删除 / 重命名 / 排序 / 开关）走结构轨 Undo（整场景快照）；绘制仍是格差分 Undo，</text>
+<text x="40" y="3340" font-size="14" fill="#C9CED4">记录所在图层</text>
+<text x="40" y="3366" font-size="14" fill="#C9CED4">设计点 U* 的权威文本 = ADR-027 D10（U18 = ADR-026 D3）</text>
+<rect x="740" y="3178" width="30.12" height="21" rx="10.5" fill="#354D66"/>
+<text x="747" y="3193" font-size="13" fill="#F2F4F6">U1</text>
+<text x="792" y="3192" font-size="14" fill="#C9CED4">选中 = 活动 = 笔刷目标（单概念）</text>
+<rect x="740" y="3204" width="30.12" height="21" rx="10.5" fill="#354D66"/>
+<text x="747" y="3219" font-size="13" fill="#F2F4F6">U2</text>
+<text x="792" y="3218" font-size="14" fill="#C9CED4">眼睛 = 持久化启用（运行时生效）；锁 = 会话态</text>
+<rect x="740" y="3230" width="30.12" height="21" rx="10.5" fill="#354D66"/>
+<text x="747" y="3245" font-size="13" fill="#F2F4F6">U3</text>
+<text x="792" y="3244" font-size="14" fill="#C9CED4">拖序跨分隔线 = 换段；分隔线两段都有层时才显示</text>
+<rect x="740" y="3256" width="30.12" height="21" rx="10.5" fill="#354D66"/>
+<text x="747" y="3271" font-size="13" fill="#F2F4F6">U5</text>
+<text x="792" y="3270" font-size="14" fill="#C9CED4">非空层删除弹确认（同 M11 D10 删除保护）</text>
+<rect x="740" y="3282" width="30.12" height="21" rx="10.5" fill="#354D66"/>
+<text x="747" y="3297" font-size="13" fill="#F2F4F6">U6</text>
+<text x="792" y="3296" font-size="14" fill="#C9CED4">无瓦片地图的场景不显示组</text>
+<rect x="740" y="3308" width="30.12" height="21" rx="10.5" fill="#354D66"/>
+<text x="747" y="3323" font-size="13" fill="#F2F4F6">U7</text>
+<text x="792" y="3322" font-size="14" fill="#C9CED4">Play 态只读，眼睛 / 锁定可切</text>
+<rect x="740" y="3334" width="30.12" height="21" rx="10.5" fill="#354D66"/>
+<text x="747" y="3349" font-size="13" fill="#F2F4F6">U8</text>
+<text x="792" y="3348" font-size="14" fill="#C9CED4">搜索态不显示图层组（与 Play 态场景组同一门控）</text>
+<rect x="740" y="3360" width="37.79" height="21" rx="10.5" fill="#354D66"/>
+<text x="747" y="3375" font-size="13" fill="#F2F4F6">U19</text>
+<text x="792" y="3374" font-size="14" fill="#C9CED4">新建 / 复制的层紧贴实体落点，不动其他层的 order</text>
+<text x="40" y="3430" font-size="22" fill="#F2F4F6" font-weight="700">已裁决（2026-11-27 用户拍板「都按推荐」）</text>
+<rect x="40" y="3460" width="30.12" height="21" rx="10.5" fill="#1F3D2A"/>
+<text x="47" y="3475" font-size="13" fill="#8AD591">R4</text>
+<text x="92" y="3474" font-size="14" fill="#C9CED4">场景没有瓦片地图时不显示「瓦片地图」组，新建入口只在瓦片面板</text>
+<text x="92" y="3498" font-size="14" fill="#7E858E">落点 ADR-027 D10 · 未取：始终显示组，组内给一行「新建瓦片地图…」——无瓦片地图的项目（如纯幸存者）会多出一行常驻噪声</text>
+<rect x="40" y="3516" width="30.12" height="21" rx="10.5" fill="#1F3D2A"/>
+<text x="47" y="3531" font-size="13" fill="#8AD591">R7</text>
+<text x="92" y="3530" font-size="14" fill="#C9CED4">脚本和层级行都用稳定的 layerId 标识图层：入档 u32、只增不复用，C# 按名解析后自缓存</text>
+<text x="92" y="3554" font-size="14" fill="#7E858E">落点 ADR-027 D2 · 未取：只用数组下标：删除后下标前移、复制恒追加尾部，删除对话框红字警示——最省字段，但脚本缓存的下标会静默指到别的层</text>
+</svg>

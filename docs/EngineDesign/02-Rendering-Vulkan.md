@@ -22,6 +22,7 @@
 - **提取-插值**（Luma `Application/RenderableManager.h`）：`std::array<FrameArena<RenderableTransform>,2>` + `packetBuffers` 双缓冲 + `activeBufferIndex` 原子切换 + `frameVersion`/`m_lastBuiltAlpha` 缓存跳过重建。**整套移植**（改命名空间与句柄类型）。
 - **视口剔除**：`SetViewport(camX, camY, w, h, zoom)` 外扩 `kMargin = 150px`（Luma 同款量级；像素风弹幕高速时 M1 实测调参）；编辑器 SceneView 模式 `ClearViewport()` 全量渲染（编辑相机与游戏相机不一致，Luma 注释过的坑）。
 - **2026-11-27 容量批 E5（ADR-025 D3）**：准备段按 256 实体 chunk 并行（各 chunk 独立键表 → 串行归并，包序/槽号与串行逐位同）；`SetExtractView` = 多视口并集 + margin 的提炼粗剔（准备期 0xFF 哨兵，SceneExtractor 仍逐 tick 更新 Renderable 状态 → 插值基线不破）；桶内 `order` 全同且 `seq` 单调时稳定排序为恒等，整桶跳过。50k 活跃收敛 scene **9.7→6.1ms**（600 帧 5.4ms；静态 50k 5.45ms）。
+- **2026-11-27 决策（[ADR-026](../ADR/ADR-026-Sprite-Sort-Exact-Order.md)，待实施）**：排序行将由「SortingLayer → orderTier → 批键 → order → 创建序」改为 **SortingLayer → order → 并列稳定**（同批键成段、段内池序），跨图集页严格按 order 排。orderTier 退出批键，改为先排序后合段；快路径 = 序列已按（层, order）非降则不重排。另增精灵「按 Y 排序」（`SpriteRenderer.flags` bit3，默认不勾）。spike（[报告](../Reports/2026-11-27-sort-exact-spike.md)）：不开 Y 排序没有可测出的代价，开 Y 排序 5 万可见包 +0.9ms。实施进度见 [M12](../Plans/M12/M12.md)。
 - **渲染不负责游戏语义**：Renderable 是渲染层的最小单位（sprite/text/particle-chunk/line），不知道实体为何物。
 
 ## 2. RHI 薄层（Vulkan 封装切面）
@@ -83,6 +84,8 @@ static_assert(sizeof(SpriteBatchKey) == 24 && std::is_trivially_copyable_v<Sprit
 ```
 
 同键连续 → 同一批。排序键 = `(SortingLayer, layerOrder, batchKey)`，稳定排序保证同层内序号可控（yami 的画家序 + Unity SortingLayer 心智模型）。
+
+> **2026-11-27 修订（[ADR-026](../ADR/ADR-026-Sprite-Sort-Exact-Order.md)，待实施）**：排序键改为 `(SortingLayer, order)`，并列按批键成段；上句的「层 → 批键」次序与 `orderTier` 位域（M8 批⑤ 的档位补丁）随实施移除。
 
 ### 3.2 图集（运行时侧）
 
