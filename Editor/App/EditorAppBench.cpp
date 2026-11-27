@@ -385,13 +385,17 @@ bool EditorApp::BenchVerdict(uint64_t frame, uint32_t playAliveAtStop) {
     // --bench-scene 裁决（2026-09-25）：无场景特定判据——只报数，退出码恒 0
     //（测量工具；判读归调用方/README 口径）。分解块与 survivor 同构、前缀独立。
     if (Launch().benchScene) {
-    const double bAvg = g_bench.benchFrameN ? g_bench.benchFrameSum / (double)g_bench.benchFrameN : 0.0;
-    const double bFps = bAvg > 0.0 ? 1000.0 / bAvg : 0.0;
-    const double bSegN = g_bench.benchFrameN ? (double)g_bench.benchFrameN : 1.0;
-    BenchPrintSegAvg("[bench-scene]", bSegN);
-    std::printf("[bench-scene] RESULT frames=%u warmup=%u alive=%u frameAvg=%.2fms "
-                "fps=%.0f => REPORT\n",
-                (unsigned)frame, (unsigned)kBenchWarmup, playAliveAtStop, bAvg, bFps);
+        const double bAvg = g_bench.benchFrameN ? g_bench.benchFrameSum / (double)g_bench.benchFrameN : 0.0;
+        const double bFps = bAvg > 0.0 ? 1000.0 / bAvg : 0.0;
+        const double bSegN = g_bench.benchFrameN ? (double)g_bench.benchFrameN : 1.0;
+        // segs = 停跑帧的绘制段数（RenderableManager::Stats.segments——ADR-026 S1
+        // 观察项；Y 排序断批读数用）
+        const uint32_t segs = Viewport().Renderables().LastStats().segments;
+        BenchPrintSegAvg("[bench-scene]", bSegN);
+        std::printf("[bench-scene] RESULT frames=%u warmup=%u alive=%u frameAvg=%.2fms "
+                    "fps=%.0f segs=%u => REPORT\n",
+                    (unsigned)frame, (unsigned)kBenchWarmup, playAliveAtStop, bAvg, bFps,
+                    (unsigned)segs);
     BenchPrintSimBreakdown("[bench-scene]", bSegN); // 分解块与 survivor 同构（#29 单源）
     BenchPrintSpikeAttribution("[bench-scene]");
     }

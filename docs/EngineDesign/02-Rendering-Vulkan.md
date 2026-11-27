@@ -12,7 +12,7 @@
 
 ```
 ① 提取 Extract     ：从双缓冲帧数据（S_n-1/S_n）按 alpha 插值出本帧 Renderable 列表（视口剔除 + margin）
-② 排序 Sort        ：SortingLayer → orderTier(order>>12 分段) → 批键 → order(+32768) → 创建序，稳定排序（M8 批⑤：tier 使跨纹理页负序背景整批垫底——原「层→批键」跨页先后由 hash 伪随机定，独立图集页背景 sortOrder 再小也压不到别页实体之下）
+② 排序 Sort        ：SortingLayer → order → 并列稳定（[ADR-026](../ADR/ADR-026-Sprite-Sort-Exact-Order.md) D1/D2，M12 批① 2026-11-28 落地）——包序列按（层, order）非降，同 (层, order) 的包同批键相邻成段、段间按桶序、段内按池序；跨纹理页严格按 order 排，先排序后合段。可见桶 order 全同则不扫包，否则逐层稳定计数排序。原「SortingLayer → orderTier(order>>12 分段) → 批键 → order → 创建序」（M8 批⑤ 档位补丁）撤销
 ③ 合批 Batch       ：POD 批键哈希分桶 → 顶点/实例写入帧环形缓冲 → 生成 RenderPacket
 ④ 录制/提交 Record ：按 pass 录制次级命令缓冲，主命令缓冲只做 pass 间依赖，提交队列
 ```
@@ -21,8 +21,10 @@
 
 - **提取-插值**（Luma `Application/RenderableManager.h`）：`std::array<FrameArena<RenderableTransform>,2>` + `packetBuffers` 双缓冲 + `activeBufferIndex` 原子切换 + `frameVersion`/`m_lastBuiltAlpha` 缓存跳过重建。**整套移植**（改命名空间与句柄类型）。
 - **视口剔除**：`SetViewport(camX, camY, w, h, zoom)` 外扩 `kMargin = 150px`（Luma 同款量级；像素风弹幕高速时 M1 实测调参）；编辑器 SceneView 模式 `ClearViewport()` 全量渲染（编辑相机与游戏相机不一致，Luma 注释过的坑）。
-- **2026-11-27 容量批 E5（ADR-025 D3）**：准备段按 256 实体 chunk 并行（各 chunk 独立键表 → 串行归并，包序/槽号与串行逐位同）；`SetExtractView` = 多视口并集 + margin 的提炼粗剔（准备期 0xFF 哨兵，SceneExtractor 仍逐 tick 更新 Renderable 状态 → 插值基线不破）；桶内 `order` 全同且 `seq` 单调时稳定排序为恒等，整桶跳过。50k 活跃收敛 scene **9.7→6.1ms**（600 帧 5.4ms；静态 50k 5.45ms）。
-- **2026-11-27 决策（[ADR-026](../ADR/ADR-026-Sprite-Sort-Exact-Order.md)，待实施）**：排序行将由「SortingLayer → orderTier → 批键 → order → 创建序」改为 **SortingLayer → order → 并列稳定**（同批键成段、段内池序），跨图集页严格按 order 排。orderTier 退出批键，改为先排序后合段；快路径 = 序列已按（层, order）非降则不重排。另增精灵「按 Y 排序」（`SpriteRenderer.flags` bit3，默认不勾）。spike（[报告](../Reports/2026-11-27-sort-exact-spike.md)）：不开 Y 排序没有可测出的代价，开 Y 排序 5 万可见包 +0.9ms。实施进度见 [M12](../Plans/M12/M12.md)。
+- **2026-11-27 容量批 E5（ADR-025 D3）**：准备段按 256 实体 chunk 并行（各 chunk 独立键表 → 串行归并，包序/槽号与串行逐位同）；`SetExtractView` = 多视口并集 + margin 的提炼粗剔（准备期 0xFF 哨兵，SceneExtractor 仍逐 tick 更新 Renderable 状态 → 插值基线不破）。50k 活跃收敛 scene **9.7→6.1ms**（600 帧 5.4ms；静态 50k 5.45ms）。桶内排序门控（`order` 全同且 `seq` 单调时跳过）已随 ADR-026 落地退役，由全局排序的快路径取代。
+- **2026-11-27 决策（[ADR-026](../ADR/ADR-026-Sprite-Sort-Exact-Order.md)）**：排序规则 = **SortingLayer → order → 并列稳定**（同批键成段、段内池序），跨图集页严格按 order 排；orderTier 退出批键，先排序后合段。spike（[报告](../Reports/2026-11-27-sort-exact-spike.md)）：不开 Y 排序没有可测出的代价，开 Y 排序 5 万可见包 +0.9ms。
+  - **排序本体已实施（M12 批①，2026-11-28）**：桶序 =（层, 桶内最小 order, 哈希），只决定并列成段时谁在前；分桶搬运后，可见桶 order 全同 ⇒ 已有序、不扫包，否则逐层稳定计数排序（16 位 order）。批键哈希保留档位中值盐位，原档 16 内容的哈希逐位不变（存量同序并列不翻面）。`Stats.segments` = 绘制段数。实测：bench-combat-50k 平静态 61fps、scene 不劣于基线、绘制段数 4 不变（[DevLog](../DevLog/2026-11-28-m12-b1-exact-sort.md)）。
+  - **按 Y 排序（`SpriteRenderer.flags` bit3，默认不勾）= M12 批②，待开工**；进度见 [M12](../Plans/M12/M12.md)。
 - **渲染不负责游戏语义**：Renderable 是渲染层的最小单位（sprite/text/particle-chunk/line），不知道实体为何物。
 
 ## 2. RHI 薄层（Vulkan 封装切面）
@@ -77,15 +79,13 @@ struct SpriteBatchKey {                       // 全部 pack 进 POD，构造时
     uint32_t filter  : 2;                     // Point(像素风默认)/Linear
     uint32_t wrap    : 2;
     uint32_t layer   : 10;                    // SortingLayer id（≤1024 层）
-    uint32_t _pad    : 16;
-    uint64_t hash;                            // boost-hash_combine(0x9e3779b9...) 预计算
+    uint32_t _pad    : 14;                    // 含原 orderTier:6（M8 批⑤）——ADR-026 D2 退役，order 不进批键
+    uint64_t hash;                            // boost-hash_combine(0x9e3779b9...) 预计算；混合面留盐位 16<<14
 };
 static_assert(sizeof(SpriteBatchKey) == 24 && std::is_trivially_copyable_v<SpriteBatchKey>);
 ```
 
-同键连续 → 同一批。排序键 = `(SortingLayer, layerOrder, batchKey)`，稳定排序保证同层内序号可控（yami 的画家序 + Unity SortingLayer 心智模型）。
-
-> **2026-11-27 修订（[ADR-026](../ADR/ADR-026-Sprite-Sort-Exact-Order.md)，待实施）**：排序键改为 `(SortingLayer, order)`，并列按批键成段；上句的「层 → 批键」次序与 `orderTier` 位域（M8 批⑤ 的档位补丁）随实施移除。
+同键连续 → 同一批。排序规则 = `(SortingLayer, order)` 精确序，并列按批键成段、段内池序（[ADR-026](../ADR/ADR-026-Sprite-Sort-Exact-Order.md) D1，M12 批① 2026-11-28 落地）；桶内搬运序 =（层, 桶内最小 order, 哈希）。原 `(SortingLayer, layerOrder, batchKey)` 与 `orderTier` 档位（M8 批⑤ 的补丁）已撤销——它让同档位跨图集页的先后由批哈希定，order 不参与。批键哈希对原档 16 内容逐位不变（盐位保留），存量同序并列跨页的先后不翻面。
 
 ### 3.2 图集（运行时侧）
 
@@ -102,7 +102,7 @@ static_assert(sizeof(SpriteBatchKey) == 24 && std::is_trivially_copyable_v<Sprit
 
 地形（Tilemap）走路径 B 的**chunk 烘焙缓存**：16×16 tile/chunk → 一次生成静态顶点段，脏 chunk 才重建（Editor-RPG2D `Chunk.cpp` 思路 + duality dirty-rect 协议，详见 05/03 文档 Tilemap 节）。
 
-> **2026-11-08 修订（[ADR-021 D1](../ADR/ADR-021-Tilemap-Data-Rendering-Navigation.md)，M9 追认）**：Tilemap 渲染**改判路径 A**——chunk 烘焙为精灵实例段（每 tile 一 quad，走既有实例化合批），脏 chunk 才重建、上传 ≤4 chunk/帧；地形层 sortingLayer + orderTier 垫底；编辑器/运行时同一提取路径。理由 = TD 地图 ~1k quads ≪ 10 万实例基线，路径 B 带宽收益在 2D 模板规模不成立，省顶点管线基建。上段路径 B 条款转触发登记（tilemap 实例量实测成渲染热点再评估）；路径 B 本身仍未实现（RHI.h:5 注）。
+> **2026-11-08 修订（[ADR-021 D1](../ADR/ADR-021-Tilemap-Data-Rendering-Navigation.md)，M9 追认）**：Tilemap 渲染**改判路径 A**——chunk 烘焙为精灵实例段（每 tile 一 quad，走既有实例化合批），脏 chunk 才重建、上传 ≤4 chunk/帧；地形层 sortingLayer + orderTier 垫底；编辑器/运行时同一提取路径。理由 = TD 地图 ~1k quads ≪ 10 万实例基线，路径 B 带宽收益在 2D 模板规模不成立，省顶点管线基建。上段路径 B 条款转触发登记（tilemap 实例量实测成渲染热点再评估）；路径 B 本身仍未实现（RHI.h:5 注）。排序句后由 [ADR-026](../ADR/ADR-026-Sprite-Sort-Exact-Order.md) D5 修订：地形带普通 order（−32768，数值不变），无档位特权——M12 批① 落地 2026-11-28。
 
 ### 3.4 Sprite 着色器（GLSL 草案）
 

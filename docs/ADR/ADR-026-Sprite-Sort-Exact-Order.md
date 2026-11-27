@@ -1,7 +1,7 @@
 # ADR-026：精灵排序改版——按（sortingLayer, order）精确排序 + 可选按 Y 排序
 
 - 日期：2026-11-27（排序 spike 同日出数；**D1–D7 用户 2026-11-27 拍板「都按推荐」**）
-- 状态：**已采纳，待实施**（实现排期 = [M12 批①②](../Plans/M12/M12.md)）。spike 结论与数字 = [排序 spike 报告](../Reports/2026-11-27-sort-exact-spike.md)（spike 代码未入库，补丁同目录）。
+- 状态：**已采纳；D1 / D2 / D4 / D5 + S1 已实施**（[M12 批①](../Plans/M12/2026-11-27-b1-exact-sort.md)，机器面 2026-11-28，[DevLog](../DevLog/2026-11-28-m12-b1-exact-sort.md)；实施注记见文末）。**D3 + S2（按 Y 排序）= [M12 批②](../Plans/M12/M12.md)，待开工**。spike 结论与数字 = [排序 spike 报告](../Reports/2026-11-27-sort-exact-spike.md)（spike 代码未入库，补丁同目录）。
 - 影响：[02-Rendering §1 排序行 / §3.1](../EngineDesign/02-Rendering-Vulkan.md)（现行排序契约，本 ADR 推翻）· [03-ECS](../EngineDesign/03-ECS-Runtime.md)（`SpriteRenderer.flags` bit3）· [05-Editor](../EngineDesign/05-Editor.md)（精灵渲染器「按 Y 排序」勾选行）· [08 路线图 §3](../EngineDesign/08-Development-Roadmap.md)（bench-combat-50k 门禁）· [ADR-021 D1](./ADR-021-Tilemap-Data-Rendering-Navigation.md)（地形 tier 8 垫底条款，由 [ADR-027](./ADR-027-Tilemap-Layers.md) 接续）· M8 批⑤ orderTier（[DevLog 2026-10-11](../DevLog/2026-10-11-m8-b5-night-template-daynight.md)，撤销）
 - 前置：[ADR-025 D3](./ADR-025-Entity-Capacity-LOD.md)（E5 提取并行 = 本改动的测量基线）· [战斗场景验证 §4.3 G5](../Plans/M9/2026-11-26-q2-combat-scene-validation.md)（同根因缺口登记）
 
@@ -91,6 +91,17 @@
 - 正向：跨页叠放可预期，与主流引擎心智一致；瓦片图层只是普通 order，多层瓦片不再需要排序带和层数上限；G5 有了根治路径；脚本运行时写 order 不再与图层冲突。
 - 代价 / 风险：渲染器热路径改动（排序是全局不变量，出错影响所有画面）；开 Y 排序后断批增加，需把参与 Y 排序的精灵打进同一图集页；并列末位口径变化（D4）；多 sortingLayer 与编辑器双视口的成本 spike 未覆盖。
 - 未做：命名排序图层；图层与精灵按 Y 混排（瓦片作为 Y 排序对象）；粒子并入排序；图集打包分组策略；超高地图（高度 ≥ 32767px）的按 Y 排序精度（order 缩放系数）。
+
+## 实施注记（2026-11-28，M12 批①；D-①a / D-①b 待追认）
+
+批① 落了 D1 / D2 / D4 / D5 与 S1。与上文字面有出入或字面没写到的地方：
+
+- **D-①a 批键哈希保留盐位。** `MakeBatchKey` 的混合面留下 M8 批⑤ 档位中值位（`16<<14`，`kKeyHashSalt`）。`orderTier` 虽然退出批键，但同序并列跨页的先后 = 哈希序：混合面一并清掉的话全部哈希都变，存量场景里同 order、不同页、相互重叠的精灵每一对都有五成概率翻面。留盐位后原档 16 内容（order 0–4095）的哈希逐位不变；order < 0 或 ≥ 4096 的内容哈希仍会变——哈希不能依赖 order，否则同页不同 order 的相邻包合不成一段。单测 6 条金值钉住。
+- **D-①b `Entry::seq` 保留为创建序戳**，不再参与排序（D4）。`sortKey` 低 24 位仍可读创建序，供对拍与调诊。
+- **快路径比 D2 写的更省。** D2 写「序列已按（层, order）非降则不重排」。实现先在桶级判「可见桶 order 全同」，命中则每桶恰一段、段间按最小 order 递增，连包都不扫；只有桶内 order 不全同时才扫序列，再按层决定是否重排（层内已有序则跳过）。不开 Y 排序的常态零成本由此兑现。
+- **`Stats.segments` 语义**：快路径下 = 可见桶数；重排路径在排序后的序列上数（相邻包批键不同 = 换段）。`--bench-scene` RESULT 行带 `segs=`。
+- **单测台账 36,085 → 35,946**：旧 `TestSortStability` 的 196 条只对拍 `std::stable_sort`、不触碰引擎代码，且其模拟的桶内补排已退役；新增 57 条全部落真实 `Extract`（跨页 / 并列 / 多层 / 12 seed 孪生对拍 / `segments` / 哈希金值）。
+- **D7 实测**：bench-combat-50k 平静态 61fps，scene 不劣于同会话基线（交错九对，去两对外部争用后中位 +0.06ms），`segs=4` 不变；bench-mow 不回退；金回放三档 `mismatches=0`；回归 full 47/47。「同序并列成段」单测 = `A0 B0 A0` 一段、`A0 A1 B1` 两段。明细见 [DevLog](../DevLog/2026-11-28-m12-b1-exact-sort.md)。E5 记录的 6.1ms / 65fps 在这次会话里连改前基线都复现不出（同会话基线 scene 6.6–7.0ms、59–61fps，机器有约 2 核的环境负载），所以「不劣于」按同会话交错对照读，不按 6.1ms 的绝对值。
 
 ## 参考
 

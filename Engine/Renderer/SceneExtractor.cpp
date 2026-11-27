@@ -15,8 +15,8 @@
 namespace lemon::renderer {
 
 namespace {
-/// 地形垫底序（批② D-②c：orderTier 8 = int16 域最低档；现网 Ground -100/tier 15、
-/// 实体 ≥0/tier 16——跨纹理页整批垫底，M8 批⑤ orderTier 先例）
+/// 地形垫底序（M9 批② D-②c；ADR-026 D5：int16 最小 order——数值不变。排序改精确序
+/// 后不再有档位，地形仍先于一切实体（Ground -100、实体 ≥0）绘制）
 constexpr int16_t kTerrainOrder = -32768;
 /// 脏 chunk 重建预算（ADR-021 D1：≤4/帧防尖峰；02 §5 口径平移）
 constexpr uint32_t kChunkRebuildBudget = 4;

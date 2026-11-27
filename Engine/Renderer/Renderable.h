@@ -2,8 +2,8 @@
 // 职责边界：Renderable 是渲染层最小单位（sprite/text/particle-chunk/line），不知道实体为何物。
 //   * 模拟侧（60Hz 固定 tick）：BeginSimTick() 翻转双缓冲 → SetTransform/SetColor 写当前帧
 //   * 渲染侧（每渲染帧）：SetViewport(世界矩形+margin) → Extract(alpha) 得到剔除+插值后的
-//     有序 SpritePacket 视图（排序：SortingLayer → orderTier(=order>>12 分段) →
-//     批键 hash → order → seq，稳定——tier 使跨纹理页负序背景可整批垫底，M8 批⑤）
+//     有序 SpritePacket 视图（排序契约 ADR-026 D1：SortingLayer → order → 并列稳定——
+//     同批键相邻成段、段间按桶序、段内按池序；跨纹理页严格按 order 排，先排序后合段）
 // M2 的 ECS 提取系统把 Transform2D/SpriteRenderer 组件灌进本管理器；bench 直接驱动。
 #pragma once
 
@@ -30,36 +30,33 @@ struct SpriteBatchKey {
     uint32_t filter : 2;
     uint32_t wrap : 2;      // M1 恒 Clamp；进键保语义完整
     uint32_t layer : 10;    // SortingLayer id（≤1024 层）
-    uint32_t orderTier : 6; // order>>12 偏移 +16（0..31；M8 批⑤：跨批绘制序语义位）
-    uint32_t _pad : 8;
+    uint32_t _pad : 14;     // 含原 orderTier:6（M8 批⑤）——ADR-026 D2 退役，order 不进批键
     uint64_t hash;          // 构造时预计算（boost hash_combine 0x9e3779b9）
 
     constexpr bool SameBatch(const SpriteBatchKey& r) const {
         return hash == r.hash && textureAtlas == r.textureAtlas && blend == r.blend &&
-               filter == r.filter && wrap == r.wrap && layer == r.layer &&
-               orderTier == r.orderTier;
+               filter == r.filter && wrap == r.wrap && layer == r.layer;
     }
 };
 static_assert(sizeof(SpriteBatchKey) == 24 && __is_trivially_copyable(SpriteBatchKey),
               "POD 批键 24B（02 §3.1）");
 
-/// orderTier = order>>12 + 16（int16 order → 0..31；16 = tier 0 中值）
-constexpr uint32_t OrderTierOf(int16_t order) {
-    return (uint32_t)((order >> 12) + 16);
-}
+/// 批键哈希混合面的盐位 = M8 批⑤ 档位中值（16<<14，落在 layer:10 之上）。orderTier
+/// 已退出批键（ADR-026 D2），但同序并列跨页的先后 = 哈希序：盐位不动则原档 16 内容
+/// （order 0..4095）的批键哈希逐位不变，存量并列画面不翻面。位值无语义，只为哈希稳定
+constexpr uint32_t kKeyHashSalt = 16u << 14;
 
 constexpr SpriteBatchKey MakeBatchKey(uint32_t atlasIndex, BlendKind blend, FilterKind filter,
-                                      uint32_t layer, uint32_t orderTier = 16u) {
+                                      uint32_t layer) {
     SpriteBatchKey k{};
     k.textureAtlas = atlasIndex;
     k.blend = (uint32_t)blend;
     k.filter = (uint32_t)filter;
     k.wrap = 0;
     k.layer = layer;
-    k.orderTier = orderTier;
     uint64_t h = 0x9e3779b97f4a7c15ull ^ (uint64_t)atlasIndex;
     h ^= (uint64_t)((uint32_t)blend | ((uint32_t)filter << 4) | (layer << 8) |
-                    (orderTier << 14)) + 0x9e3779b9 +
+                    kKeyHashSalt) + 0x9e3779b9 +
          (h << 6) + (h >> 2);
     k.hash = h;
     return k;
@@ -67,8 +64,9 @@ constexpr SpriteBatchKey MakeBatchKey(uint32_t atlasIndex, BlendKind blend, Filt
 
 // ------------------------------------------------------------ 提取产物 ----
 struct SpritePacket {
-    uint64_t sortKey; // layer<<56 | keyHash 摘要<<40 | order<<24 | seq（槽内稳定全序；
-                   //  跨批序归槽比较器 layer→orderTier→hash，见 Extract）
+    uint64_t sortKey; // layer<<56 | keyHash 摘要<<40 | order<<24 | seq（创建序戳）——包
+                   //  自带的排序三元组；绘制序 = 包序列本身（Extract 全局稳定排序），
+                   //  sortKey 供读取 order/layer 与同值对拍，不是比较键
     SpriteBatchKey key;
     uint32_t spriteId;
     uint32_t colorBits;
@@ -165,17 +163,22 @@ public:
         uint32_t visible = 0;
         uint32_t culled = 0;
         uint32_t droppedSprites = 0; // 键表满（kMaxSpriteKeys）：超限键的精灵不渲染
+        uint32_t segments = 0;       // 绘制段数（相邻包批键不同 = 换段；观察项，ADR-026 S1）
     };
     const Stats& LastStats() const { return stats_; }
 
 private:
+    /// 包序列的层内稳定计数排序（16 位偏置 order，值域 [lo, hi]）——Extract 的非
+    /// 快路径；稳定性即 ADR-026 D4 并列契约（同 (layer, order) 保持搬运序）
+    void StableSortByOrder(SpritePacket* pk, uint32_t n, uint32_t lo, uint32_t hi);
+
     struct Entry {
         RenderableDesc desc;
         uint32_t alive = 0;
         Vec2 prevPos, curPos;
         float prevRot = 0, curRot = 0;
         Vec2 prevScale{1, 1}, curScale{1, 1};
-        uint32_t seq = 0; // 稳定排序末位
+        uint32_t seq = 0; // 创建序戳（ADR-026 D4：并列末位 = 池序，seq 不再参与排序）
     };
     std::vector<Entry> entries_;
     std::vector<uint32_t> free_;
@@ -220,6 +223,8 @@ private:
     std::vector<uint8_t> visible_;             // 逐实体剔除结果（E5 并行段）
     std::vector<uint32_t> chunkSlotCounts_;    // chunkCount × kMaxSpriteKeys（计数 → 游标）
     std::vector<uint32_t> chunkCulled_;        // 逐 chunk 剔除数（归并 stats）
+    std::vector<uint32_t> sortHist_;           // 计数排序直方图（65536 桶；首次重排时分配）
+    std::vector<SpritePacket> sortTmp_;        // 计数排序搬运缓冲（只增不减 → 稳态零分配）
 
     // 帧内共享预计算（Extract 首次调用时构建；同 (simVersion, alpha) 的后续视口复用）
     struct Prepared {
@@ -231,11 +236,11 @@ private:
         SpriteBatchKey key;
         uint32_t atlasIndex;
         uint32_t count, cursor;
-        // E5：排序门控——桶内 order 全同且 sortKey 的 seq 随准备序单调时，稳定
-        // 排序是恒等变换，可整桶跳过（50k 平铺场省一次 stable_sort）
-        uint32_t lastSeq = 0;
+        // 桶序与快路径统计（准备段归并时累计，视口无关）：minOrder = 桶内最小 order
+        //（偏置值），桶序按（layer, minOrder, hash）；桶内 order 全同的可见桶各自恰
+        // 成一段 → 序列天然按 (layer, order) 非降，Extract 免扫包
         uint32_t firstOrder = 0;
-        bool seqMonotonic = true;
+        uint32_t minOrder = 0xFFFF;
         bool orderUniform = true;
     };
     // E5 并行准备：固定 256 实体一 chunk，各 chunk 独立键表（≤64 键），串行归并

@@ -1,6 +1,7 @@
 #include "Renderer/Renderable.h"
 
 #include <algorithm>
+#include <cstring>
 
 #include "Core/JobSystem.h"
 #include "Core/Log.h"
@@ -12,6 +13,11 @@ namespace {
 // E5：并行提取的 chunk 粒度——256 实体一 chunk（局部键表 64 键）；每任务吃 8 个
 // chunk（≈2048 实体），任务数 ~25 @50k，远低于逐 chunk 的 196 个 packaged_task 开销
 constexpr uint32_t kChunkGrain = 8;
+// ADR-026：order 是 int16，偏置后占 16 位（sortKey 的 [24, 40)）——计数排序值域
+constexpr uint32_t kOrderDomain = 65536;
+inline uint32_t BiasedOrderOf(const SpritePacket& p) {
+    return (uint32_t)((p.sortKey >> 24) & 0xFFFFull);
+}
 } // namespace
 
 uint32_t RenderableManager::Create(const RenderableDesc& desc) {
@@ -211,15 +217,14 @@ std::span<const SpritePacket> RenderableManager::Extract(const AtlasRegistry& at
                         }
                     }
 
-                    const uint32_t tier = OrderTierOf(e.desc.order);
-
+                    // 批键 = 图集页 × 混合 × 过滤 × 层（order 不进键——ADR-026 D2：
+                    // 先排序后合段，同页不同 order 的相邻包可合一批）
                     uint32_t li = 0;
                     while (li < ch.keyCount) {
                         const KeyDesc& kd = ch.keys[li];
                         if (kd.atlasIndex == spr.atlasIndex && kd.key.blend == e.desc.blend &&
                             kd.key.filter == e.desc.filter &&
-                            kd.key.layer == e.desc.sortingLayer &&
-                            kd.key.orderTier == tier)
+                            kd.key.layer == e.desc.sortingLayer)
                             break;
                         ++li;
                     }
@@ -231,7 +236,7 @@ std::span<const SpritePacket> RenderableManager::Extract(const AtlasRegistry& at
                         }
                         ch.keys[li].key = MakeBatchKey(spr.atlasIndex, (BlendKind)e.desc.blend,
                                                        (FilterKind)e.desc.filter,
-                                                       e.desc.sortingLayer, tier);
+                                                       e.desc.sortingLayer);
                         ch.keys[li].atlasIndex = spr.atlasIndex;
                         ++ch.keyCount;
                     }
@@ -262,7 +267,7 @@ std::span<const SpritePacket> RenderableManager::Extract(const AtlasRegistry& at
             fillChunk(0, chunkCount);
         }
 
-        // 串行归并（chunk 序 = 实体序）：局部键 → 全局槽号 + 排序门控统计
+        // 串行归并（chunk 序 = 实体序）：局部键 → 全局槽号 + 桶序/快路径统计
         slotCount_ = 0;
         stats_.droppedSprites = 0;
         uint8_t localToGlobal[kMaxSpriteKeys];
@@ -275,7 +280,6 @@ std::span<const SpritePacket> RenderableManager::Extract(const AtlasRegistry& at
                        !(slots_[si].key.blend == kd.key.blend &&
                          slots_[si].key.filter == kd.key.filter &&
                          slots_[si].key.layer == kd.key.layer &&
-                         slots_[si].key.orderTier == kd.key.orderTier &&
                          slots_[si].atlasIndex == kd.atlasIndex))
                     ++si;
                 if (si == slotCount_) {
@@ -283,13 +287,9 @@ std::span<const SpritePacket> RenderableManager::Extract(const AtlasRegistry& at
                         localToGlobal[li] = 0xFF;
                         continue;
                     }
+                    slots_[si] = KeySlot{};
                     slots_[si].key = kd.key;
                     slots_[si].atlasIndex = kd.atlasIndex;
-                    slots_[si].count = 0;
-                    slots_[si].lastSeq = 0;
-                    slots_[si].firstOrder = 0;
-                    slots_[si].seqMonotonic = true;
-                    slots_[si].orderUniform = true;
                     ++slotCount_;
                 }
                 localToGlobal[li] = (uint8_t)si;
@@ -308,16 +308,12 @@ std::span<const SpritePacket> RenderableManager::Extract(const AtlasRegistry& at
                 }
                 pr.slot = g;
                 KeySlot& sl = slots_[g];
-                const uint32_t seq = (uint32_t)(pr.p.sortKey & 0xFFFFFFull);
-                const uint32_t ord = (uint32_t)((pr.p.sortKey >> 24) & 0xFFFFull);
-                if (sl.count == 0) {
-                    sl.lastSeq = seq;
+                const uint32_t ord = BiasedOrderOf(pr.p);
+                if (sl.count == 0)
                     sl.firstOrder = ord;
-                } else {
-                    if (seq < sl.lastSeq) sl.seqMonotonic = false;
-                    if (ord != sl.firstOrder) sl.orderUniform = false;
-                }
-                sl.lastSeq = seq;
+                else if (ord != sl.firstOrder)
+                    sl.orderUniform = false;
+                if (ord < sl.minOrder) sl.minOrder = ord;
                 ++sl.count;
             }
         }
@@ -332,7 +328,7 @@ std::span<const SpritePacket> RenderableManager::Extract(const AtlasRegistry& at
         preparedExtractVersion_ = extractViewVersion_;
     }
 
-    // ---- per-viewport 段：剔除 + 计数 + 分桶 + 桶内补排 -------------------------
+    // ---- per-viewport 段：剔除 + 计数 + 分桶 + 全局排序 -------------------------
     // E5：剔除/计数与分桶搬运按准备段同一 chunk 切分并行（逐 chunk 私有计数行 +
     // 串行前缀 = 桶内固定实体序；scatter 只写自身目标位，结果与串行逐位相同）。
     const uint32_t prepCount = (uint32_t)prepared_.size();
@@ -347,6 +343,7 @@ std::span<const SpritePacket> RenderableManager::Extract(const AtlasRegistry& at
     for (uint32_t si = 0; si < slotCount_; ++si) slots_[si].count = 0;
     if (prepCount == 0 || slotCount_ == 0) {
         stats_.visible = 0;
+        stats_.segments = 0;
         builtSimVersion_ = simVersion_;
         builtViewportVersion_ = viewportVersion_;
         builtExtractVersion_ = extractViewVersion_;
@@ -389,19 +386,18 @@ std::span<const SpritePacket> RenderableManager::Extract(const AtlasRegistry& at
         }
     };
 
-    // 桶序即绘制序（Bake 按连续同键段录制，下游无重排）：偏移须按（layer,
-    // orderTier, hash）分配——首遇序会把先创建的高层整桶画到低层下面，违背排序
-    // 契约。orderTier（M8 批⑤）：order>>12 分段——跨纹理页的负序背景整批垫底
-    // （批连续性约束下单包排序无法跨批插序；tier 间不混批 = 同批内序不受扰）
+    // 桶的搬运序（ADR-026 D2）=（layer, 桶内最小 order, hash）。桶序不再是绘制序——
+    // 绘制序由下方全局排序定，桶序只决定两件事：并列成段时谁在前，以及「可见桶
+    // order 全同」的常见场景是否天然有序（快路径免扫包）。首遇序会让先创建的高层
+    // 整桶排到低层前面，同样不可用
     uint8_t order[kMaxSpriteKeys];
     for (uint32_t si = 0; si < slotCount_; ++si) order[si] = (uint8_t)si;
     std::sort(order, order + slotCount_, [&](uint8_t a, uint8_t b) {
         const KeySlot& sa = slots_[a];
         const KeySlot& sb = slots_[b];
-        return sa.key.layer != sb.key.layer   ? sa.key.layer < sb.key.layer
-               : sa.key.orderTier != sb.key.orderTier
-                   ? sa.key.orderTier < sb.key.orderTier
-                   : sa.key.hash < sb.key.hash;
+        return sa.key.layer != sb.key.layer ? sa.key.layer < sb.key.layer
+               : sa.minOrder != sb.minOrder ? sa.minOrder < sb.minOrder
+                                            : sa.key.hash < sb.key.hash;
     });
 
     const bool useJobs = jobs != nullptr && prepCount >= 1024;
@@ -447,19 +443,50 @@ std::span<const SpritePacket> RenderableManager::Extract(const AtlasRegistry& at
         scatterChunk(0, chunkCount);
     }
 
-    // order 语义存在时桶内补排；全零且 seq 单调（排序恒等）的桶跳过
+    // ---- 全局排序（ADR-026 D1/D2/D4）：sortingLayer → order → 并列稳定 ----------
+    // 绘制序的唯一契约 = 包序列按 (layer, order) 非降；并列保持分桶搬运序（桶序 →
+    // 桶内池序）。快路径：可见桶 order 全同 ⇒ 每桶恰一段、段间按 minOrder 递增 ⇒
+    // 序列已有序，不扫包——不开 Y 排序的常态零成本（取代 E5 的桶内排序门控；桶内
+    // stable_sort 已退役，不与本排序叠加）。否则逐层检查：序列已按层成段，层内已
+    // 按 order 非降则跳过，不然稳定计数排序（O(n + 值域)；朴素 std::sort 在 5 万可见
+    // 包上 +3.3ms，见排序 spike 报告）
+    bool needScan = false;
+    uint32_t segments = 0;
     for (uint32_t si = 0; si < slotCount_; ++si) {
-        const KeySlot& sl = slots_[si];
-        if (sl.seqMonotonic && sl.orderUniform) continue;
-        const uint32_t s0 = sl.cursor;
-        const uint32_t s1 = s0 + sl.count;
-        // stable（#45）：sortKey 末 24 位装创建序——16.7M 次创建后回绕产生
-        // 同键并列，非稳定 sort 帧间可变（alpha 混合跳）；stable 并列按池序
-        std::stable_sort(packets_.begin() + s0, packets_.begin() + s1,
-                         [](const SpritePacket& a, const SpritePacket& b) {
-                             return a.sortKey < b.sortKey;
-                         });
+        if (slots_[si].count == 0) continue;
+        if (!slots_[si].orderUniform) {
+            needScan = true;
+            break;
+        }
+        ++segments; // 全同桶各成一段，相邻桶批键必不同
     }
+    if (needScan) {
+        SpritePacket* pk = packets_.data();
+        const uint32_t n = packetsVisible_;
+        segments = 0;
+        uint32_t b = 0;
+        while (b < n) {
+            const uint64_t layer = pk[b].sortKey >> 56;
+            uint32_t e = b;
+            uint32_t lo = 0xFFFFu, hi = 0u;
+            bool sorted = true;
+            uint32_t prev = 0;
+            while (e < n && (pk[e].sortKey >> 56) == layer) {
+                const uint32_t ord = BiasedOrderOf(pk[e]);
+                if (ord < prev) sorted = false;
+                prev = ord;
+                if (ord < lo) lo = ord;
+                if (ord > hi) hi = ord;
+                ++e;
+            }
+            if (!sorted) StableSortByOrder(pk + b, e - b, lo, hi);
+            ++segments; // 段数 = Bake 的换段判据（相邻包批键不同）
+            for (uint32_t i = b + 1; i < e; ++i)
+                segments += !pk[i].key.SameBatch(pk[i - 1].key);
+            b = e;
+        }
+    }
+    stats_.segments = segments;
 
     stats_.visible = packetsVisible_;
     builtSimVersion_ = simVersion_;
@@ -467,6 +494,26 @@ std::span<const SpritePacket> RenderableManager::Extract(const AtlasRegistry& at
     builtExtractVersion_ = extractViewVersion_;
     builtAlpha_ = alpha;
     return std::span<const SpritePacket>(packets_.data(), packetsVisible_);
+}
+
+void RenderableManager::StableSortByOrder(SpritePacket* pk, uint32_t n, uint32_t lo,
+                                          uint32_t hi) {
+    // 稳定计数排序：只扫实际值域 [lo, hi]。稳定性即并列契约——同 (layer, order)
+    // 的包保持原相对序 =「批键桶 → 池下标」。暂存懒分配、只增不减
+    const uint32_t span = hi - lo + 1;
+    if (sortHist_.size() < kOrderDomain) sortHist_.resize(kOrderDomain);
+    if (sortTmp_.size() < n) sortTmp_.resize(n);
+    uint32_t* hist = sortHist_.data();
+    std::memset(hist + lo, 0, (size_t)span * sizeof(uint32_t));
+    for (uint32_t i = 0; i < n; ++i) ++hist[BiasedOrderOf(pk[i])];
+    uint32_t sum = 0;
+    for (uint32_t o = lo; o <= hi; ++o) {
+        const uint32_t c = hist[o];
+        hist[o] = sum;
+        sum += c;
+    }
+    for (uint32_t i = 0; i < n; ++i) sortTmp_[hist[BiasedOrderOf(pk[i])]++] = pk[i];
+    std::memcpy(pk, sortTmp_.data(), (size_t)n * sizeof(SpritePacket));
 }
 
 // ------------------------------------------------------ 光/blob 通道（M8 批②）--

@@ -101,6 +101,22 @@ using namespace lemon::physics2d;
 
 namespace {
 
+// SpritePacket 排序三元组读取（sortKey 布局见 Renderable.h：layer<<56 | 批键摘要<<40
+// | (order+32768)<<24 | 创建序）。M12 批①（ADR-026）：绘制序 = 包序列本身，
+// 测试只读不算。tag = colorBits 低 24 位（夹具身份标）
+inline int PktLayer(const SpritePacket& p) { return (int)(p.sortKey >> 56); }
+inline int PktOrder(const SpritePacket& p) {
+    return (int)((p.sortKey >> 24) & 0xFFFFull) - 32768;
+}
+inline int PktPage(const SpritePacket& p) { return (int)p.key.textureAtlas; }
+inline uint32_t PktTag(const SpritePacket& p) { return p.colorBits & 0xFFFFFFu; }
+inline void DumpPackets(const char* tag, std::span<const SpritePacket> pk) {
+    std::printf("PKTS %s:", tag);
+    for (const auto& p : pk)
+        std::printf(" p%d/o%d/t%u", PktPage(p), PktOrder(p), PktTag(p));
+    std::printf("\n");
+}
+
 void TestAtlasUV() {
     // 512 图集 (64,0)-(128,64) → 归一化 UV 四分之一/八分之一象限
     SpriteInfo s = MakeSpriteInfo(0, 512, 512, 64, 0, 64, 64);
@@ -153,7 +169,24 @@ void TestBatchKey() {
     Expect(!a.SameBatch(otherBlend), "different blend splits batch");
     Expect(!a.SameBatch(otherLayer), "different layer splits batch");
 
-    // 排序键布局：layer 优先于批键、order 在层内、seq 稳定。
+    // M12 批①（ADR-026 D2）：orderTier 退出批键后，批键哈希对原档 16 内容
+    //（order 0..4095——绝大多数实体、粒子、文字、血条）逐位不变：同序并列跨页的
+    // 先后 = 哈希序，改哈希 = 存量并列翻面。期望值 = M8 批⑤ 混合式在 tier=16 的
+    // 独立复算（盐位 16<<14 保留，见 Renderable.h kKeyHashSalt）
+    Expect(MakeBatchKey(0, BlendKind::Alpha, FilterKind::Linear, 0).hash == 0x2b5b3577afe761eaull,
+           "batchkey hash golden: (atlas 0, alpha, linear, layer 0) unchanged from tier 16");
+    Expect(MakeBatchKey(1, BlendKind::Alpha, FilterKind::Linear, 0).hash == 0x2b5b3577afe761abull,
+           "batchkey hash golden: (atlas 1, alpha, linear, layer 0)");
+    Expect(MakeBatchKey(0, BlendKind::Additive, FilterKind::Linear, 0).hash == 0x2b5b3577afe76215ull,
+           "batchkey hash golden: (atlas 0, additive, linear, layer 0)");
+    Expect(MakeBatchKey(0, BlendKind::Alpha, FilterKind::Point, 3).hash == 0x2b5b3577afe75d1aull,
+           "batchkey hash golden: (atlas 0, alpha, point, layer 3)");
+    Expect(MakeBatchKey(5, BlendKind::Alpha, FilterKind::Linear, 8).hash == 0x2b5b3577afe758aeull,
+           "batchkey hash golden: (atlas 5, alpha, linear, layer 8)");
+    Expect(MakeBatchKey(0, BlendKind::Opaque, FilterKind::Point, 0).hash == 0x2b5b3577afe7621bull,
+           "batchkey hash golden: (atlas 0, opaque, point, layer 0)");
+
+    // 排序键布局：layer 优先、order 层内主序、seq 为创建序戳（并列末位 = 池序）。
     // 批⑮ #93：断言落到真实 Extract 产物（原三组全对手写常量比较 = 算术恒真，
     // 未触碰任何引擎代码）；布局语义 = Renderable.cpp sortKey 装配：
     // layer<<56 | keyHash 摘要<<40 | (order+32768)<<24 | seq
@@ -161,7 +194,7 @@ void TestBatchKey() {
         AtlasRegistry atlas;
         atlas.RegisterAtlas(0, rhi::Texture{1}, 64, 64);
         const uint32_t spr = atlas.AddSprite(0, 0, 0, 16, 16);
-        // 低层高 order vs 高层零 order：跨槽比较器（layer→orderTier→hash）与
+        // 低层高 order vs 高层零 order：桶序（layer → 最小 order → hash）与
         // sortKey 顶层字节都须 layer 优先
         RenderableManager rm;
         RenderableDesc d;
@@ -178,7 +211,8 @@ void TestBatchKey() {
                "layer dominates sortKey on real packets (low layer first)");
         Expect((pk[0].sortKey >> 56) == 0 && (pk[1].sortKey >> 56) == 1,
                "sortKey top byte carries layer (Renderable.h layout)");
-        // 同层同批键内 order 排序（5/9 同 tier=16 → 同槽，槽内序 = sortKey）
+        // 同层同批键内 order 排序（5/9 同页同层 → 同桶；池序 9 后建，全局稳定
+        // 计数排序按 order 归位）
         RenderableManager rm2;
         RenderableDesc d2;
         d2.spriteId = spr;
@@ -194,30 +228,83 @@ void TestBatchKey() {
 }
 
 void TestSortStability() {
-    // 模拟 Extract 桶内补排（Renderable.cpp #45）：std::stable_sort by sortKey，
-    // 同键并列（seq 16.7M 回绕后真实可达）必须保池序。
-    // 批⑮ #94：原夹具 100 键全异（低 24 位 99-i 两两不同），「稳定」这一被宣称
-    // 验证的性质根本不可能被触发、id 只写不读（非稳定 sort 换入也全绿）——现夹具
-    // = 70 个全等键 + 30 个异键，断言等键段内 id 单调不降（= 创建序保留）
-    struct P {
-        uint64_t sortKey;
-        int id;
+    // ADR-026 D4：并列末位 = 池序（取代创建序）——同 (sortingLayer, order) 的包按
+    // 「批键桶 → 池下标」稳定排列。原用例（M8.5 批⑧ #45）只对手写向量跑
+    // std::stable_sort，不触碰引擎代码，且其模拟的桶内补排已随 M12 批① 退役——
+    // 改为落真实 Extract 产物。
+    // 夹具：槽回收使池序 ≠ 创建序。a(池0) b(池1) c(池2)，销毁 b 后 d 复用池1
+    //   → 池序 a d c ≠ 创建序 a c d
+    AtlasRegistry atlas;
+    atlas.RegisterAtlas(0, rhi::Texture{1}, 64, 64);
+    atlas.RegisterAtlas(1, rhi::Texture{2}, 64, 64);
+    const uint32_t sprA = atlas.AddSprite(0, 0, 0, 16, 16);
+    const uint32_t sprB = atlas.AddSprite(1, 0, 0, 16, 16);
+    auto create = [&](RenderableManager& rm, uint32_t spr, int16_t order, uint32_t tag) {
+        RenderableDesc d;
+        d.spriteId = spr;
+        d.order = order;
+        d.colorBits = 0xFF000000u | tag;
+        return rm.Create(d);
     };
-    std::vector<P> v;
-    for (int i = 0; i < 100; ++i) {
-        if (i % 10 >= 7)
-            v.push_back({(1ull << 56) | ((uint64_t)(1 + i % 3) << 24), i}); // 异键（order 1..3）
-        else
-            v.push_back({(1ull << 56), i}); // 全等键组（同 layer/摘要/order/seq）
+    auto tags = [&](std::span<const SpritePacket> pk) {
+        std::vector<uint32_t> v;
+        for (const auto& p : pk) v.push_back(PktTag(p));
+        return v;
+    };
+
+    // ① 全同 order（桶 order 全同 → 快路径不重排）：同页并列 = 池序 a d c
+    {
+        RenderableManager rm;
+        create(rm, sprA, 0, 1);                    // a
+        const uint32_t b = create(rm, sprA, 0, 2); // b
+        create(rm, sprA, 0, 3);                    // c
+        rm.Destroy(b);
+        create(rm, sprA, 0, 4);                    // d → 复用池 1
+        const auto pk = rm.Extract(atlas, 1.0f);
+        Expect(pk.size() == 3, "tie uniform: 3 packets");
+        DumpPackets("tie-uniform", pk);
+        Expect(tags(pk) == std::vector<uint32_t>{1, 4, 3},
+               "tie order = pool order, not creation order (a d c)");
     }
-    std::stable_sort(v.begin(), v.end(), [](auto& a, auto& b) { return a.sortKey < b.sortKey; });
-    for (size_t i = 1; i < v.size(); ++i)
-        Expect(v[i - 1].sortKey <= v[i].sortKey, "sorted monotonic");
-    for (size_t i = 1; i < v.size(); ++i)
-        if (v[i - 1].sortKey == v[i].sortKey)
-            Expect(v[i - 1].id < v[i].id, "equal keys keep insertion order (stability pinned)");
-    Expect(v[0].sortKey == (1ull << 56) && v[0].id == 0,
-           "equal-key run opens at first inserted element");
+
+    // ② 混合 order（桶内非全同 → 全局稳定计数排序）：p0 = a7 d7 c7 e2，p1 = f2 g7
+    {
+        RenderableManager rm;
+        create(rm, sprA, 7, 1);                    // a 池0
+        const uint32_t b = create(rm, sprA, 7, 2); // b 池1
+        create(rm, sprA, 7, 3);                    // c 池2
+        rm.Destroy(b);
+        create(rm, sprA, 7, 4);                    // d 池1
+        create(rm, sprA, 2, 5);                    // e 池3
+        create(rm, sprB, 2, 6);                    // f
+        create(rm, sprB, 7, 7);                    // g
+        const auto pk = rm.Extract(atlas, 1.0f);
+        Expect(pk.size() == 6, "tie mixed: 6 packets");
+        DumpPackets("tie-mixed", pk);
+        // 契约主序：(layer, order) 非降
+        for (size_t i = 1; i < pk.size(); ++i)
+            Expect(PktLayer(pk[i - 1]) < PktLayer(pk[i]) ||
+                       (PktLayer(pk[i - 1]) == PktLayer(pk[i]) &&
+                        PktOrder(pk[i - 1]) <= PktOrder(pk[i])),
+                   "tie mixed: (layer, order) non-decreasing");
+        // 同序并列：页 0 的 a d c 相邻成段、段内池序（不按创建序 a c d、不交错）
+        int pos[8] = {};
+        for (size_t i = 0; i < pk.size(); ++i) pos[PktTag(pk[i])] = (int)i;
+        Expect(pos[1] + 1 == pos[4] && pos[4] + 1 == pos[3],
+               "tie mixed: same-key ties adjacent in pool order (a d c)");
+        // 两页先后在两个 order 值上一致（并列按桶序成段）
+        const bool p0FirstAt2 = pos[5] < pos[6];
+        const bool p0FirstAt7 = pos[1] < pos[7];
+        Expect(p0FirstAt2 == p0FirstAt7,
+               "tie mixed: bucket order consistent across order values");
+        // 帧间稳定：模拟推进（准备缓存失效）后重排，序列逐位同
+        const std::vector<uint32_t> first = tags(pk);
+        for (int frame = 0; frame < 2; ++frame) {
+            rm.BeginSimTick();
+            const auto pk2 = rm.Extract(atlas, 1.0f);
+            Expect(tags(pk2) == first, "tie mixed: packet sequence frame-stable");
+        }
+    }
 }
 
 void TestParticles() {
@@ -457,6 +544,244 @@ void TestRenderableExtractOrder() {
     Expect(pk2.size() == 2 && pk2[0].key.textureAtlas != pk2[1].key.textureAtlas,
            "same layer split by atlas");
     Expect(pk2[0].key.hash < pk2[1].key.hash, "same-layer buckets ordered by key hash");
+}
+
+// M12 批①（ADR-026 D1/D2）：跨图集页严格按 order 排——排序规则 = sortingLayer →
+// order → 并列稳定，orderTier 退出批键（M8 批⑤ 档位补丁撤销）。修前「桶序即绘制
+// 序」：A0 B1 A2 B3 → p1/o1 p1/o3 p0/o0 p0/o2（order 3 先画、order 0 后画）
+void TestSortExactCrossPage() {
+    AtlasRegistry atlas;
+    atlas.RegisterAtlas(0, rhi::Texture{1}, 64, 64);
+    atlas.RegisterAtlas(1, rhi::Texture{2}, 64, 64);
+    const uint32_t sprA = atlas.AddSprite(0, 0, 0, 16, 16);
+    const uint32_t sprB = atlas.AddSprite(1, 0, 0, 16, 16);
+    struct F {
+        uint32_t spr;
+        int16_t order;
+        uint8_t layer;
+    };
+    auto run = [&](const char* tag, std::initializer_list<F> fs) {
+        auto rm = std::make_unique<RenderableManager>();
+        for (const F& f : fs) {
+            RenderableDesc d;
+            d.spriteId = f.spr;
+            d.order = f.order;
+            d.sortingLayer = f.layer;
+            rm->Create(d);
+        }
+        const auto pk = rm->Extract(atlas, 1.0f); // 无视口 → 无剔除
+        DumpPackets(tag, pk);
+        return std::vector<SpritePacket>(pk.begin(), pk.end());
+    };
+    auto sameTrail = [](const std::vector<SpritePacket>& pk,
+                        std::initializer_list<std::pair<int, int>> want, const char* what) {
+        bool ok = pk.size() == want.size();
+        size_t i = 0;
+        for (const auto& [page, order] : want) {
+            ok = ok && PktPage(pk[i]) == page && PktOrder(pk[i]) == order;
+            ++i;
+        }
+        Expect(ok, what);
+    };
+
+    // ① 跨页交错：A0 B1 A2 B3 → p0/o0 p1/o1 p0/o2 p1/o3
+    sameTrail(run("cross-page", {{sprA, 0, 0}, {sprB, 1, 0}, {sprA, 2, 0}, {sprB, 3, 0}}),
+              {{0, 0}, {1, 1}, {0, 2}, {1, 3}},
+              "exact-sort: cross-atlas packets ordered purely by order (A0 B1 A2 B3)");
+    // ② 创建序无关：倒着建 B3 A2 B1 A0 → 同一绘制序
+    sameTrail(run("cross-page-rev", {{sprB, 3, 0}, {sprA, 2, 0}, {sprB, 1, 0}, {sprA, 0, 0}}),
+              {{0, 0}, {1, 1}, {0, 2}, {1, 3}},
+              "exact-sort: draw order independent of creation order");
+    // ③ 跨旧档位边界（order>>12 分段）：档位退出后 4095 → 4096 不再断序
+    sameTrail(run("tier-boundary",
+                  {{sprA, 4095, 0}, {sprB, 4096, 0}, {sprA, 4097, 0}, {sprB, 4098, 0}}),
+              {{0, 4095}, {1, 4096}, {0, 4097}, {1, 4098}},
+              "exact-sort: order continuous across the retired tier boundary 4096");
+    // ④ 同 order 跨页并列成段（D1：同 (layer, order) 的包同批键相邻、段间按桶序）
+    // ④a 单一 order 值 A0 B0 A0：页 0 的两个包相邻，不交错成 A B A
+    {
+        const auto pk = run("ties-one-order", {{sprA, 0, 0}, {sprB, 0, 0}, {sprA, 0, 0}});
+        int switches = 0;
+        for (size_t i = 1; i < pk.size(); ++i)
+            switches += PktPage(pk[i]) != PktPage(pk[i - 1]);
+        Expect(pk.size() == 3 && switches == 1,
+               "exact-sort: equal (layer, order) packets stay grouped per atlas page");
+    }
+    // ④b 并列合成最短段 A0 A1 B1：order 1 的两页并列，桶序按最小 order → 页 0 在前
+    //    （p0 最小 order 0 < p1 最小 order 1），页 0 两个包连成一段
+    sameTrail(run("ties-merge", {{sprA, 0, 0}, {sprA, 1, 0}, {sprB, 1, 0}}),
+              {{0, 0}, {0, 1}, {1, 1}},
+              "exact-sort: ties follow bucket (min-order) order and merge into one run");
+    // ④c 两页各占 order 0 与 2：严格按 order 排必然交错（4 段）——但每个 order 值
+    //    内同页相邻，且两页先后在两个 order 值上一致
+    {
+        const auto pk = run("ties", {{sprA, 0, 0}, {sprB, 0, 0}, {sprA, 2, 0}, {sprB, 2, 0}});
+        Expect(pk.size() == 4 && PktOrder(pk[0]) == 0 && PktOrder(pk[1]) == 0 &&
+                   PktOrder(pk[2]) == 2 && PktOrder(pk[3]) == 2,
+               "exact-sort: ties non-decreasing in order");
+        Expect(PktPage(pk[0]) != PktPage(pk[1]) && PktPage(pk[0]) == PktPage(pk[2]) &&
+                   PktPage(pk[1]) == PktPage(pk[3]),
+               "exact-sort: bucket order consistent across order values");
+    }
+    // ⑤ 多 sortingLayer 逐层（层 1 先建、层 0 后建；含 int16 两端 order）：
+    //    层成段在前，层内各排各的
+    {
+        const auto pk = run("multi-layer", {{sprA, -32768, 1}, {sprB, -1, 1},
+                                            {sprA, 32767, 0}, {sprB, 0, 0}});
+        const std::pair<int, int> want[] = {{0, 0}, {0, 32767}, {1, -32768}, {1, -1}};
+        bool ok = pk.size() == 4;
+        for (size_t i = 0; i < pk.size(); ++i)
+            ok = ok && PktLayer(pk[i]) == want[i].first && PktOrder(pk[i]) == want[i].second;
+        Expect(ok, "exact-sort: sortingLayer-major, each layer sorted by order");
+    }
+}
+
+// ADR-026 D1/D2/D4 孪生对拍：Extract 的包序列 vs 测试侧独立复算的期望序。
+// 引擎 = 桶序（layer, 桶内最小 order, 批键哈希）搬运 → 桶内池序 → 按 (layer, order)
+// 稳定计数排序 ⇔ 全序键（layer, order, 桶序秩, 池下标）。三页 × 多 order × 两层 ×
+// 槽回收（池序 ≠ 创建序）；偶数 seed 全同 order（快路径）、奇数 seed 混合 order
+//（计数排序路径）。逐 seed 聚合断言（checks 台账不按包数膨胀）
+void TestSortExactTwin() {
+    AtlasRegistry atlas;
+    std::vector<uint32_t> sprites;
+    for (uint32_t page = 0; page < 3; ++page) {
+        atlas.RegisterAtlas(page, rhi::Texture{page + 1}, 64, 64);
+        sprites.push_back(atlas.AddSprite(page, 0, 0, 16, 16));
+    }
+    struct Rec {
+        uint32_t tag, pool;
+        int page, layer, order;
+    };
+    for (uint64_t seed = 1; seed <= 12; ++seed) {
+        Rng rng(seed, 0x5052u);
+        RenderableManager rm;
+        std::vector<Rec> live;
+        uint32_t nextTag = 1;
+        auto spawn = [&]() {
+            Rec r{};
+            r.tag = nextTag++;
+            r.page = (int)rng.Range(0u, 2u);
+            r.layer = (int)rng.Range(0u, 1u);
+            r.order = (seed % 2 == 0) ? 0 : (int)rng.Range(0u, 6u) - 3;
+            RenderableDesc d;
+            d.spriteId = sprites[r.page];
+            d.sortingLayer = (uint8_t)r.layer;
+            d.order = (int16_t)r.order;
+            d.colorBits = 0xFF000000u | r.tag;
+            r.pool = rm.Create(d) - 1; // id = 池下标 + 1
+            live.push_back(r);
+        };
+        for (int i = 0; i < 300; ++i) spawn();
+        // 槽回收：随机销毁四成再补回——池序与创建序分道
+        for (int i = 0; i < 120; ++i) {
+            const size_t k = rng.Range(0, (uint32_t)live.size() - 1);
+            rm.Destroy(live[k].pool + 1);
+            live.erase(live.begin() + k);
+        }
+        for (int i = 0; i < 120; ++i) spawn();
+
+        // 期望序。桶 =（页, 层）共 6 个；桶内最小 order；桶序 =（layer, minOrder,
+        // 批键哈希）的名次
+        auto bucketOf = [](const Rec& r) { return r.layer * 3 + r.page; };
+        int minOrder[6] = {100, 100, 100, 100, 100, 100};
+        for (const Rec& r : live)
+            minOrder[bucketOf(r)] = std::min(minOrder[bucketOf(r)], r.order);
+        int bucket[6] = {0, 1, 2, 3, 4, 5};
+        auto bucketKey = [&](int b) {
+            return MakeBatchKey(b % 3, BlendKind::Alpha, FilterKind::Linear, b / 3).hash;
+        };
+        std::sort(bucket, bucket + 6, [&](int a, int b) {
+            if (a / 3 != b / 3) return a / 3 < b / 3;
+            if (minOrder[a] != minOrder[b]) return minOrder[a] < minOrder[b];
+            return bucketKey(a) < bucketKey(b);
+        });
+        int rankOf[6] = {};
+        for (int i = 0; i < 6; ++i) rankOf[bucket[i]] = i;
+        auto fullKey = [&](const Rec& r) {
+            return ((uint64_t)(uint32_t)r.layer << 62) | ((uint64_t)(r.order + 32768) << 44) |
+                   ((uint64_t)rankOf[bucketOf(r)] << 36) | r.pool;
+        };
+        std::vector<const Rec*> want;
+        for (const Rec& r : live) want.push_back(&r);
+        std::sort(want.begin(), want.end(), [&](const Rec* a, const Rec* b) {
+            return fullKey(*a) < fullKey(*b);
+        });
+
+        const auto pk = rm.Extract(atlas, 1.0f); // 无视口 → 无剔除
+        bool ok = pk.size() == want.size() && !want.empty();
+        for (size_t i = 0; ok && i < want.size(); ++i) ok = PktTag(pk[i]) == want[i]->tag;
+        Expect(ok, "exact-sort twin: packet sequence matches independent reference");
+
+        rm.BeginSimTick(); // 准备缓存失效 → 重排，序列须逐位同
+        const auto pk2 = rm.Extract(atlas, 1.0f);
+        ok = pk2.size() == pk.size();
+        for (size_t i = 0; ok && i < pk.size(); ++i) ok = PktTag(pk2[i]) == PktTag(pk[i]);
+        Expect(ok, "exact-sort twin: packet sequence frame-stable");
+    }
+}
+
+// ADR-026 S1：Stats.segments = 绘制段数（Bake 同判据：相邻包批键不同 = 换段）。
+// 快路径不扫包——段数 = 可见桶数；重排路径在排序后的序列上数
+void TestSortStatsSegments() {
+    AtlasRegistry atlas;
+    atlas.RegisterAtlas(0, rhi::Texture{1}, 64, 64);
+    atlas.RegisterAtlas(1, rhi::Texture{2}, 64, 64);
+    const uint32_t sprA = atlas.AddSprite(0, 0, 0, 16, 16);
+    const uint32_t sprB = atlas.AddSprite(1, 0, 0, 16, 16);
+    auto create = [&](RenderableManager& rm, uint32_t spr, int16_t order, float x) {
+        RenderableDesc d;
+        d.spriteId = spr;
+        d.order = order;
+        const uint32_t id = rm.Create(d);
+        rm.SetAll(id, spr, 0xFFFFFFFFu, 0, order, Vec2{x, 0.0f}, 0.0f, Vec2{1, 1}, 0);
+        rm.SnapPrev(id);
+        return id;
+    };
+    auto handCount = [](std::span<const SpritePacket> pk) {
+        uint32_t segs = pk.empty() ? 0u : 1u;
+        for (size_t i = 1; i < pk.size(); ++i)
+            segs += !pk[i].key.SameBatch(pk[i - 1].key);
+        return segs;
+    };
+
+    // ① 全同 order 两页（快路径，不重排）：两桶各成一段
+    {
+        RenderableManager rm;
+        create(rm, sprA, 0, 0);
+        create(rm, sprA, 0, 0);
+        create(rm, sprB, 0, 0);
+        create(rm, sprB, 0, 0);
+        const auto pk = rm.Extract(atlas, 1.0f);
+        Expect(pk.size() == 4 && rm.LastStats().segments == 2,
+               "segments: one per bucket when all orders equal (fast path)");
+        Expect(rm.LastStats().segments == handCount(pk),
+               "segments: matches Bake's adjacent-key criterion");
+    }
+    // ② 跨页交错 A0 B1 A2 B3（重排路径）：四段
+    {
+        RenderableManager rm;
+        create(rm, sprA, 0, 0);
+        create(rm, sprB, 1, 1000);
+        create(rm, sprA, 2, 0);
+        create(rm, sprB, 3, 1000);
+        const auto pk = rm.Extract(atlas, 1.0f);
+        Expect(rm.LastStats().segments == 4, "segments: interleaved cross-atlas orders = 4");
+        Expect(rm.LastStats().segments == handCount(pk),
+               "segments: counted on the sorted sequence");
+        // ③ 视口剔掉整页（B 在 x=1000）：段数随可见集走
+        rm.SetViewport(Vec2{0, 0}, 100, 100, 0);
+        const auto pk2 = rm.Extract(atlas, 1.0f);
+        Expect(pk2.size() == 2 && rm.LastStats().visible == 2 && rm.LastStats().culled == 2,
+               "segments: viewport culls the whole atlas page");
+        Expect(rm.LastStats().segments == 1 && PktPage(pk2[0]) == 0,
+               "segments: culled page leaves a single segment");
+    }
+    // ④ 空场景：0 段
+    {
+        RenderableManager rm;
+        const auto pk = rm.Extract(atlas, 1.0f);
+        Expect(pk.empty() && rm.LastStats().segments == 0, "segments: empty extract = 0");
+    }
 }
 
 void TestRenderableSanitizeCacheAndHoles() {
@@ -1077,15 +1402,18 @@ void TestTilemapChunkRender() {
     Expect(ex.LastChunkRebuilds() == 0, "chunk: converged zero rebuilds");
     Expect(rm.AliveCount() == kTiles + 1, "chunk: all tiles baked once (+1 entity)");
 
-    // 包序垫底：terrain（layer 0/tier 8）先于 order 0 实体（tier 16）
+    // 包序垫底（ADR-026 D5：地形带普通 order，无档位特权）：terrain（layer 0 /
+    // order −32768）先于 order 0 实体——精确排序下只由 order 决定。本夹具地形瓦与
+    // 实体同页同层 = 同桶非全同 → 走全局稳定计数排序路径
     auto packets = rm.Extract(atlas, 1.0f);
     Expect(packets.size() == kTiles + 1, "chunk: all packets visible");
     bool terrainFirst = true;
     for (size_t i = 0; i < kTiles; ++i)
-        terrainFirst = terrainFirst && packets[i].key.layer == 0 &&
-                       packets[i].key.orderTier == 8;
-    Expect(terrainFirst, "chunk: terrain packets layer 0 / tier 8 sort below entities");
-    Expect(packets[kTiles].key.orderTier == 16, "chunk: order-0 entity tier 16 after terrain");
+        terrainFirst = terrainFirst && PktLayer(packets[i]) == 0 &&
+                       PktOrder(packets[i]) == -32768;
+    Expect(terrainFirst, "chunk: terrain packets (order -32768) sort below entities");
+    Expect(PktLayer(packets[kTiles]) == 0 && PktOrder(packets[kTiles]) == 0,
+           "chunk: order-0 entity drawn after terrain");
     // 瓦 quad 几何：中心锚定 + cell/nativePx 缩放（首瓦 = chunk0 的 (0,0)）
     Expect(packets[0].posX == 16.0f && packets[0].posY == 16.0f,
            "chunk: tile quad center anchor ((x+0.5)*cell)");
@@ -1137,6 +1465,9 @@ void RunRendererTests() {
     TestSortStability();
     TestParticles();
     TestRenderableExtractOrder();
+    TestSortExactCrossPage(); // M12 批①：ADR-026 跨页精确排序 + 并列成段 + 多层逐层
+    TestSortExactTwin();      // M12 批①：包序列 vs 独立复算期望序（多页/多层/槽回收）
+    TestSortStatsSegments();  // M12 批①：Stats.segments（快路径 = 可见桶数 / 重排后计数）
     TestRenderableExtractParallel();
     TestRenderableExtractViewCull();
     TestRenderableSanitizeCacheAndHoles();

@@ -169,7 +169,7 @@ struct NavField {              // 派生，不序列化
 ### 2026-11-27 修订注记（[ADR-026](./ADR-026-Sprite-Sort-Exact-Order.md) 排序改版 / [ADR-027](./ADR-027-Tilemap-Layers.md) 多层瓦片地图，用户同日拍板）
 
 - **D5 推翻**：「多层 / 逐格碰撞覆写 / 运行时改图 API 裁剪」的触发条件已满足——多层瓦片地图立项（M12 批③–⑥）。`TilemapData` 原位演进为 `layers[]`，`Scene::Tilemap()` 不变；逐格碰撞覆写与运行时改图 API 仍不做（ADR-027 D13）。
-- **D1 排序句修订**：「地形 chunk 走专属 sortingLayer + orderTier 垫底」改为地形 / 图层渲染实例带普通 order，与其他精灵同规则（ADR-026 D5）。现网地形 order = −32768 数值不变。
+- **D1 排序句修订**：「地形 chunk 走专属 sortingLayer + orderTier 垫底」改为地形 / 图层渲染实例带普通 order，与其他精灵同规则（ADR-026 D5）。现网地形 order = −32768 数值不变。（排序本体已随 M12 批① 落地 2026-11-28：地形垫底只由 order 决定，[DevLog](../DevLog/2026-11-28-m12-b1-exact-sort.md)。）
 - **D6 擦除落点修订**：擦除不再依赖 tileset 的空瓦，改为写入「未画」哨兵 `kNoTile = UINT32_MAX`，恒可用（ADR-027 D4）。`td-autotile` 这类「空瓦 = 墙」的 tileset，作者流程变为先洪水填墙再刻路面。
 - **S1 `empty` 键**：降为遗留键，照读但不再有任何行为；「设为空瓦 / 清除空瓦」入口移除。
 - **S2 段形状**：场景 schemaVersion 2 → 3，单层段包成 `layers[0]`（ADR-027 S2）；v2 档迁移后画面与碰撞不变。
