@@ -129,6 +129,9 @@ public sealed class BoomerangSystem : IForEachSystem
 ```
 
 - 执行点 = 系统管线 #14（`CSharpBatchSystem`），Query 在注册时翻译为 EnTT 视图条件。
+- **组件数 1–8**（2026-11-27 容量批把 SDK 从 3 扩到 8；C++ 批量层原已支持 8）。
+  热路径应把同一实体的读写合并到一遍（如 Transform+Velocity+Animator+SpriteRenderer
+  单遍驱动），避免一个系统一遍 O(n) 的多次 gather/遍历。
 - 预算护栏：单系统超 1.5 ms 连续 30 帧在 Console 警告并建议降档③。
 
 ### 2.3 原生系统（档③）
@@ -191,6 +194,12 @@ public readonly struct Transform               // 视图结构：逐属性访问
     public Transform parent { get; }
 }
 ```
+
+> **事件订阅掩码（2026-11-27 容量批）**：C# `Events` 维护订阅类型掩码，Entry 导出
+> `lemon_events_mask`；`ScriptHost::DispatchEvents` 对「批内没有任何已订阅类型」的事件
+> 整批跳过 C# 派发。50k 场景实测：72,874 个无订阅 `AnimFinished` 的派发 8ms → 0；
+> 旧 Entry 缺导出 = 全派发回退；**vtable 不变**（走 Entry 函数指针，不占原生表槽）。
+> 订阅表仍逐事件生效（Hit/Death 等有订阅的类型照常派发）。
 
 > **多脚本/实体（M6a 批⓪ 已落地，2026-09-24；原 M5 条目 2026-09-22 登记）**：每实体
 > `ScriptBox` 内嵌 8 槽 `ScriptSlot` 数组（同类型唯一——见 §3.2 不对齐清单）；`.scene`
@@ -437,7 +446,7 @@ GC 纪律（引擎侧强制 + 面板验证）：
 ## 8. 脚本工程与发布
 
 - 项目内 `Game/` 目录 = 标准 `csproj`（SDK 引用 `Lemon.SDK.dll`）；用户可用任意 IDE/编辑器。
-- 发布时 `Tools/packager` 把用户 DLL + 依赖合并进数据包；**AOT 可选**（NativeAOT 编译用户程序集提升启动与防反编译——CoreCLR 解释加载为主路径，AOT 为发布选项，M7 评估）。
+- 发布时 `Tools/packager` 把用户 DLL + 依赖合并进数据包；**C# 程序集保护 = 默认不做**（D6-1，2026-11-27 拍板 = 案 C；评估报告 = [Reports/2026-11-26](../Reports/2026-11-26-m7b-b6-eval-registrations.md) §1——原"AOT 为发布选项"设想**证伪**：NativeAOT 产物无 IL，hostfxr 宿主链无法加载，且编辑器 Play/热重载必须 IL；Obfuscar 混淆可行但引擎持久化协议按名字做键（scene `scripts[].class` 持久键 / 值袋字段名 / 运行时类型名表），keep 规则压低保护上限，"防顺手抄不防有心人"）。**重排触发条件**：成规模商业分发 ∧ 项目主提出保护诉求 → 案 A（Obfuscar publish 后处理步，零引擎改动，随时可加）；独立发行形态专项立项 → 案 B（宿主 AOT 化）重评估。
 
 ## 9. 与参考实现的对照（本册）
 
