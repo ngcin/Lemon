@@ -1,20 +1,24 @@
 # 地形与 tilemap
 
-单层瓦片地图 = **tileset 资产**（瓦格图 + 碰撞标志 + 自动瓦片表）+ **TilePalette 编辑器**
-（五工具）+ 运行时 **chunk 烘焙渲染 / 碰撞钳制 / 流场导航**。设计依据见
-[02 §3.3](../EngineDesign/02-Rendering-Vulkan.md)、[03 §6/§7](../EngineDesign/03-ECS-Runtime.md)、
-[05 §7](../EngineDesign/05-Editor.md)、[06 §2.2](../EngineDesign/06-Asset-Pipeline-Out-of-Box.md) 与
+瓦片地图 = **tileset 资产**（瓦格图 + 碰撞标志 + 自动瓦片表）+ **TilePalette 编辑器**
+（五工具）+ **多图层管理**（层级树 + 检查器图层页）+ 运行时 **chunk 烘焙渲染 / 碰撞钳制 /
+流场导航**。设计依据见 [02 §3.3](../EngineDesign/02-Rendering-Vulkan.md)、
+[03 §6/§7](../EngineDesign/03-ECS-Runtime.md)、[05 §7](../EngineDesign/05-Editor.md)、
+[06 §2.2](../EngineDesign/06-Asset-Pipeline-Out-of-Box.md) 与
 [ADR-021](../ADR/ADR-021-Tilemap-Data-Rendering-Navigation.md)。
 
 ## 概念
 
-- **tilemap = Scene 级单层网格**：宽/高/格大小 + 行主序瓦数组；值 = `.tileset` 的
-  `tiles[]` 下标。随场景存档与换场清空，不新增 World 通道。
+- **tilemap = Scene 级网格**：宽/高/格大小 + **多层**（M12 批③ 起）——每层独立
+  tileset / order / 碰撞开关 / 启用开关；层内值 = `.tileset` 的 `tiles[]` 下标
+  （未画 = 哨兵 `kNoTile`）。随场景存档与换场清空，不新增 World 通道。
 - **`.tileset` = 瓦片集资产**：每个瓦格 = sprite（GUID）+ solid（碰撞）+ group（自动瓦片组），
-  可选空瓦（擦除落点）与 256 项自动瓦片映射表。
-- **渲染**：按 16×16 chunk 烘焙精灵实例（路径 A），脏 chunk 增量重建，地形层垫底；
+  可选空瓦（遗留兼容）与 256 项自动瓦片映射表。
+- **渲染**：按 16×16 chunk 逐层烘焙精灵实例（路径 A），脏 chunk 增量重建；层 order
+  参与精灵排序，地形垫底条款由 [ADR-027](../ADR/ADR-027-Tilemap-Layers.md) 接管；
   编辑器与运行时同路径，所见即实机。
-- **碰撞**：solid → 派生 `walkable`，Movement 对墙做轴分离滑墙；图外按墙处理。
+- **碰撞**：solid → 派生 `walkable`（多层合并：一格可走 = 所有参与碰撞且启用的层在
+  该格都非 solid），Movement 对墙做轴分离滑墙；图外按墙处理。
 - **导航**：`FlowFollower` 沿 4 邻域 BFS 积分场移动，`NavGoal` 定目标，`NavBlocker` 动态阻挡。
 
 ## `.tileset` 资产
@@ -69,6 +73,23 @@
 - 面板开关「显示流场箭头」：编辑态画预览场，Play 态画系统场（需场景有 NavGoal）。
 - **Play 中只读**：停止后才能继续编辑。
 
+## 多图层（M12 批③–⑥）
+
+- **层级树**：顶部「瓦片地图」合成组 + 每层一行——眼睛 = 启用（持久化；停用层不渲染、
+  不碰撞、不取色）、锁 = 会话态（不入档；挡笔刷）、拖序即改叠放序；「实体」分隔线
+  之上 = 盖在实体上、之下 = 垫在实体下。单击层行 = 选中 = 活动层 = 笔刷目标；
+  建层 / 复制 / 删除 / 跨层取色 / 改层 tileset 都在此完成。
+- **检查器图层页**：选中层行后 Inspector 显示——名称、位置（实体上/下）、顺序（order）、
+  启用、tileset；信息行 =「图层 i / N · 自上而下第 i 层 · order · 实体上/下」。
+  场景存在按 Y 排序精灵时信息行下多一行「**{0} 个精灵按 Y 排序（order = 世界 Y）**」
+  （只统计启用且勾选按 Y 排序的精灵；为 0 不显示——见
+  [ADR-026 D3](../ADR/ADR-026-Sprite-Sort-Exact-Order.md) 与
+  [精灵组件](04-components.md)）。
+- **旧档迁移**：schemaVersion 2 单层档打开即升 3（单层 → `layers[0]` Ground），画面
+  与碰撞不变。
+- 设计与落地进度：[ADR-027](../ADR/ADR-027-Tilemap-Layers.md)、
+  [05 编辑器落地注](../EngineDesign/05-Editor.md)、[M12](../Plans/M12/M12.md)。
+
 ## 自动瓦片（47 变体）
 
 - `group` 相同的相邻瓦视为连通；按 8 位邻居掩码查 `maskToTile[256]`，映射到
@@ -107,6 +128,7 @@ if (Lemon.Tilemap.TryGetInfo(out int w, out int h, out int cell)) {
   sprite GUID 有效。
 - **瓦格网格里没有想要的瓦**：网格末尾「+」添加（见上节）；组（group）= 自动瓦
   连通分组，手动瓦保持 0 即可。
-- **擦除没反应**：tileset 未定义空瓦 → 瓦详情「设为空瓦」（自动瓦组瓦不能设空瓦）。
+- **擦除没反应**：擦除写「未画」哨兵（恒可用，M12 批⑤ 起不再依赖空瓦键）；确认活动层
+  选对、目标层未被锁定。
 - **进 Play 画不了**：设计如此（只读）；Stop 后编辑。
 - **怪不绕行**：检查 solid 标志与 NavGoal/NavBlocker 在场；打开流场箭头看场是否更新。

@@ -23,7 +23,7 @@ C# 镜像四处共用一份元数据——新组件对编辑器零代码可见�
 | `SpriteRenderer` | spriteId / colorRGBA / sortOrder / sortingLayer / flags | 精灵绘制（flags：bit0 flipX / bit1 flipY / bit2 enabled / bit3 按 Y 排序）；引用真源 = spriteGuid 双写 |
 | `Animator2D` | clipId / speed / loop（Once/Loop/PingPong）/ playOnStart | 帧动画播放 |
 | `ParticleEmitterRef` | emitterId / playing | 粒子发射器绑定 |
-| `SortingOverride` | order | 排序微调（先比 sortingLayer，再比 order；两者都相同的精灵保持稳定，同贴图页的相邻成段）。精灵勾选「按 Y 排序」后改用世界 Y 作 order（屏幕靠下的画在前面），手填 order 不生效 |
+| `SortingOverride` | order | 排序微调（先比 sortingLayer，再比 order；两者都相同的精灵保持稳定，同贴图页的相邻成段；跨贴图页的同序并列按页哈希固定先后，不随帧翻面）。精灵勾选「按 Y 排序」后改用世界 Y 作 order（屏幕靠下的画在前面），手填 order 不生效 |
 | `AnimGraph` | controllerGuid / setGuid | 动画状态机绑定（.controller + .ani 资产） |
 | `AnimParams` | param0–7 | 状态机参数黑板（运行时态，不入档） |
 

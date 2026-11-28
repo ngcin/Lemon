@@ -1,7 +1,7 @@
 # ADR-026：精灵排序改版——按（sortingLayer, order）精确排序 + 可选按 Y 排序
 
 - 日期：2026-11-27（排序 spike 同日出数；**D1–D7 用户 2026-11-27 拍板「都按推荐」**）
-- 状态：**已采纳；D1 / D2 / D4 / D5 + S1 已实施**（[M12 批①](../Plans/M12/2026-11-27-b1-exact-sort.md)，机器面 2026-11-28，[DevLog](../DevLog/2026-11-28-m12-b1-exact-sort.md)）；**D3 + S2（按 Y 排序）已实施**（[M12 批②](../Plans/M12/2026-11-28-b2-ysort.md)，机器面 2026-11-28，[DevLog](../DevLog/2026-11-28-m12-b2-ysort.md)）。**D-①a/b、D-②a–d 已追认 2026-11-28**（[追认](../DevLog/2026-11-28-m12-b1-b4-ratify.md)，零翻案；随追认订正 D4 范围注与 D-②d 口径表述）。实施注记见文末。spike 结论与数字 = [排序 spike 报告](../Reports/2026-11-27-sort-exact-spike.md)（spike 代码未入库，补丁同目录）。
+- 状态：**已采纳；D1 / D2 / D4 / D5 + S1 已实施**（[M12 批①](../Plans/M12/2026-11-27-b1-exact-sort.md)，机器面 2026-11-28，[DevLog](../DevLog/2026-11-28-m12-b1-exact-sort.md)）；**D3 + S2（按 Y 排序）已实施**（[M12 批②](../Plans/M12/2026-11-28-b2-ysort.md)，机器面 2026-11-28，[DevLog](../DevLog/2026-11-28-m12-b2-ysort.md)）；**D4 补强（跨页并列页稳定序）已实施**（[M12 批⑥](../Plans/M12/2026-11-28-b6-closeout.md)，机器面 2026-11-28，[DevLog](../DevLog/2026-11-28-m12-b6-closeout.md)）。**D-①a/b、D-②a–d 已追认 2026-11-28**（[追认](../DevLog/2026-11-28-m12-b1-b4-ratify.md)，零翻案；随追认订正 D4 范围注与 D-②d 口径表述）；**D-⑥-1/2/3 待追认**。实施注记见文末。spike 结论与数字 = [排序 spike 报告](../Reports/2026-11-27-sort-exact-spike.md)（spike 代码未入库，补丁同目录）。
 - 影响：[02-Rendering §1 排序行 / §3.1](../EngineDesign/02-Rendering-Vulkan.md)（现行排序契约，本 ADR 推翻）· [03-ECS](../EngineDesign/03-ECS-Runtime.md)（`SpriteRenderer.flags` bit3）· [05-Editor](../EngineDesign/05-Editor.md)（精灵渲染器「按 Y 排序」勾选行）· [08 路线图 §3](../EngineDesign/08-Development-Roadmap.md)（bench-combat-50k 门禁）· [ADR-021 D1](./ADR-021-Tilemap-Data-Rendering-Navigation.md)（地形 tier 8 垫底条款，由 [ADR-027](./ADR-027-Tilemap-Layers.md) 接续）· M8 批⑤ orderTier（[DevLog 2026-10-11](../DevLog/2026-10-11-m8-b5-night-template-daynight.md)，撤销）
 - 前置：[ADR-025 D3](./ADR-025-Entity-Capacity-LOD.md)（E5 提取并行 = 本改动的测量基线）· [战斗场景验证 §4.3 G5](../Plans/M9/2026-11-26-q2-combat-scene-validation.md)（同根因缺口登记）
 
@@ -46,7 +46,7 @@
 
 - 现网桶内按 sortKey 末 24 位（创建序）稳定排序。新规则下同（sortingLayer, order）的包按「批键桶 → 池下标」稳定排列。
 - 帧间稳定：池下标在存活期不变，槽回收只影响新入者。两者只在「槽回收后的同序并列」上有差异。
-- **范围注（2026-11-28 追认时订正）**：帧间稳定对同页并列无条件成立。跨页并列的先后 = 桶序（层、桶内最小 order、哈希）；开按 Y 排序后桶内最小 order 逐帧变化，两页最小 Y 互穿时同像素行的跨页并列会翻面（实施现状，见文末批② 注记「D4 并列边界」）。补强 = 可见桶 order 不全同时桶序只按哈希，排入 [M12 批⑥](../Plans/M12/M12.md)；落地后本注改写为「跨页并列按图集页哈希固定序」（[追认 §4](../DevLog/2026-11-28-m12-b1-b4-ratify.md)）。
+- **范围注（2026-11-28 批⑥ 落地，按上版预告改写）**：帧间稳定对同页并列无条件成立。跨页并列的先后 = 桶序：可见桶 order 全同（快路径）=（层、桶内最小 order、哈希）；有可见桶 order 不全同 =（层、哈希）——minOrder 退出桶序，同 (layer, order) 的跨页并列按图集页哈希固定序，不随两页当帧最小 order 翻面（[M12 批⑥](../Plans/M12/2026-11-28-b6-closeout.md)；改写前旧注见 [追认 §4](../DevLog/2026-11-28-m12-b1-b4-ratify.md) 与 git 历史）。
 - 理由：保留创建序就必须保留桶内排序，spike 实测 5 万可见包 +2.5ms（重复排序档）。
 - 防线：并列稳定单测（同序同页两帧序列逐位同）+ 同 Y 密集场截帧对照，确认无闪烁。
 
@@ -78,7 +78,7 @@
 ### S1 包序列
 
 - `SpriteBatchKey.orderTier` 位域移除（位宽并回 `_pad`）；`Renderable.h` 头注与 02 §1 排序行同步。
-- `RenderableManager::Extract`：桶序比较器 =（layer, minOrder, hash）；全局稳定计数排序；`Stats` 增 `segments`（绘制段数，观察项）。
+- `RenderableManager::Extract`：桶序比较器 =（layer, minOrder, hash）——**批⑥ 修订**：minOrder 只在可见桶 order 全同（快路径）时参与，否则 =（layer, hash）；全局稳定计数排序；`Stats` 增 `segments`（绘制段数，观察项）。
 - `RenderableDesc.order`、`SetSort`、`SetAll` 接口不变。
 
 ### S2 SpriteRenderer
@@ -114,8 +114,15 @@
 - **C#**：`SpriteRenderer.YSort` 属性读写 flags bit3，不进布局表；struct 属性取到副本后须 `SetComponent` 写回。
 - **G5 载体（D-②a）**：新冒烟 `--smoke-ysort`（回归 full +1 步）。夹具 = 空目录自播种的合成项目（`player.png` 红 32×48 / `mob.png` 蓝 32×32，分属两图集页），不拷 combat-test 真素材。断言：默认不勾时手填 order 决定前后；勾选后 Edit / Play 两态跨页前后随 Y 翻转；翻回与首帧逐位同；检查器勾选行注入（bit3 置位 + 灰显路径）+ Undo 复原逐位同；240 只同 Y 重叠密集场首帧 / 往返 / Play / Undo 帧逐位同（D4 并列防线）。`LEMON_SMOKE_YSORT_SHOT_DIR=<dir>` 可落七张 PNG 供真人观感。
 - **诊断夹具（D-②b）**：combat-test 环境开关 `LEMON_COMBAT_YSORT=1` 给刷出的全体精灵（含玩家）叠 bit3，ready 行带 `ysort=`。默认关，既有档零变化。实测 CombatL 5 万怪：Y 关 15.0ms / 66–67fps / `segs=4`；Y 开 15.8–16.5ms / 61–63fps / `segs=5`——D7 门 ≥55fps 通过；scene 段 +0.8–1.1ms，与 spike 的 +0.9ms 一致。
-- **D4 并列边界**：同 Y（同 order）并列的包按桶序成段（页内最小 Y 小的在前）；页最小 Y 互穿时并列先后可能翻面，只在精确同像素行且重叠时可见。密集场两帧逐位同、存活期池序不变。补强（可见桶 order 不全同时桶序只按哈希）排入 M12 批⑥，见 [追认 §4](../DevLog/2026-11-28-m12-b1-b4-ratify.md)。
+- **D4 并列边界**：同 Y（同 order）并列的包按桶序成段（页内最小 Y 小的在前）；页最小 Y 互穿时并列先后可能翻面，只在精确同像素行且重叠时可见。密集场两帧逐位同、存活期池序不变。补强（可见桶 order 不全同时桶序只按哈希）已于批⑥ 落地（见文末批⑥ 注记与 D4 范围注改写）；排入记录见 [追认 §4](../DevLog/2026-11-28-m12-b1-b4-ratify.md)。
 - **精度边界**：order 16 位，世界 Y 超出 ±32767px 夹在两端（同值并列）；超高地图的缩放系数仍为「未做」。
+
+## 实施注记（2026-11-28，M12 批⑥；D-⑥-1/2/3 待随真人走查追认）
+
+- **D4 补强落地（D-⑥-1，跨页并列页稳定序）**：`Extract` per-viewport 段改为「归并各桶可见合计 → 判定 → 排桶序 → 改写游标」——可见桶 order 全同（快路径）桶序 =（layer, minOrder, hash）不变；有可见桶 order 不全同 =（layer, hash），minOrder 不参与。按 Y 排序时每页最小 order 就是该页当帧最小 Y、逐帧变化，旧桶序使同 (layer, order) 的跨页并列随两页最小 Y 互穿整体翻面；落地后并列先后在页生命周期内恒定。判定用本视口可见合计（某桶 order 不全同但本视口不可见 = 不触发）；加法量级不变（一次 chunk×slot 归并），快路径免扫包与 `Stats.segments` 口径不变。提交 `bc84ef2`。
+- **单测**：④b 与 12-seed 孪生对拍的桶序秩复算随规则更新（两页哈希现算比较，不写死页号；偶数 seed 快路径仍带 minOrder）；新增 `TestSortTiePageStable`（p0={10,20} / p1={5,20}，`SetSort` 把 p0 的 10 改 1 使两页最小 order 领先互换——SetSort 不失效准备缓存，改序后须 `BeginSimTick` 再 Extract——order 20 并列先后不变）。引擎未改时新用例红（`FAIL: exact-sort: order-0 first, order-1 tie follows batch-key hash order`），改后绿；单测 36,095 → **36,101**（+6：新用例 4 + 计数口径 2）。
+- **图层页信息行（D-⑥-2，设计稿 3.3）**：`layers::CountYSorted` 纯函数（`kSrEnabled ∧ kSrYSort` 同勾才计，视图与 `SceneExtractor::Extract` 精灵段一致）；检查器图层页信息行后补一行「{0} 个精灵按 Y 排序（order = 世界 Y）」（en：`{0} sprites sort by Y (order = world Y)`），计数 0 不画。防线 = 纯函数单测 + check_alignment **687/687**，`--smoke-tile` 不扩（D-⑥-3）。提交 `83e8f4d`。
+- **机器面**：`--smoke-ysort` / `--smoke-tile` PASS；gate l1 **23/23**（首跑 1 步噪声红、隔离复跑全绿；金回放按映射表不带——渲染面不入回放）；gate l2 回归 full **48/48**（历史 nsi-template 本机 makensis 红当日未复现）+ 金回放三档 `mismatches=0` + script-tests 2,157 持平；性能终测 bench-combat-50k Y 关 **85fps**·`segs=4`、`LEMON_COMBAT_YSORT=1` **82fps**·`segs=5`（门 ≥55）、bench-mow **95.8fps PASS**。明细见 [DevLog](../DevLog/2026-11-28-m12-b6-closeout.md)；真人走查 = [清单](../Plans/M12/2026-11-28-walkthrough-m12-b6.md)。
 
 ## 参考
 

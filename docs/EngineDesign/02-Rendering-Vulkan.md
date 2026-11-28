@@ -25,6 +25,7 @@
 - **2026-11-27 决策（[ADR-026](../ADR/ADR-026-Sprite-Sort-Exact-Order.md)）**：排序规则 = **SortingLayer → order → 并列稳定**（同批键成段、段内池序），跨图集页严格按 order 排；orderTier 退出批键，先排序后合段。spike（[报告](../Reports/2026-11-27-sort-exact-spike.md)）：不开 Y 排序没有可测出的代价，开 Y 排序 5 万可见包 +0.9ms。
   - **排序本体已实施（M12 批①，2026-11-28）**：桶序 =（层, 桶内最小 order, 哈希），只决定并列成段时谁在前；分桶搬运后，可见桶 order 全同 ⇒ 已有序、不扫包，否则逐层稳定计数排序（16 位 order）。批键哈希保留档位中值盐位，原档 16 内容的哈希逐位不变（存量同序并列不翻面）。`Stats.segments` = 绘制段数。实测：bench-combat-50k 平静态 61fps、scene 不劣于基线、绘制段数 4 不变（[DevLog](../DevLog/2026-11-28-m12-b1-exact-sort.md)）。
   - **按 Y 排序已实施（M12 批②，2026-11-28）**：`SpriteRenderer.flags` bit3（`kSrYSort`，默认不勾）——提取时 order = clamp(round(世界 Y))（1 单位 = 1 像素，世界 Y 向下 = 屏幕靠下后画），手填 sortOrder 失效；不勾时与批① 逐位同。G5 由 `--smoke-ysort` 两图集页跨页翻转像素断言钉住；50k 诊断夹具（`LEMON_COMBAT_YSORT=1`）61–63fps、绘制段 4→5（[DevLog](../DevLog/2026-11-28-m12-b2-ysort.md)）。
+  - **跨页并列页稳定序已实施（M12 批⑥，2026-11-28）**：桶序二选一——可见桶 order 全同（快路径）=（层, 桶内最小 order, 哈希）不变；有可见桶 order 不全同 =（层, 哈希），minOrder 退出（按 Y 排序时每页最小 order 逐帧变化，不退出会让同序跨页并列随两页最小 Y 互穿翻面）。判定用本视口可见合计；加法量级不变、快路径免扫包不变（[DevLog](../DevLog/2026-11-28-m12-b6-closeout.md)）。
 - **渲染不负责游戏语义**：Renderable 是渲染层的最小单位（sprite/text/particle-chunk/line），不知道实体为何物。
 
 ## 2. RHI 薄层（Vulkan 封装切面）
@@ -85,7 +86,7 @@ struct SpriteBatchKey {                       // 全部 pack 进 POD，构造时
 static_assert(sizeof(SpriteBatchKey) == 24 && std::is_trivially_copyable_v<SpriteBatchKey>);
 ```
 
-同键连续 → 同一批。排序规则 = `(SortingLayer, order)` 精确序，并列按批键成段、段内池序（[ADR-026](../ADR/ADR-026-Sprite-Sort-Exact-Order.md) D1，M12 批① 2026-11-28 落地）；桶内搬运序 =（层, 桶内最小 order, 哈希）。原 `(SortingLayer, layerOrder, batchKey)` 与 `orderTier` 档位（M8 批⑤ 的补丁）已撤销——它让同档位跨图集页的先后由批哈希定，order 不参与。批键哈希对原档 16 内容逐位不变（盐位保留），存量同序并列跨页的先后不翻面。
+同键连续 → 同一批。排序规则 = `(SortingLayer, order)` 精确序，并列按批键成段、段内池序（[ADR-026](../ADR/ADR-026-Sprite-Sort-Exact-Order.md) D1，M12 批① 2026-11-28 落地）；桶内搬运序 =（层, 桶内最小 order, 哈希），批⑥ 修订（2026-11-28）：minOrder 只在可见桶 order 全同（快路径）时参与，有可见桶 order 不全同 =（层, 哈希）——同序跨页并列按页哈希固定序。原 `(SortingLayer, layerOrder, batchKey)` 与 `orderTier` 档位（M8 批⑤ 的补丁）已撤销——它让同档位跨图集页的先后由批哈希定，order 不参与。批键哈希对原档 16 内容逐位不变（盐位保留），存量同序并列跨页的先后不翻面。
 
 ### 3.2 图集（运行时侧）
 
