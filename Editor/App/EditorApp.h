@@ -767,18 +767,27 @@ private:
         bool offIdenticalOk = false;     // 关链帧与基线逐位同（关 FX 零成本机器证）
     } fx_;
 
-    // --smoke-tilemap 状态（M9 批②；EditorAppSmokeTilemap.cpp 单 TU 消费）
+    // --smoke-tilemap 状态（M9 批②；M12 批④ 三层叠放+流场门控；单 TU 消费）
     struct SmokeTilemapState {
         std::vector<uint8_t> editPx;     // Edit 装载态 gameRT 基线（逐位对照源）
         uint32_t editW = 0, editH = 0;
         int capReq = 0;                  // 0 无；1 gameRT（帧链置位）
         uint64_t capFrame = 0;           // 捕获请求所属帧（仅该帧录制——fetch 帧重录 = 晚一帧）
-        bool seedOk = false;             // 夹具装载 + tilemap resolved
+        bool seedOk = false;             // 夹具装载 + 三层 resolved + 合并 walkable
         bool editOk = false;             // 基线捕获已取回
         bool playSameOk = false;         // Play 帧与 Edit 基线逐位同（同一提取路径）
-        bool groundOk = false;           // 地格像素 ≈ 绿
+        bool groundOk = false;           // 地格像素 ≈ 绿（(2,2) 仅 Ground）
+        bool decorOk = false;            // 装饰格像素 ≈ 蓝（(3,3) Ground + Decor）
+        bool topOk = false;              // 顶层格像素 ≈ 橙（(4,4) Ground + Decor + Top）
         bool wallOk = false;             // 墙格像素 ≈ 白
         bool markerOk = false;           // 标记像素 ≈ 红（地形垫底 + 实体在上层）
+        bool layerOk = false;            // Play 态三层 + 合并可走性（D5）
+        bool navFlowOk = false;          // Play 态流场首建 + follower 采样 + 合并面入流
+        bool decorEpochStable = false;   // 改非碰撞层：RecomputeWalkableAt=false 且 epoch 不变
+        bool decorNoRebuildOk = false;   // 跨过摊销窗后 nav.rebuilds 不变（改非碰撞层）
+        bool collisionEpochBumped = false; // 改碰撞层：RecomputeWalkableAt=true 且 epoch bump
+        bool collisionRebuildOk = false;   // 下一窗重建 + nav.walkable 同步转 0
+        uint32_t navBaseRebuilds = 0;    // Play 首建后的重建计数（门控基准）
         bool backSameOk = false;         // ExitPlay 复原帧与基线逐位同（恢复链重解析）
     } tilemap_;
 

@@ -1847,6 +1847,76 @@ void TestNavSystemRebuildAmortized() {
     Expect(tm->nav.rebuilds == before + 1, "nav: terrain epoch change triggers rebuild");
 }
 
+// M12 批④（ADR-027 D5）：流场只认合并碰撞面——改非碰撞层不重建，改碰撞层才重建。
+void TestNavLayerCollisionGate() {
+    World world(WorldDesc{9, 1});
+    world.InstallDefaultSystems();
+    Scene& s = world.CreateScene("nav-layer-gate");
+    world.SetActiveScene(&s);
+
+    auto map = std::make_unique<TilemapData>();
+    map->w = 8;
+    map->h = 8;
+    map->cell = 32;
+    TilemapLayer ground = MakeLayer(1, "Ground", 1, -32768, true, true,
+                                    std::vector<uint32_t>(64, 0));
+    ground.tileSolid = {0, 1};
+    ground.tileGroups = {0, 0};
+    ground.chunkEpoch.assign(1, 1);
+    ground.resolved = true;
+    TilemapLayer decor = MakeLayer(2, "Decor", 1, 0, false, true,
+                                   std::vector<uint32_t>(64, 0));
+    decor.tileSolid = {0, 1};
+    decor.tileGroups = {0, 0};
+    decor.chunkEpoch.assign(1, 1);
+    decor.resolved = true;
+    map->layers.push_back(std::move(ground));
+    map->layers.push_back(std::move(decor));
+    map->chunksX = 1;
+    map->chunksY = 1;
+    map->resolveEpoch = 1;
+    Expect(map->RebuildMergedWalkable() && map->collisionActive &&
+               map->collisionEpoch == 1,
+           "nav-gate: initial merged surface");
+    TilemapData* tm = map.get();
+    s.SetTilemap(std::move(map));
+
+    Entity goal = s.Create();
+    s.Emplace<Transform2D>(goal, Transform2D{{16, 16}});
+    s.Emplace<NavGoal>(goal);
+    Entity fol = s.Create();
+    s.Emplace<Transform2D>(fol, Transform2D{{224, 224}});
+    s.Emplace<Velocity>(fol);
+    s.Emplace<FlowFollower>(fol, FlowFollower{80.0f});
+    for (int f = 0; f < 3; ++f) world.Step(1.0f / 60.0f);
+    Expect(tm->nav.rebuilds == 1, "nav-gate: first build on tick 1");
+    const uint32_t base = tm->nav.rebuilds;
+    const uint32_t epoch0 = tm->collisionEpoch;
+
+    // 非碰撞层落 solid 瓦：合并 walkable 不变（epoch 不 bump）→ 跨过摊销窗零重建
+    const uint32_t cell = 2 * 8 + 3; // (3,2)
+    tm->layers[1].tiles[cell] = 1;
+    Expect(!tm->RecomputeWalkableAt(3, 2),
+           "nav-gate: non-collision layer change leaves merged surface");
+    Expect(tm->collisionEpoch == epoch0 && tm->walkable[cell] == 1,
+           "nav-gate: non-collision solid tile stays walkable");
+    for (int f = 0; f < 60; ++f) world.Step(1.0f / 60.0f);
+    Expect(tm->nav.rebuilds == base,
+           "nav-gate: non-collision layer change does not rebuild nav field");
+
+    // 碰撞层同格落 solid 瓦：合并碰撞面真变 → epoch bump → 下一窗重建 + 快照同步
+    tm->layers[0].tiles[cell] = 1;
+    Expect(tm->RecomputeWalkableAt(3, 2),
+           "nav-gate: collision layer change moves merged surface");
+    Expect(tm->collisionEpoch == epoch0 + 1 && tm->walkable[cell] == 0,
+           "nav-gate: collision solid tile blocks merged cell");
+    for (int f = 0; f < 15 && tm->nav.rebuilds == base; ++f) world.Step(1.0f / 60.0f);
+    Expect(tm->nav.rebuilds == base + 1,
+           "nav-gate: collision layer change rebuilds nav next window");
+    Expect(tm->nav.walkable.size() == 64 && tm->nav.walkable[cell] == 0,
+           "nav-gate: rebuilt field snapshot follows merged surface");
+}
+
 void TestNavSystemEarlyExitAndHash() {
     // A) 无 tilemap：follower+goal 在场也零写（既有场景逐位不变）
     {
@@ -2028,6 +2098,7 @@ void RunTilemapTests() {
     TestNavFieldLongPathNoSaturation(); // review 2026-11-10 R3
     TestNavFieldSample();
     TestNavSystemRebuildAmortized();
+    TestNavLayerCollisionGate(); // M12 批④：改非碰撞层不重建流场 / 改碰撞层重建
     TestNavSystemEarlyExitAndHash();
     TestNavFieldNotHashed();
     TestNavTwinWorldLockstep();

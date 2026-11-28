@@ -471,10 +471,11 @@ if [ "${MODE}" = "full" ]; then
     grep_step "smoke-fx (editor postfx chain: bloom/tone/shockwave + chain-off bit-identical + tier switch; M8-b4)" \
         "smoke-fx.* => PASS" \
         "${EDITOR}" --smoke-fx --frames 240 --validate --no-reopen
-    # M9 批②：tilemap 竖切（夹具项目空目录自播种：.scene 真装载 → chunk 烘焙 →
-    # Edit gameRT 与 Play gameRT 逐位同（同一提取路径机器证）+ 地/墙/标记三像素
-    # （地形 tier 8 垫底 + 实体上层）+ ExitPlay 复原逐位同（恢复链重解析）；--validate
-    grep_step "smoke-tilemap (tilemap chunk render: edit-vs-play bit-identical + ground/wall/marker pixels + exit restore; M9-b2)" \
+    # M9 批② 立；M12 批④ 升 v3 三层（Ground/Decor/Top）——scene 真装载 → 逐层 chunk
+    # 烘焙 → Edit gameRT 与 Play gameRT 逐位同（同一提取路径机器证）+ 地/装饰/顶层/
+    # 墙/标记五像素（逐层 order 叠放 + 实体上层）+ 合并碰撞（非碰撞层 solid 瓦不挡）+
+    # 流场重建门控（改非碰撞层不重建 / 改碰撞层重建）+ ExitPlay 复原逐位同；--validate
+    grep_step "smoke-tilemap (tilemap 3-layer stack: edit-vs-play bit-identical + ground/decor/top/wall/marker pixels + merged collision + nav rebuild gate + exit restore; M12-b4)" \
         "smoke-tilemap: .* => PASS" \
         "${EDITOR}" --project "${TMP}/tilemap" --smoke-tilemap --frames 240 --validate --no-reopen
     # M12 批②：按 Y 排序（ADR-026 D3 / G5 夹具。夹具项目空目录自播种：player/mob 两图集页

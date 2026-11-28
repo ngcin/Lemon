@@ -105,6 +105,8 @@ static_assert(sizeof(SpriteBatchKey) == 24 && std::is_trivially_copyable_v<Sprit
 > **2026-11-08 修订（[ADR-021 D1](../ADR/ADR-021-Tilemap-Data-Rendering-Navigation.md)，M9 追认）**：Tilemap 渲染**改判路径 A**——chunk 烘焙为精灵实例段（每 tile 一 quad，走既有实例化合批），脏 chunk 才重建、上传 ≤4 chunk/帧；地形层 sortingLayer + orderTier 垫底；编辑器/运行时同一提取路径。理由 = TD 地图 ~1k quads ≪ 10 万实例基线，路径 B 带宽收益在 2D 模板规模不成立，省顶点管线基建。上段路径 B 条款转触发登记（tilemap 实例量实测成渲染热点再评估）；路径 B 本身仍未实现（RHI.h:5 注）。排序句后由 [ADR-026](../ADR/ADR-026-Sprite-Sort-Exact-Order.md) D5 修订：地形带普通 order（−32768，数值不变），无档位特权——M12 批① 落地 2026-11-28。
 >
 > **2026-11-28 修订（[ADR-027 D1/D4/D12](../ADR/ADR-027-Tilemap-Layers.md)，[批③](../Plans/M12/2026-11-28-b3-multilayer-data.md) 已落地）**：chunk 通道**逐层化**——每层独立 tileset / `chunkEpoch` / 4-chunk 预算，瓦 quad 用该层 `order`；未画哨兵 `kNoTile` 与 disabled/unresolved 层不建实例。批④ 再测多层成本与视口外 chunk 跳过。
+>
+> **2026-11-28 追记（[批④](../Plans/M12/2026-11-28-b4-multilayer-render-collision.md)）**：多层成本重测完成（[DevLog §4/§5](../DevLog/2026-11-28-m12-b4-multilayer-render-collision.md)）——96²×3 稳态准备 0.83ms / 128²×3 1.93ms / 256²×3 9.87ms；视口剔除只省输出与排序（1.93→1.35ms），准备段仍扫全部已烘槽位。**视口外 chunk 跳过本段不做**；触发 = 已烘瓦数 > 64k 或准备段 > 2ms/帧，第一杠杆 = 预算随层数放大（4×层数，上限 16）。
 
 ### 3.4 Sprite 着色器（GLSL 草案）
 

@@ -602,8 +602,8 @@ int EditorApp::Run(const EditorLaunch& launch) {
         return 2;
     }
     if (launch.smokeTilemap && launch.frames < 180) {
-        LEMON_ERROR("--smoke-tilemap 需要 --frames N（N>=180：Edit 基线 60 + Play 捕获 100"
-                    " + Stop 复原 140 + 裁决 150 + 余量）");
+        LEMON_ERROR("--smoke-tilemap 需要 --frames N（N>=180：Edit 基线 60 + Play 捕获 78"
+                    " + 运行时门控 82-120 + Stop 复原 145 + 裁决 150 + 余量）");
         return 2;
     }
     if (launch.smokeYsort && launch.frames < 200) {

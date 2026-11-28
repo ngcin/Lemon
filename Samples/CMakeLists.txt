@@ -7,4 +7,5 @@ add_subdirectory(bench-mow)
 add_subdirectory(bench-sim)
 add_subdirectory(bench-script)
 add_subdirectory(bench-td-flow) # M9 批⑤：流场千怪验收官
+add_subdirectory(bench-tilemap-layers) # M12 批④：多层 chunk 烘焙/稳态成本
 add_subdirectory(anim-smoke)

@@ -2081,6 +2081,71 @@ void TestVerifyMovementTerrainClamp() {
     }
 }
 
+// ---- M12 批④：多层合并碰撞（ADR-027 D5）——非碰撞层 solid 瓦不挡 / 碰撞层挡 ----
+
+/// 6×3 图（cell 32）：Decor（非碰撞）格 (2,1) solid 瓦；Ground 格 (4,1) solid 瓦。
+static std::unique_ptr<TilemapData> MakeMergedLayerMap(bool decorCollision) {
+    auto tm = std::make_unique<TilemapData>();
+    tm->w = 6;
+    tm->h = 3;
+    tm->cell = 32;
+    TilemapLayer ground;
+    ground.id = 1;
+    ground.name = "Ground";
+    ground.tilesetGuid = 1;
+    ground.order = -32768;
+    ground.collision = true;
+    ground.enabled = true;
+    ground.tiles.assign(18, 0);
+    ground.tiles[1 * 6 + 4] = 1; // (4,1) 墙
+    ground.tileSolid = {0, 1};
+    ground.tileGroups = {0, 0};
+    ground.chunkEpoch.assign(1, 1);
+    ground.resolved = true;
+    TilemapLayer decor;
+    decor.id = 2;
+    decor.name = "Decor";
+    decor.tilesetGuid = 1;
+    decor.order = -100;
+    decor.collision = decorCollision;
+    decor.enabled = true;
+    decor.tiles.assign(18, 0);
+    decor.tiles[1 * 6 + 2] = 1; // (2,1) solid 瓦
+    decor.tileSolid = {0, 1};
+    decor.tileGroups = {0, 0};
+    decor.chunkEpoch.assign(1, 1);
+    decor.resolved = true;
+    tm->layers.push_back(std::move(ground));
+    tm->layers.push_back(std::move(decor));
+    tm->chunksX = 1;
+    tm->chunksY = 1;
+    tm->resolveEpoch = 1;
+    tm->RebuildMergedWalkable();
+    return tm;
+}
+
+void TestVerifyMovementMergedLayers() {
+    using namespace lemon::ecs;
+    const auto run = [](bool decorCollision) {
+        World w;
+        w.InstallDefaultSystems();
+        Scene& s = w.CreateScene(decorCollision ? "tm-decor-collide" : "tm-decor-pass");
+        w.SetActiveScene(&s);
+        s.SetTilemap(MakeMergedLayerMap(decorCollision));
+        Entity e = s.Create();
+        s.Emplace<Transform2D>(e, Transform2D{{16, 48}}); // 格 (0,1) 中心
+        s.Emplace<Velocity>(e).v = {32, 0};              // delta 16px/步
+        MovementSystem mv;
+        for (int i = 0; i < 12; ++i) mv.Tick(w, s, 0.5f);
+        return s.Get<Transform2D>(e).pos.x;
+    };
+    // 非碰撞层 solid 瓦不参与合并 → 穿过 (2,1)，停在碰撞墙 (4,1) 前（128−16）
+    Expect(run(false) == 112.0f,
+           "merged: non-collision solid tile passes, collision wall stops");
+    // 同图同瓦，仅 Decor.collision=true → 合并面在 (2,1) 阻挡，停在 64−16
+    Expect(run(true) == 48.0f, "merged: collision flag opts layer into merged blocking");
+}
+
 // ---- ProjectileLifetime：寿命到期两帧提交节奏 + 越界回收 ----
 
 void TestVerifyProjectileLifetime() {
@@ -2302,6 +2367,7 @@ void RunGameplayTests() {
     TestVerifyStatEffectsAndXp();
     TestVerifyMovementKnockbackAndClamp();
     TestVerifyMovementTerrainClamp(); // M9 批②：tilemap 轴分离滑墙
+    TestVerifyMovementMergedLayers(); // M12 批④：多层合并碰撞（非碰撞层不挡）
     TestVerifyProjectileLifetime();
     TestVerifyParallelDestroyDeterminism();
     TestVerifySpawnQuota();
