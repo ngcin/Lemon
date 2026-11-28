@@ -1,9 +1,15 @@
 #!/bin/bash
 # Lemon 编辑器自动化回归（Editor-Manual-Test-Guide.md §1）
-# 用法：tools/editor-regression.sh [quick|full] [build-dir]
+# 用法：tools/editor-regression.sh [quick|full] [--only <id,id…>] [--list] [build-dir]
 #   quick     = ctest + 基础冒烟 + 关闭状态机（约 1 分钟）
 #   full      = 缺省；追加 资产链/脚本链/终验/场景 roundtrip
+#   --only    = 按步 id 筛选，只跑列出的步（隐含 full 步面；未选步记 skip 不执行）
+#               ——分级门禁 tools/gate.sh l1 的执行面。步 id = 显示名首段（" (" 或
+#               ": " 之前），--list 可查；依赖夹具随其消费步自动建
+#   --list    = 只列步 id 后退出（解析本脚本源码，不起任何进程）
 #   build-dir 缺省 build/mac（cmake --preset mac 产物）
+#   每步结论行尾带耗时；末尾列总耗时与最慢 15 项，台账追加 build/ci-reports/
+#   regress-timing.tsv（gate.sh 的步集按这份分布定）
 # 后台跑：编辑器窗口不抢前台焦点（smoke 输入为合成事件注入，不依赖激活；
 # 2026-09-24 用户反馈回归运行打断前台工作而加，机制见 Window.cpp LEMON_NO_ACTIVATE）
 export LEMON_NO_ACTIVATE=1
@@ -12,6 +18,11 @@ export LEMON_NO_ACTIVATE=1
 #（编辑器 smoke 族固定 px 断言/截图判据/金回放读数均在 1× 锚定，机制见 Window.cpp
 # LEMON_NO_HIGHDPI 注）
 export LEMON_NO_HIGHDPI=1
+
+# --list 不起任何进程：解析须早于残留实例守卫——gate.sh 拿它对账映射表，交互会话在场
+# （守卫会中止）时也得能查步 id
+LIST_ONLY=0
+case " $* " in *" --list "*) LIST_ONLY=1 ;; esac
 
 # 残留实例前置守卫（2026-09-30 批③c-5 事故复盘：前夜泄漏的 headless 实例与
 # 回归链争 GPU/窗口资源，帧锚定注入链间歇失败、三轮排障才现形）。分类处置：
@@ -34,7 +45,7 @@ for pid in $(pgrep -f 'lemon-editor|lemon-game' 2>/dev/null); do
         *) live_pids="${live_pids} ${pid}" ;;
     esac
 done
-if [ -n "${live_pids}" ]; then
+if [ -n "${live_pids}" ] && [ "${LIST_ONLY}" -eq 0 ]; then
     echo "== ABORT: lemon-editor 正在运行（疑似交互会话，不自动杀）：${live_pids}"
     echo "       关闭它或手动 kill 后重跑；headless 残留会被本守卫自动清理"
     exit 2
@@ -56,9 +67,20 @@ set -u
 cd "$(dirname "${0}")/.."
 MODE=full
 BUILD=build/mac
+ONLY=""      # --only 的步 id 集（逗号分隔原样保留）；空 = 全跑
+ONLY_NEXT=0
+LIST_ONLY=0
 for a in "$@"; do
-    case "${a}" in quick|full) MODE="${a}" ;; *) BUILD="${a}" ;; esac
+    case "${a}" in
+        quick|full) MODE="${a}" ;;
+        --list) LIST_ONLY=1 ;;
+        --only) ONLY_NEXT=1 ;;
+        *) if [ "${ONLY_NEXT}" -eq 1 ]; then ONLY="${a}"; ONLY_NEXT=0
+           else BUILD="${a}"; fi ;;
+    esac
 done
+# --only 跨 quick/full 全步面选步（隐含 full）
+if [ -n "${ONLY}" ]; then MODE=full; fi
 EDITOR="${BUILD}/Editor/lemon-editor"
 SDK="${BUILD}/Scripting/dotnet/TestScript.dll"
 TMP="$(mktemp -d /tmp/lemon-regress.XXXXXX)"
@@ -70,12 +92,108 @@ export LEMON_USERDATA_DIR="${TMP}/userdata"
 
 pass=0
 fail=0
+skip=0
+TIMES=""    # 耗时台账，每行 <kind<TAB>毫秒<TAB>名>：step = 回归步 / fixture = 夹具段 /
+            # sub = ctest 分项（已含在 ctest 步内，不重复计入总耗时）
+SKIPPED=""  # --only 未选中的步 id（汇总处一行列出）
+STEP_ID=""
+STEP_T0=0
+FIX_T0=0
+TAB="$(printf '\t')"
+
+now_ms() { perl -MTime::HiRes=time -e 'printf "%d\n", time * 1000'; }
+fmt_ms() { # 毫秒 → 人读：< 60s 记 12.3s，否则 3m05s
+    if [ "${1}" -ge 60000 ]; then
+        printf '%dm%02ds' $(( ${1} / 60000 )) $(( ${1} % 60000 / 1000 ))
+    else
+        awk -v ms="${1}" 'BEGIN { printf "%.1fs", ms / 1000 }'
+    fi
+}
+step_id() { # 显示名 → 步 id：" (" 或 ": " 之前的首段，空格/斜杠 → "-"，小写
+            # （--only 与 --list 同用本规则；改显示名首段 = 改步 id，gate.sh 映射表对账会红）
+    local id="${1%%(*}"
+    id="${id%%:*}"; id="${id% }"
+    printf '%s\n' "${id}" | tr ' /' '--' | tr 'A-Z' 'a-z'
+}
+step_selected() { # step_selected <id>：--only 筛选——无筛选恒真；本步产物被选中步
+                  # 依赖的（见 step_depends）亦算选中
+    [ -z "${ONLY}" ] && return 0
+    local id dep
+    for id in ${ONLY//,/ }; do
+        [ "${id}" = "${1}" ] && return 0
+        for dep in $(step_depends "${id}"); do
+            [ "${dep}" = "${1}" ] && return 0
+        done
+    done
+    return 1
+}
+step_depends() { # step_depends <id>：该步依赖的前置步 id（产物依赖；全跑时次序天然满足）
+    case "${1}" in
+        scene-rt-reopen) printf 'scene-rt-save\n' ;; # --scene 读 --save-scene 的 rt.scene
+    esac
+    return 0
+}
+any_selected() { # 任一步选中即真
+    local id
+    for id in "$@"; do step_selected "${id}" && return 0; done
+    return 1
+}
+fixture_gate() { # fixture_gate <消费步 id…>：任一消费步选中 = 真（夹具要建）；否则把未选的
+                 # 消费步记 skip（它们走不到 step_begin）并返回假。同一夹具的多段守卫
+                 # 会重复问到同一步——已在 skip 名单的不重复计
+    local id
+    if any_selected "$@"; then return 0; fi
+    for id in "$@"; do
+        case " ${SKIPPED} " in *" ${id} "*) continue ;; esac
+        SKIPPED="${SKIPPED} ${id}"; skip=$((skip+1))
+    done
+    return 1
+}
+step_begin() { # step_begin <显示名>：未选中 = 记 skip、返回 1（调用处不执行）；
+               # 选中 = 记步 id 与起点、返回 0
+    STEP_ID="$(step_id "${1}")"
+    if ! step_selected "${STEP_ID}"; then
+        SKIPPED="${SKIPPED} ${STEP_ID}"; skip=$((skip+1)); return 1
+    fi
+    STEP_T0="$(now_ms)"
+    return 0
+}
+step_end() { # step_end <OK|FAIL> <printf 格式> [参数…]——原结论行照打（不带换行）、
+             # 尾带耗时；计数 + 台账
+    local kind="${1}"; shift
+    local dt; dt=$(( $(now_ms) - STEP_T0 ))
+    TIMES="${TIMES}step	${dt}	${STEP_ID}
+"
+    printf "$@"
+    printf ' (%s)\n' "$(fmt_ms "${dt}")"
+    case "${kind}" in OK) pass=$((pass+1)) ;; FAIL) fail=$((fail+1)) ;; esac
+    return 0
+}
+fixture_end() { # fixture_end <名>：夹具段耗时入台账并打一行（不计 pass/fail；起点 FIX_T0）
+    local dt; dt=$(( $(now_ms) - FIX_T0 ))
+    TIMES="${TIMES}fixture	${dt}	fixture-${1}
+"
+    printf '  ..   fixture %s (%s)\n' "${1}" "$(fmt_ms "${dt}")"
+}
+sub_times_ctest() { # ctest 分项耗时（ctest --output-log 自报的每测试秒数）入台账——只读不改判
+    local log="${TMP}/ctest.log"
+    [ -f "${log}" ] || return 0
+    while IFS="${TAB}" read -r kind ms id; do
+        TIMES="${TIMES}${kind}	${ms}	${id}
+"
+    done < <(awk '/Test +#[0-9]+: / && / sec$/ {
+                 n = split($0, f, /[ \t]+/)
+                 for (i = 1; i < n; i++) if (f[i] ~ /^#[0-9]+:$/) { name = f[i + 1]; break }
+                 if (name != "") printf "sub\t%d\tctest:%s (%s)\n", f[n - 1] * 1000, name, f[n - 2]
+             }' "${log}")
+}
 step() { # step <名称> <命令...> — 退出码 0 = PASS
     local name="${1}"; shift
+    step_begin "${name}" || return 0
     if "$@" >/dev/null 2>&1; then
-        printf '  OK   %s\n' "${name}"; pass=$((pass+1))
+        step_end OK '  OK   %s' "${name}"
     else
-        printf '  FAIL %s\n' "${name}"; fail=$((fail+1))
+        step_end FAIL '  FAIL %s' "${name}"
     fi
 }
 grep_step() { # grep_step <名称> <期望子串> <命令...>
@@ -83,13 +201,14 @@ grep_step() { # grep_step <名称> <期望子串> <命令...>
     # 关死"打印 => OK 但进程非 0 退出"的假绿口子（smoke 退出码与结论行应同源，
     # 双判让不同步当场现形）
     local name="${1}" want="${2}"; shift 2
+    step_begin "${name}" || return 0
     local out rc
     out="$("$@" 2>&1)"; rc=$?
     if [ ${rc} -eq 0 ] && echo "${out}" | grep -q "${want}"; then
-        printf '  OK   %s\n' "${name}"; pass=$((pass+1))
+        step_end OK '  OK   %s' "${name}"
     else
-        printf '  FAIL %s (rc=%d want: %s)\n' "${name}" "${rc}" "${want}"
-        echo "${out}" | tail -5 | sed 's/^/       /'; fail=$((fail+1))
+        step_end FAIL '  FAIL %s (rc=%d want: %s)' "${name}" "${rc}" "${want}"
+        echo "${out}" | tail -5 | sed 's/^/       /'
     fi
 }
 retry_step() { # retry_step <名称> <期望子串> <命令...>——已知注入抖动位两次取优
@@ -97,24 +216,51 @@ retry_step() { # retry_step <名称> <期望子串> <命令...>——已知注�
     # 首跑红自动重跑一次：重跑绿 = PASS 标 retry 1（"重跑至全绿放行"口径机器化）；
     # 两次红 = FAIL。判定与 grep_step 同源双判。
     local name="${1}" want="${2}"; shift 2
+    step_begin "${name}" || return 0
     local out rc
     out="$("$@" 2>&1)"; rc=$?
     if [ ${rc} -eq 0 ] && echo "${out}" | grep -q "${want}"; then
-        printf '  OK   %s\n' "${name}"; pass=$((pass+1)); return
+        step_end OK '  OK   %s' "${name}"; return
     fi
     out="$("$@" 2>&1)"; rc=$?
     if [ ${rc} -eq 0 ] && echo "${out}" | grep -q "${want}"; then
-        printf '  OK   %s (retry 1——首跑抖动)\n' "${name}"; pass=$((pass+1)); return
+        step_end OK '  OK   %s (retry 1——首跑抖动)' "${name}"; return
     fi
-    printf '  FAIL %s (rc=%d 两次均红; want: %s)\n' "${name}" "${rc}" "${want}"
-    echo "${out}" | tail -5 | sed 's/^/       /'; fail=$((fail+1))
+    step_end FAIL '  FAIL %s (rc=%d 两次均红; want: %s)' "${name}" "${rc}" "${want}"
+    echo "${out}" | tail -5 | sed 's/^/       /'
 }
 
-echo "== Lemon editor regression (mode=${MODE}, build=${BUILD}) =="
+list_steps() { # 步 id 清单直接解析本脚本源码：取三类 runner 与 step_begin（含 if 形式的
+               # 内联步）调用的显示名，过同一 step_id 规则——不执行任何步、不起任何进程。
+               # 引号后须是字面显示名（排除 runner 内部的 step_begin "${name}"）
+    local line
+    while IFS= read -r line; do
+        line="${line#*\"}"
+        step_id "${line%%\"*}"
+    done < <(grep -E '^ *(if )?(step|grep_step|retry_step|step_begin) "[^$]' "${0}")
+}
+
+if [ "${LIST_ONLY}" -eq 1 ]; then
+    # gate.sh 据此对账它的映射表（失配即红，防显示名首段改了映射静默漏步）
+    list_steps
+    exit 0
+fi
+if [ -n "${ONLY}" ]; then
+    # --only 的 id 必须个个在册：拼错/过期的 id 若被静默忽略 = 少跑了一步还全绿
+    for id in ${ONLY//,/ }; do
+        list_steps | grep -qx "${id}" || {
+            echo "== ABORT: --only 含未知步 id '${id}'（对照 tools/editor-regression.sh --list）=="
+            exit 3
+        }
+    done
+fi
+
+echo "== Lemon editor regression (mode=${MODE}, build=${BUILD}${ONLY:+, only=${ONLY}}) =="
 
 echo "-- ctest --"
 step "ctest 4/4 (engine-tests/imgui-isolation/script-tests/pkg-pe-selftest)" \
-    ctest --test-dir "${BUILD}" --output-on-failure
+    ctest --test-dir "${BUILD}" --output-on-failure --output-log "${TMP}/ctest.log"
+sub_times_ctest
 
 echo "-- static lint --"
 # M8.5 批⑤：手填 GUID 防线（hex→低 32 位换算/硬编码常量只能出现在 SDK 的 GuidLow32）
@@ -186,10 +332,17 @@ if [ "${MODE}" = "full" ]; then
     # 存档回写）。夹具 = vs-survivor 模板拷贝 + 脚本侧 dotnet build（"构建归
     # 编辑器/packager，lemon-game 只消费"口径在回归里由脚本代行）
     GAME="${BUILD}/Engine/Entry/lemon-game"
-    if [ -x "${GAME}" ]; then
+    # --only：夹具（模板拷贝 + 脚本编译）只在其消费步被选中时才建——消费步 = 下列四步
+    # + 全部 pkg-* 步（出包复用同一夹具）；无筛选时 fixture_gate 恒真 = 行为不变
+    if ! fixture_gate game-smoke scene-smoke light-smoke fx-smoke \
+            pkg-smoke pkg-saves pkg-cwdtrap pkg-corrupt pkg-zip pkg-app nsi-template; then
+        : # 消费步全未选：夹具不建
+    elif [ -x "${GAME}" ]; then
+        FIX_T0="$(now_ms)"
         cp -R Templates/vs-survivor "${TMP}/game"
         if dotnet build "${TMP}/game/Assets/Scripts/Game.csproj" -c Release \
                 -o "${TMP}/game/.lemon/bin" >/dev/null 2>&1; then
+            fixture_end game
             grep_step "game-smoke (lemon-game standalone runtime: four caches + ui-click-to-run + prefab spawn + direct render + saves; M7a-b4)" \
                 "game-smoke: .* => OK" \
                 "${GAME}" --project "${TMP}/game" --frames 900 --smoke
@@ -221,11 +374,15 @@ if [ "${MODE}" = "full" ]; then
     # 样例拷进 tempdir（不在仓库里留 .lemon/bin）→ dotnet build 脚本 → lemon-game 跑
     # 入口场景 → 脚本 Start 打印的字段值必须等于 .scene 里 scripts[].fields 的值
     #（"档 → attach_ex → 脚本读到配置"全链；改回代码默认值/丢 fields 都会红）。
-    if [ -x "${GAME}" ] && [ -f demo/td-author-path/Assets/Scripts/Game.csproj ]; then
+    if ! fixture_gate td-author-path-smoke; then
+        : # --only 未选：夹具不建
+    elif [ -x "${GAME}" ] && [ -f demo/td-author-path/Assets/Scripts/Game.csproj ]; then
+        FIX_T0="$(now_ms)"
         cp -R demo/td-author-path "${TMP}/td"
         rm -rf "${TMP}/td/.lemon" # 不带开发机缓存（manifest 可能引已删夹具）
         if dotnet build "${TMP}/td/Assets/Scripts/Game.csproj" -v q --nologo \
                 -o "${TMP}/td/.lemon/bin" >/dev/null 2>&1; then
+            fixture_end td-author
             grep_step "td-author-path smoke (prefab + scripts[].fields -> Play: tower fields from .scene; M8.5-b6)" \
                 "\[tower\] ready label=塔A range=320 dmg=25 interval=0.6 target=Closest" \
                 "${GAME}" --project "${TMP}/td" --frames 60
@@ -241,10 +398,14 @@ if [ "${MODE}" = "full" ]; then
     # + 自检闭环/清单对账；包体**零参** --smoke = data/ 缺省路径端到端——"解包即跑"
     # 的机器面）。夹具复用上方 game-smoke 的 ${TMP}/game;fps ≥ 60 = 08 M7a 判据。
     PKGR="${BUILD}/Tools/packager/lemon-packager"
-    if [ -x "${PKGR}" ] && [ -d "${TMP}/game" ]; then
+    if ! fixture_gate pkg-smoke pkg-saves pkg-cwdtrap pkg-corrupt pkg-zip pkg-app nsi-template; then
+        : # --only 未选到任何 pkg-* 步：不出包
+    elif [ -x "${PKGR}" ] && [ -d "${TMP}/game" ]; then
+        FIX_T0="$(now_ms)"
         if "${PKGR}" --project "${TMP}/game" --runtime "${BUILD}" \
                 --out "${TMP}/pkg" --force --zip --app >"${TMP}/pkg-build.log" 2>&1 &&
            grep -q "pkg-selfcheck: .* => OK" "${TMP}/pkg-build.log"; then
+            fixture_end pkg
             pkg_smoke_run() {
                 local out
                 out="$("${TMP}/pkg/lemon-game" --smoke --frames 900 2>&1)" || return 1
@@ -268,7 +429,9 @@ if [ "${MODE}" = "full" ]; then
     # 目录 data/.lemon/saves 零写入（便携旧位不动）；② cwd 误触阴例：build 树
     # lemon-game（exe 旁无 data/）在"cwd 摆好完整项目陷阱"下零参启动 → 红字
     # 退出（rc≠0）∧ 重定向目录零写入（判定只看 exe 布局的机器证）
-    if [ -x "${GAME}" ] && [ -d "${TMP}/pkg" ]; then
+    if ! fixture_gate pkg-saves pkg-cwdtrap pkg-corrupt pkg-zip pkg-app nsi-template; then
+        : # --only 未选到本块任何步
+    elif [ -x "${GAME}" ] && [ -d "${TMP}/pkg" ]; then
         pkg_saves_run() {
             local out rc name
             name="$(sed -n 's/.*"name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' \
@@ -377,7 +540,9 @@ if [ "${MODE}" = "full" ]; then
         # packager --nsi 独立模式 → .nsi 生成 + makensis 编译出真 Win 安装器 .exe
         # （'MZ' 头）。VM 实装面（安装/卸载/开始菜单）= 批⑤；makensis 缺席 = SKIP
         # （工具面缺席非代码回归——与 PKGR 缺席 SKIP 同先例；在场但失败 = 红响亮）
-        if command -v makensis >/dev/null 2>&1; then
+        if ! step_selected nsi-template; then
+            : # --only 未选
+        elif command -v makensis >/dev/null 2>&1; then
             pkg_nsi_run() {
                 local out rc
                 rm -rf "${TMP}/nsistub" "${TMP}/nsistub.nsi" "${TMP}/nsistub-setup.exe"
@@ -456,9 +621,11 @@ if [ "${MODE}" = "full" ]; then
     fi
     grep_step "final acceptance (wizard/judgement/fps/hot-reload/statebag/autosave/cold)" "editor-smoke PASS" \
         "${EDITOR}" --final --smoke --project "${TMP}/final" --frames 620
-    step "scene CLI roundtrip: --save-scene" \
+    # 步 id 取显示名首段（scene-rt-save / scene-rt-reopen）——reopen 读 save 的产物，
+    # --only 单选 reopen 时由 step_depends 回拉 save
+    step "scene-rt save: --save-scene -> rt.scene" \
         "${EDITOR}" --smoke --frames 60 --save-scene "${TMP}/rt.scene"
-    grep_step "scene CLI roundtrip: --scene reopen" "editor-smoke PASS" \
+    grep_step "scene-rt reopen: --scene rt.scene" "editor-smoke PASS" \
         "${EDITOR}" --smoke --frames 60 --scene "${TMP}/rt.scene"
     # M8 批②：光贴图冒烟（三段式开灯帧 + 关灯帧逐位同 + SceneView gizmo + 三档
     # lightRT 尺寸；--validate = Vulkan 改动纪律）。选择注入为程序化（非事件注入
@@ -510,26 +677,30 @@ if [ "${MODE}" = "full" ]; then
         "${EDITOR}" --smoke-uiloc --frames 12 --no-reopen
     # M9 批⑦ ⑦a：TD 模板重生成逐字节同源（生成器 = 真源，产物 Templates/ 入库；
     # 生成器无 RNG/时间戳/绝对路径，diff -r 全等即证「改产物不改生成器」会被抓）
-    td_gen="${TMP}/td-gen"
-    td_gen_out="$("${EDITOR}" --gen-td-template "${td_gen}" 2>&1)"; td_gen_rc=$?
-    if [ ${td_gen_rc} -eq 0 ] && echo "${td_gen_out}" | grep -q '\[gen-td-template\] OK' && \
-       diff -r -q Templates/tower-defense "${td_gen}" >/dev/null 2>&1; then
-        printf '  OK   td-template regen (byte-identical: generator -> Templates/tower-defense; M9-b7a)\n'
-        pass=$((pass+1))
-    else
-        printf '  FAIL td-template regen (rc=%d byte diff or generator failure)\n' "${td_gen_rc}"
-        echo "${td_gen_out}" | tail -3 | sed 's/^/       /'
-        diff -r -q Templates/tower-defense "${td_gen}" 2>&1 | head -5 | sed 's/^/       /'
-        fail=$((fail+1))
+    if step_begin "td-template regen"; then
+        td_gen="${TMP}/td-gen"
+        td_gen_out="$("${EDITOR}" --gen-td-template "${td_gen}" 2>&1)"; td_gen_rc=$?
+        if [ ${td_gen_rc} -eq 0 ] && echo "${td_gen_out}" | grep -q '\[gen-td-template\] OK' && \
+           diff -r -q Templates/tower-defense "${td_gen}" >/dev/null 2>&1; then
+            step_end OK '  OK   td-template regen (byte-identical: generator -> Templates/tower-defense; M9-b7a)'
+        else
+            step_end FAIL '  FAIL td-template regen (rc=%d byte diff or generator failure)' "${td_gen_rc}"
+            echo "${td_gen_out}" | tail -3 | sed 's/^/       /'
+            diff -r -q Templates/tower-defense "${td_gen}" 2>&1 | head -5 | sed 's/^/       /'
+        fi
     fi
     # M9 批⑦ ⑦a：模板可装载可 Play（向导复制 + csproj HintPath 重锚 + 脚本域 ready）
-    if [ -x "${GAME}" ] && [ -f Templates/tower-defense/Assets/Scripts/Game.csproj ]; then
+    if ! fixture_gate td-template-smoke; then
+        : # --only 未选：夹具不建
+    elif [ -x "${GAME}" ] && [ -f Templates/tower-defense/Assets/Scripts/Game.csproj ]; then
+        FIX_T0="$(now_ms)"
         cp -R Templates/tower-defense "${TMP}/td-play"
         rm -rf "${TMP}/td-play/.lemon"
         perl -pi -e "s#\.\./\.\./\.\./\.\./build/mac/Scripting/dotnet/Lemon.SDK.dll#${PWD}/build/mac/Scripting/dotnet/Lemon.SDK.dll#" \
             "${TMP}/td-play/Assets/Scripts/Game.csproj"
         if dotnet build "${TMP}/td-play/Assets/Scripts/Game.csproj" -v q --nologo \
                 -o "${TMP}/td-play/.lemon/bin" >/dev/null 2>&1; then
+            fixture_end td-template
             grep_step "td-template smoke (project load + script domain ready + 40x24 tilemap; M9-b7a)" \
                 "\[td\] ready .* => OK" \
                 "${GAME}" --project "${TMP}/td-play" --frames 60
@@ -557,18 +728,39 @@ if [ "${MODE}" = "full" ]; then
     # 回归），76.5 落带内致回归随机红。基线刷新随批 DevLog 人工更新本常量。
     # --frames 900 = 批⓪ 基线刷新先例口径（怪海涨满 ~240 帧 预热 + 波次 ≥3）。
     echo "-- perf gate --"
-    bench_out="$("${EDITOR}" --bench-survivor --frames 900 2>&1)"; bench_rc=$?
-    bench_fps="$(echo "${bench_out}" | grep -o "fps=[0-9.]*" | head -1 | cut -d= -f2)"
-    if [ ${bench_rc} -eq 0 ] && echo "${bench_out}" | grep -q "=> PASS" && \
-       awk -v f="${bench_fps:-0}" 'BEGIN { exit !(f+0 >= 65) }'; then
-        printf '  OK   bench-survivor gate (fps=%s >= 65 = baseline-72 regression <10%%; reanchored 2026-11-08)\n' "${bench_fps}"
-        pass=$((pass+1))
-    else
-        printf '  FAIL bench-survivor gate (rc=%d fps=%s floor=65)\n' \
-            "${bench_rc}" "${bench_fps:-none}"
-        echo "${bench_out}" | tail -5 | sed 's/^/       /'; fail=$((fail+1))
+    if step_begin "bench-survivor gate"; then
+        bench_out="$("${EDITOR}" --bench-survivor --frames 900 2>&1)"; bench_rc=$?
+        bench_fps="$(echo "${bench_out}" | grep -o "fps=[0-9.]*" | head -1 | cut -d= -f2)"
+        if [ ${bench_rc} -eq 0 ] && echo "${bench_out}" | grep -q "=> PASS" && \
+           awk -v f="${bench_fps:-0}" 'BEGIN { exit !(f+0 >= 65) }'; then
+            step_end OK '  OK   bench-survivor gate (fps=%s >= 65 = baseline-72 regression <10%%; reanchored 2026-11-08)' \
+                "${bench_fps}"
+        else
+            step_end FAIL '  FAIL bench-survivor gate (rc=%d fps=%s floor=65)' \
+                "${bench_rc}" "${bench_fps:-none}"
+            echo "${bench_out}" | tail -5 | sed 's/^/       /'
+        fi
     fi
 fi
 
+# 耗时汇总 + 台账（2026-11-28 分级门禁立此：此前 full 的一小时花在哪几步无数据）
+if [ -n "${TIMES}" ]; then
+    total_ms="$(printf '%s\n' "${TIMES%$'\n'}" | awk -F'\t' '$1 != "sub" { s += $2 } END { printf "%d", s }')"
+    printf -- '-- timing: total %s（step+fixture 合计；sub = ctest 分项，不重复计）--\n' "$(fmt_ms "${total_ms}")"
+    printf '%s\n' "${TIMES%$'\n'}" | sort -t "${TAB}" -k2,2nr | head -15 | \
+        while IFS="${TAB}" read -r kind ms id; do
+            printf '  %8s  %-7s %s\n' "$(fmt_ms "${ms}")" "${kind}" "${id}"
+        done
+    if [ -n "${SKIPPED}" ]; then
+        printf -- '-- skip %d（--only 未选，未执行）--%s\n' "${skip}" "${SKIPPED}"
+    fi
+    mkdir -p build/ci-reports 2>/dev/null && {
+        printf '# %s mode=%s build=%s head=%s only=%s PASS=%d FAIL=%d SKIP=%d total_ms=%s\n' \
+            "$(date '+%Y-%m-%dT%H:%M:%S')" "${MODE}" "${BUILD}" \
+            "$(git rev-parse --short HEAD 2>/dev/null || echo no-git)" "${ONLY:-none}" \
+            "${pass}" "${fail}" "${skip}" "${total_ms}"
+        printf '%s\n' "${TIMES%$'\n'}"
+    } >> build/ci-reports/regress-timing.tsv 2>/dev/null
+fi
 echo "== summary: PASS=${pass} FAIL=${fail} =="
 [ "${fail}" -eq 0 ]

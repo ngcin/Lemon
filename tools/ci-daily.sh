@@ -78,26 +78,12 @@ done
 # review 2026-11-02 F44：金回放金档入库（tests/replay-golden/，文本可 diff）+
 # 逐步回放比对——跨版本「零重录/零漂移」不再依赖本机 build 目录留存与人工手跑。
 # 换代规程见 tests/replay-golden/README.md；判读 replay=PASS mismatches=0（exit 0）
+# 2026-11-28：档表与参数面移入 tools/replay-golden.sh（分级门禁 gate.sh l1 复用同一单源）
 echo
 echo "-- golden replay (F44: sim st/mt + script, tests/replay-golden/) --"
-for entry in \
-    "sim-st|Samples/bench-sim/lemon-bench-sim|--n 10000 --frames 18000 --threads 1|m7b-p1-sim-st.rpl|mismatches=0" \
-    "sim-mt|Samples/bench-sim/lemon-bench-sim|--n 10000 --frames 18000|m7b-p1-sim-mt.rpl|mismatches=0" \
-    "script|Samples/bench-script/lemon-bench-script|--n 5000 --frames 18000 --threads 1|m8b1-script.rp|bench-script PASS"; do
-    name="${entry%%|*}"; rest="${entry#*|}"
-    bin="${rest%%|*}"; rest="${rest#*|}"
-    args="${rest%%|*}"; rest="${rest#*|}"
-    gold="${rest%%|*}"; needle="${rest#*|}"
-    out="$("${PWD}/build/mac/${bin}" ${args} --replay "tests/replay-golden/${gold}" 2>&1)"; grc=$?
-    if [ ${grc} -eq 0 ] && echo "${out}" | grep -q "${needle}"; then
-        detail="$(echo "${out}" | grep -o "mismatches=[0-9]*" | head -1)"
-        echo "golden ${name} OK${detail:+ (${detail})}"
-    else
-        echo "golden ${name} FAIL (rc=${grc})"
-        echo "${out}" | tail -3 | sed 's/^/       /'
-        [ ${rc} -eq 0 ] && rc=1
-    fi
-done
+tools/replay-golden.sh
+g_rc=$?
+[ ${g_rc} -eq 0 ] || rc=1
 
 echo
 echo "== ci-daily done rc=${rc} (0=all green / 1=regression red / 2=guard abort=editor in use) =="
