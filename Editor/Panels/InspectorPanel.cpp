@@ -2105,6 +2105,11 @@ void InspectorPanel::DrawLayerPage(EditorApp& app) {
                      std::to_string((unsigned long)idx + 1), std::to_string((int)layer->order),
                      tr(above ? "insp.layer_side_above" : "insp.layer_side_below")})
                   .c_str());
+    // 设计稿 3.3（M12 批⑥）：场景有按 Y 排序的精灵时补一行口径说明；0 不画——
+    // 无按 Y 排序精灵的场景检查器逐像素同
+    if (const uint32_t ysorted = layers::CountYSorted(ctx.ActiveScene()); ysorted > 0)
+        ImGui::TextWrapped("%s",
+                           trFmt("insp.layer_ysort_fmt", {std::to_string(ysorted)}).c_str());
     ImGui::PopStyleColor();
     if (!layer->resolved)
         ImGui::TextColored(theme::kTextError, "%s",

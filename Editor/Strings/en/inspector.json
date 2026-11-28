@@ -59,6 +59,7 @@
   "insp.animparams.edit_hint": "Read-only in edit mode: seeded from controller defaults on Play; tune live here during Play (trigger = Fire button)",
   "insp.ysort_tip": "Y Sort: order in layer follows world Y every frame — lower on screen draws in front; the manual order no longer applies",
   "insp.layer_info_fmt": "Layer {0} / {1} · #{2} from top · order {3} · {4}",
+  "insp.layer_ysort_fmt": "{0} sprites sort by Y (order = world Y)",
   "insp.layer_side_above": "Above entities",
   "insp.layer_side_below": "Below entities",
   "insp.layer_section": "Layer",

@@ -59,6 +59,7 @@
   "insp.animparams.edit_hint": "编辑态只读：进 Play 从控制器默认值播种，Play 中在此实时调（trigger = 激发按钮）",
   "insp.ysort_tip": "按 Y 排序：每帧用世界 Y 作图层顺序，屏幕靠下的画在前面；手填的图层顺序不再生效",
   "insp.layer_info_fmt": "图层 {0} / {1} · 自上而下第 {2} 层 · order {3} · {4}",
+  "insp.layer_ysort_fmt": "{0} 个精灵按 Y 排序（order = 世界 Y）",
   "insp.layer_side_above": "实体之上",
   "insp.layer_side_below": "实体之下",
   "insp.layer_section": "图层",

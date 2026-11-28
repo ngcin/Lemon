@@ -11,6 +11,10 @@
 
 #include "ECS/Tilemap.h"
 
+namespace lemon::ecs {
+class Scene; // CountYSorted 形参（完整定义在 ECS/Scene.h，实现文件包含）
+}
+
 namespace lemon::editor::layers {
 
 /// 层下标；SIZE_MAX = 无此 id
@@ -24,6 +28,11 @@ bool IsAbove(const ecs::TilemapLayer& layer);
 
 /// 已画格数（≠ kNoTile）
 uint32_t CountPainted(const ecs::TilemapLayer& layer);
+
+/// 场景内按 Y 排序的精灵数（kSrEnabled ∧ kSrYSort 同勾才计；视图与提取精灵段
+/// SceneExtractor::Extract 一致——未启用的精灵不参与排序）。图层页信息行消费
+///（M12 批⑥ 设计稿 3.3）
+uint32_t CountYSorted(ecs::Scene& scene);
 
 /// 按 D3 重算全表 order；aboveCount 须 ≤ layers.size()
 void RebuildOrders(ecs::TilemapData& tm, size_t aboveCount);

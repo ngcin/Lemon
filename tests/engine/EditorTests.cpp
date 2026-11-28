@@ -2425,6 +2425,24 @@ void TestTilemapLayerOps() {
     Expect(lemon::editor::PickTileAcrossLayers(pick, 0, 0, &hitId) == 7 &&
                hitId == pick.layers[1].id,
            "layers: eyedropper skips disabled layers");
+
+    // M12 批⑥（设计稿 3.3）：CountYSorted 计数口径 = kSrEnabled ∧ kSrYSort 同时
+    // 置位（与提取可见口径一致——缺一即不计，与提取一样不数无精灵组件的实体）
+    Scene ys("ysort-count");
+    constexpr uint8_t kOn = kSrEnabled, kYS = kSrEnabled | kSrYSort;
+    auto spawnSr = [&](uint8_t flags) {
+        Entity e = ys.Create();
+        ys.Emplace<Transform2D>(e, Transform2D{{0, 0}});
+        SpriteRenderer& sr = ys.Emplace<SpriteRenderer>(e);
+        sr.flags = flags;
+    };
+    Expect(CountYSorted(ys) == 0, "layers: empty scene counts zero y-sorted");
+    spawnSr(kOn);      // 只启用未勾选 → 不计
+    spawnSr(kYS);      // 启用 ∧ 勾选 → 计入
+    spawnSr(kSrYSort); // 只勾选未启用 → 不计
+    Entity bare = ys.Create();
+    ys.Emplace<Transform2D>(bare, Transform2D{{0, 0}}); // 无 SpriteRenderer → 不计
+    Expect(CountYSorted(ys) == 1, "layers: y-sorted count = enabled AND flagged only");
 }
 #endif
 

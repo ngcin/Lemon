@@ -3,6 +3,10 @@
 
 #include <algorithm>
 
+#include "Components/CoreComponents.h" // Transform2D（视图与提取精灵段一致）
+#include "Components/RenderComponents.h"
+#include "ECS/Scene.h"
+
 namespace lemon::editor::layers {
 
 size_t IndexOf(const ecs::TilemapData& tm, uint32_t layerId) {
@@ -23,6 +27,18 @@ bool IsAbove(const ecs::TilemapLayer& layer) { return layer.order >= 0; }
 uint32_t CountPainted(const ecs::TilemapLayer& layer) {
     uint32_t n = 0;
     for (uint32_t t : layer.tiles) n += t != ecs::kNoTile ? 1u : 0u;
+    return n;
+}
+
+uint32_t CountYSorted(ecs::Scene& scene) {
+    // 口径与 SceneExtractor::Extract 精灵段一致：同视图（Transform2D ∧
+    // SpriteRenderer），kSrEnabled 勾选才参与排序——未启用/未勾 Y 排序的不计
+    uint32_t n = 0;
+    for (auto [ent, tf, sr] : scene.View<ecs::Transform2D, ecs::SpriteRenderer>().each()) {
+        (void)ent;
+        (void)tf;
+        n += (sr.flags & ecs::kSrEnabled) && (sr.flags & ecs::kSrYSort) ? 1u : 0u;
+    }
     return n;
 }
 
