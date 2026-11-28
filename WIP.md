@@ -1,5 +1,18 @@
 # WIP（冷启动文件——永远只记当前态）
 
+- **2026-11-28 编辑器图层面（M12 批⑤a/⑤b）✅ 机器面**：`EditorContext` 图层选中/活动层/
+  会话锁（与实体选中互斥、换场景清）；`Editor/Layers/TilemapLayerOps`（建/复/删/改名/
+  拖序/order 重算/越界回落/清空）；层级「瓦片地图」组 + 层行（眼睛/锁/活动徽标）+ 拖序
+  跨分隔线（真实注入）+ 右键菜单 + 建层/删除确认；TilePalette 图层条/3×2 工具行/活动层
+  tileset/锁定黄字；检查器图层页（位置/顺序/tileset/碰撞/启用/锁/统计/清空删除）；活动层
+  笔刷 + 擦除哨兵 + layerId Undo + 跨层取色；`--smoke-tile` 十项扩（帧 140→200）。
+  门禁：单测 **36,095**（+48）/ ctest 4/4 / check_alignment 686/686 / `--smoke-tile`
+  三连 / `--smoke-tilemap` / 金回放三档 mismatches=0 / final 隔离 PASS / 回归 full
+  **47/48**（唯一红 = nsi-template 本机 makensis 3.13 环境坏）。**待用户：D-⑤a/b
+  追认 + 真人观感（拖层跨分隔线 / 眼睛锁 / 图层条 / 检查器图层页）**。
+  [⑤a](docs/Plans/M12/2026-11-28-b5a-layer-hierarchy.md) ·
+  [⑤b](docs/Plans/M12/2026-11-28-b5b-palette-inspector-smoke.md) ·
+  [DevLog](docs/DevLog/2026-11-28-m12-b5-editor-layer-ui.md)。
 - **2026-11-28 多层渲染与碰撞（M12 批④）✅ 机器面**：`--smoke-tilemap` 升 v3 三层
   （Ground/Decor/Top）——五像素叠放链 + Play 合并可走性 + 流场重建门控（改非碰撞层
   跨摊销窗零重建 / 改碰撞层下一窗重建 + `nav.walkable` 同步）；Movement 合并层单测；
