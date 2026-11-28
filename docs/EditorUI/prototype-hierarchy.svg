@@ -1,0 +1,510 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1870" viewBox="0 0 1400 1870" font-family="-apple-system,'PingFang SC','Helvetica Neue','Microsoft YaHei',sans-serif">
+<title>Lemon 层级面板重设计原型</title>
+<rect width="1400" height="1870" fill="#0F0F11"/>
+<text x="40" y="52" font-size="30" fill="#F2F4F6" font-weight="700">层级面板 · 重设计原型</text>
+<text x="40" y="82" font-size="14" fill="#7E858E">Hierarchy · 288×808（当前默认停靠 20% 宽）· 沿用深灰 + 蓝 · 只改信息层级与操作入口</text>
+<rect x="1234.33" y="34" width="125.67" height="21" rx="10.5" fill="#354D66"/>
+<text x="1241.33" y="49" font-size="13" fill="#F2F4F6">Play 场景组可视化</text>
+<rect x="1132.33" y="34" width="92" height="21" rx="10.5" fill="#354D66"/>
+<text x="1139.33" y="49" font-size="13" fill="#F2F4F6">搜索命中着色</text>
+<rect x="1043.33" y="34" width="79" height="21" rx="10.5" fill="#354D66"/>
+<text x="1050.33" y="49" font-size="13" fill="#F2F4F6">悬停行操作</text>
+<rect x="901.29" y="34" width="132.04" height="21" rx="10.5" fill="#354D66"/>
+<text x="908.29" y="49" font-size="13" fill="#F2F4F6">场景根行 + 类型图标</text>
+<text x="40" y="112" font-size="22" fill="#F2F4F6" font-weight="700">1 · 四种主状态（与当前停靠尺寸 1:1）</text>
+<text x="40" y="138" font-size="14" fill="#7E858E">面板标题 = 页签；内容区 8px 内距；行高 24px</text>
+<text x="40" y="158" font-size="15" fill="#C9CED4">① 常态</text>
+<text x="40" y="178" font-size="13" fill="#7E858E">选中 Player + Mob_03；悬停 Mob_02 露出行操作</text>
+<g transform="translate(40 190)">
+<rect x="0" y="0" width="288" height="30" fill="#161618"/>
+<path d="M0 30V6q0-4 4-4h88q4 0 4 4v24z" fill="#2C2C2F"/>
+<text x="16" y="20" font-size="16" fill="#F2F4F6">层级</text>
+<g transform="translate(70 7) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
+<line x1="0" y1="29.5" x2="288" y2="29.5" stroke="#0D0D0F" stroke-width="1"/>
+<rect x="96" y="0" width="192" height="30" fill="#161618"/>
+<rect x="0" y="30" width="288" height="778" fill="#1D1D1F"/>
+<clipPath id="clip1"><rect x="0" y="30" width="288" height="778"/></clipPath><g clip-path="url(#clip1)">
+<g transform="translate(0 30)">
+<rect x="0" y="0" width="288" height="778" fill="#1D1D1F"/>
+<rect x="8" y="8" width="210" height="26" rx="3" fill="#29292C"/>
+<g transform="translate(16 13) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="7" r="4.2"/><line x1="10.2" y1="10.2" x2="14" y2="14"/></g></g>
+<text x="38" y="26.76" font-size="16" fill="#838588">搜索层级…</text>
+<rect x="226" y="8" width="54" height="26" rx="3" fill="#29292C"/>
+<g transform="translate(236 13) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></g></g>
+<path d="M262 18.5h8l-4 5z" fill="#D7DADD"/>
+<rect x="8" y="42" width="272" height="26" rx="3" fill="#242427"/>
+<g transform="translate(12 47) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
+<g transform="translate(30 47) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5.5 8 9 2 5.5z"/><polyline points="2,8.5 8,12 14,8.5"/><polyline points="2,11.5 8,15 14,11.5"/></g></g>
+<text x="52" y="60" font-size="16" fill="#D7DADD">Grass.scene</text>
+<text x="276" y="60" font-size="13" fill="#838588" text-anchor="end">41</text>
+<circle cx="248.66" cy="55" r="3" fill="#EFC858"/>
+<g transform="translate(26 76) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
+<g transform="translate(44 76) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/></g></g>
+<text x="66" y="89" font-size="16" fill="#D7DADD">World</text>
+<g transform="translate(58 100) scale(1)" color="#5CCDC4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="2.5" width="4.8" height="4.8" rx="0.8" fill="currentColor" stroke="none"/><rect x="8.7" y="2.5" width="4.8" height="4.8" rx="0.8"/><rect x="2.5" y="8.7" width="4.8" height="4.8" rx="0.8"/><rect x="8.7" y="8.7" width="4.8" height="4.8" rx="0.8" fill="currentColor" stroke="none"/></g></g>
+<text x="80" y="113" font-size="16" fill="#D7DADD">Ground</text>
+<g transform="translate(58 124) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5.5h7.5v6H2z"/><path d="M9.5 8l4-2.2v5.4L9.5 9z"/></g></g>
+<text x="80" y="137" font-size="16" fill="#D7DADD">Camera</text>
+<g transform="translate(40 148) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
+<g transform="translate(58 148) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/></g></g>
+<text x="80" y="161" font-size="16" fill="#D7DADD">Lights</text>
+<g transform="translate(72 172) scale(1)" color="#EFC858" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="2.8"/><line x1="8" y1="1.6" x2="8" y2="3.2"/><line x1="8" y1="12.8" x2="8" y2="14.4"/><line x1="1.6" y1="8" x2="3.2" y2="8"/><line x1="12.8" y1="8" x2="14.4" y2="8"/><line x1="3.3" y1="3.3" x2="4.5" y2="4.5"/><line x1="11.5" y1="11.5" x2="12.7" y2="12.7"/><line x1="12.7" y1="3.3" x2="11.5" y2="4.5"/><line x1="4.5" y1="11.5" x2="3.3" y2="12.7"/></g></g>
+<text x="94" y="185" font-size="16" fill="#D7DADD">Torch_01</text>
+<g transform="translate(72 196) scale(1)" color="#EFC858" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="2.8"/><line x1="8" y1="1.6" x2="8" y2="3.2"/><line x1="8" y1="12.8" x2="8" y2="14.4"/><line x1="1.6" y1="8" x2="3.2" y2="8"/><line x1="12.8" y1="8" x2="14.4" y2="8"/><line x1="3.3" y1="3.3" x2="4.5" y2="4.5"/><line x1="11.5" y1="11.5" x2="12.7" y2="12.7"/><line x1="12.7" y1="3.3" x2="11.5" y2="4.5"/><line x1="4.5" y1="11.5" x2="3.3" y2="12.7"/></g></g>
+<text x="94" y="209" font-size="16" fill="#D7DADD">Torch_02</text>
+<g transform="translate(26 220) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
+<g transform="translate(44 220) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/></g></g>
+<text x="66" y="233" font-size="16" fill="#D7DADD">Actors</text>
+<rect x="4" y="240" width="280" height="24" rx="3" fill="#263D56"/>
+<rect x="4" y="240" width="2" height="24" rx="1" fill="#4C92D9"/>
+<g transform="translate(40 244) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
+<g transform="translate(58 244) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/><circle cx="11.4" cy="4" r="1.8" fill="#1D1D1F" stroke="none"/></g></g>
+<text x="80" y="257" font-size="16" fill="#F2F4F6">Player</text>
+<g transform="translate(140.4 245) scale(0.81)" color="#4C92D9" opacity="0.9"><g fill="none" stroke="currentColor" stroke-width="1.48" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/><circle cx="11.4" cy="4" r="1.8" fill="#1D1D1F" stroke="none"/></g></g>
+<g transform="translate(72 268) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><circle cx="5.6" cy="6" r="1.2"/><polyline points="3.4,12 6.6,8.6 9,11 11,8.8 13,11"/></g></g>
+<text x="94" y="281" font-size="16" fill="#D7DADD">Weapon</text>
+<g transform="translate(72 292) scale(1)" color="#EFC858" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="2.8"/><line x1="8" y1="1.6" x2="8" y2="3.2"/><line x1="8" y1="12.8" x2="8" y2="14.4"/><line x1="1.6" y1="8" x2="3.2" y2="8"/><line x1="12.8" y1="8" x2="14.4" y2="8"/><line x1="3.3" y1="3.3" x2="4.5" y2="4.5"/><line x1="11.5" y1="11.5" x2="12.7" y2="12.7"/><line x1="12.7" y1="3.3" x2="11.5" y2="4.5"/><line x1="4.5" y1="11.5" x2="3.3" y2="12.7"/></g></g>
+<text x="94" y="305" font-size="16" fill="#D7DADD">Halo</text>
+<g transform="translate(58 316) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><circle cx="5.6" cy="6" r="1.2"/><polyline points="3.4,12 6.6,8.6 9,11 11,8.8 13,11"/></g></g>
+<text x="80" y="329" font-size="16" fill="#D7DADD">Mob_01</text>
+<rect x="4" y="336" width="280" height="24" rx="3" fill="#35363A"/>
+<g transform="translate(58 340) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><circle cx="5.6" cy="6" r="1.2"/><polyline points="3.4,12 6.6,8.6 9,11 11,8.8 13,11"/></g></g>
+<text x="80" y="353" font-size="16" fill="#D7DADD">Mob_02</text>
+<g transform="translate(240 340) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></g></g>
+<g transform="translate(262 340) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="3.6" cy="8" r="1.1" fill="currentColor" stroke="none"/><circle cx="8" cy="8" r="1.1" fill="currentColor" stroke="none"/><circle cx="12.4" cy="8" r="1.1" fill="currentColor" stroke="none"/></g></g>
+<rect x="4" y="360" width="280" height="24" rx="3" fill="#263D56"/>
+<g transform="translate(58 364) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><circle cx="5.6" cy="6" r="1.2"/><polyline points="3.4,12 6.6,8.6 9,11 11,8.8 13,11"/></g></g>
+<text x="80" y="377" font-size="16" fill="#F2F4F6">Mob_03</text>
+<g transform="translate(58 388) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><circle cx="5.6" cy="6" r="1.2"/><polyline points="3.4,12 6.6,8.6 9,11 11,8.8 13,11"/></g></g>
+<text x="80" y="401" font-size="16" fill="#D7DADD">Mob_04</text>
+<g transform="translate(58 412) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><circle cx="5.6" cy="6" r="1.2"/><polyline points="3.4,12 6.6,8.6 9,11 11,8.8 13,11"/></g></g>
+<text x="80" y="425" font-size="16" fill="#D7DADD">Mob_05</text>
+<g transform="translate(58 436) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><circle cx="5.6" cy="6" r="1.2"/><polyline points="3.4,12 6.6,8.6 9,11 11,8.8 13,11"/></g></g>
+<text x="80" y="449" font-size="16" fill="#D7DADD">Boss</text>
+<g transform="translate(58 460) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/><circle cx="11.4" cy="4" r="1.8" fill="#1D1D1F" stroke="none"/></g></g>
+<text x="80" y="473" font-size="16" fill="#D7DADD">Turret</text>
+<g transform="translate(140.4 461) scale(0.81)" color="#4C92D9" opacity="0.9"><g fill="none" stroke="currentColor" stroke-width="1.48" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/><circle cx="11.4" cy="4" r="1.8" fill="#1D1D1F" stroke="none"/></g></g>
+<g transform="translate(26 484) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
+<g transform="translate(44 484) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/></g></g>
+<text x="66" y="497" font-size="16" fill="#D7DADD">FX</text>
+<g transform="translate(58 508) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><circle cx="5.6" cy="6" r="1.2"/><polyline points="3.4,12 6.6,8.6 9,11 11,8.8 13,11"/></g></g>
+<text x="80" y="521" font-size="16" fill="#D7DADD">Spark</text>
+<g transform="translate(58 532) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><circle cx="5.6" cy="6" r="1.2"/><polyline points="3.4,12 6.6,8.6 9,11 11,8.8 13,11"/></g></g>
+<text x="80" y="545" font-size="16" fill="#D7DADD">Dust</text>
+<g transform="translate(26 556) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
+<g transform="translate(44 556) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/></g></g>
+<text x="66" y="569" font-size="16" fill="#D7DADD">Spawners</text>
+<g transform="translate(58 580) scale(1)" color="#8AD591" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h5.5L13 5.5V14H4z"/><polyline points="9.5,2 9.5,5.5 13,5.5"/><polyline points="7,8 5.5,10 7,12"/><polyline points="9.5,8 11,10 9.5,12"/></g></g>
+<text x="80" y="593" font-size="16" fill="#D7DADD">Wave_01</text>
+<g transform="translate(58 604) scale(1)" color="#8AD591" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h5.5L13 5.5V14H4z"/><polyline points="9.5,2 9.5,5.5 13,5.5"/><polyline points="7,8 5.5,10 7,12"/><polyline points="9.5,8 11,10 9.5,12"/></g></g>
+<text x="80" y="617" font-size="16" fill="#D7DADD">Wave_02</text>
+<g transform="translate(26 628) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6,3.5 10.5,8 6,12.5"/></g></g>
+<g transform="translate(44 628) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/></g></g>
+<text x="66" y="641" font-size="16" fill="#D7DADD">Props</text>
+<g transform="translate(44 652) scale(1)" color="#9D88E6" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><line x1="2" y1="6" x2="14" y2="6"/><line x1="5" y1="9" x2="11" y2="9"/><line x1="5" y1="11" x2="9" y2="11"/></g></g>
+<text x="66" y="665" font-size="16" fill="#D7DADD">UI</text>
+<g transform="translate(44 676) scale(1)" color="#8AD591" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h5.5L13 5.5V14H4z"/><polyline points="9.5,2 9.5,5.5 13,5.5"/><polyline points="7,8 5.5,10 7,12"/><polyline points="9.5,8 11,10 9.5,12"/></g></g>
+<text x="66" y="689" font-size="16" fill="#D7DADD">Systems</text>
+<line x1="8" y1="752" x2="280" y2="752" stroke="#39393D" stroke-width="1"/>
+<text x="8" y="769" font-size="13" fill="#838588">F2 重命名 · Del 删除 · Ctrl+D 复制</text>
+</g>
+</g>
+</g>
+<text x="352" y="158" font-size="15" fill="#C9CED4">② Play 态</text>
+<text x="352" y="178" font-size="13" fill="#7E858E">场景组 + 跨场常驻徽；编辑态行为不变</text>
+<g transform="translate(352 190)">
+<rect x="0" y="0" width="288" height="30" fill="#161618"/>
+<path d="M0 30V6q0-4 4-4h88q4 0 4 4v24z" fill="#2C2C2F"/>
+<text x="16" y="20" font-size="16" fill="#F2F4F6">层级</text>
+<g transform="translate(70 7) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
+<line x1="0" y1="29.5" x2="288" y2="29.5" stroke="#0D0D0F" stroke-width="1"/>
+<rect x="96" y="0" width="192" height="30" fill="#161618"/>
+<rect x="0" y="30" width="288" height="778" fill="#1D1D1F"/>
+<clipPath id="clip2"><rect x="0" y="30" width="288" height="778"/></clipPath><g clip-path="url(#clip2)">
+<g transform="translate(0 30)">
+<rect x="0" y="0" width="288" height="778" fill="#1D1D1F"/>
+<rect x="8" y="8" width="210" height="26" rx="3" fill="#29292C"/>
+<g transform="translate(16 13) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="7" r="4.2"/><line x1="10.2" y1="10.2" x2="14" y2="14"/></g></g>
+<text x="38" y="26.76" font-size="16" fill="#838588">搜索层级…</text>
+<rect x="226" y="8" width="54" height="26" rx="3" fill="#29292C"/>
+<g transform="translate(236 13) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></g></g>
+<path d="M262 18.5h8l-4 5z" fill="#D7DADD"/>
+<rect x="8" y="42" width="272" height="26" rx="3" fill="#232326"/>
+<g transform="translate(12 47) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
+<g transform="translate(30 47) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3.5" width="12" height="9" rx="1"/><polygon points="6.5,6 10.5,8 6.5,10" fill="currentColor" stroke="none"/></g></g>
+<text x="52" y="60" font-size="16" fill="#F2F4F6">跨场常驻 · DDOL</text>
+<rect x="208" y="47" width="40" height="16" rx="8" fill="#354D66"/>
+<text x="215" y="58" font-size="13" fill="#F2F4F6">跨场</text>
+<text x="276" y="60" font-size="13" fill="#838588" text-anchor="end">4</text>
+<g transform="translate(44 72) scale(1)" color="#8AD591" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h5.5L13 5.5V14H4z"/><polyline points="9.5,2 9.5,5.5 13,5.5"/><polyline points="7,8 5.5,10 7,12"/><polyline points="9.5,8 11,10 9.5,12"/></g></g>
+<text x="66" y="85" font-size="16" fill="#D7DADD">GameFlow</text>
+<g transform="translate(44 96) scale(1)" color="#9D88E6" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><line x1="2" y1="6" x2="14" y2="6"/><line x1="5" y1="9" x2="11" y2="9"/><line x1="5" y1="11" x2="9" y2="11"/></g></g>
+<text x="66" y="109" font-size="16" fill="#D7DADD">Transition</text>
+<g transform="translate(44 120) scale(1)" color="#5CCDC4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6.5v3h2.5L9 12.5v-9L5.5 6.5z"/><path d="M11 6a3 3 0 0 1 0 4"/></g></g>
+<text x="66" y="133" font-size="16" fill="#D7DADD">AudioBus</text>
+<rect x="8" y="146" width="272" height="26" rx="3" fill="#232326"/>
+<g transform="translate(12 151) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
+<g transform="translate(30 151) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3.5" width="12" height="9" rx="1"/><polygon points="6.5,6 10.5,8 6.5,10" fill="currentColor" stroke="none"/></g></g>
+<text x="52" y="164" font-size="16" fill="#F2F4F6">MainMenu · 已装载</text>
+<text x="276" y="164" font-size="13" fill="#838588" text-anchor="end">12</text>
+<g transform="translate(44 176) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/><circle cx="11.4" cy="4" r="1.8" fill="#1D1D1F" stroke="none"/></g></g>
+<text x="66" y="189" font-size="16" fill="#D7DADD">Player</text>
+<g transform="translate(126.4 177) scale(0.81)" color="#4C92D9" opacity="0.9"><g fill="none" stroke="currentColor" stroke-width="1.48" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/><circle cx="11.4" cy="4" r="1.8" fill="#1D1D1F" stroke="none"/></g></g>
+<g transform="translate(44 200) scale(1)" color="#9D88E6" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><line x1="2" y1="6" x2="14" y2="6"/><line x1="5" y1="9" x2="11" y2="9"/><line x1="5" y1="11" x2="9" y2="11"/></g></g>
+<text x="66" y="213" font-size="16" fill="#D7DADD">UIRoot</text>
+<g transform="translate(44 224) scale(1)" color="#9D88E6" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><line x1="2" y1="6" x2="14" y2="6"/><line x1="5" y1="9" x2="11" y2="9"/><line x1="5" y1="11" x2="9" y2="11"/></g></g>
+<text x="66" y="237" font-size="16" fill="#D7DADD">SettingsMenu</text>
+<g transform="translate(44 248) scale(1)" color="#9D88E6" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><line x1="2" y1="6" x2="14" y2="6"/><line x1="5" y1="9" x2="11" y2="9"/><line x1="5" y1="11" x2="9" y2="11"/></g></g>
+<text x="66" y="261" font-size="16" fill="#D7DADD">LoadingScreen</text>
+<rect x="8" y="274" width="272" height="26" rx="3" fill="#232326"/>
+<g transform="translate(12 279) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
+<g transform="translate(30 279) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3.5" width="12" height="9" rx="1"/><polygon points="6.5,6 10.5,8 6.5,10" fill="currentColor" stroke="none"/></g></g>
+<text x="52" y="292" font-size="16" fill="#F2F4F6">Grass · 活动</text>
+<text x="276" y="292" font-size="13" fill="#838588" text-anchor="end">41</text>
+<g transform="translate(26 304) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
+<g transform="translate(44 304) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/></g></g>
+<text x="66" y="317" font-size="16" fill="#D7DADD">World</text>
+<g transform="translate(58 328) scale(1)" color="#5CCDC4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="2.5" width="4.8" height="4.8" rx="0.8" fill="currentColor" stroke="none"/><rect x="8.7" y="2.5" width="4.8" height="4.8" rx="0.8"/><rect x="2.5" y="8.7" width="4.8" height="4.8" rx="0.8"/><rect x="8.7" y="8.7" width="4.8" height="4.8" rx="0.8" fill="currentColor" stroke="none"/></g></g>
+<text x="80" y="341" font-size="16" fill="#D7DADD">Ground</text>
+<g transform="translate(26 352) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
+<g transform="translate(44 352) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/></g></g>
+<text x="66" y="365" font-size="16" fill="#D7DADD">Actors</text>
+<rect x="4" y="372" width="280" height="24" rx="3" fill="#263D56"/>
+<rect x="4" y="372" width="2" height="24" rx="1" fill="#4C92D9"/>
+<g transform="translate(40 376) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
+<g transform="translate(58 376) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/><circle cx="11.4" cy="4" r="1.8" fill="#1D1D1F" stroke="none"/></g></g>
+<text x="80" y="389" font-size="16" fill="#F2F4F6">Player</text>
+<g transform="translate(140.4 377) scale(0.81)" color="#4C92D9" opacity="0.9"><g fill="none" stroke="currentColor" stroke-width="1.48" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/><circle cx="11.4" cy="4" r="1.8" fill="#1D1D1F" stroke="none"/></g></g>
+<g transform="translate(72 400) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><circle cx="5.6" cy="6" r="1.2"/><polyline points="3.4,12 6.6,8.6 9,11 11,8.8 13,11"/></g></g>
+<text x="94" y="413" font-size="16" fill="#D7DADD">Weapon</text>
+<g transform="translate(72 424) scale(1)" color="#EFC858" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="2.8"/><line x1="8" y1="1.6" x2="8" y2="3.2"/><line x1="8" y1="12.8" x2="8" y2="14.4"/><line x1="1.6" y1="8" x2="3.2" y2="8"/><line x1="12.8" y1="8" x2="14.4" y2="8"/><line x1="3.3" y1="3.3" x2="4.5" y2="4.5"/><line x1="11.5" y1="11.5" x2="12.7" y2="12.7"/><line x1="12.7" y1="3.3" x2="11.5" y2="4.5"/><line x1="4.5" y1="11.5" x2="3.3" y2="12.7"/></g></g>
+<text x="94" y="437" font-size="16" fill="#D7DADD">Halo</text>
+<g transform="translate(58 448) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><circle cx="5.6" cy="6" r="1.2"/><polyline points="3.4,12 6.6,8.6 9,11 11,8.8 13,11"/></g></g>
+<text x="80" y="461" font-size="16" fill="#D7DADD">Mob_01</text>
+<g transform="translate(58 472) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><circle cx="5.6" cy="6" r="1.2"/><polyline points="3.4,12 6.6,8.6 9,11 11,8.8 13,11"/></g></g>
+<text x="80" y="485" font-size="16" fill="#D7DADD">Mob_02</text>
+<g transform="translate(58 496) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><circle cx="5.6" cy="6" r="1.2"/><polyline points="3.4,12 6.6,8.6 9,11 11,8.8 13,11"/></g></g>
+<text x="80" y="509" font-size="16" fill="#D7DADD">Mob_03</text>
+<g transform="translate(58 520) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><circle cx="5.6" cy="6" r="1.2"/><polyline points="3.4,12 6.6,8.6 9,11 11,8.8 13,11"/></g></g>
+<text x="80" y="533" font-size="16" fill="#D7DADD">Mob_04</text>
+<g transform="translate(58 544) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><circle cx="5.6" cy="6" r="1.2"/><polyline points="3.4,12 6.6,8.6 9,11 11,8.8 13,11"/></g></g>
+<text x="80" y="557" font-size="16" fill="#D7DADD">Mob_05</text>
+<g transform="translate(58 568) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/><circle cx="11.4" cy="4" r="1.8" fill="#1D1D1F" stroke="none"/></g></g>
+<text x="80" y="581" font-size="16" fill="#D7DADD">Turret</text>
+<g transform="translate(140.4 569) scale(0.81)" color="#4C92D9" opacity="0.9"><g fill="none" stroke="currentColor" stroke-width="1.48" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/><circle cx="11.4" cy="4" r="1.8" fill="#1D1D1F" stroke="none"/></g></g>
+<g transform="translate(58 592) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><circle cx="5.6" cy="6" r="1.2"/><polyline points="3.4,12 6.6,8.6 9,11 11,8.8 13,11"/></g></g>
+<text x="80" y="605" font-size="16" fill="#D7DADD">Boss</text>
+<g transform="translate(26 616) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
+<g transform="translate(44 616) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/></g></g>
+<text x="66" y="629" font-size="16" fill="#D7DADD">FX</text>
+<g transform="translate(58 640) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><circle cx="5.6" cy="6" r="1.2"/><polyline points="3.4,12 6.6,8.6 9,11 11,8.8 13,11"/></g></g>
+<text x="80" y="653" font-size="16" fill="#D7DADD">Spark</text>
+<g transform="translate(26 664) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
+<g transform="translate(44 664) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/></g></g>
+<text x="66" y="677" font-size="16" fill="#D7DADD">Spawners</text>
+<g transform="translate(58 688) scale(1)" color="#8AD591" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h5.5L13 5.5V14H4z"/><polyline points="9.5,2 9.5,5.5 13,5.5"/><polyline points="7,8 5.5,10 7,12"/><polyline points="9.5,8 11,10 9.5,12"/></g></g>
+<text x="80" y="701" font-size="16" fill="#D7DADD">Wave_01</text>
+<g transform="translate(44 712) scale(1)" color="#9D88E6" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><line x1="2" y1="6" x2="14" y2="6"/><line x1="5" y1="9" x2="11" y2="9"/><line x1="5" y1="11" x2="9" y2="11"/></g></g>
+<text x="66" y="725" font-size="16" fill="#D7DADD">UI</text>
+<g transform="translate(44 736) scale(1)" color="#8AD591" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h5.5L13 5.5V14H4z"/><polyline points="9.5,2 9.5,5.5 13,5.5"/><polyline points="7,8 5.5,10 7,12"/><polyline points="9.5,8 11,10 9.5,12"/></g></g>
+<text x="66" y="749" font-size="16" fill="#D7DADD">Systems</text>
+<line x1="8" y1="752" x2="280" y2="752" stroke="#39393D" stroke-width="1"/>
+<text x="8" y="769" font-size="13" fill="#838588">F2 重命名 · Del 删除 · Ctrl+D 复制</text>
+</g>
+</g>
+</g>
+<text x="664" y="158" font-size="15" fill="#C9CED4">③ 搜索</text>
+<text x="664" y="178" font-size="13" fill="#7E858E">祖先保形变暗；命中段 accent；结果计数</text>
+<g transform="translate(664 190)">
+<rect x="0" y="0" width="288" height="30" fill="#161618"/>
+<path d="M0 30V6q0-4 4-4h88q4 0 4 4v24z" fill="#2C2C2F"/>
+<text x="16" y="20" font-size="16" fill="#F2F4F6">层级</text>
+<g transform="translate(70 7) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
+<line x1="0" y1="29.5" x2="288" y2="29.5" stroke="#0D0D0F" stroke-width="1"/>
+<rect x="96" y="0" width="192" height="30" fill="#161618"/>
+<rect x="0" y="30" width="288" height="778" fill="#1D1D1F"/>
+<clipPath id="clip3"><rect x="0" y="30" width="288" height="778"/></clipPath><g clip-path="url(#clip3)">
+<g transform="translate(0 30)">
+<rect x="0" y="0" width="288" height="778" fill="#1D1D1F"/>
+<rect x="8" y="8" width="210" height="26" rx="3" fill="#29292C"/>
+<rect x="8.5" y="8.5" width="209" height="25" rx="2.5" fill="none" stroke="#4C92D9" stroke-width="1.2"/>
+<g transform="translate(16 13) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="7" r="4.2"/><line x1="10.2" y1="10.2" x2="14" y2="14"/></g></g>
+<text x="38" y="26.76" font-size="16" fill="#D7DADD">mob</text>
+<g transform="translate(196 13) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
+<line x1="66.4" y1="13" x2="66.4" y2="29" stroke="#F2F4F6" stroke-width="1.2"/>
+<rect x="226" y="8" width="54" height="26" rx="3" fill="#29292C"/>
+<g transform="translate(236 13) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></g></g>
+<path d="M262 18.5h8l-4 5z" fill="#D7DADD"/>
+<text x="8" y="57" font-size="13" fill="#838588">3 个匹配 · 含子级 1 层</text>
+<text x="280" y="57" font-size="13" fill="#838588" text-anchor="end">Esc 清除</text>
+<rect x="8" y="68" width="272" height="26" rx="3" fill="#242427"/>
+<g transform="translate(12 73) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
+<g transform="translate(30 73) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5.5 8 9 2 5.5z"/><polyline points="2,8.5 8,12 14,8.5"/><polyline points="2,11.5 8,15 14,11.5"/></g></g>
+<text x="52" y="86" font-size="16" fill="#D7DADD">Grass.scene</text>
+<text x="276" y="86" font-size="13" fill="#838588" text-anchor="end">41</text>
+<circle cx="248.66" cy="81" r="3" fill="#EFC858"/>
+<g transform="translate(26 102) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
+<g transform="translate(44 102) scale(1)" color="#838588" opacity="0.5"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/></g></g>
+<text x="66" y="115" font-size="16" fill="#838588">World</text>
+<g transform="translate(58 126) scale(1)" color="#838588" opacity="0.5"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5.5h7.5v6H2z"/><path d="M9.5 8l4-2.2v5.4L9.5 9z"/></g></g>
+<text x="80" y="139" font-size="16" fill="#838588">Camera</text>
+<g transform="translate(26 150) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
+<g transform="translate(44 150) scale(1)" color="#838588" opacity="0.5"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/></g></g>
+<text x="66" y="163" font-size="16" fill="#838588">Actors</text>
+<g transform="translate(58 174) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><circle cx="5.6" cy="6" r="1.2"/><polyline points="3.4,12 6.6,8.6 9,11 11,8.8 13,11"/></g></g>
+<text x="80" y="187" font-size="16" fill="#4C92D9">Mob</text>
+<text x="108" y="187" font-size="16" fill="#F2F4F6">_01</text>
+<g transform="translate(58 198) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><circle cx="5.6" cy="6" r="1.2"/><polyline points="3.4,12 6.6,8.6 9,11 11,8.8 13,11"/></g></g>
+<text x="80" y="211" font-size="16" fill="#4C92D9">Mob</text>
+<text x="108" y="211" font-size="16" fill="#F2F4F6">_02</text>
+<rect x="4" y="218" width="280" height="24" rx="3" fill="#263D56"/>
+<rect x="4" y="218" width="2" height="24" rx="1" fill="#4C92D9"/>
+<g transform="translate(58 222) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><circle cx="5.6" cy="6" r="1.2"/><polyline points="3.4,12 6.6,8.6 9,11 11,8.8 13,11"/></g></g>
+<text x="80" y="235" font-size="16" fill="#4C92D9">Mob</text>
+<text x="108" y="235" font-size="16" fill="#F2F4F6">_03</text>
+<g transform="translate(26 246) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6,3.5 10.5,8 6,12.5"/></g></g>
+<g transform="translate(44 246) scale(1)" color="#838588" opacity="0.5"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/></g></g>
+<text x="66" y="259" font-size="16" fill="#838588">FX</text>
+<line x1="8" y1="752" x2="280" y2="752" stroke="#39393D" stroke-width="1"/>
+<text x="8" y="769" font-size="13" fill="#838588">F2 重命名 · Del 删除 · Ctrl+D 复制</text>
+</g>
+</g>
+</g>
+<text x="976" y="158" font-size="15" fill="#C9CED4">④ 行操作</text>
+<text x="976" y="178" font-size="13" fill="#7E858E">右键菜单 + 重命名就地编辑；无模态</text>
+<g transform="translate(976 190)">
+<rect x="0" y="0" width="288" height="30" fill="#161618"/>
+<path d="M0 30V6q0-4 4-4h88q4 0 4 4v24z" fill="#2C2C2F"/>
+<text x="16" y="20" font-size="16" fill="#F2F4F6">层级</text>
+<g transform="translate(70 7) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
+<line x1="0" y1="29.5" x2="288" y2="29.5" stroke="#0D0D0F" stroke-width="1"/>
+<rect x="96" y="0" width="192" height="30" fill="#161618"/>
+<rect x="0" y="30" width="288" height="778" fill="#1D1D1F"/>
+<clipPath id="clip4"><rect x="0" y="30" width="288" height="778"/></clipPath><g clip-path="url(#clip4)">
+<g transform="translate(0 30)">
+<rect x="0" y="0" width="288" height="778" fill="#1D1D1F"/>
+<rect x="8" y="8" width="210" height="26" rx="3" fill="#29292C"/>
+<g transform="translate(16 13) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="7" r="4.2"/><line x1="10.2" y1="10.2" x2="14" y2="14"/></g></g>
+<text x="38" y="26.76" font-size="16" fill="#838588">搜索层级…</text>
+<rect x="226" y="8" width="54" height="26" rx="3" fill="#29292C"/>
+<g transform="translate(236 13) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></g></g>
+<path d="M262 18.5h8l-4 5z" fill="#D7DADD"/>
+<rect x="8" y="42" width="272" height="26" rx="3" fill="#242427"/>
+<g transform="translate(12 47) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
+<g transform="translate(30 47) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5.5 8 9 2 5.5z"/><polyline points="2,8.5 8,12 14,8.5"/><polyline points="2,11.5 8,15 14,11.5"/></g></g>
+<text x="52" y="60" font-size="16" fill="#D7DADD">Grass.scene</text>
+<text x="276" y="60" font-size="13" fill="#838588" text-anchor="end">41</text>
+<circle cx="248.66" cy="55" r="3" fill="#EFC858"/>
+<g transform="translate(26 76) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
+<g transform="translate(44 76) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/></g></g>
+<text x="66" y="89" font-size="16" fill="#D7DADD">World</text>
+<g transform="translate(58 100) scale(1)" color="#5CCDC4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="2.5" width="4.8" height="4.8" rx="0.8" fill="currentColor" stroke="none"/><rect x="8.7" y="2.5" width="4.8" height="4.8" rx="0.8"/><rect x="2.5" y="8.7" width="4.8" height="4.8" rx="0.8"/><rect x="8.7" y="8.7" width="4.8" height="4.8" rx="0.8" fill="currentColor" stroke="none"/></g></g>
+<text x="80" y="113" font-size="16" fill="#D7DADD">Ground</text>
+<g transform="translate(58 124) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5.5h7.5v6H2z"/><path d="M9.5 8l4-2.2v5.4L9.5 9z"/></g></g>
+<text x="80" y="137" font-size="16" fill="#D7DADD">Camera</text>
+<g transform="translate(40 148) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
+<g transform="translate(58 148) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/></g></g>
+<text x="80" y="161" font-size="16" fill="#D7DADD">Lights</text>
+<g transform="translate(72 172) scale(1)" color="#EFC858" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="2.8"/><line x1="8" y1="1.6" x2="8" y2="3.2"/><line x1="8" y1="12.8" x2="8" y2="14.4"/><line x1="1.6" y1="8" x2="3.2" y2="8"/><line x1="12.8" y1="8" x2="14.4" y2="8"/><line x1="3.3" y1="3.3" x2="4.5" y2="4.5"/><line x1="11.5" y1="11.5" x2="12.7" y2="12.7"/><line x1="12.7" y1="3.3" x2="11.5" y2="4.5"/><line x1="4.5" y1="11.5" x2="3.3" y2="12.7"/></g></g>
+<text x="94" y="185" font-size="16" fill="#D7DADD">Torch_01</text>
+<g transform="translate(72 196) scale(1)" color="#EFC858" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="2.8"/><line x1="8" y1="1.6" x2="8" y2="3.2"/><line x1="8" y1="12.8" x2="8" y2="14.4"/><line x1="1.6" y1="8" x2="3.2" y2="8"/><line x1="12.8" y1="8" x2="14.4" y2="8"/><line x1="3.3" y1="3.3" x2="4.5" y2="4.5"/><line x1="11.5" y1="11.5" x2="12.7" y2="12.7"/><line x1="12.7" y1="3.3" x2="11.5" y2="4.5"/><line x1="4.5" y1="11.5" x2="3.3" y2="12.7"/></g></g>
+<text x="94" y="209" font-size="16" fill="#D7DADD">Torch_02</text>
+<g transform="translate(26 220) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
+<g transform="translate(44 220) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/></g></g>
+<text x="66" y="233" font-size="16" fill="#D7DADD">Actors</text>
+<rect x="4" y="240" width="280" height="24" rx="3" fill="#263D56"/>
+<rect x="4" y="240" width="2" height="24" rx="1" fill="#4C92D9"/>
+<g transform="translate(40 244) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
+<g transform="translate(58 244) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/><circle cx="11.4" cy="4" r="1.8" fill="#1D1D1F" stroke="none"/></g></g>
+<text x="80" y="257" font-size="16" fill="#F2F4F6">Player</text>
+<g transform="translate(140.4 245) scale(0.81)" color="#4C92D9" opacity="0.9"><g fill="none" stroke="currentColor" stroke-width="1.48" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/><circle cx="11.4" cy="4" r="1.8" fill="#1D1D1F" stroke="none"/></g></g>
+<g transform="translate(72 268) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><circle cx="5.6" cy="6" r="1.2"/><polyline points="3.4,12 6.6,8.6 9,11 11,8.8 13,11"/></g></g>
+<text x="94" y="281" font-size="16" fill="#D7DADD">Weapon</text>
+<g transform="translate(72 292) scale(1)" color="#EFC858" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="2.8"/><line x1="8" y1="1.6" x2="8" y2="3.2"/><line x1="8" y1="12.8" x2="8" y2="14.4"/><line x1="1.6" y1="8" x2="3.2" y2="8"/><line x1="12.8" y1="8" x2="14.4" y2="8"/><line x1="3.3" y1="3.3" x2="4.5" y2="4.5"/><line x1="11.5" y1="11.5" x2="12.7" y2="12.7"/><line x1="12.7" y1="3.3" x2="11.5" y2="4.5"/><line x1="4.5" y1="11.5" x2="3.3" y2="12.7"/></g></g>
+<text x="94" y="305" font-size="16" fill="#D7DADD">Halo</text>
+<g transform="translate(58 316) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><circle cx="5.6" cy="6" r="1.2"/><polyline points="3.4,12 6.6,8.6 9,11 11,8.8 13,11"/></g></g>
+<text x="80" y="329" font-size="16" fill="#D7DADD">Mob_01</text>
+<rect x="4" y="336" width="280" height="24" rx="3" fill="#35363A"/>
+<g transform="translate(58 340) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><circle cx="5.6" cy="6" r="1.2"/><polyline points="3.4,12 6.6,8.6 9,11 11,8.8 13,11"/></g></g>
+<text x="80" y="353" font-size="16" fill="#D7DADD">Mob_02</text>
+<g transform="translate(240 340) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></g></g>
+<g transform="translate(262 340) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="3.6" cy="8" r="1.1" fill="currentColor" stroke="none"/><circle cx="8" cy="8" r="1.1" fill="currentColor" stroke="none"/><circle cx="12.4" cy="8" r="1.1" fill="currentColor" stroke="none"/></g></g>
+<rect x="4" y="360" width="280" height="24" rx="3" fill="#263D56"/>
+<g transform="translate(58 364) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><circle cx="5.6" cy="6" r="1.2"/><polyline points="3.4,12 6.6,8.6 9,11 11,8.8 13,11"/></g></g>
+<text x="80" y="377" font-size="16" fill="#F2F4F6">Mob_03</text>
+<g transform="translate(58 388) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><circle cx="5.6" cy="6" r="1.2"/><polyline points="3.4,12 6.6,8.6 9,11 11,8.8 13,11"/></g></g>
+<text x="80" y="401" font-size="16" fill="#D7DADD">Mob_04</text>
+<g transform="translate(58 412) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><circle cx="5.6" cy="6" r="1.2"/><polyline points="3.4,12 6.6,8.6 9,11 11,8.8 13,11"/></g></g>
+<text x="80" y="425" font-size="16" fill="#D7DADD">Mob_05</text>
+<g transform="translate(58 436) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><circle cx="5.6" cy="6" r="1.2"/><polyline points="3.4,12 6.6,8.6 9,11 11,8.8 13,11"/></g></g>
+<text x="80" y="449" font-size="16" fill="#D7DADD">Boss</text>
+<g transform="translate(58 460) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/><circle cx="11.4" cy="4" r="1.8" fill="#1D1D1F" stroke="none"/></g></g>
+<text x="80" y="473" font-size="16" fill="#D7DADD">Turret</text>
+<g transform="translate(140.4 461) scale(0.81)" color="#4C92D9" opacity="0.9"><g fill="none" stroke="currentColor" stroke-width="1.48" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/><circle cx="11.4" cy="4" r="1.8" fill="#1D1D1F" stroke="none"/></g></g>
+<g transform="translate(26 484) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
+<g transform="translate(44 484) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/></g></g>
+<text x="66" y="497" font-size="16" fill="#D7DADD">FX</text>
+<g transform="translate(58 508) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><circle cx="5.6" cy="6" r="1.2"/><polyline points="3.4,12 6.6,8.6 9,11 11,8.8 13,11"/></g></g>
+<text x="80" y="521" font-size="16" fill="#D7DADD">Spark</text>
+<g transform="translate(58 532) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><circle cx="5.6" cy="6" r="1.2"/><polyline points="3.4,12 6.6,8.6 9,11 11,8.8 13,11"/></g></g>
+<text x="80" y="545" font-size="16" fill="#D7DADD">Dust</text>
+<g transform="translate(26 556) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
+<g transform="translate(44 556) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/></g></g>
+<text x="66" y="569" font-size="16" fill="#D7DADD">Spawners</text>
+<g transform="translate(58 580) scale(1)" color="#8AD591" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h5.5L13 5.5V14H4z"/><polyline points="9.5,2 9.5,5.5 13,5.5"/><polyline points="7,8 5.5,10 7,12"/><polyline points="9.5,8 11,10 9.5,12"/></g></g>
+<text x="80" y="593" font-size="16" fill="#D7DADD">Wave_01</text>
+<g transform="translate(58 604) scale(1)" color="#8AD591" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h5.5L13 5.5V14H4z"/><polyline points="9.5,2 9.5,5.5 13,5.5"/><polyline points="7,8 5.5,10 7,12"/><polyline points="9.5,8 11,10 9.5,12"/></g></g>
+<text x="80" y="617" font-size="16" fill="#D7DADD">Wave_02</text>
+<g transform="translate(26 628) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6,3.5 10.5,8 6,12.5"/></g></g>
+<g transform="translate(44 628) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/></g></g>
+<text x="66" y="641" font-size="16" fill="#D7DADD">Props</text>
+<g transform="translate(44 652) scale(1)" color="#9D88E6" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><line x1="2" y1="6" x2="14" y2="6"/><line x1="5" y1="9" x2="11" y2="9"/><line x1="5" y1="11" x2="9" y2="11"/></g></g>
+<text x="66" y="665" font-size="16" fill="#D7DADD">UI</text>
+<g transform="translate(44 676) scale(1)" color="#8AD591" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h5.5L13 5.5V14H4z"/><polyline points="9.5,2 9.5,5.5 13,5.5"/><polyline points="7,8 5.5,10 7,12"/><polyline points="9.5,8 11,10 9.5,12"/></g></g>
+<text x="66" y="689" font-size="16" fill="#D7DADD">Systems</text>
+<rect x="72" y="195" width="196" height="188" rx="4" fill="#000000" opacity="0.35"/>
+<rect x="70" y="192" width="196" height="188" rx="3" fill="#212124" stroke="#39393D" stroke-width="1"/>
+<g transform="translate(82 204) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></g></g>
+<text x="106" y="217" font-size="16" fill="#D7DADD">创建空实体</text>
+<g transform="translate(82 230) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><circle cx="5.6" cy="6" r="1.2"/><polyline points="3.4,12 6.6,8.6 9,11 11,8.8 13,11"/></g></g>
+<text x="106" y="243" font-size="16" fill="#D7DADD">创建精灵</text>
+<line x1="78" y1="255" x2="258" y2="255" stroke="#39393D" stroke-width="1"/>
+<g transform="translate(82 265) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.2l2.5 2.5-7.6 7.6-3 .5.5-3z"/></g></g>
+<text x="106" y="278" font-size="16" fill="#D7DADD">重命名</text>
+<text x="254" y="278" font-size="13" fill="#838588" text-anchor="end">F2</text>
+<g transform="translate(82 291) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5.5" y="2.5" width="8" height="9.5" rx="1"/><path d="M3.5 5H2.5v8.5h8V12.5"/></g></g>
+<text x="106" y="304" font-size="16" fill="#D7DADD">复制</text>
+<text x="254" y="304" font-size="13" fill="#838588" text-anchor="end">Ctrl+D</text>
+<g transform="translate(82 317) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/><circle cx="11.4" cy="4" r="1.8" fill="#1D1D1F" stroke="none"/></g></g>
+<text x="106" y="330" font-size="16" fill="#D7DADD">创建 Prefab</text>
+<line x1="78" y1="342" x2="258" y2="342" stroke="#39393D" stroke-width="1"/>
+<g transform="translate(82 352) scale(1)" color="#EF5858" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="4.5" x2="13" y2="4.5"/><path d="M6 4.5V3h4v1.5"/><path d="M4.5 4.5 5.3 14h5.4l.8-9.5"/></g></g>
+<text x="106" y="365" font-size="16" fill="#EF5858">删除</text>
+<text x="254" y="365" font-size="13" fill="#838588" text-anchor="end">Del</text>
+<line x1="8" y1="752" x2="280" y2="752" stroke="#39393D" stroke-width="1"/>
+<text x="8" y="769" font-size="13" fill="#838588">F2 重命名 · Del 删除 · Ctrl+D 复制</text>
+</g>
+</g>
+</g>
+<text x="40" y="1060" font-size="22" fill="#F2F4F6" font-weight="700">2 · 状态与细节</text>
+<text x="40" y="1086" font-size="14" fill="#7E858E">空状态、就地重命名、行结构 2× 放大</text>
+<text x="40" y="1104" font-size="15" fill="#C9CED4">⑤ 就地重命名</text>
+<text x="40" y="1124" font-size="13" fill="#7E858E">只改实体名；空名提示在底部</text>
+<g transform="translate(40 1132)">
+<rect x="0" y="0" width="288" height="30" fill="#161618"/>
+<path d="M0 30V6q0-4 4-4h88q4 0 4 4v24z" fill="#2C2C2F"/>
+<text x="16" y="20" font-size="16" fill="#F2F4F6">层级</text>
+<g transform="translate(70 7) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
+<line x1="0" y1="29.5" x2="288" y2="29.5" stroke="#0D0D0F" stroke-width="1"/>
+<rect x="96" y="0" width="192" height="30" fill="#161618"/>
+<rect x="0" y="30" width="288" height="400" fill="#1D1D1F"/>
+<clipPath id="clip5"><rect x="0" y="30" width="288" height="400"/></clipPath><g clip-path="url(#clip5)">
+<g transform="translate(0 30)">
+<rect x="0" y="0" width="288" height="400" fill="#1D1D1F"/>
+<rect x="8" y="8" width="210" height="26" rx="3" fill="#29292C"/>
+<g transform="translate(16 13) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="7" r="4.2"/><line x1="10.2" y1="10.2" x2="14" y2="14"/></g></g>
+<text x="38" y="26.76" font-size="16" fill="#838588">搜索层级…</text>
+<rect x="226" y="8" width="54" height="26" rx="3" fill="#29292C"/>
+<g transform="translate(236 13) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></g></g>
+<path d="M262 18.5h8l-4 5z" fill="#D7DADD"/>
+<rect x="8" y="42" width="272" height="26" rx="3" fill="#242427"/>
+<g transform="translate(12 47) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
+<g transform="translate(30 47) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5.5 8 9 2 5.5z"/><polyline points="2,8.5 8,12 14,8.5"/><polyline points="2,11.5 8,15 14,11.5"/></g></g>
+<text x="52" y="60" font-size="16" fill="#D7DADD">Grass.scene</text>
+<text x="276" y="60" font-size="13" fill="#838588" text-anchor="end">41</text>
+<circle cx="248.66" cy="55" r="3" fill="#EFC858"/>
+<g transform="translate(26 76) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
+<g transform="translate(44 76) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/></g></g>
+<text x="66" y="89" font-size="16" fill="#D7DADD">World</text>
+<g transform="translate(26 100) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
+<g transform="translate(44 100) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/></g></g>
+<text x="66" y="113" font-size="16" fill="#D7DADD">Actors</text>
+<rect x="4" y="120" width="280" height="24" rx="3" fill="#263D56"/>
+<rect x="4" y="120" width="2" height="24" rx="1" fill="#4C92D9"/>
+<g transform="translate(58 124) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/><circle cx="11.4" cy="4" r="1.8" fill="#1D1D1F" stroke="none"/></g></g>
+<rect x="76" y="121" width="150" height="22" rx="3" fill="#1D1D1F"/>
+<rect x="76.5" y="121.5" width="149" height="21" rx="2.5" fill="none" stroke="#4C92D9" stroke-width="1.2"/>
+<text x="84" y="137.76" font-size="16" fill="#D7DADD">Player</text>
+<line x1="140.4" y1="126" x2="140.4" y2="138" stroke="#F2F4F6" stroke-width="1.2"/>
+<g transform="translate(140.4 125) scale(0.81)" color="#4C92D9" opacity="0.9"><g fill="none" stroke="currentColor" stroke-width="1.48" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/><circle cx="11.4" cy="4" r="1.8" fill="#1D1D1F" stroke="none"/></g></g>
+<g transform="translate(58 148) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><circle cx="5.6" cy="6" r="1.2"/><polyline points="3.4,12 6.6,8.6 9,11 11,8.8 13,11"/></g></g>
+<text x="80" y="161" font-size="16" fill="#D7DADD">Mob_01</text>
+<g transform="translate(58 172) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><circle cx="5.6" cy="6" r="1.2"/><polyline points="3.4,12 6.6,8.6 9,11 11,8.8 13,11"/></g></g>
+<text x="80" y="185" font-size="16" fill="#D7DADD">Mob_02</text>
+<text x="8" y="338" font-size="13" fill="#838588">名称不能为空；回车确认 · Esc 取消</text>
+<line x1="8" y1="374" x2="280" y2="374" stroke="#39393D" stroke-width="1"/>
+<text x="8" y="391" font-size="13" fill="#838588">F2 重命名 · Del 删除 · Ctrl+D 复制</text>
+</g>
+</g>
+</g>
+<text x="352" y="1104" font-size="15" fill="#C9CED4">⑥ 空场景</text>
+<text x="352" y="1124" font-size="13" fill="#7E858E">文案 + 下一步，不留空白</text>
+<g transform="translate(352 1132)">
+<rect x="0" y="0" width="288" height="30" fill="#161618"/>
+<path d="M0 30V6q0-4 4-4h88q4 0 4 4v24z" fill="#2C2C2F"/>
+<text x="16" y="20" font-size="16" fill="#F2F4F6">层级</text>
+<g transform="translate(70 7) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
+<line x1="0" y1="29.5" x2="288" y2="29.5" stroke="#0D0D0F" stroke-width="1"/>
+<rect x="96" y="0" width="192" height="30" fill="#161618"/>
+<rect x="0" y="30" width="288" height="400" fill="#1D1D1F"/>
+<clipPath id="clip6"><rect x="0" y="30" width="288" height="400"/></clipPath><g clip-path="url(#clip6)">
+<g transform="translate(0 30)">
+<rect x="0" y="0" width="288" height="400" fill="#1D1D1F"/>
+<rect x="8" y="8" width="210" height="26" rx="3" fill="#29292C"/>
+<g transform="translate(16 13) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="7" r="4.2"/><line x1="10.2" y1="10.2" x2="14" y2="14"/></g></g>
+<text x="38" y="26.76" font-size="16" fill="#838588">搜索层级…</text>
+<rect x="226" y="8" width="54" height="26" rx="3" fill="#29292C"/>
+<g transform="translate(236 13) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></g></g>
+<path d="M262 18.5h8l-4 5z" fill="#D7DADD"/>
+<g transform="translate(128 206) scale(2)" color="#838588" opacity="0.9"><g fill="none" stroke="currentColor" stroke-width="0.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="2.5" width="4" height="4" rx="0.8"/><rect x="9.5" y="9.5" width="4" height="4" rx="0.8"/><path d="M4.5 6.5V11a1 1 0 0 0 1 1h4"/></g></g>
+<text x="144" y="254" font-size="16" fill="#D7DADD" text-anchor="middle">场景为空</text>
+<text x="144" y="278" font-size="13" fill="#838588" text-anchor="middle">创建第一个实体，或把 Prefab 拖进场景</text>
+<rect x="100" y="294" width="88" height="26" rx="3" fill="#354D66"/>
+<text x="110" y="312.76" font-size="16" fill="#F2F4F6">创建实体</text>
+<text x="144" y="330" font-size="13" fill="#838588" text-anchor="middle">也可以从资源面板拖入 Prefab</text>
+<line x1="8" y1="374" x2="280" y2="374" stroke="#39393D" stroke-width="1"/>
+<text x="8" y="391" font-size="13" fill="#838588">F2 重命名 · Del 删除 · Ctrl+D 复制</text>
+</g>
+</g>
+</g>
+<text x="664" y="1104" font-size="15" fill="#C9CED4">⑦ 行结构（2× 放大）</text>
+<text x="664" y="1124" font-size="13" fill="#7E858E">24px 行高 = 2× 48；缩进 14/级</text>
+<g transform="translate(664 1132)">
+<rect x="0" y="0" width="640" height="430" rx="3" fill="#1D1D1F" stroke="#39393D" stroke-width="0.6"/>
+<rect x="24" y="24" width="576" height="48" rx="6" fill="#242427"/>
+<g transform="translate(48 40) scale(2)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="0.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
+<g transform="translate(90 40) scale(2)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><circle cx="5.6" cy="6" r="1.2"/><polyline points="3.4,12 6.6,8.6 9,11 11,8.8 13,11"/></g></g>
+<text x="138" y="58" font-size="32" fill="#F2F4F6">Player</text>
+<g transform="translate(258 48) scale(1.63)" color="#4C92D9" opacity="0.9"><g fill="none" stroke="currentColor" stroke-width="0.74" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/><circle cx="11.4" cy="4" r="1.8" fill="#1D1D1F" stroke="none"/></g></g>
+<g transform="translate(504 40) scale(2)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="0.75" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></g></g>
+<g transform="translate(552 40) scale(2)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="0.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="3.6" cy="8" r="1.1" fill="currentColor" stroke="none"/><circle cx="8" cy="8" r="1.1" fill="currentColor" stroke="none"/><circle cx="12.4" cy="8" r="1.1" fill="currentColor" stroke="none"/></g></g>
+<rect x="24" y="84" width="576" height="48" rx="6" fill="#263D56"/>
+<rect x="24" y="84" width="4" height="48" rx="2" fill="#4C92D9"/>
+<g transform="translate(48 100) scale(2)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="0.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
+<g transform="translate(90 100) scale(2)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><circle cx="5.6" cy="6" r="1.2"/><polyline points="3.4,12 6.6,8.6 9,11 11,8.8 13,11"/></g></g>
+<text x="138" y="118" font-size="32" fill="#F2F4F6">Player</text>
+<g transform="translate(258 108) scale(1.63)" color="#4C92D9" opacity="0.9"><g fill="none" stroke="currentColor" stroke-width="0.74" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/><circle cx="11.4" cy="4" r="1.8" fill="#1D1D1F" stroke="none"/></g></g>
+<text x="24" y="168" font-size="13" fill="#7E858E">常态行</text>
+<text x="24" y="188" font-size="13" fill="#7E858E">悬停 = bgHover；主选中 = selRow + 2px 左条；次选中 = selRow</text>
+<text x="24" y="238" font-size="13" fill="#C9CED4">缩进 12 + 14×级 · chevron 16 · 类型图标 16 · 名称 16 · 操作 16</text>
+<text x="24" y="264" font-size="13" fill="#C9CED4">类型图标：精灵 / 灯光 / 相机 / 瓦片 / UI / 脚本 / Prefab</text>
+<text x="24" y="290" font-size="13" fill="#C9CED4">Prefab 实例在名称后带 13px 链标（不占行尾操作位）</text>
+<text x="24" y="336" font-size="13" fill="#C9CED4">悬停操作：＋ 添加子实体 · ⋯ 菜单（创建/重命名/复制/Prefab 化/删除）</text>
+<text x="24" y="362" font-size="13" fill="#C9CED4">快捷键提示行可砍：F2 / Del / Ctrl+D</text>
+<text x="24" y="400" font-size="13" fill="#7E858E">不改：拖拽父子、空区摘根、右键菜单数据、Play 场景组数据源</text>
+</g>
+<text x="40" y="1618" font-size="22" fill="#F2F4F6" font-weight="700">3 · 与当前实现的差异</text>
+<text x="40" y="1644" font-size="14" fill="#7E858E">全部为视觉/入口层，不动 ECS 与拖放语义</text>
+<text x="40" y="1658" font-size="14" fill="#C9CED4">· 场景根行（Grass.scene）：给树一个场景锚点；数量/脏点复用既有数据。</text>
+<text x="40" y="1684" font-size="14" fill="#C9CED4">· 类型图标按组件推导；颜色只落在图标，不染整行。</text>
+<text x="40" y="1710" font-size="14" fill="#C9CED4">· 搜索命中段 accent，祖先保形变暗；Esc 清除；计数含子级。</text>
+<text x="40" y="1736" font-size="14" fill="#C9CED4">· Play 沿用场景组与 DDOL 合成组，只做组头 + 跨场徽。</text>
+<text x="40" y="1762" font-size="14" fill="#C9CED4">· 行操作从“先右键”变为悬停露出 ＋/⋯；菜单与快捷键不变。</text>
+<text x="40" y="1788" font-size="14" fill="#C9CED4">· 空状态给两个下一步（创建 / 拖入 Prefab）。</text>
+<text x="740" y="1658" font-size="15" fill="#F2F4F6">保留</text>
+<text x="740" y="1684" font-size="14" fill="#C9CED4">· 拖拽父子、空区拖放摘根、成环拒绝的告警路径</text>
+<text x="740" y="1710" font-size="14" fill="#C9CED4">· 重命名只改 tag（24 字节截断保护不变）</text>
+<text x="740" y="1736" font-size="14" fill="#C9CED4">· F2 / Del / Ctrl+D 快捷键</text>
+<text x="740" y="1762" font-size="14" fill="#C9CED4">· 万级平铺层的 ImGuiListClipper 路径</text>
+<text x="740" y="1788" font-size="14" fill="#C9CED4">· Play 数据源 = 场景组视图（不新造数据）</text>
+</svg>

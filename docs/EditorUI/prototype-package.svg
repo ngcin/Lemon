@@ -1,0 +1,449 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="2616" viewBox="0 0 1400 2616" font-family="-apple-system,'PingFang SC','Helvetica Neue','Microsoft YaHei',sans-serif">
+<title>Lemon 构建面板（原「打包」）重设计原型</title>
+<rect width="1400" height="2616" fill="#0F0F11"/>
+<text x="40" y="52" font-size="30" fill="#F2F4F6" font-weight="700">构建 · 重设计原型</text>
+<text x="40" y="82" font-size="14" fill="#7E858E">Package 面板（原名「打包」）· 按需浮动窗口（文件菜单打开）· 状态行 / 产物形态与输出目录 / 前置检查 / 流式日志 · 内容按引擎现状</text>
+<rect x="1294" y="34" width="66" height="21" rx="10.5" fill="#354D66"/>
+<text x="1301" y="49" font-size="13" fill="#F2F4F6">流式日志</text>
+<rect x="1218" y="34" width="66" height="21" rx="10.5" fill="#354D66"/>
+<text x="1225" y="49" font-size="13" fill="#F2F4F6">前置检查</text>
+<rect x="1116" y="34" width="92" height="21" rx="10.5" fill="#354D66"/>
+<text x="1123" y="49" font-size="13" fill="#F2F4F6">五种运行状态</text>
+<rect x="1040" y="34" width="66" height="21" rx="10.5" fill="#354D66"/>
+<text x="1047" y="49" font-size="13" fill="#F2F4F6">浮动窗口</text>
+<text x="40" y="112" font-size="22" fill="#F2F4F6" font-weight="700">1 · 两个主状态（640×560 · 浮动）</text>
+<text x="40" y="138" font-size="14" fill="#7E858E">左：就绪（打开面板即自动跑一次前置探测）　右：构建中（参数锁定、可取消，日志流式追加、恒滚尾）</text>
+<g transform="translate(40 150)">
+<rect x="0" y="0" width="640" height="560" rx="4" fill="#1D1D1F" stroke="#39393D" stroke-width="1"/>
+<path d="M0 34V4q0-4 4-4h632q4 0 4 4v30z" fill="#161618"/>
+<line x1="0" y1="34.5" x2="640" y2="34.5" stroke="#0D0D0F" stroke-width="1"/>
+<g transform="translate(10 9) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/></g></g>
+<text x="32" y="22" font-size="16" fill="#F2F4F6">构建</text>
+<g transform="translate(608 9) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
+<g transform="translate(0 34)">
+<rect x="0" y="0" width="640" height="28" fill="#161618"/>
+<g transform="translate(8 6) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.6"/><line x1="8" y1="7.2" x2="8" y2="11"/><circle cx="8" cy="4.9" r="0.8" fill="currentColor" stroke="none"/></g></g>
+<text x="32" y="18" font-size="16" fill="#838588">就绪</text>
+<text x="8" y="57" font-size="13" fill="#838588">产物形态</text>
+<rect x="8" y="69" width="16" height="16" rx="3" fill="#4C92D9" stroke="#4C92D9" stroke-width="1"/>
+<g transform="translate(8.5 69.5) scale(0.94)" color="#0F1114" opacity="1"><g fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,8.5 6.5,11.5 12.5,4.5"/></g></g>
+<text x="32" y="82" font-size="16" fill="#D7DADD">zip 分发（解压即跑）</text>
+<rect x="223.04" y="69" width="16" height="16" rx="3" fill="#4C92D9" stroke="#4C92D9" stroke-width="1"/>
+<g transform="translate(223.54 69.5) scale(0.94)" color="#0F1114" opacity="1"><g fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,8.5 6.5,11.5 12.5,4.5"/></g></g>
+<text x="247.04" y="82" font-size="16" fill="#D7DADD">NSIS 安装器</text>
+<text x="8" y="116" font-size="13" fill="#838588">输出目录</text>
+<rect x="76" y="99" width="486" height="26" rx="3" fill="#29292C"/>
+<text x="84" y="117.76" font-size="16" fill="#D7DADD">/Users/ngcin/ZCodeProject/GameEngine/demo/svr-test/.…</text>
+<rect x="568" y="100" width="64" height="24" rx="3" fill="#29292C"/>
+<text x="578" y="116.68" font-size="13" fill="#D7DADD">选择…</text>
+<rect x="8" y="133" width="624" height="28" rx="3" fill="#354D66"/>
+<g transform="translate(18 139) scale(1)" color="#F2F4F6" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5,3 13,8 5,13" fill="currentColor" stroke="none"/></g></g>
+<text x="40" y="152.76" font-size="16" fill="#F2F4F6">开始构建</text>
+<line x1="8" y1="171.5" x2="632" y2="171.5" stroke="#39393D" stroke-width="1" opacity="1"/>
+<text x="8" y="197" font-size="13" fill="#838588">前置检查</text>
+<rect x="8" y="206" width="72.9" height="22" rx="3" fill="#1C1C1E" stroke="#39393D" stroke-width="1"/>
+<circle cx="19" cy="217" r="3.5" fill="#8AD591"/>
+<text x="28" y="221" font-size="13" fill="#D7DADD">prlctl</text>
+<rect x="86.9" y="206" width="127.76" height="22" rx="3" fill="#1C1C1E" stroke="#39393D" stroke-width="1"/>
+<circle cx="97.9" cy="217" r="3.5" fill="#8AD591"/>
+<text x="106.9" y="221" font-size="13" fill="#D7DADD">vm(Windows 11)</text>
+<rect x="220.66" y="206" width="87.2" height="22" rx="3" fill="#1C1C1E" stroke="#39393D" stroke-width="1"/>
+<circle cx="231.66" cy="217" r="3.5" fill="#8AD591"/>
+<text x="240.66" y="221" font-size="13" fill="#D7DADD">packager</text>
+<rect x="313.86" y="206" width="119.2" height="22" rx="3" fill="#1C1C1E" stroke="#EF5858" stroke-width="1"/>
+<circle cx="324.86" cy="217" r="3.5" fill="#EF5858"/>
+<text x="333.86" y="221" font-size="13" fill="#F2F4F6">makensis</text>
+<text x="397.06" y="221" font-size="13" fill="#EF5858">缺失</text>
+<rect x="439.06" y="206" width="80.05" height="22" rx="3" fill="#1C1C1E" stroke="#39393D" stroke-width="1"/>
+<circle cx="450.06" cy="217" r="3.5" fill="#8AD591"/>
+<text x="459.06" y="221" font-size="13" fill="#D7DADD">project</text>
+<line x1="8" y1="237.5" x2="632" y2="237.5" stroke="#39393D" stroke-width="1" opacity="1"/>
+<g transform="translate(8 245)">
+<rect x="0" y="0" width="624" height="273" rx="3" fill="#161618" stroke="#39393D" stroke-width="1"/>
+<clipPath id="clip1"><rect x="0" y="0" width="624" height="273"/></clipPath><g clip-path="url(#clip1)">
+<text x="10" y="21" font-size="13" fill="#4C92D9">package-runner: dry-run 启动（.lemon/pkg/run-20261128-161002）</text>
+<text x="10" y="43" font-size="13" fill="#4C92D9">== package-win: repo=/Users/ngcin/ZCodeProject/GameEngine/Lemon</text>
+<text x="10" y="65" font-size="13" fill="#4C92D9">== [probe] 前置探测</text>
+<text x="10" y="87" font-size="13" fill="#838588">probe: prlctl=OK vm(Windows 11)=OK packager=OK makensis=MISSING</text>
+<text x="10" y="109" font-size="13" fill="#838588">probe: project=OK csproj=Game/Game.csproj</text>
+<rect x="0" y="116" width="620" height="22" fill="#8AD591" opacity="0.12"/>
+<rect x="0" y="116" width="3" height="22" fill="#8AD591"/>
+<g transform="translate(10 119) scale(1)" color="#8AD591" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,8.5 6.5,11.5 12.5,4.5"/></g></g>
+<text x="34" y="131" font-size="13" fill="#8AD591">RESULT package-win(dry-run): probe prlctl=OK vm=OK packager=OK makensis=MISSING …</text>
+</g>
+<rect x="618" y="6" width="4" height="261" rx="2" fill="#FFFFFF" opacity="0.03"/>
+<rect x="618" y="6" width="4" height="81.9" rx="2" fill="#838588" opacity="0.45"/>
+</g>
+</g>
+</g>
+<g transform="translate(712 150)">
+<rect x="0" y="0" width="640" height="560" rx="4" fill="#1D1D1F" stroke="#39393D" stroke-width="1"/>
+<path d="M0 34V4q0-4 4-4h632q4 0 4 4v30z" fill="#161618"/>
+<line x1="0" y1="34.5" x2="640" y2="34.5" stroke="#0D0D0F" stroke-width="1"/>
+<g transform="translate(10 9) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/></g></g>
+<text x="32" y="22" font-size="16" fill="#F2F4F6">构建</text>
+<g transform="translate(608 9) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
+<g transform="translate(0 34)">
+<rect x="0" y="0" width="640" height="28" fill="#161618"/>
+<circle cx="16" cy="14" r="4" fill="#EFC858"/>
+<text x="32" y="18" font-size="16" fill="#F2F4F6">构建中…</text>
+<rect x="572" y="3" width="60" height="22" rx="3" fill="#29292C"/>
+<text x="580" y="18.68" font-size="13" fill="#D7DADD">取消</text>
+<text x="8" y="57" font-size="13" fill="#838588">产物形态</text>
+<rect x="8" y="69" width="16" height="16" rx="3" fill="#29292C" stroke="#39393D" stroke-width="1"/>
+<g transform="translate(8.5 69.5) scale(0.94)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,8.5 6.5,11.5 12.5,4.5"/></g></g>
+<text x="32" y="82" font-size="16" fill="#838588">zip 分发（解压即跑）</text>
+<rect x="223.04" y="69" width="16" height="16" rx="3" fill="#29292C" stroke="#39393D" stroke-width="1"/>
+<g transform="translate(223.54 69.5) scale(0.94)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,8.5 6.5,11.5 12.5,4.5"/></g></g>
+<text x="247.04" y="82" font-size="16" fill="#838588">NSIS 安装器</text>
+<text x="8" y="116" font-size="13" fill="#838588">输出目录</text>
+<rect x="76" y="99" width="486" height="26" rx="3" fill="#29292C"/>
+<text x="84" y="117.76" font-size="16" fill="#838588">/Users/ngcin/ZCodeProject/GameEngine/demo/svr-test/.…</text>
+<rect x="568" y="100" width="64" height="24" rx="3" fill="#29292C"/>
+<text x="578" y="116.68" font-size="13" fill="#838588" opacity="0.8">选择…</text>
+<rect x="8" y="133" width="624" height="28" rx="3" fill="#29292C"/>
+<g transform="translate(18 139) scale(1)" color="#838588" opacity="0.45"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5,3 13,8 5,13" fill="currentColor" stroke="none"/></g></g>
+<text x="40" y="152.76" font-size="16" fill="#838588" opacity="0.8">开始构建</text>
+<line x1="8" y1="171.5" x2="632" y2="171.5" stroke="#39393D" stroke-width="1" opacity="1"/>
+<text x="8" y="197" font-size="13" fill="#838588">前置检查</text>
+<rect x="8" y="206" width="72.9" height="22" rx="3" fill="#1C1C1E" stroke="#39393D" stroke-width="1"/>
+<circle cx="19" cy="217" r="3.5" fill="#8AD591"/>
+<text x="28" y="221" font-size="13" fill="#D7DADD">prlctl</text>
+<rect x="86.9" y="206" width="127.76" height="22" rx="3" fill="#1C1C1E" stroke="#39393D" stroke-width="1"/>
+<circle cx="97.9" cy="217" r="3.5" fill="#8AD591"/>
+<text x="106.9" y="221" font-size="13" fill="#D7DADD">vm(Windows 11)</text>
+<rect x="220.66" y="206" width="87.2" height="22" rx="3" fill="#1C1C1E" stroke="#39393D" stroke-width="1"/>
+<circle cx="231.66" cy="217" r="3.5" fill="#8AD591"/>
+<text x="240.66" y="221" font-size="13" fill="#D7DADD">packager</text>
+<rect x="313.86" y="206" width="87.2" height="22" rx="3" fill="#1C1C1E" stroke="#39393D" stroke-width="1"/>
+<circle cx="324.86" cy="217" r="3.5" fill="#8AD591"/>
+<text x="333.86" y="221" font-size="13" fill="#D7DADD">makensis</text>
+<rect x="407.06" y="206" width="80.05" height="22" rx="3" fill="#1C1C1E" stroke="#39393D" stroke-width="1"/>
+<circle cx="418.06" cy="217" r="3.5" fill="#8AD591"/>
+<text x="427.06" y="221" font-size="13" fill="#D7DADD">project</text>
+<line x1="8" y1="237.5" x2="632" y2="237.5" stroke="#39393D" stroke-width="1" opacity="1"/>
+<g transform="translate(8 245)">
+<rect x="0" y="0" width="624" height="273" rx="3" fill="#161618" stroke="#39393D" stroke-width="1"/>
+<clipPath id="clip2"><rect x="0" y="0" width="624" height="273"/></clipPath><g clip-path="url(#clip2)">
+<text x="10" y="21" font-size="13" fill="#4C92D9">package-runner: 打包启动（.lemon/pkg/run-20261128-161030）</text>
+<text x="10" y="43" font-size="13" fill="#4C92D9">== package-win: repo=/Users/ngcin/ZCodeProject/GameEngine/Lemon</text>
+<text x="10" y="65" font-size="13" fill="#4C92D9">== [probe] 前置探测</text>
+<text x="10" y="87" font-size="13" fill="#838588">probe: prlctl=OK vm(Windows 11)=OK packager=OK makensis=OK</text>
+<text x="10" y="109" font-size="13" fill="#4C92D9">== [prep] 生成 VM 侧脚本 + csproj 重锚</text>
+<text x="10" y="131" font-size="13" fill="#4C92D9">== [tar] 引擎工作树 + 游戏工程</text>
+<text x="10" y="153" font-size="13" fill="#4C92D9">== [vm] 就绪检查</text>
+<text x="10" y="175" font-size="13" fill="#4C92D9">== [stage:extract] OK (9s 累计)</text>
+<text x="10" y="197" font-size="13" fill="#4C92D9">== [stage:build] OK (128s 累计)</text>
+<text x="10" y="219" font-size="13" fill="#4C92D9">== [stage:fixture] OK (141s 累计)</text>
+</g>
+<rect x="618" y="6" width="4" height="261" rx="2" fill="#FFFFFF" opacity="0.03"/>
+<rect x="618" y="6" width="4" height="81.9" rx="2" fill="#838588" opacity="0.45"/>
+</g>
+</g>
+</g>
+<text x="40" y="728" font-size="15" fill="#C9CED4">就绪：参数可改；前置探测里缺 makensis 标红</text>
+<text x="40" y="748" font-size="13" fill="#7E858E">日志样本取自 tools/package-win.sh 的真实输出行</text>
+<text x="712" y="728" font-size="15" fill="#C9CED4">构建中：参数面禁用；阶段行用强调色</text>
+<text x="712" y="748" font-size="13" fill="#7E858E">RESULT 行是唯一结论行：绿 = 成功，红 = 失败</text>
+<text x="40" y="814" font-size="22" fill="#F2F4F6" font-weight="700">2 · 其余状态</text>
+<text x="40" y="840" font-size="14" fill="#7E858E">完成 / 失败 / 已取消 / 未打开项目（参数面禁用，提示在开始按钮同行）</text>
+<g transform="translate(40 862)">
+<rect x="0" y="0" width="640" height="372" rx="4" fill="#1D1D1F" stroke="#39393D" stroke-width="1"/>
+<path d="M0 34V4q0-4 4-4h632q4 0 4 4v30z" fill="#161618"/>
+<line x1="0" y1="34.5" x2="640" y2="34.5" stroke="#0D0D0F" stroke-width="1"/>
+<g transform="translate(10 9) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/></g></g>
+<text x="32" y="22" font-size="16" fill="#F2F4F6">构建</text>
+<g transform="translate(608 9) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
+<g transform="translate(0 34)">
+<rect x="0" y="0" width="640" height="28" fill="#161618"/>
+<g transform="translate(8 6) scale(1)" color="#8AD591" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,8.5 6.5,11.5 12.5,4.5"/></g></g>
+<text x="32" y="18" font-size="16" fill="#8AD591">完成 · 产物已输出到输出目录</text>
+<text x="8" y="57" font-size="13" fill="#838588">产物形态</text>
+<rect x="8" y="69" width="16" height="16" rx="3" fill="#4C92D9" stroke="#4C92D9" stroke-width="1"/>
+<g transform="translate(8.5 69.5) scale(0.94)" color="#0F1114" opacity="1"><g fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,8.5 6.5,11.5 12.5,4.5"/></g></g>
+<text x="32" y="82" font-size="16" fill="#D7DADD">zip 分发（解压即跑）</text>
+<rect x="223.04" y="69" width="16" height="16" rx="3" fill="#4C92D9" stroke="#4C92D9" stroke-width="1"/>
+<g transform="translate(223.54 69.5) scale(0.94)" color="#0F1114" opacity="1"><g fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,8.5 6.5,11.5 12.5,4.5"/></g></g>
+<text x="247.04" y="82" font-size="16" fill="#D7DADD">NSIS 安装器</text>
+<text x="8" y="116" font-size="13" fill="#838588">输出目录</text>
+<rect x="76" y="99" width="486" height="26" rx="3" fill="#29292C"/>
+<text x="84" y="117.76" font-size="16" fill="#D7DADD">/Users/ngcin/ZCodeProject/GameEngine/demo/svr-test/.…</text>
+<rect x="568" y="100" width="64" height="24" rx="3" fill="#29292C"/>
+<text x="578" y="116.68" font-size="13" fill="#D7DADD">选择…</text>
+<rect x="8" y="133" width="624" height="28" rx="3" fill="#354D66"/>
+<g transform="translate(18 139) scale(1)" color="#F2F4F6" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5,3 13,8 5,13" fill="currentColor" stroke="none"/></g></g>
+<text x="40" y="152.76" font-size="16" fill="#F2F4F6">开始构建</text>
+<line x1="8" y1="171.5" x2="632" y2="171.5" stroke="#39393D" stroke-width="1" opacity="1"/>
+<text x="8" y="197" font-size="13" fill="#838588">前置检查</text>
+<rect x="8" y="206" width="72.9" height="22" rx="3" fill="#1C1C1E" stroke="#39393D" stroke-width="1"/>
+<circle cx="19" cy="217" r="3.5" fill="#8AD591"/>
+<text x="28" y="221" font-size="13" fill="#D7DADD">prlctl</text>
+<rect x="86.9" y="206" width="127.76" height="22" rx="3" fill="#1C1C1E" stroke="#39393D" stroke-width="1"/>
+<circle cx="97.9" cy="217" r="3.5" fill="#8AD591"/>
+<text x="106.9" y="221" font-size="13" fill="#D7DADD">vm(Windows 11)</text>
+<rect x="220.66" y="206" width="87.2" height="22" rx="3" fill="#1C1C1E" stroke="#39393D" stroke-width="1"/>
+<circle cx="231.66" cy="217" r="3.5" fill="#8AD591"/>
+<text x="240.66" y="221" font-size="13" fill="#D7DADD">packager</text>
+<rect x="313.86" y="206" width="87.2" height="22" rx="3" fill="#1C1C1E" stroke="#39393D" stroke-width="1"/>
+<circle cx="324.86" cy="217" r="3.5" fill="#8AD591"/>
+<text x="333.86" y="221" font-size="13" fill="#D7DADD">makensis</text>
+<rect x="407.06" y="206" width="80.05" height="22" rx="3" fill="#1C1C1E" stroke="#39393D" stroke-width="1"/>
+<circle cx="418.06" cy="217" r="3.5" fill="#8AD591"/>
+<text x="427.06" y="221" font-size="13" fill="#D7DADD">project</text>
+<line x1="8" y1="237.5" x2="632" y2="237.5" stroke="#39393D" stroke-width="1" opacity="1"/>
+<g transform="translate(8 245)">
+<rect x="0" y="0" width="624" height="85" rx="3" fill="#161618" stroke="#39393D" stroke-width="1"/>
+<clipPath id="clip3"><rect x="0" y="0" width="624" height="85"/></clipPath><g clip-path="url(#clip3)">
+<text x="10" y="21" font-size="13" fill="#4C92D9">== [zip] mac 侧归档</text>
+<text x="10" y="43" font-size="13" fill="#4C92D9">== [nsi] mac 侧 makensis 出安装器</text>
+<rect x="0" y="50" width="620" height="22" fill="#8AD591" opacity="0.12"/>
+<rect x="0" y="50" width="3" height="22" fill="#8AD591"/>
+<g transform="translate(10 53) scale(1)" color="#8AD591" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,8.5 6.5,11.5 12.5,4.5"/></g></g>
+<text x="34" y="65" font-size="13" fill="#8AD591">RESULT package-win: zip=OK nsi=OK run=20261128-161030 elapsed=215s =&gt; OK</text>
+</g>
+<rect x="618" y="6" width="4" height="73" rx="2" fill="#FFFFFF" opacity="0.03"/>
+<rect x="618" y="6" width="4" height="30" rx="2" fill="#838588" opacity="0.45"/>
+</g>
+</g>
+</g>
+<g transform="translate(712 862)">
+<rect x="0" y="0" width="640" height="372" rx="4" fill="#1D1D1F" stroke="#39393D" stroke-width="1"/>
+<path d="M0 34V4q0-4 4-4h632q4 0 4 4v30z" fill="#161618"/>
+<line x1="0" y1="34.5" x2="640" y2="34.5" stroke="#0D0D0F" stroke-width="1"/>
+<g transform="translate(10 9) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/></g></g>
+<text x="32" y="22" font-size="16" fill="#F2F4F6">构建</text>
+<g transform="translate(608 9) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
+<g transform="translate(0 34)">
+<rect x="0" y="0" width="640" height="28" fill="#161618"/>
+<g transform="translate(8 6) scale(1)" color="#EF5858" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.6"/><line x1="5.8" y1="5.8" x2="10.2" y2="10.2"/><line x1="10.2" y1="5.8" x2="5.8" y2="10.2"/></g></g>
+<text x="32" y="18" font-size="16" fill="#EF5858">失败（rc=1）</text>
+<text x="8" y="57" font-size="13" fill="#838588">产物形态</text>
+<rect x="8" y="69" width="16" height="16" rx="3" fill="#4C92D9" stroke="#4C92D9" stroke-width="1"/>
+<g transform="translate(8.5 69.5) scale(0.94)" color="#0F1114" opacity="1"><g fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,8.5 6.5,11.5 12.5,4.5"/></g></g>
+<text x="32" y="82" font-size="16" fill="#D7DADD">zip 分发（解压即跑）</text>
+<rect x="223.04" y="69" width="16" height="16" rx="3" fill="#4C92D9" stroke="#4C92D9" stroke-width="1"/>
+<g transform="translate(223.54 69.5) scale(0.94)" color="#0F1114" opacity="1"><g fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,8.5 6.5,11.5 12.5,4.5"/></g></g>
+<text x="247.04" y="82" font-size="16" fill="#D7DADD">NSIS 安装器</text>
+<text x="8" y="116" font-size="13" fill="#838588">输出目录</text>
+<rect x="76" y="99" width="486" height="26" rx="3" fill="#29292C"/>
+<text x="84" y="117.76" font-size="16" fill="#D7DADD">/Users/ngcin/ZCodeProject/GameEngine/demo/svr-test/.…</text>
+<rect x="568" y="100" width="64" height="24" rx="3" fill="#29292C"/>
+<text x="578" y="116.68" font-size="13" fill="#D7DADD">选择…</text>
+<rect x="8" y="133" width="624" height="28" rx="3" fill="#354D66"/>
+<g transform="translate(18 139) scale(1)" color="#F2F4F6" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5,3 13,8 5,13" fill="currentColor" stroke="none"/></g></g>
+<text x="40" y="152.76" font-size="16" fill="#F2F4F6">开始构建</text>
+<line x1="8" y1="171.5" x2="632" y2="171.5" stroke="#39393D" stroke-width="1" opacity="1"/>
+<text x="8" y="197" font-size="13" fill="#838588">前置检查</text>
+<rect x="8" y="206" width="72.9" height="22" rx="3" fill="#1C1C1E" stroke="#39393D" stroke-width="1"/>
+<circle cx="19" cy="217" r="3.5" fill="#8AD591"/>
+<text x="28" y="221" font-size="13" fill="#D7DADD">prlctl</text>
+<rect x="86.9" y="206" width="127.76" height="22" rx="3" fill="#1C1C1E" stroke="#39393D" stroke-width="1"/>
+<circle cx="97.9" cy="217" r="3.5" fill="#8AD591"/>
+<text x="106.9" y="221" font-size="13" fill="#D7DADD">vm(Windows 11)</text>
+<rect x="220.66" y="206" width="87.2" height="22" rx="3" fill="#1C1C1E" stroke="#39393D" stroke-width="1"/>
+<circle cx="231.66" cy="217" r="3.5" fill="#8AD591"/>
+<text x="240.66" y="221" font-size="13" fill="#D7DADD">packager</text>
+<rect x="313.86" y="206" width="87.2" height="22" rx="3" fill="#1C1C1E" stroke="#39393D" stroke-width="1"/>
+<circle cx="324.86" cy="217" r="3.5" fill="#8AD591"/>
+<text x="333.86" y="221" font-size="13" fill="#D7DADD">makensis</text>
+<rect x="407.06" y="206" width="80.05" height="22" rx="3" fill="#1C1C1E" stroke="#39393D" stroke-width="1"/>
+<circle cx="418.06" cy="217" r="3.5" fill="#8AD591"/>
+<text x="427.06" y="221" font-size="13" fill="#D7DADD">project</text>
+<line x1="8" y1="237.5" x2="632" y2="237.5" stroke="#39393D" stroke-width="1" opacity="1"/>
+<g transform="translate(8 245)">
+<rect x="0" y="0" width="624" height="85" rx="3" fill="#161618" stroke="#39393D" stroke-width="1"/>
+<clipPath id="clip4"><rect x="0" y="0" width="624" height="85"/></clipPath><g clip-path="url(#clip4)">
+<text x="10" y="21" font-size="13" fill="#4C92D9">== [stage:extract] OK (9s 累计)</text>
+<text x="10" y="43" font-size="13" fill="#4C92D9">== [stage:build] FAIL</text>
+<rect x="0" y="50" width="620" height="22" fill="#EF5858" opacity="0.12"/>
+<rect x="0" y="50" width="3" height="22" fill="#EF5858"/>
+<g transform="translate(10 53) scale(1)" color="#EF5858" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.6"/><line x1="5.8" y1="5.8" x2="10.2" y2="10.2"/><line x1="10.2" y1="5.8" x2="5.8" y2="10.2"/></g></g>
+<text x="34" y="65" font-size="13" fill="#EF5858">RESULT package-win: stage:build FAIL =&gt; FAIL</text>
+</g>
+<rect x="618" y="6" width="4" height="73" rx="2" fill="#FFFFFF" opacity="0.03"/>
+<rect x="618" y="6" width="4" height="30" rx="2" fill="#838588" opacity="0.45"/>
+</g>
+</g>
+</g>
+<text x="40" y="1260" font-size="15" fill="#C9CED4">完成：RESULT 行为绿</text>
+<text x="40" y="1280" font-size="13" fill="#7E858E">产物落在输出目录</text>
+<text x="712" y="1260" font-size="15" fill="#C9CED4">失败：RESULT 行为红</text>
+<text x="712" y="1280" font-size="13" fill="#7E858E">状态行带退出码</text>
+<g transform="translate(40 1312)">
+<rect x="0" y="0" width="640" height="372" rx="4" fill="#1D1D1F" stroke="#39393D" stroke-width="1"/>
+<path d="M0 34V4q0-4 4-4h632q4 0 4 4v30z" fill="#161618"/>
+<line x1="0" y1="34.5" x2="640" y2="34.5" stroke="#0D0D0F" stroke-width="1"/>
+<g transform="translate(10 9) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/></g></g>
+<text x="32" y="22" font-size="16" fill="#F2F4F6">构建</text>
+<g transform="translate(608 9) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
+<g transform="translate(0 34)">
+<rect x="0" y="0" width="640" height="28" fill="#161618"/>
+<g transform="translate(8 6) scale(1)" color="#EFC858" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.6"/><line x1="8" y1="7.2" x2="8" y2="11"/><circle cx="8" cy="4.9" r="0.8" fill="currentColor" stroke="none"/></g></g>
+<text x="32" y="18" font-size="16" fill="#F2F4F6">已取消</text>
+<text x="8" y="57" font-size="13" fill="#838588">产物形态</text>
+<rect x="8" y="69" width="16" height="16" rx="3" fill="#4C92D9" stroke="#4C92D9" stroke-width="1"/>
+<g transform="translate(8.5 69.5) scale(0.94)" color="#0F1114" opacity="1"><g fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,8.5 6.5,11.5 12.5,4.5"/></g></g>
+<text x="32" y="82" font-size="16" fill="#D7DADD">zip 分发（解压即跑）</text>
+<rect x="223.04" y="69" width="16" height="16" rx="3" fill="#4C92D9" stroke="#4C92D9" stroke-width="1"/>
+<g transform="translate(223.54 69.5) scale(0.94)" color="#0F1114" opacity="1"><g fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,8.5 6.5,11.5 12.5,4.5"/></g></g>
+<text x="247.04" y="82" font-size="16" fill="#D7DADD">NSIS 安装器</text>
+<text x="8" y="116" font-size="13" fill="#838588">输出目录</text>
+<rect x="76" y="99" width="486" height="26" rx="3" fill="#29292C"/>
+<text x="84" y="117.76" font-size="16" fill="#D7DADD">/Users/ngcin/ZCodeProject/GameEngine/demo/svr-test/.…</text>
+<rect x="568" y="100" width="64" height="24" rx="3" fill="#29292C"/>
+<text x="578" y="116.68" font-size="13" fill="#D7DADD">选择…</text>
+<rect x="8" y="133" width="624" height="28" rx="3" fill="#354D66"/>
+<g transform="translate(18 139) scale(1)" color="#F2F4F6" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5,3 13,8 5,13" fill="currentColor" stroke="none"/></g></g>
+<text x="40" y="152.76" font-size="16" fill="#F2F4F6">开始构建</text>
+<line x1="8" y1="171.5" x2="632" y2="171.5" stroke="#39393D" stroke-width="1" opacity="1"/>
+<text x="8" y="197" font-size="13" fill="#838588">前置检查</text>
+<rect x="8" y="206" width="72.9" height="22" rx="3" fill="#1C1C1E" stroke="#39393D" stroke-width="1"/>
+<circle cx="19" cy="217" r="3.5" fill="#8AD591"/>
+<text x="28" y="221" font-size="13" fill="#D7DADD">prlctl</text>
+<rect x="86.9" y="206" width="127.76" height="22" rx="3" fill="#1C1C1E" stroke="#39393D" stroke-width="1"/>
+<circle cx="97.9" cy="217" r="3.5" fill="#8AD591"/>
+<text x="106.9" y="221" font-size="13" fill="#D7DADD">vm(Windows 11)</text>
+<rect x="220.66" y="206" width="87.2" height="22" rx="3" fill="#1C1C1E" stroke="#39393D" stroke-width="1"/>
+<circle cx="231.66" cy="217" r="3.5" fill="#8AD591"/>
+<text x="240.66" y="221" font-size="13" fill="#D7DADD">packager</text>
+<rect x="313.86" y="206" width="87.2" height="22" rx="3" fill="#1C1C1E" stroke="#39393D" stroke-width="1"/>
+<circle cx="324.86" cy="217" r="3.5" fill="#8AD591"/>
+<text x="333.86" y="221" font-size="13" fill="#D7DADD">makensis</text>
+<rect x="407.06" y="206" width="80.05" height="22" rx="3" fill="#1C1C1E" stroke="#39393D" stroke-width="1"/>
+<circle cx="418.06" cy="217" r="3.5" fill="#8AD591"/>
+<text x="427.06" y="221" font-size="13" fill="#D7DADD">project</text>
+<line x1="8" y1="237.5" x2="632" y2="237.5" stroke="#39393D" stroke-width="1" opacity="1"/>
+<g transform="translate(8 245)">
+<rect x="0" y="0" width="624" height="85" rx="3" fill="#161618" stroke="#39393D" stroke-width="1"/>
+<clipPath id="clip5"><rect x="0" y="0" width="624" height="85"/></clipPath><g clip-path="url(#clip5)">
+<text x="10" y="21" font-size="13" fill="#4C92D9">== [vm] 就绪检查</text>
+<text x="10" y="43" font-size="13" fill="#4C92D9">== [stage:extract] OK (9s 累计)</text>
+<text x="10" y="65" font-size="13" fill="#4C92D9">package-runner: 已取消（VM 侧已在跑的段会自然结束，产物路径见共享目录）</text>
+</g>
+<rect x="618" y="6" width="4" height="73" rx="2" fill="#FFFFFF" opacity="0.03"/>
+<rect x="618" y="6" width="4" height="30" rx="2" fill="#838588" opacity="0.45"/>
+</g>
+</g>
+</g>
+<g transform="translate(712 1312)">
+<rect x="0" y="0" width="640" height="372" rx="4" fill="#1D1D1F" stroke="#39393D" stroke-width="1"/>
+<path d="M0 34V4q0-4 4-4h632q4 0 4 4v30z" fill="#161618"/>
+<line x1="0" y1="34.5" x2="640" y2="34.5" stroke="#0D0D0F" stroke-width="1"/>
+<g transform="translate(10 9) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/></g></g>
+<text x="32" y="22" font-size="16" fill="#F2F4F6">构建</text>
+<g transform="translate(608 9) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
+<g transform="translate(0 34)">
+<rect x="0" y="0" width="640" height="28" fill="#161618"/>
+<g transform="translate(8 6) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.6"/><line x1="8" y1="7.2" x2="8" y2="11"/><circle cx="8" cy="4.9" r="0.8" fill="currentColor" stroke="none"/></g></g>
+<text x="32" y="18" font-size="16" fill="#838588">就绪</text>
+<text x="8" y="57" font-size="13" fill="#838588">产物形态</text>
+<rect x="8" y="69" width="16" height="16" rx="3" fill="#29292C" stroke="#39393D" stroke-width="1"/>
+<g transform="translate(8.5 69.5) scale(0.94)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,8.5 6.5,11.5 12.5,4.5"/></g></g>
+<text x="32" y="82" font-size="16" fill="#838588">zip 分发（解压即跑）</text>
+<rect x="223.04" y="69" width="16" height="16" rx="3" fill="#29292C" stroke="#39393D" stroke-width="1"/>
+<g transform="translate(223.54 69.5) scale(0.94)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,8.5 6.5,11.5 12.5,4.5"/></g></g>
+<text x="247.04" y="82" font-size="16" fill="#838588">NSIS 安装器</text>
+<text x="8" y="116" font-size="13" fill="#838588">输出目录</text>
+<rect x="76" y="99" width="486" height="26" rx="3" fill="#29292C"/>
+<text x="84" y="117.76" font-size="16" fill="#838588">/Users/ngcin/ZCodeProject/GameEngine/demo/svr-test/.…</text>
+<rect x="568" y="100" width="64" height="24" rx="3" fill="#29292C"/>
+<text x="578" y="116.68" font-size="13" fill="#838588" opacity="0.8">选择…</text>
+<rect x="8" y="133" width="624" height="28" rx="3" fill="#29292C"/>
+<g transform="translate(18 139) scale(1)" color="#838588" opacity="0.45"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5,3 13,8 5,13" fill="currentColor" stroke="none"/></g></g>
+<text x="40" y="152.76" font-size="16" fill="#838588" opacity="0.8">开始构建</text>
+<text x="624" y="151" font-size="13" fill="#EFC858" text-anchor="end">未打开项目</text>
+<line x1="8" y1="171.5" x2="632" y2="171.5" stroke="#39393D" stroke-width="1" opacity="1"/>
+<g transform="translate(8 184)">
+<rect x="0" y="0" width="624" height="146" rx="3" fill="#161618" stroke="#39393D" stroke-width="1"/>
+<g transform="translate(296 23) scale(2)" color="#838588" opacity="0.9"><g fill="none" stroke="currentColor" stroke-width="0.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 4h8"/><path d="M5.5 8h8"/><path d="M5.5 12h8"/><circle cx="2.8" cy="4" r="0.9" fill="currentColor" stroke="none"/><circle cx="2.8" cy="8" r="0.9" fill="currentColor" stroke="none"/><circle cx="2.8" cy="12" r="0.9" fill="currentColor" stroke="none"/></g></g>
+<text x="312" y="71" font-size="16" fill="#D7DADD" text-anchor="middle">暂无输出 · 点击「开始构建」后显示日志</text>
+</g>
+</g>
+</g>
+<text x="40" y="1710" font-size="15" fill="#C9CED4">已取消</text>
+<text x="40" y="1730" font-size="13" fill="#7E858E">运行器追加一行取消说明</text>
+<text x="712" y="1710" font-size="15" fill="#C9CED4">未打开项目</text>
+<text x="712" y="1730" font-size="13" fill="#7E858E">参数面禁用；无探测输出时不显示前置检查</text>
+<text x="40" y="1794" font-size="22" fill="#F2F4F6" font-weight="700">3 · 细节（2×）</text>
+<text x="40" y="1820" font-size="14" fill="#7E858E">前置探测标签与四类日志行</text>
+<g transform="translate(40 1842)">
+<rect x="0" y="0" width="1320" height="384" rx="4" fill="#1D1D1F" stroke="#39393D" stroke-width="1"/>
+<text x="24" y="34" font-size="13" fill="#7E858E">前置探测：绿点 = 就绪；红点 + 红字 = 缺失</text>
+<rect x="24" y="48" width="145.8" height="44" rx="6" fill="#1C1C1E" stroke="#39393D" stroke-width="2"/>
+<circle cx="46" cy="70" r="7" fill="#8AD591"/>
+<text x="64" y="78" font-size="26" fill="#D7DADD">prlctl</text>
+<rect x="181.8" y="48" width="255.52" height="44" rx="6" fill="#1C1C1E" stroke="#39393D" stroke-width="2"/>
+<circle cx="203.8" cy="70" r="7" fill="#8AD591"/>
+<text x="221.8" y="78" font-size="26" fill="#D7DADD">vm(Windows 11)</text>
+<rect x="449.32" y="48" width="174.4" height="44" rx="6" fill="#1C1C1E" stroke="#39393D" stroke-width="2"/>
+<circle cx="471.32" cy="70" r="7" fill="#8AD591"/>
+<text x="489.32" y="78" font-size="26" fill="#D7DADD">packager</text>
+<rect x="635.72" y="48" width="238.4" height="44" rx="6" fill="#1C1C1E" stroke="#EF5858" stroke-width="2"/>
+<circle cx="657.72" cy="70" r="7" fill="#EF5858"/>
+<text x="675.72" y="78" font-size="26" fill="#F2F4F6">makensis</text>
+<text x="802.12" y="78" font-size="26" fill="#EF5858">缺失</text>
+<rect x="886.12" y="48" width="160.1" height="44" rx="6" fill="#1C1C1E" stroke="#39393D" stroke-width="2"/>
+<circle cx="908.12" cy="70" r="7" fill="#8AD591"/>
+<text x="926.12" y="78" font-size="26" fill="#D7DADD">project</text>
+<text x="24" y="158" font-size="13" fill="#7E858E">日志行：运行器 / 阶段 = 强调色；探测输出 = 灰；RESULT = 底色 + 左条</text>
+<text x="44" y="202" font-size="26" fill="#4C92D9">package-runner: dry-run 启动（.lemon/pkg/run-20261128-161002）</text>
+<text x="44" y="250" font-size="26" fill="#4C92D9">== [stage:build] OK (128s 累计)</text>
+<text x="44" y="298" font-size="26" fill="#838588">probe: prlctl=OK vm(Windows 11)=OK packager=OK makensis=OK</text>
+<rect x="24" y="316" width="1272" height="44" fill="#EF5858" opacity="0.12"/>
+<rect x="24" y="316" width="6" height="44" fill="#EF5858"/>
+<g transform="translate(44 322) scale(2)" color="#EF5858" opacity="1"><g fill="none" stroke="currentColor" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.6"/><line x1="5.8" y1="5.8" x2="10.2" y2="10.2"/><line x1="10.2" y1="5.8" x2="5.8" y2="10.2"/></g></g>
+<text x="92" y="346" font-size="26" fill="#EF5858">RESULT package-win: stage:build FAIL =&gt; FAIL</text>
+</g>
+<text x="40" y="2282" font-size="22" fill="#F2F4F6" font-weight="700">4 · 与当前实现的差异 · 文案对照</text>
+<text x="40" y="2308" font-size="14" fill="#7E858E">行为零改动：参数收集 → PackageRunner → 流式日志；文案照 Unity 官方中文手册，没有对应的沿用现有</text>
+<text x="40" y="2340" font-size="15" fill="#F2F4F6">保留</text>
+<text x="40" y="2366" font-size="14" fill="#C9CED4">· 两种产物形态（至少留一个）</text>
+<text x="40" y="2392" font-size="14" fill="#C9CED4">· 输出目录与内置目录选择器</text>
+<text x="40" y="2418" font-size="14" fill="#C9CED4">· 运行中禁改参数、可取消</text>
+<text x="40" y="2444" font-size="14" fill="#C9CED4">· 前置探测与门禁同源</text>
+<text x="40" y="2470" font-size="14" fill="#C9CED4">· RESULT 单一结论行、恒滚尾</text>
+<text x="40" y="2496" font-size="14" fill="#C9CED4">· 未开项目 / Play 中禁开</text>
+<text x="350" y="2340" font-size="15" fill="#F2F4F6">变化</text>
+<text x="350" y="2366" font-size="14" fill="#C9CED4">· 状态行改为带图标的状态条</text>
+<text x="350" y="2392" font-size="14" fill="#C9CED4">· 两个产物复选并作一行</text>
+<text x="350" y="2418" font-size="14" fill="#C9CED4">· 探测结果改为标签（原为着色文本）</text>
+<text x="350" y="2444" font-size="14" fill="#C9CED4">· 标签列出全部探测项（现为最后一条）</text>
+<text x="350" y="2470" font-size="14" fill="#C9CED4">· RESULT 行加底色与左条</text>
+<text x="350" y="2496" font-size="14" fill="#C9CED4">· 日志区独立底色与边框</text>
+<text x="350" y="2522" font-size="14" fill="#C9CED4">· 窗口标题栏沿用统一样式</text>
+<rect x="660" y="2326" width="680" height="24" rx="3" fill="#242427"/>
+<text x="670" y="2343" font-size="13" fill="#838588">现有</text>
+<text x="870" y="2343" font-size="13" fill="#838588">新</text>
+<text x="1130" y="2343" font-size="13" fill="#838588">依据</text>
+<text x="670" y="2368" font-size="13" fill="#C9CED4">打包（面板名 / 文件菜单项）</text>
+<text x="870" y="2368" font-size="13" fill="#F2F4F6">构建</text>
+<text x="1130" y="2368" font-size="13" fill="#7E858E">Build 译作构建，待你确认</text>
+<line x1="660" y1="2374.5" x2="1340" y2="2374.5" stroke="#39393D" stroke-width="1" opacity="0.35"/>
+<text x="670" y="2392" font-size="13" fill="#C9CED4">开始打包（Windows）</text>
+<text x="870" y="2392" font-size="13" fill="#F2F4F6">开始构建</text>
+<text x="1130" y="2392" font-size="13" fill="#7E858E">同上；括号冗余</text>
+<line x1="660" y1="2398.5" x2="1340" y2="2398.5" stroke="#39393D" stroke-width="1" opacity="0.35"/>
+<text x="670" y="2416" font-size="13" fill="#C9CED4">打包中…（VM 构建，日志见下方…</text>
+<text x="870" y="2416" font-size="13" fill="#F2F4F6">构建中…</text>
+<text x="1130" y="2416" font-size="13" fill="#7E858E">精简解释</text>
+<line x1="660" y1="2422.5" x2="1340" y2="2422.5" stroke="#39393D" stroke-width="1" opacity="0.35"/>
+<text x="670" y="2440" font-size="13" fill="#C9CED4">完成——产物已落输出目录</text>
+<text x="870" y="2440" font-size="13" fill="#F2F4F6">完成 · 产物已输出到输出目录</text>
+<text x="1130" y="2440" font-size="13" fill="#7E858E">精简</text>
+<line x1="660" y1="2446.5" x2="1340" y2="2446.5" stroke="#39393D" stroke-width="1" opacity="0.35"/>
+<text x="670" y="2464" font-size="13" fill="#C9CED4">已取消（VM 侧已在跑的段…）</text>
+<text x="870" y="2464" font-size="13" fill="#F2F4F6">已取消</text>
+<text x="1130" y="2464" font-size="13" fill="#7E858E">解释进悬停提示</text>
+<line x1="660" y1="2470.5" x2="1340" y2="2470.5" stroke="#39393D" stroke-width="1" opacity="0.35"/>
+<text x="670" y="2488" font-size="13" fill="#C9CED4">前置：</text>
+<text x="870" y="2488" font-size="13" fill="#F2F4F6">前置检查</text>
+<text x="1130" y="2488" font-size="13" fill="#7E858E">补成完整词</text>
+<line x1="660" y1="2494.5" x2="1340" y2="2494.5" stroke="#39393D" stroke-width="1" opacity="0.35"/>
+<text x="670" y="2512" font-size="13" fill="#C9CED4">MISSING</text>
+<text x="870" y="2512" font-size="13" fill="#F2F4F6">缺失</text>
+<text x="1130" y="2512" font-size="13" fill="#7E858E">界面语言统一为中文</text>
+<line x1="660" y1="2518.5" x2="1340" y2="2518.5" stroke="#39393D" stroke-width="1" opacity="0.35"/>
+<text x="670" y="2536" font-size="13" fill="#C9CED4">（暂无输出——点「开始打包」…）</text>
+<text x="870" y="2536" font-size="13" fill="#F2F4F6">暂无输出 · 点击「开始构建」后显示日志</text>
+<text x="1130" y="2536" font-size="13" fill="#7E858E">精简</text>
+</svg>
