@@ -124,6 +124,22 @@ uint32_t PickTile(const ecs::TilemapData& tm, const ecs::TilemapLayer& layer, in
     return layer.tiles[(size_t)y * tm.w + (uint32_t)x];
 }
 
+uint32_t PickTileAcrossLayers(const ecs::TilemapData& tm, int32_t x, int32_t y,
+                              uint32_t* hitLayerId) {
+    if (hitLayerId) *hitLayerId = 0;
+    if (x < 0 || y < 0 || (uint32_t)x >= tm.w || (uint32_t)y >= tm.h) return ecs::kNoTile;
+    const size_t idx = (size_t)y * tm.w + (uint32_t)x;
+    const size_t n = (size_t)tm.w * tm.h;
+    for (const ecs::TilemapLayer& layer : tm.layers) {
+        if (!layer.enabled || !layer.resolved || layer.tiles.size() != n) continue;
+        const uint32_t t = layer.tiles[idx];
+        if (t == ecs::kNoTile) continue;
+        if (hitLayerId) *hitLayerId = layer.id;
+        return t;
+    }
+    return ecs::kNoTile;
+}
+
 std::vector<TileCellChange> DiffTiles(const std::vector<uint32_t>& before,
                                       const ecs::TilemapLayer& layer) {
     std::vector<TileCellChange> out;

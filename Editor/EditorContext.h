@@ -132,6 +132,40 @@ public:
     /// 选择集裁剪（实体死亡后调用；按 Scene 当前代校验）
     void PruneSelection();
 
+    // ---- 图层选中态（M12 批⑤a；ADR-027 D10）----
+    /// 选中图层 = 活动图层 = 笔刷目标；与实体选中互斥（选层清实体，选实体清层）
+    void SelectLayer(uint32_t layerId);
+    uint32_t SelectedLayerId() const { return selectedLayerId_; }
+    /// 有效活动层：选中层存活则用它，未选中/已失效回落首层；无图 = nullptr
+    ecs::TilemapLayer* ActiveLayer();
+    const ecs::TilemapLayer* ActiveLayer() const;
+    uint32_t ActiveLayerId() const;
+    /// 锁 = 会话态（不落盘、不入 Undo、不进 StateHash）；禁笔刷不禁选中/改名/排序
+    bool LayerLocked(uint32_t layerId) const;
+    void SetLayerLocked(uint32_t layerId, bool locked);
+
+    // ---- 图层结构操作（M12 批⑤a/b；层级与检查器共用单一入口）----
+    /// 建层（插线下段顶、整层哨兵、自动选中）；Play 中 false
+    bool CreateTilemapLayer(const std::string& name, uint64_t tilesetGuid,
+                            uint32_t* newId = nullptr);
+    /// 复制层（源上方同段、新 id、名字自动唯一）；Play 中 false
+    bool DuplicateTilemapLayer(uint32_t layerId, uint32_t* newId = nullptr);
+    /// 删除层（非空/空都由调用方先确认；末层删除 = 清空 tilemap）；Play 中 false
+    bool DeleteTilemapLayer(uint32_t layerId);
+    bool RenameTilemapLayer(uint32_t layerId, const std::string& name);
+    bool MoveTilemapLayerToSide(uint32_t layerId, bool above);
+    bool MoveTilemapLayerWithin(uint32_t layerId, int delta);
+    /// 拖序插到 beforeId 之前（0 = 表尾），沿用目标段（targetAbove）
+    bool MoveTilemapLayerBefore(uint32_t layerId, uint32_t beforeId, bool targetAbove);
+    /// 清空层（整层哨兵 + 合并碰撞面重导）；Play 中 false；已画 0 = false
+    bool ClearTilemapLayer(uint32_t layerId);
+    /// 启用（眼睛）：Play 中也生效（随 Stop 丢弃），Edit 中走结构轨
+    bool SetTilemapLayerEnabled(uint32_t layerId, bool enabled);
+    /// 参与碰撞：Play 中 false（检查器全部字段禁用）
+    bool SetTilemapLayerCollision(uint32_t layerId, bool collision);
+    /// 改 tileset：越界格回落未画并报数（R5）；Play 中 false
+    bool SetTilemapLayerTileset(uint32_t layerId, uint64_t tilesetGuid, size_t tileCount);
+
     // ---- 帧节奏（非 Play：仅 Essential——销毁提交等；§3.3）----
     void TickEditor(float dt);
     /// Play 帧节奏：激活 World 完整 Step（固定步长；Pause 由调用方跳过本调用）
@@ -186,8 +220,10 @@ public:
     std::string SnapshotSceneJson();
     /// M9 批④：瓦片笔画轨——一次按下→松开 = 一条记录（净变化格集；D-④e）。
     /// Play 中禁用；应用时按当前 tileSolid 重导 walkable + 受影响 chunk 升序
-    /// bump（不重解析 tileset，逐位还原）。
-    void PushTilemapUndo(const char* name, std::vector<TileCellChange> changes);
+    /// bump（不重解析 tileset，逐位还原）。M12 批⑤a：记录 layerId（多图层
+    /// 不再错层回写；0 = 首层兼容）。
+    void PushTilemapUndo(const char* name, uint32_t layerId,
+                         std::vector<TileCellChange> changes);
     /// M9 批④：TilePalette/SceneView 共享笔刷态（工具/选中瓦/目标/可见帧戳）
     TileBrushState& TileBrush() { return tileBrush_; }
 
@@ -231,6 +267,8 @@ private:
     std::string scenePath_;
     std::vector<std::string> recentScenes_; // M4.8-b：最近场景（项目内记账）
     std::vector<ecs::Entity> selection_;
+    uint32_t selectedLayerId_ = 0;              // 图层选中（0 = 无；与 selection_ 互斥）
+    std::unordered_set<uint32_t> lockedLayers_; // 会话锁（不落盘；换场景清）
     AssetDatabase assets_;
     scripting::ScriptHost* scripts_ = nullptr;
     double lastAutosaveSec_ = 0.0; // 上次快照时刻（steady 秒；编辑动作不清零节拍）

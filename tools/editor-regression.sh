@@ -488,9 +488,9 @@ if [ "${MODE}" = "full" ]; then
     # M9 批④：编辑器瓦片链（TilePalette 新建图 + 五工具真实输入注入 + Undo/Redo/
     # 存读场景串逐字节 + Edit vs Play gameRT 逐位同 + tileset.solid 翻转 walkable）
     # M9 S2 扩段：瓦片类型管理 UI（添加 append-only + 组编辑 + 换贴 + 新瓦碰撞翻转）
-    grep_step "smoke-tile (editor tile palette: brush/rect/flood/pick/erase input injection + undo/redo/save-reopen byte-exact + edit-vs-play bit-identical + solid toggle + add-tile/group/sprite UI; M9-b4+S2)" \
+    grep_step "smoke-tile (editor tile palette: brush/rect/flood/pick/erase input injection + undo/redo/save-reopen byte-exact + edit-vs-play bit-identical + solid toggle + add-tile/group/sprite UI + layer UI: create/drag-cross-separator/duplicate/delete/lock/cross-layer pick/out-of-domain/play-readonly/no-map-hidden; M9-b4+S2+M12-b5)" \
         "smoke-tile: .* => PASS" \
-        "${EDITOR}" --project "${TMP}/tile" --smoke-tile --frames 140 --validate --no-reopen
+        "${EDITOR}" --project "${TMP}/tile" --smoke-tile --frames 200 --validate --no-reopen
     # M10 批③：UiKit 零手写冒烟（向导 blank+UiKit 勾选 → 标准管线 → Play → 菜单/
     # 暂停/HUD 闭环 + 绑定稳态零 op + kit 资产直驱——ADR-023 D7 出口判据机器面）
     grep_step "smoke-uikit (wizard blank+uikit zero-handwrite: menu/pause/hud loop + steady bind zero-op + kit assets direct-drive; M10-b3)" \

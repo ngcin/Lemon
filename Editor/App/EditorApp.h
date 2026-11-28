@@ -49,6 +49,7 @@ class ViewportRenderer;
 class SceneViewPanel;
 class AssetBrowserPanel;
 class TilePalettePanel;
+class HierarchyPanel;
 
 struct EditorLaunch {
     int frames = 0;          // 0 = 无限；>0 = 跑 N 帧退出（冒烟）
@@ -723,6 +724,7 @@ private:
     SceneViewPanel* scenePanel_ = nullptr; // --smoke-drag 注入定位（按名取，非所有权）
     AssetBrowserPanel* assetPanel_ = nullptr; // --smoke-ui 注入定位（按名取，非所有权）
     TilePalettePanel* tilePalettePanel_ = nullptr; // --smoke-tile（按名取，非所有权）
+    HierarchyPanel* hierarchyPanel_ = nullptr;     // --smoke-tile 图层 UI（按名取）
     bool noProjectCardDismissed_ = false;  // 无项目中央卡已关（会话内；卡会截走视口点击）
     bool forceDefaultLayout_ = false;      // smoke-drag：下帧 BuildUI 强制默认布局
     bool playBlockedOpen_ = false;         // Play 阻断模态已请求开（脚本未装配）
@@ -845,6 +847,21 @@ private:
         bool groupOk = false;            // 组编辑回写 → tileGroups 快照同步（M9 S2）
         bool spriteOk = false;           // 换贴图 → tileSpriteIds 与 ground 同槽（M9 S2）
         bool newSolidOk = false;         // 新瓦 solid 翻转同步（M9 S2）
+        // M12 批⑤a/b：图层 UI 十项
+        bool groupShownOk = false;       // 有图 → 层级「瓦片地图」组可见
+        bool noMapHiddenOk = false;      // 无图 → 组隐藏
+        bool createLayerOk = false;      // 建层（线下顶、哨兵、选中）
+        bool activeBrushOk = false;      // 笔刷落活动层（首层不变）
+        bool pickCrossOk = false;        // 跨层取色并切命中层
+        bool dragCrossOk = false;        // 拖序跨分隔线（真实输入注入）
+        bool duplicateOk = false;        // 复制层（新 id/唯一名/tiles 拷贝）
+        bool deleteLayerOk = false;      // 删除层 + 活动层回落
+        bool lockBlockOk = false;        // 锁定挡笔刷 + 黄字门控态
+        bool outOfDomainOk = false;      // 改 tileset 越界回落未画
+        bool playReadonlyOk = false;     // Play 中改名/删除/拖序禁用
+        bool eyeDiscardOk = false;       // Play 中切眼睛随 Stop 丢弃
+        uint32_t groundLayerId = 0, decorLayerId = 0, dupLayerId = 0;
+        uint32_t lockCellBefore = 0;     // 锁定挡笔刷前的格值
         std::string jsonBeforeErase, jsonAfterErase, jsonAfterSave;
     } tile_;
 };

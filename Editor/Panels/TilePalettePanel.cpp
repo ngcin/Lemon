@@ -1,9 +1,8 @@
-// Lemon 编辑器 — TilePalette 面板（M9 批④；ADR-021 D6）
-// 面板职责：选瓦/选工具/资产标志编辑/瓦片类型管理（M9 S2 添加/换贴/组——tiles[]
-// 全 UI 化）/新建 tilemap；落笔本体在 SceneView
-// （TileBrushState 帧戳 + 左键仲裁）。目标 tileset 恒随场景 tilemap（防混用）；
-// Play 中只读。tiles/empty 写入 = SerializeTilesetJson + 原子写 + Rescan +
-// ResolveTilemap（资产级，不进场景 Undo——D-④f）。
+// Lemon 编辑器 — TilePalette 面板（M9 批④；ADR-021 D6；M12 批⑤b 图层条）
+// 面板职责：活动层图层条/选瓦/选工具/资产标志编辑/瓦片类型管理（M9 S2 添加/换贴/组
+// ——tiles[] 全 UI 化）/新建 tilemap；落笔本体在 SceneView（TileBrushState 帧戳 +
+// 左键仲裁）。目标 tileset 恒随活动层（防混用）；Play 中只读。tiles 写入 =
+// SerializeTilesetJson + 原子写 + Rescan + ResolveTilemap（资产级，不进场景 Undo）。
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
@@ -14,8 +13,11 @@
 #include "App/EditorApp.h"
 #include "Core/FileOps.h"
 #include "EditorContext.h"
+#include "Layers/TilemapLayerOps.h" // M12 批⑤b：已画统计
 #include "Localization/Localization.h"
 #include "Panels/BuiltInPanels.h"
+#include "Tooling/LayerIcons.h" // M12 批⑤b：图层条眼睛/锁（与层级同图标）
+#include "Tooling/Theme.h"
 #include "imgui.h"
 
 namespace lemon::editor {
@@ -40,7 +42,7 @@ bool TilePalettePanel::EnsureTileset(EditorApp& app) {
     EditorContext& ctx = app.Ctx();
     const AssetDatabase& db = ctx.Assets();
     const ecs::TilemapData* tm = ctx.ActiveScene().Tilemap();
-    const ecs::TilemapLayer* layer = tm ? tm->FirstLayer() : nullptr;
+    const ecs::TilemapLayer* layer = ctx.ActiveLayer();
     uint64_t guid = layer ? layer->tilesetGuid : targetGuid_;
     if (guid == 0) { // Window 菜单直开：取项目内首个 tileset
         for (const AssetEntry& e : db.Entries())
@@ -136,7 +138,7 @@ bool TilePalettePanel::CreateTilemap(EditorApp& app, uint32_t w, uint32_t h, uin
     tm->h = h;
     tm->cell = cell;
     // M12 批③（ADR-027 D1/D3）：新建图 = 单层 Ground，order −32768（地形垫底）。
-    // 空瓦铺底走遗留 empty 键（D-③b：哨兵铺底/擦除恒可用归批⑤ 编辑器面）。
+    // M12 批⑤a（D4）：整图哨兵 = 未画（擦除恒可用，不再依赖 tileset.empty 键）。
     ecs::TilemapLayer layer;
     layer.id = 1;
     layer.name = "Ground";
@@ -144,7 +146,7 @@ bool TilePalettePanel::CreateTilemap(EditorApp& app, uint32_t w, uint32_t h, uin
     layer.order = -32768;
     layer.collision = true;
     layer.enabled = true;
-    layer.tiles.assign((size_t)w * h, data_.hasEmpty ? data_.emptyTile : 0u);
+    layer.tiles.assign((size_t)w * h, ecs::kNoTile);
     tm->layers.push_back(std::move(layer));
     tm->nextLayerId = 2;
     ctx.ActiveScene().SetTilemap(std::move(tm));
@@ -167,37 +169,6 @@ bool TilePalettePanel::SetTileSolid(EditorApp& app, uint32_t tile, bool solid,
     if (data_.tiles[tile].solid == solid) return true;
     assets::TilesetData next = data_;
     next.tiles[tile].solid = solid;
-    if (!WriteTileset(app, next, err)) return false;
-    data_ = std::move(next);
-    return true;
-}
-
-bool TilePalettePanel::SetEmptyTile(EditorApp& app, uint32_t tile, bool enable,
-                                    std::string& err) {
-    using loc::tr;
-    if (app.Ctx().Playing()) {
-        err = tr("tilemap.create_disabled_play");
-        return false;
-    }
-    if (!EnsureTileset(app) || !data_.ok) {
-        err = tr("tilemap.err_no_tileset");
-        return false;
-    }
-    if (enable && tile >= data_.tiles.size()) {
-        err = tr("tilemap.err_no_tileset");
-        return false;
-    }
-    // 空瓦必须是组外瓦：自动瓦组瓦设为擦除目标会变成"画自动瓦"（语义自相矛盾）
-    if (enable && data_.hasAutotile && data_.tiles[tile].group == data_.autotileGroup) {
-        err = tr("tilemap.err_empty_group");
-        return false;
-    }
-    if ((enable && data_.hasEmpty && data_.emptyTile == tile) ||
-        (!enable && !data_.hasEmpty))
-        return true;
-    assets::TilesetData next = data_;
-    next.hasEmpty = enable;
-    next.emptyTile = enable ? tile : 0;
     if (!WriteTileset(app, next, err)) return false;
     data_ = std::move(next);
     return true;
@@ -311,14 +282,6 @@ bool TilePalettePanel::SetTileSolidForTest(EditorApp& app, uint32_t tile, bool s
     return ok;
 }
 
-bool TilePalettePanel::SetEmptyTileForTest(EditorApp& app, uint32_t tile, bool enable) {
-    std::string err;
-    const bool ok = SetEmptyTile(app, tile, enable, err);
-    msg_ = ok ? loc::tr("tilemap.saved") : err;
-    msgOk_ = ok;
-    return ok;
-}
-
 bool TilePalettePanel::AddTileForTest(EditorApp& app, uint64_t spriteGuid, bool solid,
                                       uint32_t group) {
     std::string err;
@@ -380,11 +343,7 @@ void TilePalettePanel::DrawTileGrid(EditorApp& app) {
             dl->AddText(ImVec2((mn.x + mx.x - ts.x) * 0.5f, (mn.y + mx.y - ts.y) * 0.5f),
                         ImGui::GetColorU32(ImVec4(0.6f, 0.6f, 0.6f, 1.0f)), idx);
         }
-        // 角标：空瓦（黄）/碰撞（红）；组 > 0 右下角标组号
-        if (data_.hasEmpty && data_.emptyTile == i)
-            dl->AddText(ImVec2(mn.x + 2, mn.y + 1),
-                        ImGui::GetColorU32(ImVec4(0.95f, 0.80f, 0.35f, 1.0f)),
-                        tr("tilemap.empty_badge"));
+        // 角标：碰撞（红）；组 > 0 右下角标组号
         if (data_.tiles[i].solid)
             dl->AddText(ImVec2(mx.x - 14, mn.y + 1),
                         ImGui::GetColorU32(ImVec4(0.95f, 0.40f, 0.40f, 1.0f)),
@@ -550,39 +509,7 @@ void TilePalettePanel::DrawTileDetails(EditorApp& app, bool playing) {
             msgOk_ = true;
         }
     }
-    const bool isEmpty = data_.hasEmpty && data_.emptyTile == sel;
-    ImGui::BeginDisabled(isEmpty);
-    if (ImGui::Button(tr("tilemap.set_empty"))) {
-        std::string err;
-        if (!SetEmptyTile(app, sel, true, err)) {
-            msg_ = err;
-            msgOk_ = false;
-        } else {
-            msg_ = tr("tilemap.saved");
-            msgOk_ = true;
-        }
-    }
     ImGui::EndDisabled();
-    ImGui::SameLine();
-    ImGui::BeginDisabled(!data_.hasEmpty);
-    if (ImGui::Button(tr("tilemap.clear_empty"))) {
-        std::string err;
-        if (!SetEmptyTile(app, sel, false, err)) {
-            msg_ = err;
-            msgOk_ = false;
-        } else {
-            msg_ = tr("tilemap.saved");
-            msgOk_ = true;
-        }
-    }
-    ImGui::EndDisabled();
-    ImGui::EndDisabled();
-    if (data_.hasEmpty)
-        ImGui::TextDisabled("%s", trFmt("tilemap.empty_fmt",
-                                        {std::to_string(data_.emptyTile)})
-                                     .c_str());
-    else
-        ImGui::TextDisabled("%s", tr("tilemap.empty_none"));
 }
 
 /// 「+」尾格 popup 表单（M9 S2）：精灵下拉 + 拖入 + solid + group；
@@ -703,6 +630,113 @@ void TilePalettePanel::DrawCreateForm(EditorApp& app, bool playing) {
     ImGui::TextDisabled("%s", tr("tilemap.create_hint"));
 }
 
+bool TilePalettePanel::PaintBlockedForTest(EditorApp& app) const {
+    const ecs::TilemapLayer* l = app.Ctx().ActiveLayer();
+    return l && (!l->enabled || app.Ctx().LayerLocked(l->id));
+}
+
+void TilePalettePanel::DrawLayerBar(EditorApp& app) {
+    using loc::tr;
+    EditorContext& ctx = app.Ctx();
+    ecs::TilemapData* tm = ctx.ActiveScene().Tilemap();
+    if (!tm || tm->layers.empty()) return;
+    const ecs::TilemapLayer* active = ctx.ActiveLayer();
+    const uint32_t activeId = active ? active->id : 0;
+    const auto labelOf = [&](const ecs::TilemapLayer& l) {
+        std::string s = l.name;
+        if (ctx.LayerLocked(l.id)) s += tr("tilemap.layer_locked_suffix");
+        if (!l.enabled) s += tr("tilemap.layer_disabled_suffix");
+        return s;
+    };
+    const ImGuiStyle& st = ImGui::GetStyle();
+    const float iconW = ImGui::GetFrameHeight();
+    const float iconsW = iconW * 2.0f + st.ItemSpacing.x;
+    ImGui::TextUnformatted(tr("tilemap.layer"));
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(
+        std::max(80.0f, ImGui::GetContentRegionAvail().x - iconsW - st.ItemSpacing.x));
+    const std::string preview = active ? labelOf(*active) : tr("tilemap.no_layer");
+    if (ImGui::BeginCombo("##layer_bar", preview.c_str())) {
+        for (const ecs::TilemapLayer& l : tm->layers) {
+            const std::string label = labelOf(l);
+            if (ImGui::Selectable(label.c_str(), l.id == activeId)) {
+                ctx.SelectLayer(l.id);
+                EnsureTileset(app); // 瓦格立即随活动层 tileset（下一帧同值命中缓存）
+            }
+        }
+        ImGui::EndCombo();
+    }
+    if (!active) return;
+    ImGui::SameLine();
+    const bool enabled = active->enabled;
+    const bool eyeClicked = ImGui::InvisibleButton("##layer_eye", ImVec2(iconW, iconW));
+    {
+        const ImVec2 mn = ImGui::GetItemRectMin(), mx = ImGui::GetItemRectMax();
+        ui::DrawEyeIcon(ImGui::GetWindowDrawList(),
+                        ImVec2((mn.x + mx.x) * 0.5f, (mn.y + mx.y) * 0.5f), iconW * 0.42f,
+                        enabled,
+                        ImGui::ColorConvertFloat4ToU32(enabled ? theme::kText
+                                                               : theme::kTextDim));
+    }
+    if (ImGui::IsItemHovered())
+        ImGui::SetTooltip("%s", tr(enabled ? "hier.layer_hide" : "hier.layer_show"));
+    if (eyeClicked) ctx.SetTilemapLayerEnabled(activeId, !enabled);
+    ImGui::SameLine();
+    const bool locked = ctx.LayerLocked(activeId);
+    const bool lockClicked = ImGui::InvisibleButton("##layer_lock", ImVec2(iconW, iconW));
+    {
+        const ImVec2 mn = ImGui::GetItemRectMin(), mx = ImGui::GetItemRectMax();
+        ui::DrawLockIcon(ImGui::GetWindowDrawList(),
+                         ImVec2((mn.x + mx.x) * 0.5f, (mn.y + mx.y) * 0.5f), iconW * 0.42f,
+                         locked,
+                         ImGui::ColorConvertFloat4ToU32(locked ? theme::kTextWarn
+                                                               : theme::kTextDim));
+    }
+    if (ImGui::IsItemHovered())
+        ImGui::SetTooltip("%s", tr(locked ? "hier.layer_unlock" : "hier.layer_lock"));
+    if (lockClicked) ctx.SetLayerLocked(activeId, !locked);
+}
+
+void TilePalettePanel::DrawTools(EditorApp& app, const ecs::TilemapLayer& layer,
+                                 bool playing) {
+    using loc::tr;
+    using loc::trFmt;
+    EditorContext& ctx = app.Ctx();
+    TileBrushState& tb = ctx.TileBrush();
+    const bool locked = ctx.LayerLocked(layer.id);
+    const bool disabled = !layer.enabled;
+    const bool blocked = locked || disabled;
+    const int toolCount = (int)TileTool::Erase + 1;
+    const ImGuiStyle& st = ImGui::GetStyle();
+    float total = 0.0f;
+    for (int i = 0; i < toolCount; ++i) {
+        total += ImGui::CalcTextSize(tr(ToolKey((TileTool)i))).x + st.FramePadding.x * 2.0f;
+        if (i != 0) total += st.ItemSpacing.x;
+    }
+    const int perRow = total > ImGui::GetContentRegionAvail().x ? 3 : toolCount;
+    for (int i = 0; i < toolCount; ++i) {
+        const TileTool tool = (TileTool)i;
+        const bool paintTool = tool != TileTool::Select && tool != TileTool::Eyedropper;
+        const bool active = tb.tool == tool;
+        ImGui::BeginDisabled(playing || (paintTool && blocked));
+        if (active)
+            ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.30f, 0.57f, 0.85f, 1.0f));
+        if (ImGui::Button(tr(ToolKey(tool)))) tb.tool = tool;
+        if (active) ImGui::PopStyleColor();
+        ImGui::EndDisabled();
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr(ToolKey(tool)));
+        if (i + 1 < toolCount && (i + 1) % perRow != 0) ImGui::SameLine();
+    }
+    if (!playing && blocked)
+        ImGui::TextColored(theme::kTextWarn, "%s",
+                           tr(locked ? "tilemap.layer_locked_hint"
+                                     : "tilemap.layer_disabled_hint"));
+    else if (tb.tool == TileTool::Eyedropper)
+        ImGui::TextDisabled("%s", tr("tilemap.pick_hint"));
+    else
+        ImGui::TextDisabled("%s", trFmt("tilemap.paint_to_fmt", {layer.name}).c_str());
+}
+
 void TilePalettePanel::OnGui(EditorApp& app) {
     using loc::tr;
     using loc::trFmt;
@@ -724,39 +758,29 @@ void TilePalettePanel::OnGui(EditorApp& app) {
     if (playing)
         ImGui::TextColored(ImVec4(0.94f, 0.78f, 0.35f, 1.0f), "%s", tr("tilemap.readonly"));
     if (tm) {
-        const ecs::TilemapLayer* layer = tm->FirstLayer();
+        const ecs::TilemapLayer* layer = ctx.ActiveLayer();
         const uint64_t tsGuid = layer ? layer->tilesetGuid : 0;
         const AssetEntry* ts = ctx.Assets().FindByGuid(tsGuid);
         const std::string tsName = ts ? ts->FileName() : AssetDatabase::GuidToHex(tsGuid);
-        ImGui::TextUnformatted(trFmt("tilemap.map_fmt",
-                                     {std::to_string(tm->w), std::to_string(tm->h),
-                                      std::to_string(tm->cell), tsName})
-                                   .c_str());
+        const uint32_t painted = layer ? layers::CountPainted(*layer) : 0;
+        ImGui::TextUnformatted(
+            trFmt("tilemap.map_layers_fmt",
+                  {std::to_string(tm->w), std::to_string(tm->h), std::to_string(tm->cell),
+                   std::to_string(tm->LayerCount())})
+                .c_str());
+        ImGui::TextDisabled("%s", trFmt("tilemap.active_tileset_fmt",
+                                        {tsName, std::to_string(painted)})
+                                     .c_str());
+        ImGui::Separator();
+        DrawLayerBar(app);
+        layer = ctx.ActiveLayer(); // 图层条可能切活动层
         if (layer && !layer->resolved)
-            ImGui::TextColored(ImVec4(0.94f, 0.35f, 0.35f, 1.0f), "%s",
-                               tr("tilemap.unresolved"));
+            ImGui::TextColored(
+                ImVec4(0.94f, 0.35f, 0.35f, 1.0f), "%s",
+                trFmt("tilemap.layer_unresolved_fmt", {layer->name}).c_str());
         ImGui::Separator();
         if (layer && layer->resolved) {
-            // 工具条
-            for (int i = 0; i <= (int)TileTool::Erase; ++i) {
-                const TileTool tool = (TileTool)i;
-                const bool active = tb.tool == tool;
-                const bool eraseBlocked = tool == TileTool::Erase && !layer->HasEmptyTile();
-                ImGui::BeginDisabled(playing || eraseBlocked);
-                if (active)
-                    ImGui::PushStyleColor(ImGuiCol_Button,
-                                          ImVec4(0.30f, 0.57f, 0.85f, 1.0f));
-                if (ImGui::Button(tr(ToolKey(tool)))) tb.tool = tool;
-                if (active) ImGui::PopStyleColor();
-                ImGui::EndDisabled();
-                if (ImGui::IsItemHovered())
-                    ImGui::SetTooltip("%s", eraseBlocked ? tr("tilemap.tool_erase_no_empty")
-                                                         : tr(ToolKey(tool)));
-                if (tool != TileTool::Erase) ImGui::SameLine();
-            }
-            ImGui::TextDisabled("%s", tb.tool == TileTool::Eyedropper
-                                          ? tr("tilemap.pick_hint")
-                                          : tr("tilemap.paint_hint"));
+            DrawTools(app, *layer, playing);
             DrawTileGrid(app);
             DrawTileDetails(app, playing);
             // M9 批⑤（批④ 挂起项点亮）：流场箭头 overlay 开关（SceneView 绘制）

@@ -1,8 +1,8 @@
 // Lemon 编辑器 — 瓦片笔刷纯逻辑（M9 批④ T4；D-④d/e；M12 批③ 多层化）
 // 无 ImGui/无窗口（editor-core）：面板选工具、SceneView 把鼠标格坐标喂进来，
 // 落笔语义 = 批③ AutotilePaintTile（写格 + 3×3 重算 + 合并 walkable/chunk 同步）。
-// 多层：API 显式带 TilemapLayer&（活动层来源 = 批⑤ 图层条；本批一律首层）。
-// 笔画 Undo = 起笔全网格快照 → 收笔 DiffTiles（净变化格）→ PushTilemapUndo；
+// 多层：API 显式带 TilemapLayer&（活动层来源 = 批⑤ 图层选中/图层条）。
+// 笔画 Undo = 起笔全网格快照 → 收笔 DiffTiles（净变化格）→ PushTilemapUndo(layerId)；
 // 撤销/重做由 ApplyTileChanges 精确回写（不走 3×3 收敛，保证逐位还原）。
 #pragma once
 
@@ -66,6 +66,11 @@ TilePaintResult FloodFill(ecs::TilemapData& tm, ecs::TilemapLayer& layer, int32_
 /// 取色：图内 = 格瓦号；图外/网格未成形 = kNoTile
 uint32_t PickTile(const ecs::TilemapData& tm, const ecs::TilemapLayer& layer, int32_t x,
                   int32_t y);
+
+/// 跨层取色（ADR-027 D10 R3）：数组序自上而下，跳过停用/未解析层，命中首个非
+/// 哨兵格；返回瓦号并写 hitLayerId（未命中/图外 = kNoTile / 0）
+uint32_t PickTileAcrossLayers(const ecs::TilemapData& tm, int32_t x, int32_t y,
+                              uint32_t* hitLayerId);
 
 /// 全网格差分（before 尺寸不符 = 空集）；结果按 idx 升序
 std::vector<TileCellChange> DiffTiles(const std::vector<uint32_t>& before,

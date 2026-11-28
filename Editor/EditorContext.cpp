@@ -23,6 +23,7 @@
 #include "Core/Log.h"
 #include "ECS/ComponentRegistry.h"
 #include "ECS/Hierarchy.h"
+#include "Layers/TilemapLayerOps.h" // M12 批⑤a：图层结构操作单一入口
 #include "Serialization/SceneArchive.h"
 #include "Scripting/ScriptBox.h"
 #include "Scripting/ScriptFieldBag.h"
@@ -64,6 +65,8 @@ void EditorContext::NewScene() {
     SceneArchive::Load(*scene_, kEmpty);
     scenePath_.clear();
     selection_.clear();
+    selectedLayerId_ = 0;
+    lockedLayers_.clear();
     dirty = false;
     // 场景已换：结构轨快照都是旧场景的 JSON，Ctrl+Z 会把旧场景整体灌进新场景
     // （与 EnterPlay 的清栈同款；2026-09-24 审查发现 OpenScene/NewScene 漏配）
@@ -85,6 +88,8 @@ bool EditorContext::OpenScene(const std::string& path) {
     }
     scenePath_ = CanonicalPath(path);
     selection_.clear();
+    selectedLayerId_ = 0;
+    lockedLayers_.clear();
     // 场景已换：旧场景的结构轨快照不得残留（Ctrl+Z 会把旧场景灌进当前场景）
     undo_.Clear();
     BackfillGuids();
@@ -801,7 +806,11 @@ bool EditorContext::IsSelected(ecs::Entity e) const {
 }
 
 void EditorContext::Select(ecs::Entity e, bool additive) {
-    if (!additive) selection_.clear();
+    if (!additive) {
+        selection_.clear();
+        selectedLayerId_ = 0; // 与图层选中互斥（ADR-027 D10）
+    }
+    if (!e.IsNull()) selectedLayerId_ = 0;
     // 已选则去重（Ctrl 点选已选项 = 取消，Unity 心智）
     for (auto it = selection_.begin(); it != selection_.end(); ++it) {
         if (*it == e) {
@@ -818,6 +827,205 @@ void EditorContext::Select(ecs::Entity e, bool additive) {
 }
 
 void EditorContext::ClearSelection() { selection_.clear(); }
+
+void EditorContext::SelectLayer(uint32_t layerId) {
+    ecs::TilemapData* tm = ActiveScene().Tilemap();
+    ecs::TilemapLayer* l = tm ? tm->LayerById(layerId) : nullptr;
+    selectedLayerId_ = l ? layerId : 0;
+    if (selectedLayerId_ != 0) selection_.clear();
+}
+
+ecs::TilemapLayer* EditorContext::ActiveLayer() {
+    ecs::TilemapData* tm = ActiveScene().Tilemap();
+    if (!tm || tm->layers.empty()) {
+        selectedLayerId_ = 0;
+        return nullptr;
+    }
+    if (selectedLayerId_ != 0) {
+        if (ecs::TilemapLayer* l = tm->LayerById(selectedLayerId_)) return l;
+        selectedLayerId_ = 0; // 层已删 / 换场景：静默回落首层
+    }
+    return &tm->layers.front();
+}
+
+const ecs::TilemapLayer* EditorContext::ActiveLayer() const {
+    const ecs::Scene& scene = Playing() ? *playScene_ : *scene_;
+    const ecs::TilemapData* tm = scene.Tilemap();
+    if (!tm || tm->layers.empty()) return nullptr;
+    if (selectedLayerId_ != 0)
+        if (const ecs::TilemapLayer* l = tm->LayerById(selectedLayerId_)) return l;
+    return &tm->layers.front();
+}
+
+uint32_t EditorContext::ActiveLayerId() const {
+    const ecs::TilemapLayer* l = ActiveLayer();
+    return l ? l->id : 0;
+}
+
+bool EditorContext::LayerLocked(uint32_t layerId) const {
+    return layerId != 0 && lockedLayers_.count(layerId) != 0;
+}
+
+void EditorContext::SetLayerLocked(uint32_t layerId, bool locked) {
+    if (layerId == 0) return;
+    if (locked)
+        lockedLayers_.insert(layerId);
+    else
+        lockedLayers_.erase(layerId);
+}
+
+bool EditorContext::CreateTilemapLayer(const std::string& name, uint64_t tilesetGuid,
+                                       uint32_t* newId) {
+    if (Playing()) return false;
+    ecs::TilemapData* tm = ActiveScene().Tilemap();
+    if (!tm || !layers::NameValid(*tm, name, 0)) return false;
+    const std::string before = SnapshotSceneJson();
+    ecs::TilemapLayer* l = layers::CreateLayer(*tm, name, tilesetGuid);
+    if (!l) return false;
+    const uint32_t id = l->id;
+    SelectLayer(id);
+    ResolveTilemap(ActiveScene());
+    MarkSceneDirty();
+    PushStructuralUndo("新建图层", before);
+    if (newId) *newId = id;
+    return true;
+}
+
+bool EditorContext::DuplicateTilemapLayer(uint32_t layerId, uint32_t* newId) {
+    if (Playing()) return false;
+    ecs::TilemapData* tm = ActiveScene().Tilemap();
+    if (!tm) return false;
+    const std::string before = SnapshotSceneJson();
+    ecs::TilemapLayer* copy = layers::DuplicateLayer(*tm, layerId);
+    if (!copy) return false;
+    const uint32_t id = copy->id;
+    SelectLayer(id);
+    tm->RebuildMergedWalkable();
+    MarkSceneDirty();
+    PushStructuralUndo("复制图层", before);
+    if (newId) *newId = id;
+    return true;
+}
+
+bool EditorContext::DeleteTilemapLayer(uint32_t layerId) {
+    if (Playing()) return false;
+    ecs::TilemapData* tm = ActiveScene().Tilemap();
+    if (!tm) return false;
+    const size_t idx = layers::IndexOf(*tm, layerId);
+    if (idx == SIZE_MAX) return false;
+    const std::string before = SnapshotSceneJson();
+    if (!layers::DeleteLayer(*tm, layerId)) return false;
+    SetLayerLocked(layerId, false);
+    if (tm->layers.empty()) {
+        ActiveScene().ClearTilemap(); // 空层集 = 无图（S2）
+        SelectLayer(0);
+    } else {
+        if (SelectedLayerId() == layerId)
+            SelectLayer(tm->layers[std::min(idx, tm->layers.size() - 1)].id);
+        tm->RebuildMergedWalkable();
+    }
+    MarkSceneDirty();
+    PushStructuralUndo("删除图层", before);
+    return true;
+}
+
+bool EditorContext::RenameTilemapLayer(uint32_t layerId, const std::string& name) {
+    if (Playing()) return false;
+    ecs::TilemapData* tm = ActiveScene().Tilemap();
+    if (!tm || !tm->LayerById(layerId)) return false;
+    const std::string before = SnapshotSceneJson();
+    if (!layers::RenameLayer(*tm, layerId, name)) return false;
+    MarkSceneDirty();
+    PushStructuralUndo("重命名图层", before);
+    return true;
+}
+
+bool EditorContext::MoveTilemapLayerToSide(uint32_t layerId, bool above) {
+    if (Playing()) return false;
+    ecs::TilemapData* tm = ActiveScene().Tilemap();
+    if (!tm) return false;
+    const std::string before = SnapshotSceneJson();
+    if (!layers::MoveLayerToSide(*tm, layerId, above)) return false;
+    MarkSceneDirty();
+    PushStructuralUndo("图层排序", before);
+    return true;
+}
+
+bool EditorContext::MoveTilemapLayerWithin(uint32_t layerId, int delta) {
+    if (Playing()) return false;
+    ecs::TilemapData* tm = ActiveScene().Tilemap();
+    if (!tm) return false;
+    const std::string before = SnapshotSceneJson();
+    if (!layers::MoveLayerWithinSegment(*tm, layerId, delta)) return false;
+    MarkSceneDirty();
+    PushStructuralUndo("图层排序", before);
+    return true;
+}
+
+bool EditorContext::MoveTilemapLayerBefore(uint32_t layerId, uint32_t beforeId,
+                                           bool targetAbove) {
+    if (Playing()) return false;
+    ecs::TilemapData* tm = ActiveScene().Tilemap();
+    if (!tm) return false;
+    const std::string before = SnapshotSceneJson();
+    if (!layers::MoveLayerBefore(*tm, layerId, beforeId, targetAbove)) return false;
+    MarkSceneDirty();
+    PushStructuralUndo("图层排序", before);
+    return true;
+}
+
+bool EditorContext::ClearTilemapLayer(uint32_t layerId) {
+    if (Playing()) return false;
+    ecs::TilemapData* tm = ActiveScene().Tilemap();
+    ecs::TilemapLayer* l = tm ? tm->LayerById(layerId) : nullptr;
+    if (!l || layers::CountPainted(*l) == 0) return false;
+    const std::string before = SnapshotSceneJson();
+    if (layers::ClearLayer(*tm, layerId) == 0) return false;
+    MarkSceneDirty();
+    PushStructuralUndo("清空图层", before);
+    return true;
+}
+
+bool EditorContext::SetTilemapLayerEnabled(uint32_t layerId, bool enabled) {
+    ecs::TilemapData* tm = ActiveScene().Tilemap();
+    ecs::TilemapLayer* l = tm ? tm->LayerById(layerId) : nullptr;
+    if (!l || l->enabled == enabled) return false;
+    const std::string before = Playing() ? std::string() : SnapshotSceneJson();
+    l->enabled = enabled;
+    tm->RebuildMergedWalkable(); // 碰撞面变化 → NavSignature 代差自然重建
+    MarkSceneDirty();
+    if (!Playing()) PushStructuralUndo(enabled ? "显示图层" : "隐藏图层", before);
+    return true;
+}
+
+bool EditorContext::SetTilemapLayerCollision(uint32_t layerId, bool collision) {
+    if (Playing()) return false;
+    ecs::TilemapData* tm = ActiveScene().Tilemap();
+    ecs::TilemapLayer* l = tm ? tm->LayerById(layerId) : nullptr;
+    if (!l || l->collision == collision) return false;
+    const std::string before = SnapshotSceneJson();
+    l->collision = collision;
+    tm->RebuildMergedWalkable();
+    MarkSceneDirty();
+    PushStructuralUndo("图层碰撞", before);
+    return true;
+}
+
+bool EditorContext::SetTilemapLayerTileset(uint32_t layerId, uint64_t tilesetGuid,
+                                           size_t tileCount) {
+    if (Playing()) return false;
+    ecs::TilemapData* tm = ActiveScene().Tilemap();
+    ecs::TilemapLayer* l = tm ? tm->LayerById(layerId) : nullptr;
+    if (!l || l->tilesetGuid == tilesetGuid) return false;
+    const std::string before = SnapshotSceneJson();
+    const uint32_t changed = layers::SetLayerTileset(*tm, layerId, tilesetGuid, tileCount);
+    ResolveTilemap(ActiveScene());
+    MarkSceneDirty();
+    PushStructuralUndo("图层 tileset", before);
+    if (changed)
+        LEMON_LOG("图层 '%s'：改 tileset 越界回落 %u 格为未画", l->name.c_str(), changed);
+    return true;
+}
 
 void EditorContext::PruneSelection() {
     // 按当前可视场景校验（Play 期间 = Play 世界）：Inspector 每帧调用——若恒按编辑
@@ -1034,13 +1242,16 @@ void EditorContext::PushScriptFieldUndo(const char* name, uint64_t guid, const c
     dirty = true;
 }
 
-void EditorContext::PushTilemapUndo(const char* name, std::vector<TileCellChange> changes) {
+void EditorContext::PushTilemapUndo(const char* name, uint32_t layerId,
+                                    std::vector<TileCellChange> changes) {
     if (Playing() || changes.empty()) return; // Play 中禁用（§2.4 同款）
-    undo_.Push({name, [this, ch = std::move(changes)](bool u) {
+    undo_.Push({name, [this, id = layerId, ch = std::move(changes)](bool u) {
                     ecs::TilemapData* tm = ActiveScene().Tilemap();
-                    ecs::TilemapLayer* layer = tm ? tm->FirstLayer() : nullptr;
-                    if (!tm || !layer) { // 场景被换/图被删：栈应由 OpenScene 清，防御性告警
-                        LEMON_WARN("瓦片 Undo 目标 tilemap 不存在（%zu 格丢失）", ch.size());
+                    ecs::TilemapLayer* layer =
+                        tm ? (id == 0 ? tm->FirstLayer() : tm->LayerById(id)) : nullptr;
+                    if (!tm || !layer) { // 场景被换/图被删/层被删：栈应由结构操作清，防御性告警
+                        LEMON_WARN("瓦片 Undo 目标图层不存在（layerId %u，%zu 格丢失）", id,
+                                   ch.size());
                         return;
                     }
                     ApplyTileChanges(*tm, *layer, ch, u);

@@ -24,6 +24,7 @@
 #include "Components/CoreComponents.h"
 #include "ECS/ComponentRegistry.h"
 #include "ECS/Entity.h"
+#include "ECS/Tilemap.h" // M12 批⑤a：图层行/选择模型（活动层、锁、order）
 #include "Interaction/WheelZoom.h" // 滚轮缩放纯逻辑（SceneView：Defold 同公式 + 指数趋近）
 #include "Panels/Panel.h"
 #include "Panels/WheelStepFilter.h" // 滚轮步进节流器（Animation/AnimController 两面板）
@@ -55,6 +56,16 @@ public:
     const char* Name() const override { return "Hierarchy"; }
     void OnGui(EditorApp& app) override;
 
+    // ---- M12 批⑤a：图层 UI（--smoke-tile 走同路径，对话框确认同函数）----
+    bool CreateLayerForTest(EditorApp& app, const std::string& name);
+    bool DuplicateLayerForTest(EditorApp& app, uint32_t layerId);
+    bool DeleteLayerForTest(EditorApp& app, uint32_t layerId);
+    bool RenameLayerForTest(EditorApp& app, uint32_t layerId, const std::string& name);
+    bool MoveLayerToSideForTest(EditorApp& app, uint32_t layerId, bool above);
+    bool TilemapGroupDrawnForTest() const { return tilemapGroupDrawn_; }
+    /// 组可见性纯谓词（无图 / 搜索态隐藏）；面板绘制与冒烟共用
+    static bool TilemapGroupVisibleForTest(const ecs::Scene& scene, const char* filter);
+
 private:
     /// 单行绘制（树节点 + 图标 + 选择/重命名/拖拽/右键菜单）；返回节点展开态。
     /// 行体与子遍历拆分 = 万级平铺列表可走 ImGuiListClipper 只画可见行（性②）
@@ -70,6 +81,25 @@ private:
     static bool SubtreeMatchesRec(ecs::Scene& s, ecs::Entity e, const char* filter,
                                   int depth); // #35：递归实现（深度帽 64 防坏档环链）
 
+    // ---- M12 批⑤a：层级「瓦片地图」组 ----
+    struct LayerRowAction {
+        enum Kind : uint8_t { None, Duplicate, Delete, MoveBefore, MoveToSide } kind = None;
+        uint32_t layerId = 0;
+        uint32_t beforeId = 0;
+        bool above = false;
+    };
+    void DrawTilemapGroup(EditorApp& app);
+    LayerRowAction DrawLayerSeparator(EditorApp& app);
+    LayerRowAction DrawLayerRow(EditorApp& app, ecs::TilemapLayer& layer, size_t index);
+    void DrawLayerDialogs(EditorApp& app);
+    void StartLayerRename(ecs::TilemapData& tm, uint32_t layerId);
+    void CommitLayerRename(EditorApp& app, bool apply);
+    void ApplyLayerAction(EditorApp& app, const LayerRowAction& action);
+    bool CreateLayerInternal(EditorApp& app, const std::string& name, uint64_t tilesetGuid);
+    bool DeleteLayerNow(EditorApp& app, uint32_t layerId); // 确认后/空层直接删
+    void RequestLayerDelete(EditorApp& app, uint32_t layerId);
+    void ToggleLayerEnabled(EditorApp& app, uint32_t layerId);
+
     std::string filter_;
     std::unordered_set<uint64_t> openedOnce_;
     // 批⑫ #32：openedOnce_ 的场景代数锚（ActiveScene 指针）——换场景/进出 Play
@@ -81,6 +111,18 @@ private:
     bool renameFocus_ = false; // 重命名输入框首帧聚焦
     std::string renameBuf_;
     bool uiDocPickOpen_ = false; // 批③d 前置 T4：Create → UI Document 的 .rml 选择弹窗待开
+    // ---- M12 批⑤a：图层 UI 状态 ----
+    bool tilemapGroupDrawn_ = false; // 本帧组是否绘制（冒烟「无图隐藏」）
+    uint32_t renamingLayer_ = 0;     // 图层重命名目标 id（0 = 无）
+    bool layerRenameFocus_ = false;
+    std::string layerRenameBuf_;
+    bool layerCreateOpen_ = false;   // 延迟开模态（下一帧根窗口 OpenPopup）
+    bool layerCreateFocus_ = false;
+    char layerCreateName_[64] = {};
+    uint64_t layerCreateTileset_ = 0;
+    std::string layerCreateErr_;
+    uint32_t layerDeletePending_ = 0; // 非空层删除确认待开（0 = 无）
+    uint32_t layerDeleteTarget_ = 0;  // 确认弹窗当前目标
 };
 
 class InspectorPanel final : public IEditorPanel {
@@ -139,6 +181,14 @@ private:
     /// 脚本字段行（值双态：Edit = 影子值袋 / Play = field_get-set 桥）
     void DrawScriptFieldRow(EditorApp& app, ecs::Entity e, const scripting::ScriptSlot& slot,
                             const scripting::ScriptFieldDesc& fd);
+    // ---- M12 批⑤b：检查器图层页（Primary 为空且图层选中时）----
+    void DrawLayerPage(EditorApp& app);
+    void DrawLayerDialogs(EditorApp& app);
+    uint32_t layerNameId_ = 0;
+    std::string layerNameBuf_;
+    uint32_t layerActionPending_ = 0; // 清空/删除确认目标（0 = 无）
+    uint32_t layerDialogTarget_ = 0;  // 当前弹窗目标
+    bool layerActionClear_ = false;   // true = 清空；false = 删除
 };
 
 /// SceneView（M4.2）：编辑相机 + 拾取 + Gizmo 三态 + 网格吸附（§2.2）
@@ -231,6 +281,7 @@ private:
     bool tileHoverValid_ = false;  // 本帧鼠标在瓦片图内（hover 格高亮）
     int32_t tileHoverX_ = 0, tileHoverY_ = 0;
     std::vector<uint32_t> tileBefore_; // 起笔全网格快照（收笔 DiffTiles）
+    uint32_t tileLayerId_ = 0;         // 起笔图层（M12 批⑤a：Undo 按层回写）
     float vpX_ = 0, vpY_ = 0, vpW_ = 0, vpH_ = 0; // 视口矩形（smoke-drag 注入）
     uint32_t rtW_ = 0, rtH_ = 0;
 };
@@ -1006,13 +1057,14 @@ public:
     // ---- smoke-tile hooks（全部走 UI 同路径：新建/碰撞/空瓦/添加/换贴/组）----
     bool CreateTilemapForTest(EditorApp& app, uint32_t w, uint32_t h, uint32_t cell);
     bool SetTileSolidForTest(EditorApp& app, uint32_t tile, bool solid);
-    bool SetEmptyTileForTest(EditorApp& app, uint32_t tile, bool enable);
     bool AddTileForTest(EditorApp& app, uint64_t spriteGuid, bool solid, uint32_t group);
     bool SetTileGroupForTest(EditorApp& app, uint32_t tile, uint32_t group);
     bool SetTileSpriteForTest(EditorApp& app, uint32_t tile, uint64_t spriteGuid);
     uint64_t TargetGuidForTest() const { return targetGuid_; }
     uint64_t LoadedGuidForTest() const { return loadedGuid_; }
     const std::string& LastMessageForTest() const { return msg_; }
+    /// M12 批⑤b：活动层锁定/停用 = 绘制类工具禁用（黄字提示同源）
+    bool PaintBlockedForTest(EditorApp& app) const;
 
 private:
     /// 目标 tileset 解析/缓存键（guid+hash）失效重读；data_ + err 落定
@@ -1021,7 +1073,6 @@ private:
     bool CreateTilemap(EditorApp& app, uint32_t w, uint32_t h, uint32_t cell,
                        std::string& err);
     bool SetTileSolid(EditorApp& app, uint32_t tile, bool solid, std::string& err);
-    bool SetEmptyTile(EditorApp& app, uint32_t tile, bool enable, std::string& err);
     /// M9 S2 瓦片类型管理：添加（append-only——场景瓦存 tiles 下标，中段插删会
     /// 整体移位改坏已有地图）/ 换贴图（只改 guid 不动下标）/ 组编辑（自动瓦表
     /// 引用瓦拒移出组；空瓦拒入组——两防线都在落盘前）
@@ -1029,6 +1080,8 @@ private:
                  std::string& err);
     bool SetTileGroup(EditorApp& app, uint32_t tile, uint32_t group, std::string& err);
     bool SetTileSprite(EditorApp& app, uint32_t tile, uint64_t spriteGuid, std::string& err);
+    void DrawLayerBar(EditorApp& app);
+    void DrawTools(EditorApp& app, const ecs::TilemapLayer& layer, bool playing);
     void DrawTileGrid(EditorApp& app);
     void DrawTileDetails(EditorApp& app, bool playing);
     void DrawCreateForm(EditorApp& app, bool playing);

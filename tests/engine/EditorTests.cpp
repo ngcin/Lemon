@@ -18,6 +18,7 @@
 #include <limits>
 #include <filesystem>
 #include <fstream>
+#include <memory>
 #include <thread>
 #include <unordered_set>
 #include "Audio/AudioChannel.h" // M6c 批②：命令通道（World.h 链亦达，显式声明测试意图）
@@ -86,6 +87,7 @@
 #include "EditorContext.h"
 #include "Interaction/TileBrush.h" // M9 批④：瓦片五件/差分/Undo 回写
 #include "Interaction/WheelZoom.h" // 滚轮缩放纯逻辑回放（2026-11-23 量纲返工）
+#include "Layers/TilemapLayerOps.h" // M12 批⑤a：图层建/删/复制/排序/重命名
 #include "Tooling/ItemModel.h" // M11 批①：条目模型（选择 / 排序 / 文件名，资源面板与对话框共用）
 #include "ECS/AutotileRule.h"       // 47 类表生成（笔刷自动瓦夹具）
 #include "SnapshotStack.h" // M8 批⑩b：面板本地撤销栈（纯逻辑，直测）
@@ -2281,6 +2283,208 @@ void TestTileBrush() {
 }
 #endif
 
+// M12 批⑤a：图层操作纯逻辑（order 真值表 / 插入落点 / 跨段 / 越界回落 / 清空）
+#ifdef LEMON_EDITOR_CORE
+namespace {
+bool AllSentinel(const TilemapLayer& l) {
+    for (uint32_t t : l.tiles)
+        if (t != kNoTile) return false;
+    return true;
+}
+} // namespace
+
+void TestTilemapLayerOps() {
+    using namespace lemon::editor::layers;
+    // 建层：首层 Ground（整层哨兵，线下 −32768）；新层插到线下段顶部
+    TilemapData tm;
+    tm.w = 3;
+    tm.h = 2;
+    tm.cell = 16;
+    TilemapLayer* ground = CreateLayer(tm, "Ground", 0x11);
+    Expect(ground && ground->id == 1 && tm.layers.size() == 1 &&
+               ground->order == -32768 && AllSentinel(*ground),
+           "layers: first layer Ground sentinel at -32768");
+    TilemapLayer* decor = CreateLayer(tm, "Decor", 0x22);
+    Expect(decor && decor->id == 2 && tm.layers[0].id == 2 && tm.layers[1].id == 1,
+           "layers: new layer inserted at top of below segment");
+    Expect(tm.layers[0].order == -32767 && tm.layers[1].order == -32768,
+           "layers: below orders grow upward from -32768");
+    Expect(CreateLayer(tm, "Decor", 0) == nullptr, "layers: duplicate name rejected");
+    Expect(!RenameLayer(tm, 1, "Decor"), "layers: rename to existing name rejected");
+    Expect(!RenameLayer(tm, 1, ""), "layers: rename to empty rejected");
+    Expect(RenameLayer(tm, 1, "Ground Base"), "layers: rename unique accepted");
+    Expect(tm.layers[1].name == "Ground Base", "layers: rename applied");
+
+    // 复制：插到源上方同段；新 id / 自动唯一名 / tiles 拷贝
+    TilemapLayer* dup = DuplicateLayer(tm, 2);
+    Expect(dup && dup->id == 3 && dup->name == "Decor 2", "layers: duplicate id + unique name");
+    Expect(tm.layers.size() == 3 && tm.layers[0].id == 3 && tm.layers[1].id == 2 &&
+               tm.layers[2].id == 1,
+           "layers: duplicate inserted above source");
+    Expect(tm.layers[0].tiles == tm.layers[1].tiles, "layers: duplicate copies tiles");
+    Expect(tm.layers[0].order == -32766 && tm.layers[1].order == -32767 &&
+               tm.layers[2].order == -32768,
+           "layers: duplicate order table rebuild");
+
+    // 跨分隔线：Decor（id2）移到实体之上
+    Expect(MoveLayerToSide(tm, 2, true), "layers: move to above returns changed");
+    Expect(tm.layers[0].id == 2 && tm.layers[0].order == 32767 &&
+               tm.layers[1].order < 0 && tm.layers[2].order < 0,
+           "layers: above order 32767, below stay negative");
+    Expect(!MoveLayerToSide(tm, 2, true), "layers: already above edge no-op");
+
+    // 行拖序：id1 放到 id3 之前（同段），段内相对序变化
+    Expect(MoveLayerBefore(tm, 1, 3, /*targetAbove=*/false), "layers: move before row");
+    Expect(tm.layers[1].id == 1 && tm.layers[2].id == 3,
+           "layers: move-before inserts before target row");
+    // 段内上下移 + 边界钳制
+    Expect(MoveLayerWithinSegment(tm, 3, -1), "layers: within segment up");
+    Expect(!MoveLayerWithinSegment(tm, 3, -1), "layers: segment top boundary no-op");
+    // 跨段：id1 拖到 id2（线上行）之前 = 换到线上段
+    Expect(MoveLayerBefore(tm, 1, 2, /*targetAbove=*/true), "layers: move across separator");
+    Expect(tm.layers[0].id == 1 && tm.layers[0].order == 32767 && tm.layers[1].id == 2 &&
+               tm.layers[1].order == 32766,
+           "layers: cross-line order table correct");
+
+    // 删除：重算 order，缺失 id = false
+    Expect(DeleteLayer(tm, 2), "layers: delete existing");
+    Expect(tm.layers.size() == 2 && tm.layers[0].id == 1 && tm.layers[0].order == 32767 &&
+               tm.layers[1].id == 3 && tm.layers[1].order == -32768,
+           "layers: delete rebuilds order");
+    Expect(!DeleteLayer(tm, 99), "layers: delete missing false");
+
+    // 改 tileset：越界格回落哨兵并计数（tileCount = 0 = 未知不回退）
+    TilemapData st;
+    st.w = 2;
+    st.h = 2;
+    st.cell = 8;
+    TilemapLayer* l = CreateLayer(st, "Paint", 0x33);
+    l->tiles = {0, 1, 2, kNoTile};
+    Expect(SetLayerTileset(st, l->id, 0x44, 2) == 1,
+           "layers: tileset clamps out-of-domain count (sentinel skipped)");
+    Expect(st.layers[0].tilesetGuid == 0x44 && st.layers[0].tiles[0] == 0 &&
+               st.layers[0].tiles[1] == 1 && st.layers[0].tiles[2] == kNoTile &&
+               st.layers[0].tiles[3] == kNoTile,
+           "layers: clamps to sentinel, keeps in-domain");
+    Expect(SetLayerTileset(st, l->id, 0x55, 0) == 0 && st.layers[0].tiles[2] == kNoTile,
+           "layers: unknown tileCount does not clamp");
+
+    // 清空：整层哨兵 + chunk 代数 bump + 计数
+    TilemapData cl;
+    cl.w = 3;
+    cl.h = 3;
+    cl.cell = 8;
+    cl.walkable.assign(9, 1);
+    cl.chunksX = 1;
+    cl.chunksY = 1;
+    cl.resolveEpoch = 5;
+    TilemapLayer* clLayer = CreateLayer(cl, "Clear", 0x66);
+    clLayer->resolved = true;
+    clLayer->tiles = {1, 1, kNoTile, 1, kNoTile, kNoTile, kNoTile, kNoTile, kNoTile};
+    clLayer->chunkEpoch = {5};
+    Expect(ClearLayer(cl, clLayer->id) == 3, "layers: clear counts painted cells");
+    Expect(AllSentinel(cl.layers[0]), "layers: clear writes sentinel everywhere");
+    Expect(cl.layers[0].chunkEpoch[0] > 5 && cl.resolveEpoch > 5,
+           "layers: clear bumps chunk epoch");
+
+    // 名字工具：UTF-8 截断不切半个字符；超长自动唯一名仍 ≤63 字节
+    Expect(TruncateUtf8("地面", 4) == "地", "layers: utf8 truncate keeps whole char");
+    Expect(TruncateUtf8("abc", 5) == "abc", "layers: utf8 truncate under limit unchanged");
+    TilemapData nm;
+    nm.w = 1;
+    nm.h = 1;
+    nm.cell = 8;
+    std::string longName(63, 'x');
+    Expect(CreateLayer(nm, longName, 0) != nullptr, "layers: 63-byte name accepted");
+    const std::string uniq = UniqueName(nm, longName);
+    Expect(uniq != longName && uniq.size() <= kTilemapMaxLayerName,
+           "layers: unique long name fits max bytes");
+    Expect(!NameValid(nm, std::string(64, 'y'), 0), "layers: 64-byte name rejected");
+
+    // 取色跨层：自顶向下跳过停用层，命中首个非哨兵格
+    TilemapData pick;
+    pick.w = 1;
+    pick.h = 1;
+    pick.cell = 8;
+    CreateLayer(pick, "Bottom", 0);
+    CreateLayer(pick, "Top", 0);
+    pick.layers[0].tiles[0] = kNoTile;
+    pick.layers[1].tiles[0] = 7;
+    pick.layers[0].resolved = true;
+    pick.layers[1].resolved = true;
+    pick.layers[0].enabled = true;
+    pick.layers[1].enabled = true;
+    uint32_t hitId = 0;
+    const uint32_t picked = lemon::editor::PickTileAcrossLayers(pick, 0, 0, &hitId);
+    Expect(picked == 7 && hitId == pick.layers[1].id,
+           "layers: eyedropper falls through sentinel to lower layer");
+    // 停用层跳过：顶层有瓦但停用 → 命中下层
+    pick.layers[0].tiles[0] = 5;
+    pick.layers[0].enabled = false;
+    hitId = 0;
+    Expect(lemon::editor::PickTileAcrossLayers(pick, 0, 0, &hitId) == 7 &&
+               hitId == pick.layers[1].id,
+           "layers: eyedropper skips disabled layers");
+}
+#endif
+
+// M12 批⑤a：图层选中与实体选中互斥 / 会话锁不落盘 / 未选中回落首层
+#ifdef LEMON_EDITOR_CORE
+void TestLayerSelectionModel() {
+    using lemon::editor::EditorContext;
+    EditorContext ctx;
+    auto tm = std::make_unique<TilemapData>();
+    tm->w = 2;
+    tm->h = 2;
+    tm->cell = 8;
+    for (uint32_t id = 1; id <= 2; ++id) {
+        TilemapLayer l;
+        l.id = id;
+        l.name = id == 1 ? "Ground" : "Decor";
+        l.order = (int16_t)(-32768 + (int)(2 - id));
+        l.tiles.assign(4, kNoTile);
+        tm->layers.push_back(std::move(l));
+    }
+    tm->nextLayerId = 3;
+    tm->walkable.assign(4, 1);
+    ctx.EditScene().SetTilemap(std::move(tm));
+
+    Expect(ctx.SelectedLayerId() == 0 && ctx.ActiveLayerId() == 1,
+           "layersel: no selection falls back to first layer");
+    ctx.SelectLayer(2);
+    Expect(ctx.SelectedLayerId() == 2 && ctx.Primary().IsNull(),
+           "layersel: select layer clears entity selection");
+    Entity e = ctx.CreateEntity("Tester");
+    ctx.Select(e, false);
+    Expect(ctx.SelectedLayerId() == 0 && ctx.Primary() == e,
+           "layersel: select entity clears layer selection");
+    ctx.ClearSelection();
+    Expect(ctx.SelectedLayerId() == 0, "layersel: clear selection keeps layer clear");
+    ctx.SelectLayer(2);
+    ctx.SetLayerLocked(2, true);
+    Expect(ctx.LayerLocked(2) && !ctx.LayerLocked(1), "layersel: lock is per layer");
+    Expect(ctx.SnapshotSceneJson().find("lock") == std::string::npos,
+           "layersel: session lock not serialized");
+    ctx.SetLayerLocked(2, false);
+    Expect(!ctx.LayerLocked(2), "layersel: unlock clears lock");
+    ctx.SetLayerLocked(2, true);
+    ctx.SelectLayer(999);
+    Expect(ctx.SelectedLayerId() == 0 && ctx.ActiveLayerId() == 1,
+           "layersel: invalid id clears selection, fallback first");
+    // 删除选中层 → 回落同索引；删末层 → 清空 tilemap
+    ctx.SelectLayer(2);
+    Expect(ctx.DeleteTilemapLayer(2) && ctx.SelectedLayerId() == 1 &&
+               ctx.ActiveScene().Tilemap()->LayerCount() == 1 && !ctx.LayerLocked(2),
+           "layersel: delete selected falls back + clears lock");
+    Expect(ctx.DeleteTilemapLayer(1) && !ctx.ActiveScene().HasTilemap() &&
+               ctx.SelectedLayerId() == 0,
+           "layersel: deleting last layer clears tilemap");
+    ctx.NewScene();
+    Expect(ctx.SelectedLayerId() == 0 && !ctx.LayerLocked(2),
+           "layersel: new scene clears selection + session locks");
+}
+#endif
+
 #ifdef LEMON_EDITOR_CORE
 void TestEditorScriptFieldUndo() {
     using namespace lemon::ecs;
@@ -2805,6 +3009,12 @@ void RunEditorTests() {
 #endif
 #ifdef LEMON_EDITOR_CORE
     TestTileBrush();
+#endif
+#ifdef LEMON_EDITOR_CORE
+    TestTilemapLayerOps();
+#endif
+#ifdef LEMON_EDITOR_CORE
+    TestLayerSelectionModel();
 #endif
 #ifdef LEMON_EDITOR_CORE
     TestItemModel();

@@ -301,21 +301,27 @@ void SceneViewPanel::OnGui(EditorApp& app) {
     // 平移修饰（空格/Alt）按住时左键归平移——不拾取不清选（Photoshop 式手型语义）
     const bool canInteract = hovered && !io.WantTextInput && !panMod;
     // ---- M9 批④：瓦片笔刷态（TilePalette 可见 + 工具≠选择；D-④c 帧戳/仲裁）----
+    // M12 批⑤a：工具作用于活动图层（选中层 / 未选中回落首层）；锁定 / 停用只禁
+    // 绘制类工具，取色仍可跨层。
     // 面板注册序在 Scene 之后，可见性用"最近绘制帧"判（本帧置位永不生效）。
     TileBrushState& tb = ctx.TileBrush();
     ecs::TilemapData* tm = ctx.ActiveScene().Tilemap();
-    ecs::TilemapLayer* tmLayer = tm ? tm->FirstLayer() : nullptr; // 活动层 = 批⑤
+    ecs::TilemapLayer* tmLayer = ctx.ActiveLayer();
     const int frameNow = ImGui::GetFrameCount();
     const bool tilePaletteVisible =
         tb.paletteFrame >= 0 && frameNow - tb.paletteFrame <= 1;
-    const bool tileMode = tilePaletteVisible && tb.tool != TileTool::Select &&
-                          !ctx.Playing() && tm && tmLayer && tmLayer->resolved &&
-                          tm->cell > 0 && drag_ == DragMode::None;
     const bool eraseTool = tb.tool == TileTool::Erase;
-    const uint32_t paintTile =
-        eraseTool ? (tmLayer ? tmLayer->emptyTile : ecs::kNoTile) : tb.selectedTile;
-    const bool paintValid =
-        eraseTool ? (tmLayer && tmLayer->HasEmptyTile()) : (tmLayer != nullptr);
+    const bool paintTool =
+        tb.tool == TileTool::Brush || tb.tool == TileTool::Rect ||
+        tb.tool == TileTool::Flood || eraseTool;
+    const bool paintAllowed =
+        tmLayer && tmLayer->resolved && tmLayer->enabled && !ctx.LayerLocked(tmLayer->id);
+    const bool tileMode =
+        tilePaletteVisible && tb.tool != TileTool::Select && !ctx.Playing() && tm &&
+        tmLayer && tm->cell > 0 && drag_ == DragMode::None &&
+        (paintTool ? paintAllowed : tmLayer->resolved);
+    const uint32_t paintTile = eraseTool ? ecs::kNoTile : tb.selectedTile;
+    const bool paintValid = tmLayer != nullptr;
     tileHoverValid_ = false;
     if (tileMode && hovered) {
         const int32_t cx = (int32_t)std::floor(mouseWorld.x / (float)tm->cell);
@@ -332,21 +338,28 @@ void SceneViewPanel::OnGui(EditorApp& app) {
         const bool down = ImGui::IsMouseDown(ImGuiMouseButton_Left);
         if (clicked) {
             if (tb.tool == TileTool::Eyedropper) {
-                const uint32_t picked = PickTile(*tm, *tmLayer, tileHoverX_, tileHoverY_);
-                if (picked != ecs::kNoTile && picked < tmLayer->tileGroups.size())
+                uint32_t hitLayerId = 0;
+                const uint32_t picked = PickTileAcrossLayers(*tm, tileHoverX_, tileHoverY_,
+                                                             &hitLayerId);
+                if (picked != ecs::kNoTile) {
                     tb.selectedTile = picked;
+                    if (hitLayerId != 0) ctx.SelectLayer(hitLayerId); // R3：切到命中层
+                }
             } else if (paintValid && tb.tool == TileTool::Flood) {
+                const uint32_t layerId = tmLayer->id;
                 const std::vector<uint32_t> before = tmLayer->tiles;
                 FloodFill(*tm, *tmLayer, tileHoverX_, tileHoverY_, paintTile);
                 auto diff = DiffTiles(before, *tmLayer);
-                if (!diff.empty()) ctx.PushTilemapUndo("瓦片洪水", std::move(diff));
+                if (!diff.empty()) ctx.PushTilemapUndo("瓦片洪水", layerId, std::move(diff));
             } else if (paintValid && tb.tool == TileTool::Rect) {
                 tileBefore_ = tmLayer->tiles;
+                tileLayerId_ = tmLayer->id;
                 tileRect_ = true;
                 tileRectX0_ = tileRectX1_ = tileHoverX_;
                 tileRectY0_ = tileRectY1_ = tileHoverY_;
             } else if (paintValid) { // Brush / Erase
                 tileBefore_ = tmLayer->tiles;
+                tileLayerId_ = tmLayer->id;
                 tileStroke_ = true;
                 tileLastX_ = tileHoverX_;
                 tileLastY_ = tileHoverY_;
@@ -357,7 +370,8 @@ void SceneViewPanel::OnGui(EditorApp& app) {
             if (!down) {
                 auto diff = DiffTiles(tileBefore_, *tmLayer);
                 if (!diff.empty())
-                    ctx.PushTilemapUndo(eraseTool ? "擦除瓦片" : "瓦片绘制", std::move(diff));
+                    ctx.PushTilemapUndo(eraseTool ? "擦除瓦片" : "瓦片绘制", tileLayerId_,
+                                        std::move(diff));
                 tileStroke_ = false;
                 tileBefore_.clear();
             } else if (tileHoverValid_ &&
@@ -377,7 +391,8 @@ void SceneViewPanel::OnGui(EditorApp& app) {
                 PaintRect(*tm, *tmLayer, tileRectX0_, tileRectY0_, tileRectX1_, tileRectY1_,
                           paintTile);
                 auto diff = DiffTiles(tileBefore_, *tmLayer);
-                if (!diff.empty()) ctx.PushTilemapUndo("瓦片矩形", std::move(diff));
+                if (!diff.empty())
+                    ctx.PushTilemapUndo("瓦片矩形", tileLayerId_, std::move(diff));
                 tileRect_ = false;
                 tileBefore_.clear();
             }
@@ -385,10 +400,15 @@ void SceneViewPanel::OnGui(EditorApp& app) {
     } else if ((tileStroke_ || tileRect_) && !tileMode) {
         // 工具/面板中途关闭：笔刷已落格 = 按当前网格收一笔 Undo（不丢记录）；
         // 矩形尚未落笔 = 直接弃（无净变更）。防跨会话残留笔画态。
-        if (tileStroke_ && tm && tmLayer) {
-            auto diff = DiffTiles(tileBefore_, *tmLayer);
+        if (tileStroke_ && tm) {
+            ecs::TilemapLayer* strokeLayer =
+                tileLayerId_ == 0 ? (tm ? tm->FirstLayer() : nullptr)
+                                  : tm->LayerById(tileLayerId_);
+            auto diff = strokeLayer ? DiffTiles(tileBefore_, *strokeLayer)
+                                    : std::vector<TileCellChange>{};
             if (!diff.empty())
-                ctx.PushTilemapUndo(eraseTool ? "擦除瓦片" : "瓦片绘制", std::move(diff));
+                ctx.PushTilemapUndo(eraseTool ? "擦除瓦片" : "瓦片绘制", tileLayerId_,
+                                    std::move(diff));
         }
         tileStroke_ = false;
         tileRect_ = false;

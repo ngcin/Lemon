@@ -1,6 +1,7 @@
 // Lemon 编辑器 — Hierarchy 面板（M4.md §2.2）
 // 数据源：Scene 实体遍历 + Hierarchy 父子链（ECS/Hierarchy.h 维护）。
 // 验收点：拖拽成环被拒（SetParent 引擎侧拒绝 + Console 告警）；Play 中切数据源 M4.3。
+#include <algorithm>
 #include <cctype>
 #include <chrono>
 #include <cstdio>
@@ -15,7 +16,9 @@
 #include "ECS/SceneMembership.h" // 批⑩：Play 态场景组分组依据（kSceneFlagDontDestroyOnLoad/句柄）
 #include "Components/RenderComponents.h"
 #include "Interaction/ViewportRenderer.h"
+#include "Layers/TilemapLayerOps.h" // M12 批⑤a：图层建/删/复制/排序/重命名
 #include "Scripting/ScriptBox.h"
+#include "Tooling/LayerIcons.h" // M12 批⑤a：图层眼睛/锁矢量图标（瓦片面板共用）
 #include "Tooling/TestHooks.h"
 #include "Tooling/Theme.h"
 #include "EditorContext.h"
@@ -125,14 +128,41 @@ void HierarchyPanel::OnGui(EditorApp& app) {
     if (&scene != openedOnceScene_) {
         openedOnce_.clear();
         openedOnceScene_ = &scene;
+        renamingLayer_ = 0;
+        layerDeletePending_ = 0;
+        layerDeleteTarget_ = 0;
     }
 
     // 重命名态自愈：实体没了（删除/Undo/切场景）→ 静默退出编辑
     if (!renaming_.IsNull() && !scene.Alive(renaming_)) renaming_ = ecs::Entity::Null();
-    // F2：主选中进入重命名（§4-7；输入框聚焦时 EditorApp 快捷层已屏蔽）
-    if (renaming_.IsNull() && ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows) &&
+    // M12 批⑤a：图层重命名态自愈（删除/Undo/换场景）
+    if (renamingLayer_ != 0) {
+        ecs::TilemapData* tm = scene.Tilemap();
+        if (!tm || !tm->LayerById(renamingLayer_)) renamingLayer_ = 0;
+    }
+    // F2：图层选中优先进入图层重命名；否则实体主选中（§4-7）
+    if (renaming_.IsNull() && renamingLayer_ == 0 &&
+        ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows) &&
         ImGui::IsKeyPressed(ImGuiKey_F2, false)) {
-        if (!ctx.Primary().IsNull()) StartRename(scene, ctx.Primary());
+        if (ctx.SelectedLayerId() != 0) {
+            if (ecs::TilemapData* tm = scene.Tilemap()) StartLayerRename(*tm, ctx.SelectedLayerId());
+        } else if (!ctx.Primary().IsNull()) {
+            StartRename(scene, ctx.Primary());
+        }
+    }
+    DrawLayerDialogs(app);
+    // 图层级快捷键（Del / Ctrl+D）：仅层选中、非 Play、无弹窗/文本输入
+    {
+        const ImGuiIO& io = ImGui::GetIO();
+        const bool popupOpen =
+            ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel);
+        if (!ctx.Playing() && !io.WantTextInput && !popupOpen && ctx.SelectedLayerId() != 0 &&
+            ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows)) {
+            if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_D))
+                DuplicateLayerForTest(app, ctx.SelectedLayerId());
+            if (ImGui::IsKeyPressed(ImGuiKey_Delete, false))
+                RequestLayerDelete(app, ctx.SelectedLayerId());
+        }
     }
 
     // 工具行：搜索 + 创建
@@ -197,6 +227,15 @@ void HierarchyPanel::OnGui(EditorApp& app) {
     ImGui::Separator();
     // 滚动条按需出现（曾挂 AlwaysVerticalScrollbar：空列表也常驻——手测反馈移除）
     ImGui::BeginChild("tree", ImVec2(0, 0), ImGuiChildFlags_None);
+
+    // M12 批⑤a：树顶「瓦片地图」合成组（有图才出现；搜索态不显示）
+    tilemapGroupDrawn_ = false;
+    {
+        if (TilemapGroupVisibleForTest(scene, filter_.c_str())) {
+            DrawTilemapGroup(app);
+            tilemapGroupDrawn_ = true;
+        }
+    }
 
     if (ctx.Playing() && filter_.empty()) {
         // 批⑩：Play 态场景组显示（编辑态/过滤态路径逐字节不变——R3）
@@ -638,6 +677,489 @@ void HierarchyPanel::DrawNode(EditorApp& app, ecs::Entity e, bool /*hasHierarchy
             c = next;
         }
         ImGui::TreePop();
+    }
+}
+
+// ============================================================ 图层 UI（批⑤a）====
+// 树顶「瓦片地图」合成组：组头（计数 + 新建）→ 线上层行 → 「实体」分隔线 →
+// 线下层行。数组序 = 叠放序；拖行 = 插到目标行之前并沿用目标段；拖到分隔线
+// 上半 = 实体之上、下半 = 实体之下。结构操作全部走 SnapshotSceneJson +
+// PushStructuralUndo（Play 中禁用）；眼睛/锁行内切换不换段。
+
+namespace {
+struct LayerDragPayload {
+    uint32_t id = 0;
+};
+constexpr const char* kLayerPayload = "LemonLayer";
+} // namespace
+
+bool HierarchyPanel::TilemapGroupVisibleForTest(const ecs::Scene& scene, const char* filter) {
+    if (filter && *filter) return false; // 搜索态不显示组
+    const ecs::TilemapData* tm = scene.Tilemap();
+    return tm && !tm->layers.empty();
+}
+
+void HierarchyPanel::StartLayerRename(ecs::TilemapData& tm, uint32_t layerId) {
+    ecs::TilemapLayer* l = tm.LayerById(layerId);
+    if (!l) return;
+    renaming_ = ecs::Entity::Null(); // 与实体重命名互斥
+    renamingLayer_ = layerId;
+    layerRenameFocus_ = true;
+    layerRenameBuf_ = l->name;
+}
+
+void HierarchyPanel::CommitLayerRename(EditorApp& app, bool apply) {
+    EditorContext& ctx = app.Ctx();
+    ecs::TilemapData* tm = ctx.ActiveScene().Tilemap();
+    const uint32_t id = renamingLayer_;
+    renamingLayer_ = 0;
+    if (!apply || !tm || id == 0) return;
+    ecs::TilemapLayer* l = tm->LayerById(id);
+    if (!l || l->name == layerRenameBuf_) return;
+    if (!ctx.RenameTilemapLayer(id, layerRenameBuf_))
+        LEMON_WARN("图层重命名失败：名字为空/重复/超长（%s）", layerRenameBuf_.c_str());
+}
+
+bool HierarchyPanel::CreateLayerInternal(EditorApp& app, const std::string& name,
+                                         uint64_t tilesetGuid) {
+    EditorContext& ctx = app.Ctx();
+    if (ctx.Playing()) return false;
+    ecs::TilemapData* tm = ctx.ActiveScene().Tilemap();
+    if (!tm) return false;
+    if (!layers::NameValid(*tm, name, 0)) {
+        LEMON_WARN("新建图层失败：名字为空/重复/超长（%s）", name.c_str());
+        return false;
+    }
+    return ctx.CreateTilemapLayer(name, tilesetGuid);
+}
+
+bool HierarchyPanel::DeleteLayerNow(EditorApp& app, uint32_t layerId) {
+    EditorContext& ctx = app.Ctx();
+    if (!ctx.DeleteTilemapLayer(layerId)) return false;
+    if (renamingLayer_ == layerId) renamingLayer_ = 0;
+    return true;
+}
+
+void HierarchyPanel::RequestLayerDelete(EditorApp& app, uint32_t layerId) {
+    EditorContext& ctx = app.Ctx();
+    if (ctx.Playing()) return;
+    ecs::TilemapData* tm = ctx.ActiveScene().Tilemap();
+    ecs::TilemapLayer* l = tm ? tm->LayerById(layerId) : nullptr;
+    if (!l) return;
+    if (layers::CountPainted(*l) > 0) {
+        layerDeletePending_ = layerId; // 下一帧根窗口弹确认（报格数）
+        return;
+    }
+    DeleteLayerNow(app, layerId);
+}
+
+void HierarchyPanel::ToggleLayerEnabled(EditorApp& app, uint32_t layerId) {
+    EditorContext& ctx = app.Ctx();
+    ecs::TilemapData* tm = ctx.ActiveScene().Tilemap();
+    ecs::TilemapLayer* l = tm ? tm->LayerById(layerId) : nullptr;
+    if (!l) return;
+    ctx.SetTilemapLayerEnabled(layerId, !l->enabled);
+}
+
+bool HierarchyPanel::CreateLayerForTest(EditorApp& app, const std::string& name) {
+    const ecs::TilemapLayer* active = app.Ctx().ActiveLayer();
+    return CreateLayerInternal(app, name, active ? active->tilesetGuid : 0);
+}
+
+bool HierarchyPanel::DuplicateLayerForTest(EditorApp& app, uint32_t layerId) {
+    return app.Ctx().DuplicateTilemapLayer(layerId);
+}
+
+bool HierarchyPanel::DeleteLayerForTest(EditorApp& app, uint32_t layerId) {
+    return DeleteLayerNow(app, layerId); // 与确认弹窗「删除」同一落点
+}
+
+bool HierarchyPanel::RenameLayerForTest(EditorApp& app, uint32_t layerId,
+                                        const std::string& name) {
+    return app.Ctx().RenameTilemapLayer(layerId, name);
+}
+
+bool HierarchyPanel::MoveLayerToSideForTest(EditorApp& app, uint32_t layerId, bool above) {
+    return app.Ctx().MoveTilemapLayerToSide(layerId, above);
+}
+
+void HierarchyPanel::ApplyLayerAction(EditorApp& app, const LayerRowAction& action) {
+    EditorContext& ctx = app.Ctx();
+    if (ctx.Playing()) return;
+    ecs::TilemapData* tm = ctx.ActiveScene().Tilemap();
+    if (!tm) return;
+    switch (action.kind) {
+        case LayerRowAction::Duplicate:
+            DuplicateLayerForTest(app, action.layerId);
+            break;
+        case LayerRowAction::Delete:
+            DeleteLayerNow(app, action.layerId);
+            break;
+        case LayerRowAction::MoveBefore:
+            ctx.MoveTilemapLayerBefore(action.layerId, action.beforeId, action.above);
+            break;
+        case LayerRowAction::MoveToSide:
+            ctx.MoveTilemapLayerToSide(action.layerId, action.above);
+            break;
+        case LayerRowAction::None:
+            break;
+    }
+}
+
+HierarchyPanel::LayerRowAction HierarchyPanel::DrawLayerSeparator(EditorApp& app) {
+    using lemon::editor::loc::tr;
+    LayerRowAction action;
+    EditorContext& ctx = app.Ctx();
+    ImGui::Spacing();
+    const ImVec2 p = ImGui::GetCursorScreenPos();
+    const float w = std::max(1.0f, ImGui::GetContentRegionAvail().x);
+    const float h = ImGui::GetTextLineHeight() + 6.0f;
+    ImGui::InvisibleButton("##layer_sep", ImVec2(w, h));
+    const ImVec2 p1{p.x + w, p.y + h};
+    testhooks::Stash("hier.layer_sep", p, p1);
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    const char* label = tr("hier.entities_sep");
+    const ImVec2 ts = ImGui::CalcTextSize(label);
+    const float cy = p.y + h * 0.5f;
+    const float cx = p.x + w * 0.5f;
+    const ImU32 lineCol = ImGui::ColorConvertFloat4ToU32(
+        ImVec4(theme::kTextDim.x, theme::kTextDim.y, theme::kTextDim.z, 0.42f));
+    dl->AddLine(ImVec2(p.x + 4.0f, cy), ImVec2(cx - ts.x * 0.5f - 6.0f, cy), lineCol);
+    dl->AddLine(ImVec2(cx + ts.x * 0.5f + 6.0f, cy), ImVec2(p1.x - 4.0f, cy), lineCol);
+    dl->AddText(ImVec2(cx - ts.x * 0.5f, cy - ts.y * 0.5f),
+                ImGui::ColorConvertFloat4ToU32(theme::kTextDim), label);
+    if (!ctx.Playing() && ImGui::BeginDragDropTarget()) {
+        if (const ImGuiPayload* pay = ImGui::AcceptDragDropPayload(kLayerPayload)) {
+            LayerDragPayload drag{};
+            std::memcpy(&drag, pay->Data, sizeof(drag));
+            action.kind = LayerRowAction::MoveToSide;
+            action.layerId = drag.id;
+            action.above = ImGui::GetIO().MousePos.y < cy; // 上半 = 实体之上
+        }
+        ImGui::EndDragDropTarget();
+    }
+    return action;
+}
+
+HierarchyPanel::LayerRowAction HierarchyPanel::DrawLayerRow(EditorApp& app,
+                                                            ecs::TilemapLayer& layer,
+                                                            size_t index) {
+    using lemon::editor::loc::tr;
+    LayerRowAction action;
+    (void)index;
+    EditorContext& ctx = app.Ctx();
+    ecs::TilemapData* tm = ctx.ActiveScene().Tilemap();
+    if (!tm) return action;
+    const bool playing = ctx.Playing();
+    const bool active = ctx.ActiveLayerId() == layer.id;
+    const bool selected = ctx.SelectedLayerId() == layer.id;
+    ImGui::PushID((int)layer.id);
+    const ImGuiStyle& st = ImGui::GetStyle();
+    const float iconW = ImGui::GetTextLineHeight() + 2.0f;
+    const float iconsW = iconW * 2.0f + st.ItemSpacing.x;
+    const float avail = std::max(96.0f, ImGui::GetContentRegionAvail().x);
+    const float badgeW = active ? ImGui::CalcTextSize(tr("hier.layer_active")).x + 8.0f : 0.0f;
+    const float nameW =
+        std::max(48.0f, avail - iconsW - badgeW - st.ItemSpacing.x * 2.0f);
+    const ImVec2 rowPos = ImGui::GetCursorScreenPos();
+    if (ImGui::Selectable("##layer_row", selected, ImGuiSelectableFlags_AllowDoubleClick,
+                          ImVec2(nameW, 0.0f))) {
+        ctx.SelectLayer(layer.id);
+        if (!playing && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
+            StartLayerRename(*tm, layer.id);
+    }
+    const float rowH = ImGui::GetItemRectSize().y;
+    testhooks::Stash((std::string("hier.layer.") + std::to_string(layer.id)).c_str(), rowPos,
+                     ImVec2(rowPos.x + avail, rowPos.y + rowH));
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    const float textX = rowPos.x + st.FramePadding.x + 16.0f;
+    const float textY = rowPos.y + (rowH - ImGui::GetTextLineHeight()) * 0.5f;
+    const ImU32 textCol = ImGui::ColorConvertFloat4ToU32(
+        layer.enabled ? theme::kText
+                      : ImVec4(theme::kText.x, theme::kText.y, theme::kText.z, 0.55f));
+    dl->PushClipRect(ImVec2(textX, rowPos.y), ImVec2(rowPos.x + nameW - 2.0f, rowPos.y + rowH),
+                     true);
+    dl->AddText(ImVec2(textX, textY), textCol, layer.name.c_str());
+    dl->PopClipRect();
+    if (active) {
+        const char* badge = tr("hier.layer_active");
+        const ImVec2 ts = ImGui::CalcTextSize(badge);
+        const float bx = rowPos.x + nameW - badgeW + 2.0f;
+        const float by = rowPos.y + (rowH - ts.y) * 0.5f;
+        dl->AddRectFilled(ImVec2(bx - 3.0f, by - 1.0f), ImVec2(bx + ts.x + 3.0f, by + ts.y + 1.0f),
+                          ImGui::ColorConvertFloat4ToU32(ImVec4(theme::kAccent.x, theme::kAccent.y,
+                                                               theme::kAccent.z, 0.22f)),
+                          3.0f);
+        dl->AddText(ImVec2(bx, by), ImGui::ColorConvertFloat4ToU32(theme::kAccent), badge);
+    }
+    if (!playing && ImGui::BeginDragDropSource()) {
+        LayerDragPayload drag{layer.id};
+        ImGui::SetDragDropPayload(kLayerPayload, &drag, sizeof(drag));
+        ImGui::TextUnformatted(layer.name.c_str());
+        ImGui::EndDragDropSource();
+    }
+    if (!playing && ImGui::BeginDragDropTarget()) {
+        if (const ImGuiPayload* pay = ImGui::AcceptDragDropPayload(kLayerPayload)) {
+            LayerDragPayload drag{};
+            std::memcpy(&drag, pay->Data, sizeof(drag));
+            if (drag.id != layer.id) {
+                action.kind = LayerRowAction::MoveBefore;
+                action.layerId = drag.id;
+                action.beforeId = layer.id;
+                action.above = layers::IsAbove(layer);
+            }
+        }
+        ImGui::EndDragDropTarget();
+    }
+    if (!playing && ImGui::BeginPopupContextItem("layer_ctx")) {
+        if (ctx.SelectedLayerId() != layer.id) ctx.SelectLayer(layer.id);
+        if (ImGui::MenuItem(tr("hier.layer_rename_f2"))) StartLayerRename(*tm, layer.id);
+        if (ImGui::MenuItem(tr("hier.layer_duplicate_ctrl_d"))) {
+            action.kind = LayerRowAction::Duplicate;
+            action.layerId = layer.id;
+        }
+        const bool above = layers::IsAbove(layer);
+        if (ImGui::MenuItem(tr("hier.layer_move_above"), nullptr, false, !above)) {
+            action.kind = LayerRowAction::MoveToSide;
+            action.layerId = layer.id;
+            action.above = true;
+        }
+        if (ImGui::MenuItem(tr("hier.layer_move_below"), nullptr, false, above)) {
+            action.kind = LayerRowAction::MoveToSide;
+            action.layerId = layer.id;
+            action.above = false;
+        }
+        ImGui::Separator();
+        if (ImGui::MenuItem(tr("hier.layer_delete_del"))) {
+            if (layers::CountPainted(layer) > 0)
+                layerDeletePending_ = layer.id; // 下一帧确认（报格数）
+            else {
+                action.kind = LayerRowAction::Delete;
+                action.layerId = layer.id;
+            }
+        }
+        ImGui::EndPopup();
+    }
+    // 行尾图标（眼睛 / 锁）——先画图标再画内联重命名，保证下一行从正确 Y 起
+    const float iconsX = rowPos.x + avail - iconsW;
+    ImGui::SetCursorScreenPos(ImVec2(iconsX, rowPos.y));
+    const bool eyeClicked = ImGui::InvisibleButton("##eye", ImVec2(iconW, rowH));
+    {
+        const ImVec2 mn = ImGui::GetItemRectMin(), mx = ImGui::GetItemRectMax();
+        ui::DrawEyeIcon(dl, ImVec2((mn.x + mx.x) * 0.5f, (mn.y + mx.y) * 0.5f), iconW * 0.5f,
+                    layer.enabled,
+                    ImGui::ColorConvertFloat4ToU32(layer.enabled ? theme::kText : theme::kTextDim));
+    }
+    if (ImGui::IsItemHovered())
+        ImGui::SetTooltip("%s", tr(layer.enabled ? "hier.layer_hide" : "hier.layer_show"));
+    const uint32_t layerIdForToggle = layer.id;
+    if (eyeClicked) ToggleLayerEnabled(app, layerIdForToggle);
+    const bool locked = ctx.LayerLocked(layer.id);
+    ImGui::SetCursorScreenPos(ImVec2(iconsX + iconW + st.ItemSpacing.x, rowPos.y));
+    const bool lockClicked = ImGui::InvisibleButton("##lock", ImVec2(iconW, rowH));
+    {
+        const ImVec2 mn = ImGui::GetItemRectMin(), mx = ImGui::GetItemRectMax();
+        ui::DrawLockIcon(dl, ImVec2((mn.x + mx.x) * 0.5f, (mn.y + mx.y) * 0.5f), iconW * 0.5f,
+                     locked,
+                     ImGui::ColorConvertFloat4ToU32(locked ? theme::kTextWarn : theme::kTextDim));
+    }
+    if (ImGui::IsItemHovered())
+        ImGui::SetTooltip("%s", tr(locked ? "hier.layer_unlock" : "hier.layer_lock"));
+    if (lockClicked) ctx.SetLayerLocked(layer.id, !locked);
+    if (!playing && renamingLayer_ == layer.id) {
+        if (layerRenameFocus_) {
+            ImGui::SetKeyboardFocusHere();
+            layerRenameFocus_ = false;
+        }
+        ImGui::SetNextItemWidth(-1.0f);
+        const bool committed = ImGui::InputText(
+            "##layer_rename", &layerRenameBuf_,
+            ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_AutoSelectAll);
+        if (ImGui::IsItemActive() && ImGui::IsKeyPressed(ImGuiKey_Escape, false))
+            CommitLayerRename(app, false);
+        else if (committed || ImGui::IsItemDeactivated())
+            CommitLayerRename(app, true);
+    }
+    ImGui::PopID();
+    return action;
+}
+
+void HierarchyPanel::DrawTilemapGroup(EditorApp& app) {
+    using lemon::editor::loc::tr;
+    using lemon::editor::loc::trFmt;
+    EditorContext& ctx = app.Ctx();
+    ecs::TilemapData* tm = ctx.ActiveScene().Tilemap();
+    if (!tm || tm->layers.empty()) return;
+    const bool playing = ctx.Playing();
+    ImGui::PushID("tilemap_layers");
+    const std::string label =
+        trFmt("hier.tilemap_group_fmt", {std::to_string(tm->LayerCount())});
+    const bool open = ImGui::TreeNodeEx(
+        "##tilemap_group", ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_SpanAvailWidth,
+        "  %s", label.c_str());
+    testhooks::Stash("hier.tilemap_group", ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
+    if (ImGui::BeginPopupContextItem("group_ctx")) {
+        if (ImGui::MenuItem(tr("hier.layer_new"), nullptr, false, !playing))
+            layerCreateOpen_ = true, layerCreateFocus_ = true;
+        bool anyHidden = false, anyLocked = false;
+        for (const ecs::TilemapLayer& l : tm->layers) {
+            anyHidden |= !l.enabled;
+            anyLocked |= ctx.LayerLocked(l.id);
+        }
+        if (ImGui::MenuItem(tr("hier.layer_show_all"), nullptr, false, anyHidden)) {
+            const std::string before = playing ? std::string() : ctx.SnapshotSceneJson();
+            for (ecs::TilemapLayer& l : tm->layers) l.enabled = true;
+            tm->RebuildMergedWalkable();
+            ctx.MarkSceneDirty();
+            if (!playing) ctx.PushStructuralUndo("显示全部图层", before);
+        }
+        if (ImGui::MenuItem(tr("hier.layer_unlock_all"), nullptr, false, anyLocked)) {
+            for (const ecs::TilemapLayer& l : tm->layers) ctx.SetLayerLocked(l.id, false);
+        }
+        ImGui::EndPopup();
+    }
+    ImGui::SameLine(ImGui::GetContentRegionMax().x - 26.0f);
+    ImGui::BeginDisabled(playing);
+    const bool plusClicked = ImGui::SmallButton("+");
+    ImGui::EndDisabled();
+    if (plusClicked && !playing) {
+        layerCreateOpen_ = true;
+        layerCreateFocus_ = true;
+    }
+    if (ImGui::IsItemHovered())
+        ImGui::SetTooltip("%s", tr("hier.layer_new"));
+    if (open) {
+        const size_t above = layers::AboveCount(*tm);
+        LayerRowAction action;
+        for (size_t i = 0; i < above && i < tm->layers.size(); ++i) {
+            const LayerRowAction a = DrawLayerRow(app, tm->layers[i], i);
+            if (a.kind != LayerRowAction::None) action = a;
+        }
+        const LayerRowAction sep = DrawLayerSeparator(app);
+        if (sep.kind != LayerRowAction::None) action = sep;
+        for (size_t i = above; i < tm->layers.size(); ++i) {
+            const LayerRowAction a = DrawLayerRow(app, tm->layers[i], i);
+            if (a.kind != LayerRowAction::None) action = a;
+        }
+        // 末尾空白 = 移到线下段末（拖出组底的落点）
+        const ImVec2 ep = ImGui::GetCursorScreenPos();
+        const float ew = std::max(1.0f, ImGui::GetContentRegionAvail().x);
+        ImGui::InvisibleButton("##layer_end", ImVec2(ew, 10.0f));
+        if (!playing && ImGui::BeginDragDropTarget()) {
+            if (const ImGuiPayload* pay = ImGui::AcceptDragDropPayload(kLayerPayload)) {
+                LayerDragPayload drag{};
+                std::memcpy(&drag, pay->Data, sizeof(drag));
+                action.kind = LayerRowAction::MoveBefore;
+                action.layerId = drag.id;
+                action.beforeId = 0;
+                action.above = false;
+            }
+            ImGui::EndDragDropTarget();
+        }
+        (void)ep;
+        ApplyLayerAction(app, action);
+        ImGui::TreePop();
+    }
+    ImGui::PopID();
+    ImGui::Spacing();
+}
+
+void HierarchyPanel::DrawLayerDialogs(EditorApp& app) {
+    using lemon::editor::loc::tr;
+    using lemon::editor::loc::trFmt;
+    EditorContext& ctx = app.Ctx();
+    ecs::TilemapData* tm = ctx.ActiveScene().Tilemap();
+    if (!tm) {
+        layerCreateOpen_ = false;
+        layerDeletePending_ = 0;
+        layerDeleteTarget_ = 0;
+        return;
+    }
+    const char* createId = tr("hier.layer_create_title");
+    if (layerCreateOpen_) {
+        layerCreateOpen_ = false;
+        const std::string base = layers::UniqueName(*tm, "Layer");
+        std::snprintf(layerCreateName_, sizeof(layerCreateName_), "%s", base.c_str());
+        const ecs::TilemapLayer* active = ctx.ActiveLayer();
+        layerCreateTileset_ = active ? active->tilesetGuid : 0;
+        layerCreateErr_.clear();
+        layerCreateFocus_ = true;
+        ImGui::OpenPopup(createId);
+    }
+    if (ImGui::BeginPopupModal(createId, nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+        ImGui::TextUnformatted(tr("hier.layer_create_name"));
+        if (layerCreateFocus_) {
+            ImGui::SetKeyboardFocusHere();
+            layerCreateFocus_ = false;
+        }
+        ImGui::SetNextItemWidth(260.0f);
+        ImGui::InputText("##layer_name", layerCreateName_, sizeof(layerCreateName_));
+        ImGui::TextUnformatted(tr("hier.layer_create_tileset"));
+        const AssetDatabase& db = ctx.Assets();
+        const AssetEntry* cur =
+            layerCreateTileset_ ? db.FindByGuid(layerCreateTileset_) : nullptr;
+        const std::string preview =
+            (cur && !cur->missing) ? cur->FileName() : tr("tilemap.no_tileset");
+        ImGui::SetNextItemWidth(260.0f);
+        if (ImGui::BeginCombo("##layer_tileset", preview.c_str())) {
+            for (const AssetEntry& e : db.Entries()) {
+                if (e.type != AssetType::Tileset || e.missing) continue;
+                if (ImGui::Selectable(e.relPath.c_str(), e.guid == layerCreateTileset_))
+                    layerCreateTileset_ = e.guid;
+            }
+            ImGui::EndCombo();
+        }
+        if (!layerCreateErr_.empty())
+            ImGui::TextColored(theme::kTextError, "%s", layerCreateErr_.c_str());
+        bool hasTileset = false;
+        for (const AssetEntry& e : db.Entries())
+            if (e.type == AssetType::Tileset && !e.missing) hasTileset = true;
+        const bool canCreate = hasTileset && layerCreateName_[0] != '\0';
+        ImGui::BeginDisabled(!canCreate);
+        if (ImGui::Button(tr("hier.layer_create_btn"))) {
+            if (CreateLayerInternal(app, layerCreateName_, layerCreateTileset_)) {
+                ImGui::CloseCurrentPopup();
+            } else {
+                layerCreateErr_ = tr("hier.layer_create_failed");
+            }
+        }
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        if (ImGui::Button(tr("common.cancel"))) ImGui::CloseCurrentPopup();
+        ImGui::EndPopup();
+    }
+    const char* deleteId = tr("hier.layer_delete_title");
+    if (layerDeletePending_ != 0) {
+        layerDeleteTarget_ = layerDeletePending_;
+        layerDeletePending_ = 0;
+        ImGui::OpenPopup(deleteId);
+    }
+    if (ImGui::BeginPopupModal(deleteId, nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+        ecs::TilemapLayer* l = tm->LayerById(layerDeleteTarget_);
+        if (!l) {
+            layerDeleteTarget_ = 0;
+            ImGui::CloseCurrentPopup();
+        } else {
+            const uint32_t painted = layers::CountPainted(*l);
+            ImGui::TextUnformatted(trFmt("hier.layer_delete_body",
+                                         {l->name, std::to_string(painted)})
+                                       .c_str());
+            ImGui::PushStyleColor(ImGuiCol_Button,
+                                  ImVec4(theme::kTextError.x, theme::kTextError.y,
+                                         theme::kTextError.z, 1.0f));
+            if (ImGui::Button(tr("hier.layer_delete_btn"))) {
+                DeleteLayerNow(app, layerDeleteTarget_);
+                layerDeleteTarget_ = 0;
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::PopStyleColor();
+            ImGui::SameLine();
+            if (ImGui::Button(tr("common.cancel"))) {
+                layerDeleteTarget_ = 0;
+                ImGui::CloseCurrentPopup();
+            }
+        }
+        ImGui::EndPopup();
     }
 }
 

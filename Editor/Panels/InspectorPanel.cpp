@@ -8,6 +8,7 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <limits>
 #include <type_traits>
 
@@ -15,6 +16,8 @@
 #include "Assets/AssetDatabase.h"
 #include "Assets/ControllerAsset.h" // assets::ParseControllerJson（AnimParams 具名化，批⑪ 七轮）
 #include "Assets/ProjectWizard.h"   // IsCSharpKeyword（新建脚本校验链，review F29）
+#include "Assets/TilesetAsset.h"    // M12 批⑤b：图层页 tileset 值域（越界回落）
+#include "Layers/TilemapLayerOps.h" // M12 批⑤b：图层页统计/排序边界
 #include "Components/BehaviorComponents.h"
 #include "Components/CoreComponents.h"
 #include "Components/LightComponents.h"
@@ -1193,6 +1196,7 @@ void InspectorPanel::OnGui(EditorApp& app) {
         ImGui::PopStyleColor();
         ImGui::Separator();
     }
+    DrawLayerDialogs(app); // M12 批⑤b：清空/删除确认（根窗口模态）
     ctx.PruneSelection();
     // ---- 新建脚本自动挂载（A 件三补）：创建成功 → pending 记实体+类名；热重载
     // 换域出新类型即挂（挂载目标 = 存储句柄，不依赖当前选中；15s 超时兜编译失败，
@@ -1239,6 +1243,12 @@ void InspectorPanel::OnGui(EditorApp& app) {
     }
     ecs::Entity e = ctx.Primary();
     if (e.IsNull()) {
+        // M12 批⑤b：图层选中与实体选中互斥——检查器切「图层页」
+        if (ctx.SelectedLayerId() != 0 && ctx.ActiveLayer()) {
+            DrawLayerPage(app);
+            ImGui::End();
+            return;
+        }
         ImGui::TextDisabled("%s", tr("insp.no_selection"));
         ImGui::End();
         return;
@@ -2046,6 +2056,256 @@ void InspectorPanel::DrawArraySeg(EditorApp& app, const ComponentMeta& meta, voi
         ImGui::PopID();
     }
     ImGui::EndTable();
+}
+
+// ------------------------------------------------------------ 图层页（批⑤b）----
+void InspectorPanel::DrawLayerPage(EditorApp& app) {
+    using lemon::editor::loc::tr;
+    using lemon::editor::loc::trFmt;
+    EditorContext& ctx = app.Ctx();
+    ecs::TilemapData* tm = ctx.ActiveScene().Tilemap();
+    const uint32_t id = ctx.SelectedLayerId();
+    ecs::TilemapLayer* layer = tm ? tm->LayerById(id) : nullptr;
+    if (!layer) {
+        ImGui::TextDisabled("%s", tr("insp.no_selection"));
+        return;
+    }
+    const bool playing = ctx.Playing();
+    const size_t idx = layers::IndexOf(*tm, id);
+    const size_t count = tm->LayerCount();
+    const bool above = layers::IsAbove(*layer);
+    const uint32_t painted = layers::CountPainted(*layer);
+    const uint32_t total = tm->w * tm->h;
+    const int pct = total ? (int)((uint64_t)painted * 100u / total) : 0;
+
+    // 名称（与层级行同一数据源；提交时才落盘 + 结构轨）
+    if (layerNameId_ != id) {
+        layerNameId_ = id;
+        layerNameBuf_ = layer->name;
+    } else if (!ImGui::IsAnyItemActive() && layerNameBuf_ != layer->name) {
+        layerNameBuf_ = layer->name; // 层级改名/Undo 等外部改动同步（输入中不覆盖）
+    }
+    ImGui::BeginDisabled(playing);
+    ImGui::SetNextItemWidth(-1.0f);
+    const bool nameCommitted = ImGui::InputText(
+        "##layer_name", &layerNameBuf_,
+        ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_AutoSelectAll);
+    if (!playing && (nameCommitted || ImGui::IsItemDeactivatedAfterEdit()) &&
+        layerNameBuf_ != layer->name) {
+        if (!ctx.RenameTilemapLayer(id, layerNameBuf_)) {
+            LEMON_WARN("图层重命名失败：名字为空/重复/超长（%s）", layerNameBuf_.c_str());
+            layerNameBuf_ = layer->name;
+        }
+    }
+    ImGui::EndDisabled();
+    ImGui::PushStyleColor(ImGuiCol_Text, theme::kTextDim);
+    ImGui::TextWrapped(
+        "%s", trFmt("insp.layer_info_fmt",
+                    {std::to_string((unsigned long)idx + 1), std::to_string(count),
+                     std::to_string((unsigned long)idx + 1), std::to_string((int)layer->order),
+                     tr(above ? "insp.layer_side_above" : "insp.layer_side_below")})
+                  .c_str());
+    ImGui::PopStyleColor();
+    if (!layer->resolved)
+        ImGui::TextColored(theme::kTextError, "%s",
+                           trFmt("tilemap.layer_unresolved_fmt", {layer->name}).c_str());
+
+    ImGui::Separator();
+    if (ImGui::CollapsingHeader(tr("insp.layer_section"),
+                                ImGuiTreeNodeFlags_DefaultOpen)) {
+        const auto fieldLabel = [](const char* text) {
+            ImGui::TextUnformatted(text);
+            ImGui::SameLine(128.0f);
+        };
+
+        // 位置：实体之上 / 之下（贴实体端）
+        fieldLabel(tr("insp.layer_position"));
+        ImGui::BeginDisabled(playing);
+        ImGui::SetNextItemWidth(-1.0f);
+        if (ImGui::BeginCombo("##layer_side",
+                              tr(above ? "insp.layer_side_above" : "insp.layer_side_below"))) {
+            if (ImGui::Selectable(tr("insp.layer_side_above"), above))
+                ctx.MoveTilemapLayerToSide(id, true);
+            if (ImGui::Selectable(tr("insp.layer_side_below"), !above))
+                ctx.MoveTilemapLayerToSide(id, false);
+            ImGui::EndCombo();
+        }
+        ImGui::EndDisabled();
+
+        // 顺序：段内上移 / 下移
+        const size_t sep = layers::AboveCount(*tm);
+        const bool canUp = above ? idx > 0 : idx > sep;
+        const bool canDown = above ? idx + 1 < sep : idx + 1 < tm->layers.size();
+        fieldLabel(tr("insp.layer_order"));
+        ImGui::BeginDisabled(playing || !canUp);
+        if (ImGui::Button(tr("insp.layer_move_up"))) ctx.MoveTilemapLayerWithin(id, -1);
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        ImGui::BeginDisabled(playing || !canDown);
+        if (ImGui::Button(tr("insp.layer_move_down"))) ctx.MoveTilemapLayerWithin(id, 1);
+        ImGui::EndDisabled();
+
+        // tileset：换 tileset 越界格回落未画并报数（R5）
+        fieldLabel(tr("tilemap.tileset"));
+        const AssetDatabase& db = ctx.Assets();
+        const AssetEntry* cur = db.FindByGuid(layer->tilesetGuid);
+        const std::string preview =
+            cur ? cur->FileName()
+                : (layer->tilesetGuid ? AssetDatabase::GuidToHex(layer->tilesetGuid)
+                                      : tr("tilemap.no_tileset"));
+        const auto applyTileset = [&](uint64_t guid) {
+            if (guid == 0 || guid == layer->tilesetGuid) return;
+            size_t tileCount = 0;
+            if (const AssetEntry* te = db.FindByGuid(guid); te && !te->missing) {
+                std::ifstream f(db.AbsolutePath(*te), std::ios::binary);
+                if (f) {
+                    const std::string text((std::istreambuf_iterator<char>(f)),
+                                           std::istreambuf_iterator<char>());
+                    const assets::TilesetData d = assets::ParseTilesetJson(text);
+                    if (d.ok) tileCount = d.tiles.size();
+                }
+            }
+            ctx.SetTilemapLayerTileset(id, guid, tileCount);
+        };
+        uint64_t picked = 0;
+        ImGui::BeginDisabled(playing);
+        ImGui::SetNextItemWidth(-1.0f);
+        if (ImGui::BeginCombo("##layer_tileset", preview.c_str())) {
+            for (const AssetEntry& en : db.Entries()) {
+                if (en.type != AssetType::Tileset || en.missing) continue;
+                if (ImGui::Selectable(en.relPath.c_str(), en.guid == layer->tilesetGuid))
+                    picked = en.guid;
+            }
+            ImGui::EndCombo();
+        }
+        if (ImGui::BeginDragDropTarget()) {
+            if (const ImGuiPayload* pay = ImGui::AcceptDragDropPayload("LemonAsset")) {
+                AssetDragPayload d{};
+                std::memcpy(&d, pay->Data, sizeof(d));
+                if (d.kind == 3) // generic：再核类型（瓦片集拖入）
+                    if (const AssetEntry* te = db.FindByGuid(d.guid);
+                        te && te->type == AssetType::Tileset && !te->missing)
+                        picked = te->guid;
+            }
+            ImGui::EndDragDropTarget();
+        }
+        ImGui::EndDisabled();
+        if (picked != 0) applyTileset(picked);
+
+        // 参与碰撞 / 启用 / 锁定
+        bool collision = layer->collision;
+        fieldLabel(tr("insp.layer_collision"));
+        ImGui::BeginDisabled(playing);
+        if (ImGui::Checkbox("##layer_collision", &collision))
+            ctx.SetTilemapLayerCollision(id, collision);
+        ImGui::EndDisabled();
+        bool enabled = layer->enabled;
+        fieldLabel(tr("insp.layer_enabled"));
+        if (ImGui::Checkbox("##layer_enabled", &enabled))
+            ctx.SetTilemapLayerEnabled(id, enabled);
+        bool locked = ctx.LayerLocked(id);
+        fieldLabel(tr("insp.layer_locked"));
+        if (ImGui::Checkbox("##layer_locked", &locked)) ctx.SetLayerLocked(id, locked);
+        ImGui::TextDisabled("%s", tr("insp.layer_locked_note"));
+
+        // 统计 + 清空 / 删除
+        ImGui::Separator();
+        ImGui::TextDisabled("%s", trFmt("insp.layer_stats_fmt",
+                                        {std::to_string(painted), std::to_string(total),
+                                         std::to_string(pct)})
+                                     .c_str());
+        ImGui::BeginDisabled(playing || painted == 0);
+        if (ImGui::Button(tr("insp.layer_clear"))) {
+            layerActionPending_ = id;
+            layerActionClear_ = true;
+        }
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        ImGui::BeginDisabled(playing);
+        ImGui::PushStyleColor(ImGuiCol_Button, theme::kTextError);
+        if (ImGui::Button(tr("insp.layer_delete"))) {
+            if (painted == 0) {
+                ctx.DeleteTilemapLayer(id);
+            } else {
+                layerActionPending_ = id;
+                layerActionClear_ = false;
+            }
+        }
+        ImGui::PopStyleColor();
+        ImGui::EndDisabled();
+    }
+}
+
+void InspectorPanel::DrawLayerDialogs(EditorApp& app) {
+    using lemon::editor::loc::tr;
+    using lemon::editor::loc::trFmt;
+    EditorContext& ctx = app.Ctx();
+    ecs::TilemapData* tm = ctx.ActiveScene().Tilemap();
+    const char* clearId = tr("insp.layer_clear_title");
+    const char* delId = tr("hier.layer_delete_title");
+    if (layerActionPending_ != 0 && layerDialogTarget_ != layerActionPending_ &&
+        tm && tm->LayerById(layerActionPending_)) {
+        layerDialogTarget_ = layerActionPending_;
+        ImGui::OpenPopup(layerActionClear_ ? clearId : delId);
+    }
+    if (layerDialogTarget_ != 0 && (!tm || !tm->LayerById(layerDialogTarget_))) {
+        layerDialogTarget_ = 0;
+        layerActionPending_ = 0;
+    }
+    if (ImGui::BeginPopupModal(clearId, nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+        ecs::TilemapLayer* l = tm ? tm->LayerById(layerDialogTarget_) : nullptr;
+        if (!l) {
+            layerDialogTarget_ = 0;
+            layerActionPending_ = 0;
+            ImGui::CloseCurrentPopup();
+        } else {
+            const uint32_t painted = layers::CountPainted(*l);
+            ImGui::TextUnformatted(
+                trFmt("insp.layer_clear_body", {l->name, std::to_string(painted)}).c_str());
+            ImGui::PushStyleColor(ImGuiCol_Button, theme::kTextError);
+            if (ImGui::Button(tr("insp.layer_clear_btn"))) {
+                ctx.ClearTilemapLayer(layerDialogTarget_);
+                layerDialogTarget_ = 0;
+                layerActionPending_ = 0;
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::PopStyleColor();
+            ImGui::SameLine();
+            if (ImGui::Button(tr("common.cancel"))) {
+                layerDialogTarget_ = 0;
+                layerActionPending_ = 0;
+                ImGui::CloseCurrentPopup();
+            }
+        }
+        ImGui::EndPopup();
+    }
+    if (ImGui::BeginPopupModal(delId, nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+        ecs::TilemapLayer* l = tm ? tm->LayerById(layerDialogTarget_) : nullptr;
+        if (!l) {
+            layerDialogTarget_ = 0;
+            layerActionPending_ = 0;
+            ImGui::CloseCurrentPopup();
+        } else {
+            const uint32_t painted = layers::CountPainted(*l);
+            ImGui::TextUnformatted(
+                trFmt("hier.layer_delete_body", {l->name, std::to_string(painted)}).c_str());
+            ImGui::PushStyleColor(ImGuiCol_Button, theme::kTextError);
+            if (ImGui::Button(tr("hier.layer_delete_btn"))) {
+                ctx.DeleteTilemapLayer(layerDialogTarget_);
+                layerDialogTarget_ = 0;
+                layerActionPending_ = 0;
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::PopStyleColor();
+            ImGui::SameLine();
+            if (ImGui::Button(tr("common.cancel"))) {
+                layerDialogTarget_ = 0;
+                layerActionPending_ = 0;
+                ImGui::CloseCurrentPopup();
+            }
+        }
+        ImGui::EndPopup();
+    }
 }
 
 } // namespace lemon::editor

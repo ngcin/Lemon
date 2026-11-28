@@ -26,6 +26,7 @@ add_library(lemon-editor-core STATIC
   Assets/PackageRunner.cpp
   Assets/ProjectWizard.cpp
   Interaction/TileBrush.cpp
+  Layers/TilemapLayerOps.cpp
   Tooling/ItemModel.cpp
   Tooling/ThumbCache.cpp
   Tooling/UndoStack.cpp)
