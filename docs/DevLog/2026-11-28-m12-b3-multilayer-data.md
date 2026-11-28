@@ -3,6 +3,7 @@
 - 日期：2026-11-28
 - 批文件：[2026-11-28-b3-multilayer-data.md](../Plans/M12/2026-11-28-b3-multilayer-data.md)
 - 设计基准：[ADR-027](../ADR/ADR-027-Tilemap-Layers.md) D1/D2/D4/D5/D6/D7/D8/D9 + S1–S4
+- 追认：D-③a–g 已追认 2026-11-28（零翻案；[追认条目](./2026-11-28-m12-b1-b4-ratify.md)）；真人观感 = 用户窗口
 
 ## 1. 结论
 

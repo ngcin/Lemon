@@ -1,6 +1,6 @@
 # 2026-11-28 — M12 批④ 多层渲染与碰撞：三层叠放夹具 + 合并碰撞运行时 + 流场重建门控 + 多层成本
 
-Status: **机器面完成 ✅ 2026-11-28**（开批 2026-11-28，同会话收口）。关联：[ADR-027](../ADR/ADR-027-Tilemap-Layers.md)（D5 / D12）· [批文件](../Plans/M12/2026-11-28-b4-multilayer-render-collision.md) · [M12.md](../Plans/M12/M12.md) · [批③ DevLog](./2026-11-28-m12-b3-multilayer-data.md) · [02 §1/§3.1](../EngineDesign/02-Rendering-Vulkan.md)
+Status: **机器面完成 ✅ 2026-11-28**（开批 2026-11-28，同会话收口）。D-④a–c 已追认 2026-11-28（零翻案；[追认条目](./2026-11-28-m12-b1-b4-ratify.md)）；真人观感 = 用户窗口。关联：[ADR-027](../ADR/ADR-027-Tilemap-Layers.md)（D5 / D12）· [批文件](../Plans/M12/2026-11-28-b4-multilayer-render-collision.md) · [M12.md](../Plans/M12/M12.md) · [批③ DevLog](./2026-11-28-m12-b3-multilayer-data.md) · [02 §1/§3.1](../EngineDesign/02-Rendering-Vulkan.md)
 
 ## 1. 做了什么
 

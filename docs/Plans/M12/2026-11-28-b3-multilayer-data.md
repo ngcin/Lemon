@@ -1,6 +1,6 @@
 # M12 批③ —— 多层数据面：layers[] + 哨兵 + 场景 v3 + 逐层解析 + SDK 扩展
 
-Status: **机器面完成 ✅ 2026-11-28**（开批 2026-11-28，同会话收口）——单测 **36,036** / script-tests **2,157** / ctest **4/4** / 金回放三档 `mismatches=0` / `--smoke-tilemap` / `--smoke-tile` PASS / 回归 quick **9/9** / 回归 full **47/48**（唯一红 = nsi-template 本机 makensis 3.13 环境坏）；vtable **62**。**D-③a–g 待追认；真人观感 = 用户窗口**。事件流水与实测明细 = [DevLog](../../DevLog/2026-11-28-m12-b3-multilayer-data.md)。
+Status: **机器面完成 ✅ 2026-11-28**（开批 2026-11-28，同会话收口）——单测 **36,036** / script-tests **2,157** / ctest **4/4** / 金回放三档 `mismatches=0` / `--smoke-tilemap` / `--smoke-tile` PASS / 回归 quick **9/9** / 回归 full **47/48**（唯一红 = nsi-template 本机 makensis 3.13 环境坏）；vtable **62**。**D-③a–g 已追认 2026-11-28（[追认](../../DevLog/2026-11-28-m12-b1-b4-ratify.md)，零翻案）；真人观感 = 用户窗口**。事件流水与实测明细 = [DevLog](../../DevLog/2026-11-28-m12-b3-multilayer-data.md)。
 
 > 设计基准 = [ADR-027](../../ADR/ADR-027-Tilemap-Layers.md) D1/D2/D4/D5/D6/D7/D8/D9 + S1–S4；枢纽页 = [M12.md](./M12.md) §2 批③ / §4 验收映射；前置 = [批①](./2026-11-27-b1-exact-sort.md) / [批②](./2026-11-28-b2-ysort.md)（均已机器面收口）。
 >
@@ -113,7 +113,7 @@ struct TilemapData {
 8. 逐层渲染：三层 order −2/0/5 包序；disabled/unresolved 层零实例；哨兵零实例。
 9. SDK：layerCount / 按层取瓦 / 首层两参映射 / `LayerId` 三态 / 无图降级。
 
-## 4. 裁决点（随本批追认）
+## 4. 裁决点（D-③）——已追认 2026-11-28（[追认](../../DevLog/2026-11-28-m12-b1-b4-ratify.md)，零翻案）
 
 - **D-③a 编辑器本批接首层（活动层选择归批⑤）**。数据面已多层，但面板/笔刷/检查器仍只操作 `layers[0]`；新建图固定一层 `Ground`（order −32768，collision/enabled true）。批次边界：⑤ 再引入图层选中态与活动层。
 - **D-③b 新建图仍用 tileset `empty` 键铺底 / 擦除仍写 empty（批⑤ 切哨兵）**。本批把哨兵打通数据/解析/渲染/自动瓦/SDK 全链；`--smoke-tile` 的既有作者流程不动，避免批③ 与批⑤ 的编辑器行为互相踩。ADR-027 D4 的「新建整图哨兵 / 擦除恒可用 / empty UI 退役」归批⑤ 兑现。
