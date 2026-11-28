@@ -206,13 +206,17 @@ struct NativeApiVtable {
     //（id 永不变更），热路径仍 GameEvent.AnimFrame 队列 u16 逐位比较 = 零新通道；
     // 按名通道不入 StateHash，基准场零调用 = 零漂移。空宿主/无表/未注册 = -1）----
     int32_t (*animEventIdByName)(const char* name); // id 1..65535；-1 = 解析失败
-    // ---- M9 批②（Lemon.Tilemap 查询门面：ADR-021 S4 查询合并批量口——三槽
-    // 覆盖 Width/Height/CellSize/GetTile/IsWalkable；WorldToCell/CellToWorld 纯
-    // C# sugar 零槽。表尾追加同上约定；只读通道不入 StateHash，基准场零调用 =
-    // 零漂移。作用域 = 脚本所在场景；空宿主/无图/未解析降级逐槽注释）----
-    int32_t (*tilemapInfo)(int32_t* w, int32_t* h, int32_t* cell); // 1=有 resolved 图（三参出）；0=无图/未解析/空宿主
-    int32_t (*tilemapGetTile)(int32_t x, int32_t y);               // 瓦片号（tileset 下标）；-1=无图/越界
-    int32_t (*tilemapIsWalkable)(int32_t x, int32_t y);            // 1=可走/0=墙·图外；无图/未解析=1（引擎钳制旁路口径）
+    // ---- M9 批②（Lemon.Tilemap 查询门面：ADR-021 S4 查询合并批量口）；M12 批③
+    // （ADR-027 D9/S4 多层扩展：tilemapInfo 增 layerCount 出参、tilemapGetTile 增
+    // layerId（0 = 数组首层）、新增 tilemapLayerId（新槽，61 → 62）。表尾追加同
+    // 上约定；只读通道不入 StateHash，基准场零调用 = 零漂移。作用域 = 脚本所在
+    // 场景；空宿主/无图/未解析/无此层降级逐槽注释）----
+    int32_t (*tilemapInfo)(int32_t* w, int32_t* h, int32_t* cell,
+                           int32_t* layerCount); // 1=至少一层已解析（四参出）；0=无图/全失败/空宿主
+    int32_t (*tilemapGetTile)(int32_t x, int32_t y,
+                              uint32_t layerId); // 瓦片号（tileset 下标）；-1=无图/未解析/未画/越界/无此层
+    int32_t (*tilemapIsWalkable)(int32_t x, int32_t y); // 1=可走/0=墙·图外；无图/全失败=1（引擎钳制旁路口径）
+    int32_t (*tilemapLayerId)(const char* name);        // 稳定 layerId（1 起）；0=无此层/空名/空宿主
 };
 
 /// 编辑器资产钩子（M4.4：编辑器宿主装配期经 SetEditorAssetHooks 注入；

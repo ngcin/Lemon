@@ -104,7 +104,7 @@ Json Entity(uint64_t guid, const char* tag, int team, float x, float y,
 
 Json PrefabDoc(Json root) {
     return Json{{"entities", Json::array({std::move(root)})},
-                {"name", "prefab"}, {"schemaVersion", 2}};
+                {"name", "prefab"}, {"schemaVersion", 3}};
 }
 
 Json HealthComp(float hp) {
@@ -496,11 +496,19 @@ bool WriteScene(const fs::path& root) {
 
     Json doc;
     doc["name"] = "TowerDefense";
-    doc["schemaVersion"] = 2;
+    doc["schemaVersion"] = 3;
     doc["entities"] = std::move(entities);
-    doc["tilemap"] = Json{{"w", kMapW}, {"h", kMapH}, {"cell", kCellPx},
-                          {"tileset", Hex(kTileset)},
-                          {"tiles", ecs::TilemapCodec::Encode(BuildTiles())}};
+    // M12 批③（ADR-027 S2）：场景 v3 tilemap = layers[]；同内容单层 Ground，
+    // order −32768（旧 v2 档迁移后同形——重生成逐字节同源判据仍成立）。
+    doc["tilemap"] = Json{
+        {"w", kMapW}, {"h", kMapH}, {"cell", kCellPx},
+        {"layers", Json::array({Json{{"id", 1},
+                                     {"name", "Ground"},
+                                     {"tileset", Hex(kTileset)},
+                                     {"order", -32768},
+                                     {"collision", true},
+                                     {"enabled", true},
+                                     {"tiles", ecs::TilemapCodec::Encode(BuildTiles())}}})}};
     return WriteText(root / "Scenes" / "TowerDefense.scene", doc.dump(2) + "\n");
 }
 

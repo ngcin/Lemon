@@ -115,9 +115,9 @@ public:
     physics2d::SpatialHash& Spatial();
     const physics2d::SpatialHash& Spatial() const;
 
-    /// M9 批① T2：tilemap 网格（ADR-021 D3 Scene 级；空态 = nullptr → StateHash
-    /// 零字节）。getter 内联（get() 不需完整类型）；Set/Clear 定义在 .cpp
-    /// （unique_ptr deleter 需完整类型，SpatialHash 同款）
+    /// M9 批① T2：tilemap 网格（ADR-021 D3 Scene 级；M12 批③ 多层 layers[]；
+    /// 空态 = nullptr → StateHash 零字节）。getter 内联（get() 不需完整类型）；
+    /// Set/Clear 定义在 .cpp（unique_ptr deleter 需完整类型，SpatialHash 同款）
     const TilemapData* Tilemap() const { return tilemap_.get(); }
     TilemapData* Tilemap() { return tilemap_.get(); }
     bool HasTilemap() const { return tilemap_ != nullptr; }

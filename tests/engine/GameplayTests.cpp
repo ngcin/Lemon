@@ -1934,16 +1934,28 @@ static std::unique_ptr<TilemapData> MakeClampMap() {
     tm->w = 4;
     tm->h = 4;
     tm->cell = 32;
-    tm->tiles.assign(16, 0);
-    tm->tiles[2] = tm->tiles[6] = tm->tiles[10] = 1; // (2,0)/(2,1)/(2,2) = 墙
+    TilemapLayer layer;
+    layer.id = 1;
+    layer.name = "Ground";
+    layer.tilesetGuid = 1;
+    layer.order = -32768;
+    layer.collision = true;
+    layer.enabled = true;
+    layer.tiles.assign(16, 0);
+    layer.tiles[2] = layer.tiles[6] = layer.tiles[10] = 1; // (2,0)/(2,1)/(2,2) = 墙
+    layer.tileSpriteIds.assign(2, 0);
+    layer.tileSolid = {0, 1};
+    layer.tileGroups = {0, 0};
+    layer.chunkEpoch.assign(1, 1);
+    layer.resolved = true;
+    tm->layers.push_back(std::move(layer));
     tm->walkable.assign(16, 1);
     tm->walkable[2] = tm->walkable[6] = tm->walkable[10] = 0;
-    tm->tileSpriteIds.assign(2, 0);
+    tm->collisionActive = true;
     tm->chunksX = 1;
     tm->chunksY = 1;
-    tm->chunkEpoch.assign(1, 1);
     tm->resolveEpoch = 1;
-    tm->resolved = true;
+    tm->collisionEpoch = 1;
     return tm;
 }
 
@@ -2020,7 +2032,8 @@ void TestVerifyMovementTerrainClamp() {
         Scene& s = w.CreateScene("tm-unresolved");
         w.SetActiveScene(&s);
         auto tm = MakeClampMap();
-        tm->resolved = false;
+        tm->layers[0].resolved = false;
+        tm->collisionActive = false;
         s.SetTilemap(std::move(tm));
         Entity e = s.Create();
         s.Emplace<Transform2D>(e, Transform2D{{48, 16}});

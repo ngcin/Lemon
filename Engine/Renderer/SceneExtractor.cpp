@@ -15,9 +15,6 @@
 namespace lemon::renderer {
 
 namespace {
-/// 地形垫底序（M9 批② D-②c；ADR-026 D5：int16 最小 order——数值不变。排序改精确序
-/// 后不再有档位，地形仍先于一切实体（Ground -100、实体 ≥0）绘制）
-constexpr int16_t kTerrainOrder = -32768;
 /// 脏 chunk 重建预算（ADR-021 D1：≤4/帧防尖峰；02 §5 口径平移）
 constexpr uint32_t kChunkRebuildBudget = 4;
 } // namespace
@@ -36,11 +33,13 @@ void SceneExtractor::Extract(ecs::Scene& s, const AtlasRegistry& atlas,
         for (SlotMap& sl : blobBySlot_)
             if (sl.rid) rm.DestroyBlob(sl.rid);
         std::fill(blobBySlot_.begin(), blobBySlot_.end(), SlotMap{});
-        for (TileChunk& c : tileChunks_) // tilemap chunk 同款失效（M9 批②）
-            for (uint32_t rid : c.rids) rm.Destroy(rid);
-        tileChunks_.clear();
+        for (auto& chunkList : tileChunksByLayer_) // tilemap chunk 同款失效（M9 批②）
+            for (TileChunk& c : chunkList)
+                for (uint32_t rid : c.rids) rm.Destroy(rid);
+        tileChunksByLayer_.clear();
         boundTilemap_ = nullptr;
         boundTilemapGen_ = ~0ull;
+        boundLayerCount_ = 0;
         lastSceneStamp_ = stamp;
     }
 
@@ -108,69 +107,97 @@ void SceneExtractor::Extract(ecs::Scene& s, const AtlasRegistry& atlas,
         }
     }
 
-    // ---- tilemap chunk 通道（M9 批②，ADR-021 D1：路径 A chunk 烘焙精灵实例；
-    //      编辑器/运行时经本提取器同路径。脏判定 = 内容侧 chunkEpoch ≠ 消费侧
-    //      已烘代数；重建 ≤4/帧、chunk 下标序（确定性）；瓦 quad 中心锚定、
-    //      cell/ nativePx 缩放（D-②f）；悬空瓦不建 renderable（D-②a））----
+    // ---- tilemap chunk 通道（M9 批②，ADR-021 D1；M12 批③ 逐层——ADR-027 D1/D4/
+    //      D12：路径 A chunk 烘焙精灵实例；编辑器/运行时经本提取器同路径。脏判定 =
+    //      逐层 chunkEpoch ≠ 消费侧已烘代数；重建 ≤4/帧、层数组序 + chunk 下标序
+    //      （确定性）；瓦 quad 中心锚定、cell/nativePx 缩放（D-②f）；层 order 参与
+    //      精确排序；未画哨兵 / 悬空瓦不建 renderable；disabled / unresolved 层不烘焙）
     const ecs::TilemapData* tm = s.Tilemap();
     const uint64_t tmGen = s.TilemapGen();
-    // review 2026-11-10（M9-b5-R1）：ResolveTilemap 失败只置 resolved=false，不 bump
-    // Scene::TilemapGen（PlayCaches.cpp:270）——若只在「指针+gen 变化」时清理，
-    // 旧 chunk rids 会继续画：红字报「不渲染不碰撞」、碰撞确实关了但画面还在。
-    // 失效态（无图 / 未解析）统一销毁；恢复解析时 chunkEpoch 代数已 bump，自然全量重烘。
-    const bool tilemapUsable = tm && tm->resolved;
-    if (!tilemapUsable || tm != boundTilemap_ || tmGen != boundTilemapGen_) {
-        for (TileChunk& c : tileChunks_)
-            for (uint32_t rid : c.rids) rm.Destroy(rid);
-        tileChunks_.clear();
+    const uint32_t layerCount = tm ? tm->LayerCount() : 0;
+    // review 2026-11-10（M9-b5-R1）：ResolveTilemap 失败只置逐层 resolved=false，不
+    // bump Scene::TilemapGen——若只在「指针+gen 变化」时清理，旧 chunk rids 会继续画。
+    // 失效态（无图 / 未解析 / 层数变化）统一销毁；恢复解析时 chunkEpoch 代数已 bump，
+    // 自然全量重烘。层序变化走逐 chunk order 比对（不依赖内容代数）。
+    if (!tm || tm != boundTilemap_ || tmGen != boundTilemapGen_ ||
+        layerCount != boundLayerCount_) {
+        for (auto& chunkList : tileChunksByLayer_)
+            for (TileChunk& c : chunkList)
+                for (uint32_t rid : c.rids) rm.Destroy(rid);
+        tileChunksByLayer_.clear();
         boundTilemap_ = tm;
         boundTilemapGen_ = tmGen;
+        boundLayerCount_ = layerCount;
     }
     lastChunkRebuilds_ = 0;
-    if (tilemapUsable) {
+    if (tm && layerCount > 0) {
+        if (tileChunksByLayer_.size() != layerCount) tileChunksByLayer_.resize(layerCount);
         const uint32_t nch = tm->chunksX * tm->chunksY;
-        if (tileChunks_.size() != nch) tileChunks_.resize(nch);
+        const size_t cellCount = (size_t)tm->w * tm->h;
         uint32_t budget = kChunkRebuildBudget;
-        for (uint32_t ci = 0; ci < nch && budget > 0; ++ci) {
-            TileChunk& c = tileChunks_[ci];
-            if (c.epoch == tm->chunkEpoch[ci]) continue;
-            for (uint32_t rid : c.rids) rm.Destroy(rid);
-            c.rids.clear();
-            const uint32_t x0 = (ci % tm->chunksX) * ecs::kTilemapChunk;
-            const uint32_t y0 = (ci / tm->chunksX) * ecs::kTilemapChunk;
-            const uint32_t x1 = std::min(x0 + ecs::kTilemapChunk, tm->w);
-            const uint32_t y1 = std::min(y0 + ecs::kTilemapChunk, tm->h);
-            for (uint32_t y = y0; y < y1; ++y) {
-                for (uint32_t x = x0; x < x1; ++x) {
-                    const uint32_t tile = tm->tiles[(size_t)y * tm->w + x];
-                    // 越域防御：resolved 蕴含 tiles 值 < tileset 数（ResolveTilemap
-                    // 二级校验），手工构造/陈旧缓存的坏值在此跳过不越界
-                    if (tile >= tm->tileSpriteIds.size()) continue;
-                    const uint32_t spriteId = tm->tileSpriteIds[tile];
-                    if (!atlas.IsValidSprite(spriteId)) continue;
-                    const SpriteInfo& spr = atlas.GetSprite(spriteId);
-                    const uint32_t rid = rm.Create(
-                        {.spriteId = spriteId,
-                         .colorBits = 0xFFFFFFFFu,
-                         .sortingLayer = 0,
-                         .order = kTerrainOrder,
-                         .blend = (uint8_t)BlendKind::Alpha,
-                         .filter = (uint8_t)FilterKind::Linear,
-                         .flags = 0});
-                    float px, py;
-                    tm->CellCenter((int32_t)x, (int32_t)y, px, py);
-                    rm.SetAll(rid, spriteId, 0xFFFFFFFFu, 0, kTerrainOrder, Vec2{px, py},
-                              0.0f,
-                              Vec2{(float)tm->cell / spr.widthPx,
-                                   (float)tm->cell / spr.heightPx},
-                              0);
-                    rm.SnapPrev(rid); // 静态瓦首帧基线对齐（免原点拉丝）
-                    c.rids.push_back(rid);
-                }
+        for (uint32_t li = 0; li < layerCount && budget > 0; ++li) {
+            const ecs::TilemapLayer& layer = tm->layers[li];
+            std::vector<TileChunk>& chunks = tileChunksByLayer_[li];
+            const bool usable =
+                layer.enabled && layer.resolved && nch > 0 && layer.tiles.size() == cellCount &&
+                layer.chunkEpoch.size() == (size_t)nch;
+            if (!usable) {
+                for (TileChunk& c : chunks)
+                    for (uint32_t rid : c.rids) rm.Destroy(rid);
+                chunks.clear();
+                continue;
             }
-            c.epoch = tm->chunkEpoch[ci];
-            ++lastChunkRebuilds_;
-            --budget;
+            if (chunks.size() != nch) {
+                for (TileChunk& c : chunks)
+                    for (uint32_t rid : c.rids) rm.Destroy(rid);
+                chunks.clear();
+                chunks.resize(nch);
+            }
+            for (uint32_t ci = 0; ci < nch && budget > 0; ++ci) {
+                TileChunk& c = chunks[ci];
+                if (c.epoch != 0 && c.epoch == layer.chunkEpoch[ci] &&
+                    c.order == layer.order)
+                    continue;
+                for (uint32_t rid : c.rids) rm.Destroy(rid);
+                c.rids.clear();
+                const uint32_t x0 = (ci % tm->chunksX) * ecs::kTilemapChunk;
+                const uint32_t y0 = (ci / tm->chunksX) * ecs::kTilemapChunk;
+                const uint32_t x1 = std::min(x0 + ecs::kTilemapChunk, tm->w);
+                const uint32_t y1 = std::min(y0 + ecs::kTilemapChunk, tm->h);
+                for (uint32_t y = y0; y < y1; ++y) {
+                    for (uint32_t x = x0; x < x1; ++x) {
+                        const uint32_t tile = layer.tiles[(size_t)y * tm->w + x];
+                        // 哨兵 = 未画；越域防御：resolved 蕴含 tiles 值 < tileset 数
+                        //（ResolveTilemap 二级校验），手工构造/陈旧缓存的坏值在此跳过
+                        if (tile == ecs::kNoTile || tile >= layer.tileSpriteIds.size())
+                            continue;
+                        const uint32_t spriteId = layer.tileSpriteIds[tile];
+                        if (!atlas.IsValidSprite(spriteId)) continue;
+                        const SpriteInfo& spr = atlas.GetSprite(spriteId);
+                        const uint32_t rid = rm.Create(
+                            {.spriteId = spriteId,
+                             .colorBits = 0xFFFFFFFFu,
+                             .sortingLayer = 0,
+                             .order = layer.order,
+                             .blend = (uint8_t)BlendKind::Alpha,
+                             .filter = (uint8_t)FilterKind::Linear,
+                             .flags = 0});
+                        float px, py;
+                        tm->CellCenter((int32_t)x, (int32_t)y, px, py);
+                        rm.SetAll(rid, spriteId, 0xFFFFFFFFu, 0, layer.order,
+                                  Vec2{px, py}, 0.0f,
+                                  Vec2{(float)tm->cell / spr.widthPx,
+                                       (float)tm->cell / spr.heightPx},
+                                  0);
+                        rm.SnapPrev(rid); // 静态瓦首帧基线对齐（免原点拉丝）
+                        c.rids.push_back(rid);
+                    }
+                }
+                c.epoch = layer.chunkEpoch[ci];
+                c.order = layer.order;
+                ++lastChunkRebuilds_;
+                --budget;
+            }
         }
     }
 

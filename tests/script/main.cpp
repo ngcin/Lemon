@@ -3250,10 +3250,13 @@ void TestOp4AttachFields() {
            "op4 without bag: C# default 7.5 (legacy batch path untouched)");
 }
 
-// ---- M9 批②：Lemon.Tilemap 查询门面端到端（vtable 三槽 + 场景作用域 + 降级）----
-// Phase A：4×4 图（cell 32，列 x=2 行 0..2 墙）直接置派生字段（Resolver 本体由
-// engine-tests 钉住；此处钉桥 + g_scene 作用域 + C# 全 API 面）。Phase B：无图
-// 场景同探针 → 降级口径（Info=false/GetTile=-1/IsWalkable=true/转换哨兵）。
+// ---- M9 批②：Lemon.Tilemap 查询门面端到端（vtable 三槽 + 场景作用域 + 降级）；
+// M12 批③：多层扩展（layerCount / 按层取瓦 / LayerId）----
+// Phase A：4×4 两层图（cell 32）——Ground（id 1，列 x=2 行 0..2 墙，碰撞）+
+// Deco（id 2，order 10，(1,1) 瓦 5、其余哨兵，不碰撞）。直接置派生字段（Resolver
+// 本体由 engine-tests 钉住；此处钉桥 + g_scene 作用域 + C# 全 API 面）。
+// Phase B：无图场景同探针 → 降级口径（Info=false/GetTile=-1/IsWalkable=true/
+// 转换哨兵/L0/i000）。
 void TestTilemapChannel() {
     using namespace lemon::ecs;
     auto timeResetFn = (void (*)())GetExport("lemon_time_reset");
@@ -3279,15 +3282,46 @@ void TestTilemapChannel() {
             tm->w = 4;
             tm->h = 4;
             tm->cell = 32;
-            tm->tiles.assign(16, 0);
-            tm->tiles[2] = tm->tiles[6] = tm->tiles[10] = 1; // 列 x=2 行 0..2 墙
-            tm->walkable.assign(16, 1);
-            tm->walkable[2] = tm->walkable[6] = tm->walkable[10] = 0;
-            tm->tileSpriteIds.assign(2, 0);
             tm->chunksX = tm->chunksY = 1;
-            tm->chunkEpoch.assign(1, 1);
             tm->resolveEpoch = 1;
-            tm->resolved = true;
+            tm->collisionEpoch = 1;
+            tm->collisionActive = true;
+            tm->walkable.assign(16, 1);
+            tm->walkable[2] = tm->walkable[6] = tm->walkable[10] = 0; // (2,0..2) 墙
+
+            TilemapLayer ground;
+            ground.id = 1;
+            ground.name = "Ground";
+            ground.tilesetGuid = 0x7e59000000000001ull;
+            ground.order = -32768;
+            ground.collision = true;
+            ground.enabled = true;
+            ground.tiles.assign(16, 0);
+            ground.tiles[2] = ground.tiles[6] = ground.tiles[10] = 1; // 列 x=2 墙
+            ground.tileSpriteIds.assign(2, 0);
+            ground.tileSolid = {0, 1};
+            ground.tileGroups = {0, 0};
+            ground.chunkEpoch.assign(1, 1);
+            ground.resolved = true;
+
+            TilemapLayer deco;
+            deco.id = 2;
+            deco.name = "Deco";
+            deco.tilesetGuid = 0x7e59000000000002ull;
+            deco.order = 10;
+            deco.collision = false;
+            deco.enabled = true;
+            deco.tiles.assign(16, kNoTile);
+            deco.tiles[1 * 4 + 1] = 5;
+            deco.tileSpriteIds.assign(6, 0);
+            deco.tileSolid.assign(6, 0);
+            deco.tileGroups.assign(6, 0);
+            deco.chunkEpoch.assign(1, 1);
+            deco.resolved = true;
+
+            tm->layers.push_back(std::move(ground));
+            tm->layers.push_back(std::move(deco));
+            tm->nextLayerId = 3;
             s.SetTilemap(std::move(tm));
         }
         int sawDone = 0;
@@ -3306,11 +3340,11 @@ void TestTilemapChannel() {
 
     std::string withMap, noMap;
     RunPhase(true, withMap);
-    Expect(withMap == "T 4x4c32 t10-1 wTFF c20 p8016",
-           "tilemap: resolved map full API (info/get/walk/convert)");
+    Expect(withMap == "T 4x4c32 L2 t10-1-15 wTFF c20 p8016 i120",
+           "tilemap: multi-layer full API (info/get/walk/convert/layer id)");
     RunPhase(false, noMap);
-    Expect(noMap == "F 0x0c0 t-1-1-1 wTTT c-1-1 p-1-1",
-           "tilemap: no-map degradation (vacuous walkable + sentinels)");
+    Expect(noMap == "F 0x0c0 L0 t-1-1-1-1-1 wTTT c-1-1 p-1-1 i000",
+           "tilemap: no-map degradation (vacuous walkable + sentinels + L0)");
     g_sh.ResetPlayDomain(); // 收尾自清（同上）
 }
 

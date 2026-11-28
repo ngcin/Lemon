@@ -176,7 +176,8 @@ void EditorApp::SmokeTilemapSeed() {
         return;
     }
     const ecs::TilemapData* tm = ctx_.ActiveScene().Tilemap();
-    tilemap_.seedOk = tm != nullptr && tm->resolved;
+    const ecs::TilemapLayer* layer = tm ? tm->FirstLayer() : nullptr;
+    tilemap_.seedOk = tm != nullptr && layer != nullptr && layer->resolved;
     LEMON_LOG("smoke-tilemap：夹具装载 resolved=%d（%ux%u cell %u, chunks %ux%u）",
               tilemap_.seedOk ? 1 : 0, tm ? tm->w : 0, tm ? tm->h : 0, tm ? tm->cell : 0,
               tm ? tm->chunksX : 0, tm ? tm->chunksY : 0);

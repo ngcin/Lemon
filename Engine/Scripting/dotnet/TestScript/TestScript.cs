@@ -1597,28 +1597,38 @@ public sealed class FlakyBatchSystem : Lemon.IForEachSystem
 }
 
 /// <summary>M9 批②：Lemon.Tilemap 查询门面验收（typeId 34，表尾注册同上约定）。
-/// C++ 侧（script-tests TestTilemapChannel）预置 4×4 图（cell 32，列 x=2 行 0..2 墙）。
-/// 帧1 读全 API 面 → Ui.Set("tmap") 压缩串后自毁；无图场景由同探针二次运行断言降级
-/// （Info=false / GetTile=-1 / IsWalkable=true 真空可走 / 转换 (-1,-1) 哨兵）。</summary>
+/// M12 批③（ADR-027 D9）：两层夹具——Ground（id 1，碰撞）+ Deco（id 2，装饰层，
+/// (1,1) 有瓦 5、其余未画）；C++ 侧（script-tests TestTilemapChannel）预置。
+/// 输出：has dims L层数 t五格（首层墙/首层地/越界/deco 首层墙格/deco (1,1)）
+/// w三格 c格 p格 i三层名解析。帧1 读全 API 面 → Ui.Set("tmap") 压缩串后自毁；
+/// 无图场景由同探针二次运行断言降级（Info=false / GetTile=-1 / IsWalkable=true
+/// 真空可走 / 转换 (-1,-1) 哨兵 / L0 / i000）。</summary>
 public sealed class TilemapProbeBehaviour : Lemon.LemonBehaviour
 {
     protected override void Update()
     {
         if (Lemon.Time.FrameCount != 1) return;
-        bool has = Lemon.Tilemap.TryGetInfo(out int w, out int h, out int cell);
-        int tWall = Lemon.Tilemap.GetTile(2, 0);   // 1
-        int tGround = Lemon.Tilemap.GetTile(0, 0); // 0
-        int tOob = Lemon.Tilemap.GetTile(-1, 0);   // -1（负格越界）
+        bool has = Lemon.Tilemap.TryGetInfo(out int w, out int h, out int cell,
+                                            out int layerCount);
+        int tWall = Lemon.Tilemap.GetTile(2, 0);        // 1（首层）
+        int tGround = Lemon.Tilemap.GetTile(0, 0);      // 0（首层）
+        int tOob = Lemon.Tilemap.GetTile(-1, 0);        // -1（负格越界）
+        int tDecoWall = Lemon.Tilemap.GetTile(2, 0, 2); // -1（Deco 未画哨兵）
+        int tDeco = Lemon.Tilemap.GetTile(1, 1, 2);     // 5（Deco 层）
         bool wGround = Lemon.Tilemap.IsWalkable(0, 0);  // true
-        bool wWall = Lemon.Tilemap.IsWalkable(2, 0);    // false（solid）
+        bool wWall = Lemon.Tilemap.IsWalkable(2, 0);    // false（solid 合并）
         bool wOutside = Lemon.Tilemap.IsWalkable(4, 0); // false（图外=阻挡）
         Lemon.Tilemap.WorldToCell(80f, 16f, out int cx, out int cy);   // (2,0)
         Lemon.Tilemap.CellToWorld(2, 0, out float px, out float py);   // (80,16) 格中心
+        int idGround = Lemon.Tilemap.LayerId("Ground"); // 1
+        int idDeco = Lemon.Tilemap.LayerId("Deco");     // 2
+        int idMissing = Lemon.Tilemap.LayerId("Nope");  // 0
         Lemon.Ui.Set("tmap",
-            $"{(has ? 'T' : 'F')} {w}x{h}c{cell}" +
-            $" t{tWall}{tGround}{tOob}" +
+            $"{(has ? 'T' : 'F')} {w}x{h}c{cell} L{layerCount}" +
+            $" t{tWall}{tGround}{tOob}{tDecoWall}{tDeco}" +
             $" w{(wGround ? 'T' : 'F')}{(wWall ? 'T' : 'F')}{(wOutside ? 'T' : 'F')}" +
-            $" c{cx}{cy} p{(int)px}{(int)py}",
+            $" c{cx}{cy} p{(int)px}{(int)py}" +
+            $" i{idGround}{idDeco}{idMissing}",
             -1f);
         Lemon.Events.Push(Lemon.Interop.GameEvent.Custom, 1261, default, default);
         gameObject.Destroy();

@@ -635,9 +635,16 @@ void CheckDanglingRefs(const fs::path& projectRoot, const lemon::assets::AssetIn
                     std::filesystem::relative(it->path(), projectRoot, ec).string() +
                     " 字段 '" + field + "' 值 " + hex + " 不在资产索引");
         };
-        if (ext == ".scene" && doc.contains("tilemap") && doc.at("tilemap").is_object() &&
-            doc.at("tilemap").contains("tileset"))
-            checkHex(doc.at("tilemap").at("tileset"), "tilemap.tileset");
+        if (ext == ".scene" && doc.contains("tilemap") && doc.at("tilemap").is_object()) {
+            const Json& t = doc.at("tilemap");
+            // v2 平铺段（旧工程）/ v3 layers[]（M12 批③）双读——打包器可能先于编辑器
+            // 首次保存处理旧档
+            if (t.contains("tileset")) checkHex(t.at("tileset"), "tilemap.tileset");
+            if (t.contains("layers") && t.at("layers").is_array())
+                for (const Json& layer : t.at("layers"))
+                    if (layer.is_object() && layer.contains("tileset"))
+                        checkHex(layer.at("tileset"), "tilemap.layers[].tileset");
+        }
         if (ext == ".tileset" && doc.contains("tiles") && doc.at("tiles").is_array())
             for (const Json& t : doc.at("tiles"))
                 if (t.is_object() && t.contains("sprite"))

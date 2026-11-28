@@ -58,15 +58,18 @@ private:
     uint64_t lastSceneStamp_ = 0;
     uint64_t extractEpoch_ = 0; // 提取调用计数（差集判定：lastSeen != 当前纪元 → 释放）
 
-    // ---- tilemap chunk 通道（M9 批②，ADR-021 D1：消费侧状态——内容侧代数住
-    //      TilemapData.chunkEpoch；绑定 = 指针+Scene::TilemapGen 双键防同址复用）----
+    // ---- tilemap chunk 通道（M9 批②，ADR-021 D1；M12 批③ 逐层——ADR-027 D1/D4：
+    //      消费侧状态按层分组（数组序 = layers[]）；内容侧代数住 TilemapLayer.
+    //      chunkEpoch；绑定 = 指针 + Scene::TilemapGen + 层数 三键防同址复用/换层）----
     struct TileChunk {
         uint32_t epoch = 0;         // 已烘焙内容代数（0 = 未烘焙）
-        std::vector<uint32_t> rids; // 本 chunk 瓦 renderable（悬空瓦不入列）
+        int16_t order = 0;          // 已烘焙排序值（层 order 改变 = 重烘）
+        std::vector<uint32_t> rids; // 本 chunk 瓦 renderable（哨兵/悬空瓦不入列）
     };
-    std::vector<TileChunk> tileChunks_;
+    std::vector<std::vector<TileChunk>> tileChunksByLayer_;
     const ecs::TilemapData* boundTilemap_ = nullptr;
     uint64_t boundTilemapGen_ = ~0ull; // 哨兵：强制首见绑定
+    uint32_t boundLayerCount_ = 0;
     uint32_t lastChunkRebuilds_ = 0;
 };
 

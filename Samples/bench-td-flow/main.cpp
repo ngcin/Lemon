@@ -47,10 +47,21 @@ void BuildNavTilemap(Scene& s) {
     tm->w = kMapW;
     tm->h = kMapH;
     tm->cell = kCell;
-    tm->tiles.assign((size_t)kMapW * kMapH, 0);
+    TilemapLayer layer;
+    layer.id = 1;
+    layer.name = "Ground";
+    layer.tilesetGuid = 1;
+    layer.order = -32768;
+    layer.collision = true;
+    layer.enabled = true;
+    layer.tiles.assign((size_t)kMapW * kMapH, 0);
+    layer.tileSolid = {0};
+    layer.resolved = true;
+    tm->layers.push_back(std::move(layer));
     tm->walkable.assign((size_t)kMapW * kMapH, 1);
-    tm->resolved = true;
+    tm->collisionActive = true;
     tm->resolveEpoch = 1;
+    tm->collisionEpoch = 1;
     const auto wall = [&](uint32_t x, uint32_t y) {
         tm->walkable[(size_t)y * kMapW + x] = 0;
     };

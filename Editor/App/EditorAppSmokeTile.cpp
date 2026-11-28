@@ -77,16 +77,17 @@ bool Near(const std::vector<uint8_t>& px, uint32_t w, uint32_t x, uint32_t y, in
            std::abs((int)PxAt(px, w, x, y, 2) - b) <= kTol;
 }
 
-bool CellsAre(const ecs::TilemapData& m, int x0, int y0, int x1, int y1, uint32_t v) {
+bool CellsAre(const ecs::TilemapData& m, const ecs::TilemapLayer& layer, int x0, int y0,
+              int x1, int y1, uint32_t v) {
     for (int y = y0; y <= y1; ++y)
         for (int x = x0; x <= x1; ++x)
-            if (m.tiles[(size_t)y * m.w + (uint32_t)x] != v) return false;
+            if (layer.tiles[(size_t)y * m.w + (uint32_t)x] != v) return false;
     return true;
 }
 
-uint32_t CountTile(const ecs::TilemapData& m, uint32_t v) {
+uint32_t CountTile(const ecs::TilemapLayer& layer, uint32_t v) {
     uint32_t n = 0;
-    for (uint32_t t : m.tiles) n += t == v ? 1u : 0u;
+    for (uint32_t t : layer.tiles) n += t == v ? 1u : 0u;
     return n;
 }
 
@@ -190,18 +191,22 @@ void EditorApp::SmokeTileSeed() {
         return;
     }
     ecs::TilemapData* tm = ctx_.ActiveScene().Tilemap();
-    tile_.seedOk = tm && tm->resolved && tm->HasEmptyTile() && tm->emptyTile == kTileEmpty;
+    ecs::TilemapLayer* layer = tm ? tm->FirstLayer() : nullptr;
+    tile_.seedOk = tm && layer && layer->resolved && layer->HasEmptyTile() &&
+                   layer->emptyTile == kTileEmpty;
     Viewport().SceneCam().center = Vec2{kMapW * kMapCell * 0.5f, kMapH * kMapCell * 0.5f};
     Viewport().SceneCam().zoom = 1.0f;
     Viewport().SceneCam().halfHeight = 360.0f;
     LEMON_LOG("smoke-tile：夹具装载 resolved=%d（%ux%u, empty=%d）", tile_.seedOk ? 1 : 0,
-              tm ? tm->w : 0, tm ? tm->h : 0, tm && tm->HasEmptyTile() ? (int)tm->emptyTile : -1);
+              tm ? tm->w : 0, tm ? tm->h : 0,
+              layer && layer->HasEmptyTile() ? (int)layer->emptyTile : -1);
 }
 
 void EditorApp::SmokeTileFrame(uint64_t frame) {
     if (!Launch().smokeTile) return;
     TileBrushState& tb = ctx_.TileBrush();
     ecs::TilemapData* tm = ctx_.ActiveScene().Tilemap();
+    ecs::TilemapLayer* layer = tm ? tm->FirstLayer() : nullptr;
     auto inject = [&](Vec2 world, int button) {
         const Vec2 p = SmokeTilePoint(world);
         ui_->SetInputOverride(p.x, p.y, button);
@@ -218,9 +223,9 @@ void EditorApp::SmokeTileFrame(uint64_t frame) {
         const int button = frame == kTfBrushBegin ? 1 : (frame == kTfBrushEnd ? 0 : -1);
         inject(CellWorld(cx, 3), button);
     } else if (frame == kTfBrushCheck) {
-        tile_.brushOk = tm && CellsAre(*tm, 2, 3, 9, 3, kTileGround) &&
-                        tm->tiles[3 * kMapW + 1] == kTileEmpty &&
-                        tm->tiles[2 * kMapW + 2] == kTileEmpty;
+        tile_.brushOk = tm && layer && CellsAre(*tm, *layer, 2, 3, 9, 3, kTileGround) &&
+                        layer->tiles[3 * kMapW + 1] == kTileEmpty &&
+                        layer->tiles[2 * kMapW + 2] == kTileEmpty;
     } else if (frame == kTfRectTool) {
         tb.tool = TileTool::Rect;
         tb.selectedTile = kTileWall;
@@ -231,8 +236,8 @@ void EditorApp::SmokeTileFrame(uint64_t frame) {
         const int button = frame == kTfRectBegin ? 1 : (frame == kTfRectEnd ? 0 : -1);
         inject(CellWorld(kPath[idx][0], kPath[idx][1]), button);
     } else if (frame == kTfRectCheck) {
-        tile_.rectOk = tm && CellsAre(*tm, 11, 1, 15, 4, kTileWall) &&
-                       tm->tiles[1 * kMapW + 10] == kTileEmpty;
+        tile_.rectOk = tm && layer && CellsAre(*tm, *layer, 11, 1, 15, 4, kTileWall) &&
+                       layer->tiles[1 * kMapW + 10] == kTileEmpty;
     } else if (frame == kTfPickTool) {
         tb.tool = TileTool::Eyedropper;
     } else if (frame == kTfPick) {
@@ -248,9 +253,9 @@ void EditorApp::SmokeTileFrame(uint64_t frame) {
         inject(CellWorld(0, 0), 0);
     } else if (frame == kTfFloodCheck) {
         // 240 = 8 地 + 20 墙 + 212 空；空区全部转墙 → 墙 232 / 地 8 / 空 0
-        tile_.floodOk = tm && CountTile(*tm, kTileWall) == 232 &&
-                        CountTile(*tm, kTileGround) == 8 &&
-                        CountTile(*tm, kTileEmpty) == 0;
+        tile_.floodOk = layer && CountTile(*layer, kTileWall) == 232 &&
+                        CountTile(*layer, kTileGround) == 8 &&
+                        CountTile(*layer, kTileEmpty) == 0;
     } else if (frame == kTfEraseTool) {
         tb.tool = TileTool::Erase;
     } else if (frame == kTfEraseBefore) {
@@ -260,8 +265,8 @@ void EditorApp::SmokeTileFrame(uint64_t frame) {
         const int button = frame == kTfEraseBegin ? 1 : (frame == kTfEraseEnd ? 0 : -1);
         inject(CellWorld(cx, 3), button);
     } else if (frame == kTfEraseCheck) {
-        tile_.eraseOk = tm && CellsAre(*tm, 2, 3, 4, 3, kTileEmpty) &&
-                        tm->tiles[3 * kMapW + 5] == kTileGround;
+        tile_.eraseOk = tm && layer && CellsAre(*tm, *layer, 2, 3, 4, 3, kTileEmpty) &&
+                        layer->tiles[3 * kMapW + 5] == kTileGround;
         tile_.jsonAfterErase = ctx_.SnapshotSceneJson();
     } else if (frame == kTfUndo) {
         if (!ctx_.Undo().Undo()) LEMON_ERROR("smoke-tile：Undo 栈空（擦除笔画未入栈）");
@@ -298,13 +303,14 @@ void EditorApp::SmokeTileFrame(uint64_t frame) {
         tile_.capFrame = frame;
     } else if (frame == kTfSolid) {
         ecs::TilemapData* m = ctx_.ActiveScene().Tilemap();
+        ecs::TilemapLayer* l = m ? m->FirstLayer() : nullptr;
         const int wallCell = 1 * (int)kMapW + 2; // 洪水墙区 (2,1)
         const bool before = m && m->walkable[(size_t)wallCell] == 0;
         const bool off = tilePalettePanel_ && tilePalettePanel_->SetTileSolidForTest(*this, kTileWall, false);
-        const bool offOk = off && m && m->tileSolid[kTileWall] == 0 &&
+        const bool offOk = off && m && l && l->tileSolid[kTileWall] == 0 &&
                            m->walkable[(size_t)wallCell] == 1;
         const bool on = tilePalettePanel_ && tilePalettePanel_->SetTileSolidForTest(*this, kTileWall, true);
-        const bool onOk = on && m && m->tileSolid[kTileWall] == 1 &&
+        const bool onOk = on && m && l && l->tileSolid[kTileWall] == 1 &&
                           m->walkable[(size_t)wallCell] == 0;
         tile_.solidOk = before && offOk && onOk;
     } else if (frame == kTfSolidCheck) {
@@ -317,32 +323,32 @@ void EditorApp::SmokeTileFrame(uint64_t frame) {
         std::ifstream f(launchCopy_.projectDir + "/Assets/paint.tileset");
         const std::string text((std::istreambuf_iterator<char>(f)),
                                std::istreambuf_iterator<char>());
-        tile_.addOk = added && tm && tm->tileSolid.size() == 4 &&
+        tile_.addOk = added && tm && layer && layer->tileSolid.size() == 4 &&
                       tb.selectedTile == kTileNew &&
                       text.find(kExtraGuid) != std::string::npos;
     } else if (frame == kTfGroup) {
         // M9 S2：组编辑回写（tileGroups 快照随 Resolve 同步）
         const bool set5 =
             tilePalettePanel_ && tilePalettePanel_->SetTileGroupForTest(*this, kTileNew, 5);
-        const bool ok5 = set5 && tm && tm->tileGroups[kTileNew] == 5;
+        const bool ok5 = set5 && layer && layer->tileGroups[kTileNew] == 5;
         const bool set0 =
             tilePalettePanel_ && tilePalettePanel_->SetTileGroupForTest(*this, kTileNew, 0);
-        tile_.groupOk = ok5 && set0 && tm && tm->tileGroups[kTileNew] == 0;
+        tile_.groupOk = ok5 && set0 && layer && layer->tileGroups[kTileNew] == 0;
     } else if (frame == kTfSprite) {
         // M9 S2：换贴图（只改 guid 不动下标；tileSpriteIds 与 ground 同槽）
         const uint64_t ground = lemon::assets::HexToGuid(kGroundGuid);
         const bool swapped = tilePalettePanel_ &&
                              tilePalettePanel_->SetTileSpriteForTest(*this, kTileNew, ground);
-        tile_.spriteOk = swapped && tm && tm->tileSpriteIds[kTileNew] != 0 &&
-                         tm->tileSpriteIds[kTileNew] == tm->tileSpriteIds[kTileGround];
+        tile_.spriteOk = swapped && layer && layer->tileSpriteIds[kTileNew] != 0 &&
+                         layer->tileSpriteIds[kTileNew] == layer->tileSpriteIds[kTileGround];
     } else if (frame == kTfNewSolid) {
         // M9 S2：新瓦 solid 翻转（同 kTfSolid 同步路径）
         const bool on =
             tilePalettePanel_ && tilePalettePanel_->SetTileSolidForTest(*this, kTileNew, true);
-        const bool onOk = on && tm && tm->tileSolid[kTileNew] == 1;
+        const bool onOk = on && layer && layer->tileSolid[kTileNew] == 1;
         const bool off =
             tilePalettePanel_ && tilePalettePanel_->SetTileSolidForTest(*this, kTileNew, false);
-        tile_.newSolidOk = onOk && off && tm && tm->tileSolid[kTileNew] == 0;
+        tile_.newSolidOk = onOk && off && layer && layer->tileSolid[kTileNew] == 0;
     } else if (frame == kTfVerdict) {
         LEMON_LOG("smoke-tile: seed=%d brush=%d rect=%d pick=%d flood=%d erase=%d "
                   "undo=%d redo=%d saveReopen=%d edit=%d ground=%d wall=%d playSame=%d "

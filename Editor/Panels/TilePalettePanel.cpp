@@ -40,7 +40,8 @@ bool TilePalettePanel::EnsureTileset(EditorApp& app) {
     EditorContext& ctx = app.Ctx();
     const AssetDatabase& db = ctx.Assets();
     const ecs::TilemapData* tm = ctx.ActiveScene().Tilemap();
-    uint64_t guid = tm ? tm->tilesetGuid : targetGuid_;
+    const ecs::TilemapLayer* layer = tm ? tm->FirstLayer() : nullptr;
+    uint64_t guid = layer ? layer->tilesetGuid : targetGuid_;
     if (guid == 0) { // Window 菜单直开：取项目内首个 tileset
         for (const AssetEntry& e : db.Entries())
             if (e.type == AssetType::Tileset && !e.missing) {
@@ -134,8 +135,18 @@ bool TilePalettePanel::CreateTilemap(EditorApp& app, uint32_t w, uint32_t h, uin
     tm->w = w;
     tm->h = h;
     tm->cell = cell;
-    tm->tilesetGuid = loadedGuid_;
-    tm->tiles.assign((size_t)w * h, data_.hasEmpty ? data_.emptyTile : 0u);
+    // M12 批③（ADR-027 D1/D3）：新建图 = 单层 Ground，order −32768（地形垫底）。
+    // 空瓦铺底走遗留 empty 键（D-③b：哨兵铺底/擦除恒可用归批⑤ 编辑器面）。
+    ecs::TilemapLayer layer;
+    layer.id = 1;
+    layer.name = "Ground";
+    layer.tilesetGuid = loadedGuid_;
+    layer.order = -32768;
+    layer.collision = true;
+    layer.enabled = true;
+    layer.tiles.assign((size_t)w * h, data_.hasEmpty ? data_.emptyTile : 0u);
+    tm->layers.push_back(std::move(layer));
+    tm->nextLayerId = 2;
     ctx.ActiveScene().SetTilemap(std::move(tm));
     ctx.ResolveTilemap(ctx.ActiveScene());
     ctx.PushStructuralUndo("新建 Tilemap", before);
@@ -713,22 +724,24 @@ void TilePalettePanel::OnGui(EditorApp& app) {
     if (playing)
         ImGui::TextColored(ImVec4(0.94f, 0.78f, 0.35f, 1.0f), "%s", tr("tilemap.readonly"));
     if (tm) {
-        const AssetEntry* ts = ctx.Assets().FindByGuid(tm->tilesetGuid);
-        const std::string tsName = ts ? ts->FileName() : AssetDatabase::GuidToHex(tm->tilesetGuid);
+        const ecs::TilemapLayer* layer = tm->FirstLayer();
+        const uint64_t tsGuid = layer ? layer->tilesetGuid : 0;
+        const AssetEntry* ts = ctx.Assets().FindByGuid(tsGuid);
+        const std::string tsName = ts ? ts->FileName() : AssetDatabase::GuidToHex(tsGuid);
         ImGui::TextUnformatted(trFmt("tilemap.map_fmt",
                                      {std::to_string(tm->w), std::to_string(tm->h),
                                       std::to_string(tm->cell), tsName})
                                    .c_str());
-        if (!tm->resolved)
+        if (layer && !layer->resolved)
             ImGui::TextColored(ImVec4(0.94f, 0.35f, 0.35f, 1.0f), "%s",
                                tr("tilemap.unresolved"));
         ImGui::Separator();
-        if (tm->resolved) {
+        if (layer && layer->resolved) {
             // 工具条
             for (int i = 0; i <= (int)TileTool::Erase; ++i) {
                 const TileTool tool = (TileTool)i;
                 const bool active = tb.tool == tool;
-                const bool eraseBlocked = tool == TileTool::Erase && !tm->HasEmptyTile();
+                const bool eraseBlocked = tool == TileTool::Erase && !layer->HasEmptyTile();
                 ImGui::BeginDisabled(playing || eraseBlocked);
                 if (active)
                     ImGui::PushStyleColor(ImGuiCol_Button,

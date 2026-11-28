@@ -7,6 +7,7 @@
 
 #include <fstream>
 #include <iterator> // make_move_iterator（批⑪ any 边前置编译）
+#include <unordered_map>
 #include <unordered_set>
 #include <vector>
 
@@ -257,86 +258,104 @@ void BuildTableCache(ecs::World& world, const PlayCacheSource& src) {
 }
 
 // ---- M9 批②：tilemap tileset 解析 + walkable/chunk 派生（ADR-021 D1/D5/S3）----
-// 值域二级校验（批① D-①b 兑现）：场景 tiles 值 < tileset.tiles 数——档装载期
-// 只做结构校验（不依赖 tileset 解析），本函数 = 解析期第二级。失败分级 D-②b：
-// tileset 级失败 resolved=false（无渲染无钳制 + 红字）；瓦级 sprite 悬空
-// resolved=true（该瓦不渲染，碰撞仍依 solid——SpriteRefs 悬空不静默清零同款）。
+// M12 批③（ADR-027 D1/D5/D6）：逐层解析——每层独立 tileset / 快照 / chunk 代数；
+// 单层失败只降级该层（红字带层名），合并 walkable 只算「碰撞 ∧ 启用 ∧ 已解析」层。
+// 值域二级校验（批① D-①b 兑现）：场景 tiles 值 < tileset.tiles 数，哨兵 kNoTile
+// 例外（ADR-027 D4）——档装载期只做结构校验，本函数 = 解析期第二级；越域 = 该层
+// 拒载（原整图拒载）。瓦级 sprite 悬空 = 该层 resolved=true（该瓦不渲染，碰撞仍依
+// solid——SpriteRefs 悬空不静默清零同款）。
 TilemapResolveStats ResolveTilemap(ecs::Scene& scene, const PlayCacheSource& src) {
     TilemapResolveStats st;
     ecs::TilemapData* tm = scene.Tilemap();
     if (!tm) return st;
-    LEMON_ASSERT(tm->tiles.size() == (size_t)tm->w * tm->h,
-                 "tilemap grid must be sized by archive decode");
-    tm->resolved = false; // 重解析先落闸（失败不留旧解析态）
-    // 批③：派生快照重解析先清（失败不残留旧 tileGroups/maskToTile 被误用）
-    tm->tileSpriteIds.clear();
-    tm->walkable.clear();
-    tm->tileSolid.clear();
-    tm->tileGroups.clear();
-    tm->hasAutotile = false;
-    tm->autotileGroup = 0;
-    tm->maskToTile.clear();
-    tm->emptyTile = UINT32_MAX;
-    tm->chunkEpoch.clear();
-    tm->nav = ecs::NavField{}; // 批⑤：重解析即清旧场（集成/方向与 walkable 同代）
-
-    std::string absPath;
-    src.Each(AssetType::Tileset, [&](uint64_t guid, const std::string&,
-                                     const std::string& abs) {
-        if (guid == tm->tilesetGuid && absPath.empty()) absPath = abs;
-    });
-    std::string text;
-    if (absPath.empty() || !ReadFileText(absPath, text)) {
-        ++st.danglingTileset;
-        LEMON_WARN("tilemap: tileset 资产查无/不可读（guid %016llx）——本地形不渲染不碰撞",
-                   (unsigned long long)tm->tilesetGuid);
-        return st;
-    }
-    const TilesetData ts = ParseTilesetJson(text);
-    if (!ts.ok) {
-        ++st.danglingTileset;
-        LEMON_WARN("tilemap: tileset 解析失败（guid %016llx）：%s——本地形不渲染不碰撞",
-                   (unsigned long long)tm->tilesetGuid, ts.error.c_str());
-        return st;
-    }
-    for (uint32_t t : tm->tiles) {
-        if (t >= ts.tiles.size()) {
-            ++st.outOfDomain;
-            LEMON_WARN("tilemap: 瓦片号 %u 越 tileset 值域（%zu tiles）——整图拒载"
-                       "（ADR-021 S2）",
-                       t, ts.tiles.size());
-            return st;
-        }
-    }
-
-    // tileset 快照（scratch 单槽纪律：逐瓦拷贝后才可下次 FindSprite 调用）
-    tm->tileSpriteIds.resize(ts.tiles.size());
-    for (size_t i = 0; i < ts.tiles.size(); ++i) {
-        const IndexedEntry* e = src.FindSprite(ts.tiles[i].spriteGuid);
-        tm->tileSpriteIds[i] = e ? e->spriteId : 0;
-        if (!e) ++st.danglingSprites;
-    }
     const size_t n = (size_t)tm->w * tm->h;
-    tm->walkable.resize(n);
-    for (size_t i = 0; i < n; ++i)
-        tm->walkable[i] = ts.tiles[tm->tiles[i]].solid ? 0 : 1;
-    // 批③ 自动瓦片快照（落笔重算消费；tileGroups = 缺失邻居的连通判据）
-    tm->tileSolid.resize(ts.tiles.size());
-    tm->tileGroups.resize(ts.tiles.size());
-    for (size_t i = 0; i < ts.tiles.size(); ++i) {
-        tm->tileSolid[i] = ts.tiles[i].solid ? 1 : 0;
-        tm->tileGroups[i] = ts.tiles[i].group;
-    }
-    tm->hasAutotile = ts.hasAutotile;
-    tm->autotileGroup = ts.autotileGroup;
-    tm->maskToTile = ts.maskToTile;
-    tm->emptyTile = ts.hasEmpty ? ts.emptyTile : UINT32_MAX;
     tm->chunksX = (tm->w + ecs::kTilemapChunk - 1) / ecs::kTilemapChunk;
     tm->chunksY = (tm->h + ecs::kTilemapChunk - 1) / ecs::kTilemapChunk;
-    tm->chunkEpoch.assign((size_t)tm->chunksX * tm->chunksY, ++tm->resolveEpoch);
-    tm->resolved = true;
+    const size_t chunkCount = (size_t)tm->chunksX * tm->chunksY;
+    ++tm->resolveEpoch;
+
+    // 资产路径表一次扫（逐层查 tileset；层数通常 <10，避免每层全量 Each）
+    std::unordered_map<uint64_t, std::string> tilesetPaths;
+    src.Each(AssetType::Tileset, [&](uint64_t guid, const std::string&,
+                                     const std::string& abs) {
+        tilesetPaths.emplace(guid, abs);
+    });
+
+    for (ecs::TilemapLayer& layer : tm->layers) {
+        LEMON_ASSERT(layer.tiles.size() == n,
+                     "tilemap layer grid must be sized by archive decode");
+        // 重解析先落闸（失败不留旧解析态——派生快照全清，防旧 tileGroups 误用）
+        layer.resolved = false;
+        layer.tileSpriteIds.clear();
+        layer.tileSolid.clear();
+        layer.tileGroups.clear();
+        layer.hasAutotile = false;
+        layer.autotileGroup = 0;
+        layer.maskToTile.clear();
+        layer.emptyTile = UINT32_MAX;
+        layer.chunkEpoch.clear();
+
+        const auto it = tilesetPaths.find(layer.tilesetGuid);
+        std::string text;
+        if (it == tilesetPaths.end() || !ReadFileText(it->second, text)) {
+            ++st.danglingTileset;
+            LEMON_WARN("tilemap 层 '%s'：tileset 资产查无/不可读（guid %016llx）——"
+                       "该层不渲染不碰撞",
+                       layer.name.c_str(), (unsigned long long)layer.tilesetGuid);
+            continue;
+        }
+        const TilesetData ts = ParseTilesetJson(text);
+        if (!ts.ok) {
+            ++st.danglingTileset;
+            LEMON_WARN("tilemap 层 '%s'：tileset 解析失败（guid %016llx）：%s——"
+                       "该层不渲染不碰撞",
+                       layer.name.c_str(), (unsigned long long)layer.tilesetGuid,
+                       ts.error.c_str());
+            continue;
+        }
+        bool outOfDomain = false;
+        for (uint32_t t : layer.tiles) {
+            if (t == ecs::kNoTile) continue; // 哨兵 = 未画（D4）
+            if (t >= ts.tiles.size()) {
+                outOfDomain = true;
+                ++st.outOfDomain;
+                LEMON_WARN("tilemap 层 '%s'：瓦片号 %u 越 tileset 值域（%zu tiles）——"
+                           "该层拒载",
+                           layer.name.c_str(), t, ts.tiles.size());
+                break;
+            }
+        }
+        if (outOfDomain) continue;
+
+        // tileset 快照（scratch 单槽纪律：逐瓦拷贝后才可下次 FindSprite 调用）
+        layer.tileSpriteIds.resize(ts.tiles.size());
+        for (size_t i = 0; i < ts.tiles.size(); ++i) {
+            const IndexedEntry* e = src.FindSprite(ts.tiles[i].spriteGuid);
+            layer.tileSpriteIds[i] = e ? e->spriteId : 0;
+            if (!e) ++st.danglingSprites;
+        }
+        // 自动瓦片快照（落笔重算消费；tileGroups = 缺失邻居的连通判据）
+        layer.tileSolid.resize(ts.tiles.size());
+        layer.tileGroups.resize(ts.tiles.size());
+        for (size_t i = 0; i < ts.tiles.size(); ++i) {
+            layer.tileSolid[i] = ts.tiles[i].solid ? 1 : 0;
+            layer.tileGroups[i] = ts.tiles[i].group;
+        }
+        layer.hasAutotile = ts.hasAutotile;
+        layer.autotileGroup = ts.autotileGroup;
+        layer.maskToTile = ts.maskToTile;
+        layer.emptyTile = ts.hasEmpty ? ts.emptyTile : UINT32_MAX; // 遗留键快照
+        layer.chunkEpoch.assign(chunkCount, tm->resolveEpoch);
+        layer.resolved = true;
+    }
+
+    // 合并碰撞面（D5）。NavField 只在碰撞面真变时清（D5：改非碰撞层/拖序/重命名
+    // 不重建流场）；首次解析 / 降级 / 恢复都走真变分支。
+    const bool collisionChanged = tm->RebuildMergedWalkable();
+    if (collisionChanged) tm->nav = ecs::NavField{};
+
     if (st.danglingSprites)
-        LEMON_WARN("tilemap: %u 个瓦 sprite 引用悬空（该瓦不渲染，碰撞仍依 solid）",
+        LEMON_WARN("tilemap：%u 个瓦 sprite 引用悬空（该瓦不渲染，碰撞仍依 solid）",
                    st.danglingSprites);
     return st;
 }

@@ -168,7 +168,7 @@ struct NavField {              // 派生，不序列化
 - **S4 `Lemon.Nav` 挂起**：批⑥ 的 A*/FindPath/IsReachable SDK 面**没有 TD 模板消费者**（怪全走 FlowFollower 流场），且 vtable 63 距拆表线 72 仅 9 槽；批⑦ 改用生成器固定建造台 + 预铺开放通道防封路。S4 SDK 面与「后果③」FindPath 三态契约**保留为设计登记，但不在 M9 关键链实施**；未来出现真实消费者（如 ARPG 单体寻路）再按该契约开工。[批⑦ 批文件](../Plans/M9/2026-11-10-b7-td-template.md)
 ### 2026-11-27 修订注记（[ADR-026](./ADR-026-Sprite-Sort-Exact-Order.md) 排序改版 / [ADR-027](./ADR-027-Tilemap-Layers.md) 多层瓦片地图，用户同日拍板）
 
-- **D5 推翻**：「多层 / 逐格碰撞覆写 / 运行时改图 API 裁剪」的触发条件已满足——多层瓦片地图立项（M12 批③–⑥）。`TilemapData` 原位演进为 `layers[]`，`Scene::Tilemap()` 不变；逐格碰撞覆写与运行时改图 API 仍不做（ADR-027 D13）。
+- **D5 推翻**：「多层 / 逐格碰撞覆写 / 运行时改图 API 裁剪」的触发条件已满足——多层瓦片地图立项（M12 批③–⑥；批③ 数据面 ✅ 2026-11-28，[DevLog](../DevLog/2026-11-28-m12-b3-multilayer-data.md)）。`TilemapData` 原位演进为 `layers[]`，`Scene::Tilemap()` 不变；逐格碰撞覆写与运行时改图 API 仍不做（ADR-027 D13）。
 - **D1 排序句修订**：「地形 chunk 走专属 sortingLayer + orderTier 垫底」改为地形 / 图层渲染实例带普通 order，与其他精灵同规则（ADR-026 D5）。现网地形 order = −32768 数值不变。（排序本体已随 M12 批① 落地 2026-11-28：地形垫底只由 order 决定，[DevLog](../DevLog/2026-11-28-m12-b1-exact-sort.md)。）
 - **D6 擦除落点修订**：擦除不再依赖 tileset 的空瓦，改为写入「未画」哨兵 `kNoTile = UINT32_MAX`，恒可用（ADR-027 D4）。`td-autotile` 这类「空瓦 = 墙」的 tileset，作者流程变为先洪水填墙再刻路面。
 - **S1 `empty` 键**：降为遗留键，照读但不再有任何行为；「设为空瓦 / 清除空瓦」入口移除。

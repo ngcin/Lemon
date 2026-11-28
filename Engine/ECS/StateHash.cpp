@@ -81,16 +81,24 @@ uint64_t ComputeStateHash(Scene& scene) {
         m.forEachFn(scene, HashComponent, &ctx);
         h = ctx.first;
     }
-    // tilemap 贡献（M9 批① T4；ADR-021 D3）：仅有网格才入哈希流——空态零字节，
-    // 无 tilemap 的三金档逐位不变（零重录结构性保证）。哈希面 = 展开 tiles 原始
-    // 字节（状态基非序列化基：同网格异 RLE 编码必须同哈希，D-①d）；字段序固定
-    // w,h,cell,guid,tiles（raw-memory 惯例同字段哈希）。
-    if (const TilemapData* tm = scene.Tilemap()) {
+    // tilemap 贡献（M9 批① T4；ADR-021 D3；M12 批③ / ADR-027 D7）：仅有网格才入
+    // 哈希流——空态零字节，无 tilemap 的金档逐位不变（零重录结构性保证）。哈希面
+    // = w,h,cell,layerCount + 按数组序逐层 collision,enabled,tilesetGuid,tiles 原始
+    // 字节（状态基非序列化基：同网格异 RLE 编码必须同哈希，D-①d）。图层名 / order /
+    // id / 锁不入哈希；无层（空图）= 同样不写键（Save 亦不写段）。
+    if (const TilemapData* tm = scene.Tilemap(); tm && !tm->layers.empty()) {
         h.U64(tm->w);
         h.U64(tm->h);
         h.U64(tm->cell);
-        h.U64(tm->tilesetGuid);
-        h.Bytes(tm->tiles.data(), tm->tiles.size() * sizeof(uint32_t));
+        h.U64(tm->LayerCount());
+        for (const TilemapLayer& layer : tm->layers) {
+            const uint8_t collision = layer.collision ? 1 : 0;
+            const uint8_t enabled = layer.enabled ? 1 : 0;
+            h.Bytes(&collision, 1);
+            h.Bytes(&enabled, 1);
+            h.U64(layer.tilesetGuid);
+            h.Bytes(layer.tiles.data(), layer.tiles.size() * sizeof(uint32_t));
+        }
     }
     return h.h;
 }

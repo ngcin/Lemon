@@ -119,6 +119,41 @@ inline void DumpPackets(const char* tag, std::span<const SpritePacket> pk) {
     std::printf("\n");
 }
 
+/// M12 批③：单层测试夹具首层
+TilemapLayer& L0(TilemapData& tm) { return tm.layers.front(); }
+const TilemapLayer& L0(const TilemapData& tm) { return tm.layers.front(); }
+
+/// M12 批③：多层渲染夹具（8×8 / 1 chunk）
+TilemapData MakeLayerMap(const std::vector<int16_t>& orders) {
+    TilemapData tm;
+    tm.w = 8;
+    tm.h = 8;
+    tm.cell = 32;
+    tm.chunksX = tm.chunksY = 1;
+    tm.resolveEpoch = 1;
+    uint32_t id = 1;
+    for (int16_t order : orders) {
+        TilemapLayer layer;
+        layer.id = id;
+        layer.name = "L" + std::to_string(id);
+        layer.tilesetGuid = id;
+        layer.order = order;
+        layer.collision = true;
+        layer.enabled = true;
+        layer.tiles.assign(64, 0);
+        layer.tileSpriteIds = {1};
+        layer.tileSolid = {0};
+        layer.tileGroups = {0};
+        layer.chunkEpoch.assign(1, 1);
+        layer.resolved = true;
+        tm.layers.push_back(std::move(layer));
+        ++id;
+    }
+    tm.walkable.assign(64, 1);
+    tm.collisionActive = true;
+    return tm;
+}
+
 void TestAtlasUV() {
     // 512 图集 (64,0)-(128,64) → 归一化 UV 四分之一/八分之一象限
     SpriteInfo s = MakeSpriteInfo(0, 512, 512, 64, 0, 64, 64);
@@ -1550,15 +1585,27 @@ void TestTilemapChunkRender() {
         tm->w = w;
         tm->h = h;
         tm->cell = 32;
-        tm->tiles.assign((size_t)w * h, 0);
-        for (size_t i = 0; i < tm->tiles.size(); i += 7) tm->tiles[i] = 1; // 确定性稀疏墙
-        tm->tileSpriteIds = {sprA, sprB};
-        tm->walkable.assign((size_t)w * h, 1);
+        TilemapLayer layer;
+        layer.id = 1;
+        layer.name = "Ground";
+        layer.tilesetGuid = 1;
+        layer.order = -32768;
+        layer.collision = true;
+        layer.enabled = true;
+        layer.tiles.assign((size_t)w * h, 0);
+        for (size_t i = 0; i < layer.tiles.size(); i += 7) layer.tiles[i] = 1; // 稀疏墙
+        layer.tileSpriteIds = {sprA, sprB};
+        layer.tileSolid = {0, 1};
+        layer.tileGroups = {0, 0};
         tm->chunksX = (w + kTilemapChunk - 1) / kTilemapChunk;
         tm->chunksY = (h + kTilemapChunk - 1) / kTilemapChunk;
-        tm->chunkEpoch.assign((size_t)tm->chunksX * tm->chunksY, 1);
+        layer.chunkEpoch.assign((size_t)tm->chunksX * tm->chunksY, 1);
+        layer.resolved = true;
+        tm->layers.push_back(std::move(layer));
+        tm->walkable.assign((size_t)w * h, 1);
+        tm->collisionActive = true;
         tm->resolveEpoch = 1;
-        tm->resolved = true;
+        tm->collisionEpoch = 1;
         return tm;
     };
 
@@ -1603,7 +1650,7 @@ void TestTilemapChunkRender() {
     // 重解析（epoch bump）→ 按 epoch 差重烘
     TilemapData* tm = s.Tilemap();
     ++tm->resolveEpoch;
-    for (uint32_t& ep : tm->chunkEpoch) ep = tm->resolveEpoch;
+    for (uint32_t& ep : L0(*tm).chunkEpoch) ep = tm->resolveEpoch;
     ex.Extract(s, atlas, rm);
     Expect(ex.LastChunkRebuilds() == 4, "chunk: epoch bump triggers rebuild");
 
@@ -1615,25 +1662,83 @@ void TestTilemapChunkRender() {
 
     // 悬空瓦（spriteId 0）不建 renderable（D-②a：渲染与碰撞解耦）
     tm = s.Tilemap();
-    tm->tileSpriteIds.assign(2, 0);
+    L0(*tm).tileSpriteIds.assign(2, 0);
     ++tm->resolveEpoch;
-    tm->chunkEpoch[0] = tm->resolveEpoch;
+    L0(*tm).chunkEpoch[0] = tm->resolveEpoch;
     ex.Extract(s, atlas, rm);
     Expect(rm.AliveCount() == 0 + 1, "chunk: dangling tile sprites skipped");
 
     // review 2026-11-10（M9-b5-R1）：先恢复可渲染瓦并全量重烘，确保消费侧持有 rids
-    tm->tileSpriteIds = {sprA, sprB};
+    L0(*tm).tileSpriteIds = {sprA, sprB};
     ++tm->resolveEpoch;
-    tm->chunkEpoch[0] = tm->resolveEpoch;
+    L0(*tm).chunkEpoch[0] = tm->resolveEpoch;
     ex.Extract(s, atlas, rm);
     Expect(rm.AliveCount() == 64 + 1, "chunk: rebake restores tile renderables");
 
-    // tileset 重解析失败 = resolved=false 且不 bump TilemapGen：旧瓦必须销毁，
+    // tileset 重解析失败 = 该层 resolved=false 且不 bump TilemapGen：旧瓦必须销毁，
     // 否则「不渲染」红字与画面不符（修前本断言会看到 65 个存活 renderable）
-    tm->resolved = false;
+    L0(*tm).resolved = false;
     ex.Extract(s, atlas, rm);
-    Expect(rm.AliveCount() == 0 + 1, "chunk: unresolved tilemap releases baked tiles");
-    Expect(ex.LastChunkRebuilds() == 0, "chunk: unresolved tilemap bakes nothing");
+    Expect(rm.AliveCount() == 0 + 1, "chunk: unresolved layer releases baked tiles");
+    Expect(ex.LastChunkRebuilds() == 0, "chunk: unresolved layer bakes nothing");
+}
+
+// ---- M12 批③：逐层 chunk 渲染（D1/D4/D12）——层 order / enabled / resolved /
+//      哨兵零实例 / 层序变化重烘 ----
+void TestTilemapLayerRender() {
+    renderer::AtlasRegistry atlas;
+    atlas.RegisterAtlas(0, rhi::Texture{}, 16, 16);
+    const uint32_t spr = atlas.AddSprite(0, 0, 0, 16, 16); // id 1
+
+    Scene s("tilemap-layers");
+    s.SetTilemap(std::make_unique<TilemapData>(MakeLayerMap({-2, 0, 5})));
+    renderer::RenderableManager rm;
+    renderer::SceneExtractor ex;
+    rm.ClearViewport();
+
+    ex.Extract(s, atlas, rm);
+    Expect(ex.LastChunkRebuilds() == 3 && rm.AliveCount() == 3 * 64,
+           "layers: three layers bake one chunk each");
+    auto pk = rm.Extract(atlas, 1.0f);
+    Expect(pk.size() == 3 * 64, "layers: all tiles visible");
+    bool orderOk = true;
+    for (size_t i = 0; i < pk.size(); ++i) {
+        const int expected = i < 64 ? -2 : (i < 128 ? 0 : 5);
+        orderOk = orderOk && PktOrder(pk[i]) == expected;
+    }
+    Expect(orderOk, "layers: packet stream follows layer order (-2, 0, 5)");
+
+    // 禁用层不烘焙（D10 眼睛语义；运行时/Play 同口径）
+    TilemapData* tm = s.Tilemap();
+    tm->layers[0].enabled = false;
+    ex.Extract(s, atlas, rm);
+    Expect(rm.AliveCount() == 2 * 64, "layers: disabled layer releases its rids");
+    // 重新启用 → 消费侧 chunk 已清，epoch 差自然全量重烘
+    tm->layers[0].enabled = true;
+    ex.Extract(s, atlas, rm);
+    Expect(rm.AliveCount() == 3 * 64 && ex.LastChunkRebuilds() == 1,
+           "layers: re-enabled layer rebakes its chunk");
+
+    // 哨兵格不建实例（D4/D12：成本随已画格数）
+    tm->layers[1].tiles[0] = kNoTile;
+    tm->layers[1].chunkEpoch[0] = ++tm->resolveEpoch;
+    ex.Extract(s, atlas, rm);
+    Expect(rm.AliveCount() == 3 * 64 - 1, "layers: sentinel cell builds zero instances");
+
+    // 层序变化（order 改而内容代数不变）→ 该层 chunk 按 order 比对重烘
+    tm->layers[1].order = 7;
+    ex.Extract(s, atlas, rm);
+    Expect(ex.LastChunkRebuilds() == 1 && rm.AliveCount() == 3 * 64 - 1,
+           "layers: order change rebakes just that layer");
+    pk = rm.Extract(atlas, 1.0f);
+    uint32_t at7 = 0;
+    for (const SpritePacket& p : pk) at7 += PktOrder(p) == 7 ? 1u : 0u;
+    Expect(at7 == 63, "layers: rebaked packets carry the new order");
+
+    // 未解析层 = 零实例（单层降级渲染面）
+    tm->layers[2].resolved = false;
+    ex.Extract(s, atlas, rm);
+    Expect(rm.AliveCount() == 2 * 64 - 1, "layers: unresolved layer bakes nothing");
 }
 
 } // namespace
@@ -1667,4 +1772,5 @@ void RunRendererTests() {
     TestSceneExtractorCore();
 #endif
     TestTilemapChunkRender(); // M9 批②：chunk 预算/垫底/几何/释放
+    TestTilemapLayerRender(); // M12 批③：逐层 order/enabled/resolved/哨兵/重烘
 }

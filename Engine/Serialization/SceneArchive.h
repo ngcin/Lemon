@@ -1,19 +1,22 @@
 // Lemon 引擎 — 场景存取（.scene，06 文档 §3：JSON + schema 版本化 + 迁移链；
 // 2026-09-19 扩展名由 .lscene 更名，格式 schema 不变）
 // v1（M2）：实体 + 全组件目录（注册表元数据驱动）；viewport 段仍预留；
-// tilemap/RLE 段 M9 批① 落地（ADR-021 S2：{"tilemap":{w,h,cell,tileset,tiles}}
-// 增量键，schemaVersion 维持 2，无键 = 无网格旧档零漂移）；Prefab 覆盖段 M4 编辑器侧。
+// tilemap/RLE 段 M9 批① 落地（ADR-021 S2）；Prefab 覆盖段 M4 编辑器侧。
 // v2（M6a 批⓪）：实体脚本单数 "script" → 复数 "scripts":[{guid,class},…]
 // （每实体多脚本）。迁移链 v1→v2 升级旧档；.prefab 的 LoadEntityTree 不走迁移，
 // ReadEntity 双读（复数优先/单数兼容）隐式升级。
-// 格式：{"schemaVersion":2, "name":"...", "entities":[{"components":{…},
+// v3（M12 批③ / ADR-027 D8/S2）：tilemap 段多层化——{"tilemap":{w,h,cell,
+// layers:[{id,name,tileset,order,collision,enabled,tiles}]}}；v2 单层段迁移为
+// {id:1,name:"Ground",order:-32768,collision:true,enabled:true}（画面与碰撞不变）。
+// layers 为空等价于无 tilemap。迁移链逐级（v1→v2→v3；v1→v3 直通）。
+// 格式：{"schemaVersion":3, "name":"...", "entities":[{"components":{…},
 //   "scripts":[{"guid":…,"class":"…","fields":{…}}]}]}
 //   * 组件按注册表 name 匹配；未知组件名 = 新版档旧引擎 → 跳过并告警（前向兼容）；
 //   * 实体引用（EntityRef 字段）序列化为 "eN" 索引，读档时 remap；
 //   * 旧 schemaVersion 逐级迁移到当前版本后解析（03 §13 迁移链）；
 //   * scripts[].fields（M8.5 批② / ADR-020 M4）= C# 脚本字段影子值袋（纯增量键，
-//     schemaVersion 维持 2）：无键 = 全默认（旧档零漂移）；袋存 JSON 原文，装载侧
-//     原样透传给 attach_ex（Awake 前落值），未知字段原文保留。
+//     无键 = 全默认（旧档零漂移）；袋存 JSON 原文，装载侧原样透传给 attach_ex
+//     （Awake 前落值），未知字段原文保留。
 #pragma once
 
 #include <memory>
@@ -27,7 +30,7 @@ namespace lemon::ecs {
 
 class SceneArchive {
 public:
-    static constexpr uint32_t kSchemaVersion = 2;
+    static constexpr uint32_t kSchemaVersion = 3;
 
     /// 导出为 JSON 文本（开发态 .scene；发布态 .baked 由 packager 转换，M7）
     /// 实体含 ScriptBox 时附加 "scripts":[{guid,class}] 数组（M6a 批⓪ v2，原单数
@@ -103,9 +106,9 @@ public:
     bool HasName() const;
     const std::string& Name() const;   // 档 "name" 段（缺省空串；ApplySceneName 同源）
 
-    /// 档是否含 tilemap 段（M9 批① T3；ADR-021 S2）。集成段替换语义（D-①a，
-    /// 刻意不对称于 name）：有 = 覆写主场景网格，无 = 清空。Tilemap() = Parse 段
-    /// 解码留存（独立于 doc——ReleaseDocChunk 后存活，L25 同款）
+    /// 档是否含 tilemap 段（M9 批① T3；ADR-021 S2；M12 批③ 空 layers = 无图）。
+    /// 集成段替换语义（D-①a，刻意不对称于 name）：有 = 覆写主场景网格，无 = 清空。
+    /// Tilemap() = Parse 段解码留存（独立于 doc——ReleaseDocChunk 后存活，L25 同款）
     bool HasTilemap() const;
     const TilemapData& Tilemap() const;
 

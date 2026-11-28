@@ -1,4 +1,4 @@
-// Lemon 编辑器 — 瓦片笔刷纯逻辑实现（M9 批④ T4；契约见头注）
+// Lemon 编辑器 — 瓦片笔刷纯逻辑实现（M9 批④ T4；契约见头注；M12 批③ 多层化）
 #include "Interaction/TileBrush.h"
 
 #include <algorithm>
@@ -10,36 +10,40 @@
 namespace lemon::editor {
 namespace {
 
-bool InDomain(const ecs::TilemapData& tm, uint32_t tile) {
-    return tile < tm.tileGroups.size() && tile < tm.tileSolid.size();
+/// 值域：哨兵恒合法（未画）；普通瓦须在 tileset 快照内
+bool InDomain(const ecs::TilemapLayer& layer, uint32_t tile) {
+    if (tile == ecs::kNoTile) return true;
+    return tile < layer.tileGroups.size() && tile < layer.tileSolid.size();
 }
 
 } // namespace
 
-bool TilemapPaintReady(const ecs::TilemapData& tm) {
+bool TilemapPaintReady(const ecs::TilemapData& tm, const ecs::TilemapLayer& layer) {
     const size_t n = (size_t)tm.w * tm.h;
-    return tm.resolved && n > 0 && tm.tiles.size() == n && tm.walkable.size() == n &&
-           tm.tileGroups.size() == tm.tileSolid.size() && !tm.tileGroups.empty() &&
+    return layer.resolved && n > 0 && layer.tiles.size() == n && tm.walkable.size() == n &&
+           layer.tileGroups.size() == layer.tileSolid.size() && !layer.tileGroups.empty() &&
            tm.chunksX > 0 && tm.chunksY > 0 &&
-           tm.chunkEpoch.size() == (size_t)tm.chunksX * tm.chunksY;
+           layer.chunkEpoch.size() == (size_t)tm.chunksX * tm.chunksY;
 }
 
-TilePaintResult PaintCell(ecs::TilemapData& tm, int32_t x, int32_t y, uint32_t tile) {
+TilePaintResult PaintCell(ecs::TilemapData& tm, ecs::TilemapLayer& layer, int32_t x,
+                          int32_t y, uint32_t tile) {
     if (x < 0 || y < 0 || (uint32_t)x >= tm.w || (uint32_t)y >= tm.h) return {};
-    if (!TilemapPaintReady(tm) || !InDomain(tm, tile)) return {};
-    const ecs::AutotileUpdate up = ecs::AutotilePaintTile(tm, (uint32_t)x, (uint32_t)y, tile);
+    if (!TilemapPaintReady(tm, layer) || !InDomain(layer, tile)) return {};
+    const ecs::AutotileUpdate up =
+        ecs::AutotilePaintTile(tm, layer, (uint32_t)x, (uint32_t)y, tile);
     return {1, up.changedTiles};
 }
 
-TilePaintResult PaintLine(ecs::TilemapData& tm, int32_t x0, int32_t y0, int32_t x1,
-                          int32_t y1, uint32_t tile) {
+TilePaintResult PaintLine(ecs::TilemapData& tm, ecs::TilemapLayer& layer, int32_t x0,
+                          int32_t y0, int32_t x1, int32_t y1, uint32_t tile) {
     TilePaintResult out;
     int32_t dx = std::abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
     int32_t dy = -std::abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
     int32_t err = dx + dy;
     int32_t x = x0, y = y0;
     for (;;) {
-        const TilePaintResult r = PaintCell(tm, x, y, tile);
+        const TilePaintResult r = PaintCell(tm, layer, x, y, tile);
         out.writes += r.writes;
         out.changed += r.changed;
         if (x == x1 && y == y1) break;
@@ -56,8 +60,8 @@ TilePaintResult PaintLine(ecs::TilemapData& tm, int32_t x0, int32_t y0, int32_t 
     return out;
 }
 
-TilePaintResult PaintRect(ecs::TilemapData& tm, int32_t x0, int32_t y0, int32_t x1,
-                          int32_t y1, uint32_t tile) {
+TilePaintResult PaintRect(ecs::TilemapData& tm, ecs::TilemapLayer& layer, int32_t x0,
+                          int32_t y0, int32_t x1, int32_t y1, uint32_t tile) {
     TilePaintResult out;
     if (x0 > x1) std::swap(x0, x1);
     if (y0 > y1) std::swap(y0, y1);
@@ -68,19 +72,20 @@ TilePaintResult PaintRect(ecs::TilemapData& tm, int32_t x0, int32_t y0, int32_t 
     if (xb < xa || yb < ya) return out;
     for (int32_t y = ya; y <= yb; ++y)
         for (int32_t x = xa; x <= xb; ++x) {
-            const TilePaintResult r = PaintCell(tm, x, y, tile);
+            const TilePaintResult r = PaintCell(tm, layer, x, y, tile);
             out.writes += r.writes;
             out.changed += r.changed;
         }
     return out;
 }
 
-TilePaintResult FloodFill(ecs::TilemapData& tm, int32_t x, int32_t y, uint32_t tile) {
+TilePaintResult FloodFill(ecs::TilemapData& tm, ecs::TilemapLayer& layer, int32_t x,
+                          int32_t y, uint32_t tile) {
     TilePaintResult out;
     if (x < 0 || y < 0 || (uint32_t)x >= tm.w || (uint32_t)y >= tm.h) return out;
-    if (!TilemapPaintReady(tm) || !InDomain(tm, tile)) return out;
+    if (!TilemapPaintReady(tm, layer) || !InDomain(layer, tile)) return out;
     const size_t n = (size_t)tm.w * tm.h;
-    const uint32_t target = tm.tiles[(size_t)y * tm.w + (uint32_t)x];
+    const uint32_t target = layer.tiles[(size_t)y * tm.w + (uint32_t)x];
     if (target == tile) return out;
     std::vector<uint8_t> seen(n, 0);
     std::vector<uint32_t> queue;
@@ -92,7 +97,7 @@ TilePaintResult FloodFill(ecs::TilemapData& tm, int32_t x, int32_t y, uint32_t t
     while (head < queue.size()) {
         const uint32_t idx = queue[head++];
         const uint32_t cx = idx % tm.w, cy = idx / tm.w;
-        const TilePaintResult r = PaintCell(tm, (int32_t)cx, (int32_t)cy, tile);
+        const TilePaintResult r = PaintCell(tm, layer, (int32_t)cx, (int32_t)cy, tile);
         out.writes += r.writes;
         out.changed += r.changed;
         // 4 邻域（图内 + 未访问 + 仍为目标瓦值）
@@ -103,7 +108,7 @@ TilePaintResult FloodFill(ecs::TilemapData& tm, int32_t x, int32_t y, uint32_t t
             const int32_t ny = (int32_t)cy + kDy[k];
             if (nx < 0 || ny < 0 || (uint32_t)nx >= tm.w || (uint32_t)ny >= tm.h) continue;
             const uint32_t ni = (uint32_t)ny * tm.w + (uint32_t)nx;
-            if (seen[ni] || tm.tiles[ni] != target) continue;
+            if (seen[ni] || layer.tiles[ni] != target) continue;
             seen[ni] = 1;
             queue.push_back(ni);
         }
@@ -111,41 +116,42 @@ TilePaintResult FloodFill(ecs::TilemapData& tm, int32_t x, int32_t y, uint32_t t
     return out;
 }
 
-uint32_t PickTile(const ecs::TilemapData& tm, int32_t x, int32_t y) {
+uint32_t PickTile(const ecs::TilemapData& tm, const ecs::TilemapLayer& layer, int32_t x,
+                  int32_t y) {
     if (x < 0 || y < 0 || (uint32_t)x >= tm.w || (uint32_t)y >= tm.h ||
-        tm.tiles.size() != (size_t)tm.w * tm.h)
-        return UINT32_MAX;
-    return tm.tiles[(size_t)y * tm.w + (uint32_t)x];
+        layer.tiles.size() != (size_t)tm.w * tm.h)
+        return ecs::kNoTile;
+    return layer.tiles[(size_t)y * tm.w + (uint32_t)x];
 }
 
 std::vector<TileCellChange> DiffTiles(const std::vector<uint32_t>& before,
-                                      const ecs::TilemapData& tm) {
+                                      const ecs::TilemapLayer& layer) {
     std::vector<TileCellChange> out;
-    if (before.size() != tm.tiles.size()) return out;
+    if (before.size() != layer.tiles.size()) return out;
     for (size_t i = 0; i < before.size(); ++i) {
-        if (before[i] == tm.tiles[i]) continue;
-        out.push_back({(uint32_t)i, before[i], tm.tiles[i]});
+        if (before[i] == layer.tiles[i]) continue;
+        out.push_back({(uint32_t)i, before[i], layer.tiles[i]});
     }
     return out;
 }
 
-uint32_t ApplyTileChanges(ecs::TilemapData& tm, const std::vector<TileCellChange>& changes,
-                          bool undo) {
+uint32_t ApplyTileChanges(ecs::TilemapData& tm, ecs::TilemapLayer& layer,
+                          const std::vector<TileCellChange>& changes, bool undo) {
     const size_t n = (size_t)tm.w * tm.h;
-    if (n == 0 || tm.tiles.size() != n || tm.walkable.size() != n) return 0;
+    if (n == 0 || layer.tiles.size() != n || tm.walkable.size() != n) return 0;
     uint32_t applied = 0;
     std::vector<uint32_t> chunks;
     chunks.reserve(changes.size() / 4 + 1);
     const bool chunked = tm.chunksX > 0 && tm.chunksY > 0 &&
-                         tm.chunkEpoch.size() == (size_t)tm.chunksX * tm.chunksY;
+                         layer.chunkEpoch.size() == (size_t)tm.chunksX * tm.chunksY;
     for (const TileCellChange& c : changes) {
         if (c.idx >= n) continue;
         const uint32_t value = undo ? c.before : c.after;
-        if (tm.tiles[c.idx] == value) continue;
-        tm.tiles[c.idx] = value;
-        // walkable 由当前 tileset 快照重导（solid 编辑后 Undo 仍以最新 solid 为准）
-        tm.walkable[c.idx] =
-            (value < tm.tileSolid.size() && tm.tileSolid[value]) ? 0 : 1;
+        if (layer.tiles[c.idx] == value) continue;
+        layer.tiles[c.idx] = value;
+        // 合并 walkable 由当前所有碰撞层 + 各层最新 solid 快照重导（solid 编辑后
+        // Undo 仍以最新 solid 为准；非碰撞层落笔不影响碰撞面）
+        tm.RecomputeWalkableAt((int32_t)(c.idx % tm.w), (int32_t)(c.idx / tm.w));
         ++applied;
         if (chunked) {
             const uint32_t x = c.idx % tm.w, y = c.idx / tm.w;
@@ -156,7 +162,7 @@ uint32_t ApplyTileChanges(ecs::TilemapData& tm, const std::vector<TileCellChange
     if (chunked && !chunks.empty()) {
         std::sort(chunks.begin(), chunks.end());
         chunks.erase(std::unique(chunks.begin(), chunks.end()), chunks.end());
-        for (uint32_t ci : chunks) tm.chunkEpoch[ci] = ++tm.resolveEpoch;
+        for (uint32_t ci : chunks) layer.chunkEpoch[ci] = ++tm.resolveEpoch;
     }
     return applied;
 }

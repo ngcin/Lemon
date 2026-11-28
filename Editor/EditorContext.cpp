@@ -60,7 +60,7 @@ EditorContext::~EditorContext() = default;
 
 void EditorContext::NewScene() {
     // 清空重建经 SceneArchive 空档（Load 语义 = 清空目标 Scene 后重建；World 不动）
-    static const char* kEmpty = R"({"schemaVersion":2,"name":"untitled","entities":[]})";
+    static const char* kEmpty = R"({"schemaVersion":3,"name":"untitled","entities":[]})";
     SceneArchive::Load(*scene_, kEmpty);
     scenePath_.clear();
     selection_.clear();
@@ -1038,11 +1038,12 @@ void EditorContext::PushTilemapUndo(const char* name, std::vector<TileCellChange
     if (Playing() || changes.empty()) return; // Play 中禁用（§2.4 同款）
     undo_.Push({name, [this, ch = std::move(changes)](bool u) {
                     ecs::TilemapData* tm = ActiveScene().Tilemap();
-                    if (!tm) { // 场景被换/图被删：栈应由 OpenScene 清，防御性告警
+                    ecs::TilemapLayer* layer = tm ? tm->FirstLayer() : nullptr;
+                    if (!tm || !layer) { // 场景被换/图被删：栈应由 OpenScene 清，防御性告警
                         LEMON_WARN("瓦片 Undo 目标 tilemap 不存在（%zu 格丢失）", ch.size());
                         return;
                     }
-                    ApplyTileChanges(*tm, ch, u);
+                    ApplyTileChanges(*tm, *layer, ch, u);
                     dirty = true;
                 }});
     dirty = true;

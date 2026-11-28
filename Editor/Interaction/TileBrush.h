@@ -1,6 +1,7 @@
-// Lemon 编辑器 — 瓦片笔刷纯逻辑（M9 批④ T4；D-④d/e）
+// Lemon 编辑器 — 瓦片笔刷纯逻辑（M9 批④ T4；D-④d/e；M12 批③ 多层化）
 // 无 ImGui/无窗口（editor-core）：面板选工具、SceneView 把鼠标格坐标喂进来，
-// 落笔语义 = 批③ AutotilePaintTile（写格 + 3×3 重算 + walkable/chunk 同步）。
+// 落笔语义 = 批③ AutotilePaintTile（写格 + 3×3 重算 + 合并 walkable/chunk 同步）。
+// 多层：API 显式带 TilemapLayer&（活动层来源 = 批⑤ 图层条；本批一律首层）。
 // 笔画 Undo = 起笔全网格快照 → 收笔 DiffTiles（净变化格）→ PushTilemapUndo；
 // 撤销/重做由 ApplyTileChanges 精确回写（不走 3×3 收敛，保证逐位还原）。
 #pragma once
@@ -42,33 +43,37 @@ struct TilePaintResult {
     uint32_t changed = 0; // 批③ 净变化计数聚合（诊断/测试用）
 };
 
-/// 落笔前置闸：resolved + 网格/行走性/chunk 代数成形 + tileSolid/tileGroups 可用
-bool TilemapPaintReady(const ecs::TilemapData& tm);
+/// 落笔前置闸：层已解析 + 网格/合并行走性/chunk 代数成形 + tileSolid/tileGroups 可用
+bool TilemapPaintReady(const ecs::TilemapData& tm, const ecs::TilemapLayer& layer);
 
-/// 单格：越界/瓦号越域/未就绪 = no-op；自动瓦组瓦逐格走批③ 3×3 重算
-TilePaintResult PaintCell(ecs::TilemapData& tm, int32_t x, int32_t y, uint32_t tile);
+/// 单格：越界/瓦号越域/未就绪 = no-op；自动瓦组瓦逐格走批③ 3×3 重算。
+/// tile == kNoTile = 擦除为未画（哨兵；批⑤ 编辑器落点）。
+TilePaintResult PaintCell(ecs::TilemapData& tm, ecs::TilemapLayer& layer, int32_t x,
+                          int32_t y, uint32_t tile);
 
 /// Bresenham 直线（含端点；拖拽相邻帧之间防丢格；图外点跳过不截断）
-TilePaintResult PaintLine(ecs::TilemapData& tm, int32_t x0, int32_t y0, int32_t x1,
-                          int32_t y1, uint32_t tile);
+TilePaintResult PaintLine(ecs::TilemapData& tm, ecs::TilemapLayer& layer, int32_t x0,
+                          int32_t y0, int32_t x1, int32_t y1, uint32_t tile);
 
 /// 闭区间矩形（反向拖自动归一；越界裁剪）
-TilePaintResult PaintRect(ecs::TilemapData& tm, int32_t x0, int32_t y0, int32_t x1,
-                          int32_t y1, uint32_t tile);
+TilePaintResult PaintRect(ecs::TilemapData& tm, ecs::TilemapLayer& layer, int32_t x0,
+                          int32_t y0, int32_t x1, int32_t y1, uint32_t tile);
 
 /// 4 邻域洪水：只替换与点击格当前瓦值相同的连通格；目标相同 = no-op
-TilePaintResult FloodFill(ecs::TilemapData& tm, int32_t x, int32_t y, uint32_t tile);
+TilePaintResult FloodFill(ecs::TilemapData& tm, ecs::TilemapLayer& layer, int32_t x,
+                          int32_t y, uint32_t tile);
 
-/// 取色：图内 = 格瓦号；图外/网格未成形 = UINT32_MAX
-uint32_t PickTile(const ecs::TilemapData& tm, int32_t x, int32_t y);
+/// 取色：图内 = 格瓦号；图外/网格未成形 = kNoTile
+uint32_t PickTile(const ecs::TilemapData& tm, const ecs::TilemapLayer& layer, int32_t x,
+                  int32_t y);
 
 /// 全网格差分（before 尺寸不符 = 空集）；结果按 idx 升序
 std::vector<TileCellChange> DiffTiles(const std::vector<uint32_t>& before,
-                                      const ecs::TilemapData& tm);
+                                      const ecs::TilemapLayer& layer);
 
-/// 精确回写变更集（undo ? before : after）→ walkable 重导 → 受影响 chunk 升序
-/// bump（任意多 chunk）。返回实际变化格数；场景图尺寸不符 = 0（调用方守卫）。
-uint32_t ApplyTileChanges(ecs::TilemapData& tm, const std::vector<TileCellChange>& changes,
-                          bool undo);
+/// 精确回写变更集（undo ? before : after）→ 合并 walkable 重导 → 受影响 chunk 升序
+/// bump（任意多 chunk）。返回实际变化格数；层网格尺寸不符 = 0（调用方守卫）。
+uint32_t ApplyTileChanges(ecs::TilemapData& tm, ecs::TilemapLayer& layer,
+                          const std::vector<TileCellChange>& changes, bool undo);
 
 } // namespace lemon::editor

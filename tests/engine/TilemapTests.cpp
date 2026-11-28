@@ -37,6 +37,27 @@ using lemon::Vec2; // 批⑤：流场方向断言（lemon::Vec2 别名，ADL 不
 
 namespace {
 
+/// M12 批③ 夹具助手：首层（新测试仍显式建层；旧单层夹具一行收口）
+TilemapLayer& L0(TilemapData& tm) { return tm.layers.front(); }
+const TilemapLayer& L0(const TilemapData& tm) { return tm.layers.front(); }
+
+TilemapLayer MakeLayer(uint32_t id, const char* name, uint64_t tilesetGuid, int16_t order,
+                       bool collision, bool enabled, std::vector<uint32_t> tiles) {
+    TilemapLayer layer;
+    layer.id = id;
+    layer.name = name;
+    layer.tilesetGuid = tilesetGuid;
+    layer.order = order;
+    layer.collision = collision;
+    layer.enabled = enabled;
+    layer.tiles = std::move(tiles);
+    return layer;
+}
+
+} // namespace
+
+namespace {
+
 /// 解码阴例共核：拒载 + out 清空（无 partial 契约）
 void ExpectReject(std::string_view text, size_t len, uint32_t maxVal, const char* what) {
     std::vector<uint32_t> out;
@@ -156,21 +177,26 @@ void TestSceneTilemapHolder() {
     tm->w = 4;
     tm->h = 3;
     tm->cell = 32;
-    tm->tilesetGuid = 123;
-    tm->tiles.assign(12, 7);
+    tm->layers.push_back(MakeLayer(1, "Ground", 123, -32768, true, true,
+                                   std::vector<uint32_t>(12, 7)));
     s.SetTilemap(std::move(tm));
     Expect(s.HasTilemap(), "scene: set -> has");
-    Expect(s.Tilemap()->w == 4 && s.Tilemap()->tiles.size() == 12, "scene: values land");
-    Expect(s.Tilemap()->tilesetGuid == 123, "scene: guid lands");
+    Expect(s.Tilemap()->w == 4 && s.Tilemap()->FirstLayer()->tiles.size() == 12,
+           "scene: values land");
+    Expect(s.Tilemap()->FirstLayer()->tilesetGuid == 123, "scene: guid lands");
+    Expect(s.Tilemap()->LayerCount() == 1 && s.Tilemap()->FirstLayer()->id == 1,
+           "scene: layer identity lands");
 
     // Set = 全量替换（D-①a 替换语义的持有层前置钉板）
     auto tm2 = std::make_unique<TilemapData>();
     tm2->w = 2;
     tm2->h = 2;
     tm2->cell = 16;
-    tm2->tiles.assign(4, 0);
+    tm2->layers.push_back(MakeLayer(1, "Ground", 0, -32768, true, true,
+                                    std::vector<uint32_t>(4, 0)));
     s.SetTilemap(std::move(tm2));
-    Expect(s.Tilemap()->w == 2 && s.Tilemap()->tiles.size() == 4, "scene: set replaces");
+    Expect(s.Tilemap()->w == 2 && s.Tilemap()->FirstLayer()->tiles.size() == 4,
+           "scene: set replaces");
 
     s.ClearTilemap();
     Expect(!s.HasTilemap() && s.Tilemap() == nullptr, "scene: clear -> empty state");
@@ -187,8 +213,8 @@ std::string MakeTilemapSceneText(const char* name, bool withTilemap) {
         tm->w = 4;
         tm->h = 3;
         tm->cell = 32;
-        tm->tilesetGuid = 0x0123456789abcdefull;
-        tm->tiles = {0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5};
+        tm->layers.push_back(MakeLayer(1, "Ground", 0x0123456789abcdefull, -32768, true,
+                                       true, {0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5}));
         s.SetTilemap(std::move(tm));
     }
     return SceneArchive::Save(s);
@@ -208,8 +234,12 @@ void TestTilemapArchiveRoundtrip() {
     Expect(s.HasTilemap(), "roundtrip: tilemap present");
     Expect(s.Tilemap()->w == 4 && s.Tilemap()->h == 3 && s.Tilemap()->cell == 32,
            "roundtrip: dims land");
-    Expect(s.Tilemap()->tilesetGuid == 0x0123456789abcdefull, "roundtrip: guid land");
-    Expect(s.Tilemap()->tiles == std::vector<uint32_t>({0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5}),
+    const TilemapLayer& layer = L0(*s.Tilemap());
+    Expect(layer.id == 1 && layer.name == "Ground" && layer.order == -32768 &&
+               layer.collision && layer.enabled,
+           "roundtrip: layer identity/order/flags land");
+    Expect(layer.tilesetGuid == 0x0123456789abcdefull, "roundtrip: guid land");
+    Expect(layer.tiles == std::vector<uint32_t>({0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5}),
            "roundtrip: tiles land");
     Expect(SceneArchive::Save(s) == text, "roundtrip: Save->Load->Save byte fixed point");
 
@@ -218,6 +248,16 @@ void TestTilemapArchiveRoundtrip() {
     Expect(bare.find("tilemap") == std::string::npos, "bare doc: no tilemap key");
     Scene& s2 = w.CreateScene("bare");
     Expect(SceneArchive::Load(s2, bare) && !s2.HasTilemap(), "bare doc: loads tilemap-free");
+
+    // layers 为空 = 无 tilemap（S2）：Save 不写段
+    auto emptyLayers = std::make_unique<TilemapData>();
+    emptyLayers->w = 2;
+    emptyLayers->h = 2;
+    emptyLayers->cell = 16;
+    Scene& s3 = w.CreateScene("empty-layers");
+    s3.SetTilemap(std::move(emptyLayers));
+    Expect(SceneArchive::Save(s3).find("tilemap") == std::string::npos,
+           "empty layers: no tilemap key in Save");
 }
 
 void TestTilemapReplaceSemantics() {
@@ -243,8 +283,8 @@ void TestTilemapBadSeg() {
     Scene& s = w.CreateScene("bad");
     const char* good = "{\"w\":2,\"h\":2,\"cell\":32,\"tileset\":\"0123456789abcdef\",\"tiles\":\"4x0\"}";
     Expect(SceneArchive::Load(s, TilemapSegDoc(good)), "badseg: good segment loads");
-    Expect(s.HasTilemap() && s.Tilemap()->tiles == std::vector<uint32_t>(4, 0),
-           "badseg: good values");
+    Expect(s.HasTilemap() && L0(*s.Tilemap()).tiles == std::vector<uint32_t>(4, 0),
+           "badseg: good values (v2 migrated to Ground layer)");
 
     const char* bad[] = {
         "5",                                            // 非对象
@@ -284,7 +324,8 @@ void TestTilemapBadSeg() {
 void TestTilemapStaged() {
     auto st = StagedSceneBuild::Parse(MakeTilemapSceneText("S", true));
     Expect(st != nullptr && st->HasTilemap(), "staged: parse carries tilemap");
-    Expect(st->Tilemap().w == 4 && st->Tilemap().tiles.size() == 12, "staged: values decoded");
+    Expect(st->Tilemap().w == 4 && L0(st->Tilemap()).tiles.size() == 12,
+           "staged: values decoded");
 
     World w;
     Scene& staging = w.CreateScene("staging");
@@ -292,7 +333,7 @@ void TestTilemapStaged() {
     while (!st->DecodeEntities(staging, 4)) {}
     while (!st->ReleaseDocChunk(1)) {}
     // L25 同款：doc 释放后 tilemap 访问器存活（独立持有）
-    Expect(st->HasTilemap() && st->Tilemap().tiles.size() == 12,
+    Expect(st->HasTilemap() && L0(st->Tilemap()).tiles.size() == 12,
            "staged: tilemap survives doc release");
     Expect(st->EntityCount() == 1, "staged: ledger fallback after release");
 
@@ -303,7 +344,9 @@ void TestTilemapStaged() {
 }
 
 void TestTilemapStateHash() {
-    // 四钉板（批文件 §4）：空态零漂移 / 有则分歧 / 移除复原 / 异编码等值
+    // 四钉板（批文件 §4）：空态零漂移 / 有则分歧 / 移除复原 / 异编码等值；
+    // M12 批③ D7：layerCount + 逐层 collision/enabled/tileset/tiles 敏感，
+    // name/order/id 不敏感。
     World w;
     Scene& s = w.CreateScene("hash");
     Entity e = s.Create();
@@ -314,8 +357,7 @@ void TestTilemapStateHash() {
     tm->w = 2;
     tm->h = 2;
     tm->cell = 32;
-    tm->tilesetGuid = 99;
-    tm->tiles = {0, 1, 2, 3};
+    tm->layers.push_back(MakeLayer(1, "Ground", 99, -32768, true, true, {0, 1, 2, 3}));
     s.SetTilemap(std::move(tm));
     const uint64_t withGrid = ComputeStateHash(s);
     Expect(withGrid != base, "hash: tilemap contributes (diverges)");
@@ -336,16 +378,54 @@ void TestTilemapStateHash() {
     Expect(ComputeStateHash(sa) == ComputeStateHash(sb),
            "hash: same grid different RLE equal");
 
-    // 字段敏感性：tiles 值 / guid / 维度各动一处即分歧
+    // 字段敏感性（D7）：tiles 值 / guid / 维度 / collision / enabled / layerCount
     const uint64_t h0 = ComputeStateHash(sa);
-    sa.Tilemap()->tiles[0] = 9;
+    TilemapLayer& la = L0(*sa.Tilemap());
+    la.tiles[0] = 9;
     Expect(ComputeStateHash(sa) != h0, "hash: tile value sensitive");
-    sa.Tilemap()->tiles[0] = 0;
-    sa.Tilemap()->tilesetGuid += 1;
+    la.tiles[0] = 0;
+    la.tilesetGuid += 1;
     Expect(ComputeStateHash(sa) != h0, "hash: guid sensitive");
-    sa.Tilemap()->tilesetGuid -= 1;
+    la.tilesetGuid -= 1;
     sa.Tilemap()->cell += 1;
     Expect(ComputeStateHash(sa) != h0, "hash: cell sensitive");
+    sa.Tilemap()->cell -= 1;
+    la.collision = false;
+    Expect(ComputeStateHash(sa) != h0, "hash: collision flag sensitive");
+    la.collision = true;
+    la.enabled = false;
+    Expect(ComputeStateHash(sa) != h0, "hash: enabled flag sensitive");
+    la.enabled = true;
+    // 复制后再 push（引用 la 指向 layers[0]，直接 push_back(la) 在扩容时会读已失效引用）
+    TilemapLayer layerCopy = la;
+    sa.Tilemap()->layers.push_back(std::move(layerCopy)); // 同 tiles 第二层 → layerCount/字节流变
+    Expect(ComputeStateHash(sa) != h0, "hash: layer count sensitive");
+    sa.Tilemap()->layers.pop_back();
+
+    // name / order / id 不入哈希（D7）。注意：push_back 可能扩容，旧 `la` 引用
+    // 已失效——重新取首层引用再改。
+    TilemapLayer& la2 = L0(*sa.Tilemap());
+    la2.name = "Renamed";
+    la2.order = 12;
+    la2.id = 77;
+    Expect(ComputeStateHash(sa) == h0, "hash: name/order/id excluded (D7)");
+    la2.name = "Ground";
+    la2.order = -32768;
+    la2.id = 1;
+
+    // 多层数组序入流（同层内容换序 → 字节序变）
+    World w3;
+    Scene& sc = w3.CreateScene("order");
+    auto tm2 = std::make_unique<TilemapData>();
+    tm2->w = 1;
+    tm2->h = 1;
+    tm2->cell = 16;
+    tm2->layers.push_back(MakeLayer(1, "A", 11, 0, false, true, {1}));
+    tm2->layers.push_back(MakeLayer(2, "B", 22, 0, false, true, {2}));
+    sc.SetTilemap(std::move(tm2));
+    const uint64_t ab = ComputeStateHash(sc);
+    std::swap(sc.Tilemap()->layers[0], sc.Tilemap()->layers[1]);
+    Expect(ComputeStateHash(sc) != ab, "hash: array order feeds the byte stream (D7)");
 }
 
 void TestTilesetParse() {
@@ -596,9 +676,9 @@ void TestTilemapAsyncSyncTwin() {
         Expect(a.s->HasTilemap() == newHas && b.s->HasTilemap() == newHas,
                "twin: tilemap presence matches doc (replace semantics)");
         if (newHas) {
-            Expect(a.s->Tilemap()->tiles == b.s->Tilemap()->tiles,
+            Expect(L0(*a.s->Tilemap()).tiles == L0(*b.s->Tilemap()).tiles,
                    "twin: tilemap values identical (async integrate == sync build)");
-            Expect(a.s->Tilemap()->tilesetGuid == b.s->Tilemap()->tilesetGuid,
+            Expect(L0(*a.s->Tilemap()).tilesetGuid == L0(*b.s->Tilemap()).tilesetGuid,
                    "twin: tileset guid identical");
         }
     };
@@ -613,16 +693,23 @@ void TestTilemapDerivedQueries() {
     tm.w = 4;
     tm.h = 3;
     tm.cell = 32;
-    tm.tiles = {0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0}; // 1 = 墙
-    tm.walkable.resize(12);
-    for (size_t i = 0; i < tm.tiles.size(); ++i) tm.walkable[i] = tm.tiles[i] == 0 ? 1 : 0;
-    tm.resolved = true;
+    tm.layers.push_back(MakeLayer(1, "Ground", 0, -32768, true, true,
+                                  {0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0})); // 1 = 墙
+    L0(tm).resolved = true;
+    L0(tm).tileSolid = {1, 1}; // 测试直接置合并面（本用例不跑 Resolve）
+    tm.walkable.assign(12, 1);
+    for (size_t i = 0; i < L0(tm).tiles.size(); ++i)
+        tm.walkable[i] = L0(tm).tiles[i] == 0 ? 1 : 0;
+    tm.collisionActive = true;
 
     Expect(tm.TileAt(2, 0) == 1, "TileAt row-major hit");
     Expect(tm.TileAt(0, 2) == 0, "TileAt last row");
-    Expect(tm.TileAt(-1, 0) == UINT32_MAX, "TileAt negative x rejected");
-    Expect(tm.TileAt(4, 0) == UINT32_MAX, "TileAt x==w rejected");
-    Expect(tm.TileAt(0, 3) == UINT32_MAX, "TileAt y==h rejected");
+    Expect(tm.TileAt(-1, 0) == kNoTile, "TileAt negative x rejected");
+    Expect(tm.TileAt(4, 0) == kNoTile, "TileAt x==w rejected");
+    Expect(tm.TileAt(0, 3) == kNoTile, "TileAt y==h rejected");
+    Expect(tm.TileAt(2, 0, 1) == 1 && tm.TileAt(2, 0, 0) == 1,
+           "TileAt by layer id / layerId 0 = first");
+    Expect(tm.TileAt(2, 0, 99) == kNoTile, "TileAt unknown layer = kNoTile");
 
     Expect(tm.WalkableAt(0, 0), "walkable ground cell");
     Expect(!tm.WalkableAt(2, 0), "solid wall cell");
@@ -640,11 +727,18 @@ void TestTilemapDerivedQueries() {
     Expect(!tm.WalkableWorld(127.9f, 96.0f), "y==h*cell outside blocked");
     Expect(tm.WalkableWorld(127.9f, 95.9f), "bottom-right inside cell walkable");
 
-    // 未解析 = 查询全拒（调用方闸 resolved；SDK 桥降级口径在桥层）
-    tm.resolved = false;
+    // 无已解析层 = 查询全拒（调用方闸 HasResolvedLayer；SDK 桥降级口径在桥层）
+    L0(tm).resolved = false;
+    Expect(!tm.HasResolvedLayer(), "has-resolved: layer unresolved");
     Expect(!tm.WalkableAt(0, 0), "unresolved WalkableAt false");
     Expect(!tm.WalkableWorld(0.0f, 0.0f), "unresolved WalkableWorld false (no div-by-zero)");
-    tm.resolved = true;
+    L0(tm).resolved = true;
+
+    // 无碰撞层（全装饰）= 真空可走（D6 钳制旁路口径）
+    L0(tm).collision = false;
+    tm.collisionActive = false;
+    tm.walkable.assign(12, 1);
+    Expect(tm.WalkableAt(2, 0), "no collision layer = all walkable (D6)");
 
     float cx = 0, cy = 0;
     tm.CellCenter(2, 1, cx, cy);
@@ -659,12 +753,15 @@ class FakeTilemapSource final : public lemon::assets::PlayCacheSource {
 public:
     uint64_t tilesetGuid = 0;
     std::string tilesetAbs;
+    // 多层降级夹具：额外 tileset 条目（guid → abs path；可指向缺失/坏档）
+    std::vector<std::pair<uint64_t, std::string>> aux;
     std::vector<lemon::assets::IndexedEntry> sprites;
     void Each(lemon::assets::AssetType type,
               const std::function<void(uint64_t, const std::string&, const std::string&)>& fn)
         const override {
-        if (type != lemon::assets::AssetType::Tileset || tilesetGuid == 0) return;
-        fn(tilesetGuid, "ground.tileset", tilesetAbs);
+        if (type != lemon::assets::AssetType::Tileset) return;
+        if (tilesetGuid != 0) fn(tilesetGuid, "ground.tileset", tilesetAbs);
+        for (const auto& [guid, path] : aux) fn(guid, "aux.tileset", path);
     }
     const lemon::assets::IndexedEntry* FindSprite(uint64_t guid) const override {
         for (const auto& e : sprites)
@@ -707,9 +804,10 @@ void TestTilemapResolve() {
     tm->w = 4;
     tm->h = 2;
     tm->cell = 32;
-    tm->tilesetGuid = src.tilesetGuid;
-    tm->tiles = {0, 0, 1, 0, 0, 1, 1, 0};
+    tm->layers.push_back(MakeLayer(1, "Ground", src.tilesetGuid, -32768, true, true,
+                                   {0, 0, 1, 0, 0, 1, 1, 0}));
     TilemapData* raw = tm.get();
+    TilemapLayer& layer = L0(*raw);
     s.SetTilemap(std::move(tm));
 
     // 无图 no-op（先于解析验证）
@@ -718,72 +816,416 @@ void TestTilemapResolve() {
     Expect(st0.danglingTileset == 0 && st0.danglingSprites == 0 && st0.outOfDomain == 0,
            "resolve: no tilemap = no-op zero stats");
 
-    // 成功路径：walkable 派生 + spriteId 快照 + chunk 代数全置
+    // 成功路径：合并 walkable 派生 + spriteId 快照 + chunk 代数全置
     const auto st = lemon::assets::ResolveTilemap(s, src);
     Expect(st.danglingTileset == 0 && st.outOfDomain == 0 && st.danglingSprites == 0,
            "resolve: clean stats");
-    Expect(raw->resolved, "resolve: resolved flag set");
-    Expect(raw->tileSpriteIds.size() == 2 && raw->tileSpriteIds[0] == 21 &&
-               raw->tileSpriteIds[1] == 22,
+    Expect(layer.resolved, "resolve: layer resolved flag set");
+    Expect(layer.tileSpriteIds.size() == 2 && layer.tileSpriteIds[0] == 21 &&
+               layer.tileSpriteIds[1] == 22,
            "resolve: spriteId snapshot per tileset index");
     Expect(raw->walkable.size() == 8 && raw->walkable[0] == 1 && raw->walkable[2] == 0 &&
                raw->walkable[5] == 0 && raw->walkable[7] == 1,
-           "resolve: walkable = !solid derived");
-    Expect(raw->chunksX == 1 && raw->chunksY == 1 && raw->chunkEpoch.size() == 1 &&
-               raw->chunkEpoch[0] == 1 && raw->resolveEpoch == 1,
+           "resolve: merged walkable = !solid derived");
+    Expect(raw->collisionActive, "resolve: collision active with one collision layer");
+    Expect(raw->chunksX == 1 && raw->chunksY == 1 && layer.chunkEpoch.size() == 1 &&
+               layer.chunkEpoch[0] == 1 && raw->resolveEpoch == 1,
            "resolve: chunk dims + epoch first resolve");
     Expect(s.TilemapGen() == 1, "resolve: Scene gen bumped by SetTilemap");
 
-    // 幂等重解析：代数递增（消费侧 epoch 差判脏的根据）
+    // 幂等重解析：代数递增（消费侧 epoch 差判脏的根据）；碰撞面逐字节同 → 不 bump
+    const uint32_t collisionEpoch0 = raw->collisionEpoch;
     const auto st2 = lemon::assets::ResolveTilemap(s, src);
-    Expect(st2.danglingTileset == 0 && raw->resolveEpoch == 2 && raw->chunkEpoch[0] == 2,
+    Expect(st2.danglingTileset == 0 && raw->resolveEpoch == 2 && layer.chunkEpoch[0] == 2,
            "resolve: re-resolve bumps epoch");
+    Expect(raw->collisionEpoch == collisionEpoch0,
+           "resolve: identical collision surface does not bump collisionEpoch");
     Expect(s.TilemapGen() == 1, "resolve: re-resolve does not bump Scene gen (no Set)");
 
-    // tileset 查无 → resolved=false + 计数（D-②b）
+    // tileset 查无 → 该层 unresolved + 计数（D-②b / D6 单层降级）
     src.tilesetGuid = 0; // Each 不再产出
     const auto stMiss = lemon::assets::ResolveTilemap(s, src);
-    Expect(stMiss.danglingTileset == 1 && !raw->resolved,
-           "resolve: missing tileset -> unresolved + counted");
-    src.tilesetGuid = raw->tilesetGuid;
+    Expect(stMiss.danglingTileset == 1 && !layer.resolved && !raw->HasResolvedLayer(),
+           "resolve: missing tileset -> layer unresolved + counted");
+    Expect(!raw->collisionActive, "resolve: no resolved collision layer = clamp bypass");
+    src.tilesetGuid = layer.tilesetGuid;
 
-    // 坏 JSON → resolved=false（ParseTilesetJson 拒载链）
+    // 坏 JSON → 该层 unresolved（ParseTilesetJson 拒载链）
     put("{not json");
     const auto stBad = lemon::assets::ResolveTilemap(s, src);
-    Expect(stBad.danglingTileset == 1 && !raw->resolved, "resolve: bad tileset json rejected");
+    Expect(stBad.danglingTileset == 1 && !layer.resolved,
+           "resolve: bad tileset json rejected");
 
-    // 值域越界 → 整图拒（ADR S2 第二级，批① D-①b 兑现）
+    // 值域越界 → 该层拒载（ADR S2 第二级，批① D-①b 兑现）
     put(kGood);
-    raw->tiles[3] = 2; // >= tiles 数(2)
+    layer.tiles[3] = 2; // >= tiles 数(2)
     const auto stOod = lemon::assets::ResolveTilemap(s, src);
-    Expect(stOod.outOfDomain == 1 && !raw->resolved, "resolve: out-of-domain tile rejects map");
-    raw->tiles[3] = 0;
+    Expect(stOod.outOfDomain == 1 && !layer.resolved,
+           "resolve: out-of-domain tile rejects that layer");
+    layer.tiles[3] = 0;
 
-    // 个别瓦 sprite 悬空 → resolved=true + 计数（渲染跳过该瓦，碰撞仍依 solid）
+    // 个别瓦 sprite 悬空 → 层 resolved=true + 计数（渲染跳过该瓦，碰撞仍依 solid）
     src.sprites = {sa}; // sb 查无
     const auto stDang = lemon::assets::ResolveTilemap(s, src);
-    Expect(stDang.danglingSprites == 1 && raw->resolved, "resolve: dangling sprite counted");
-    Expect(raw->tileSpriteIds[1] == 0 && raw->walkable[2] == 0,
+    Expect(stDang.danglingSprites == 1 && layer.resolved,
+           "resolve: dangling sprite counted");
+    Expect(layer.tileSpriteIds[1] == 0 && raw->walkable[2] == 0,
            "resolve: dangling tile spriteId 0 but solid still derived");
     src.sprites = {sa, sb};
 
     // 多 chunk 维度（33×17 → 3×2 chunk，ceil 除法）
     raw->w = 33;
     raw->h = 17;
-    raw->tiles.assign((size_t)33 * 17, 0);
+    layer.tiles.assign((size_t)33 * 17, 0);
     const auto stMulti = lemon::assets::ResolveTilemap(s, src);
     Expect(stMulti.danglingTileset == 0 && raw->chunksX == 3 && raw->chunksY == 2 &&
-               raw->chunkEpoch.size() == 6,
+               layer.chunkEpoch.size() == 6,
            "resolve: chunk grid ceil-div (33x17 -> 3x2)");
     bool allSame = true;
-    for (uint32_t e : raw->chunkEpoch) allSame = allSame && e == raw->resolveEpoch;
+    for (uint32_t e : layer.chunkEpoch) allSame = allSame && e == raw->resolveEpoch;
     Expect(allSame, "resolve: all chunk epochs = resolveEpoch");
 
     std::error_code ec;
     fs::remove(tmp, ec);
 }
 
-// ---- 批③：47 类规则 / 落笔重算 / 快照 / 样例资产 ----
+// ---- M12 批③：场景 v3 迁移 / 逐层降级 / 合并真值表 / 哨兵 / 安全钳 ----
+
+std::string V3LayerJson(uint32_t id, const char* name, const char* guid, int order,
+                        bool collision, bool enabled, const std::string& rle) {
+    return std::string("{\"id\":") + std::to_string(id) + ",\"name\":\"" + name +
+           "\",\"tileset\":\"" + guid + "\",\"order\":" + std::to_string(order) +
+           ",\"collision\":" + (collision ? "true" : "false") +
+           ",\"enabled\":" + (enabled ? "true" : "false") + ",\"tiles\":\"" + rle + "\"}";
+}
+
+std::string V3Doc(const std::string& layersJson, uint32_t w = 2, uint32_t h = 2,
+                  uint32_t cell = 32) {
+    return std::string("{\"schemaVersion\":3,\"name\":\"v3\",\"entities\":[],"
+                       "\"tilemap\":{\"w\":") +
+           std::to_string(w) + ",\"h\":" + std::to_string(h) +
+           ",\"cell\":" + std::to_string(cell) + ",\"layers\":" + layersJson + "}}";
+}
+
+void TestTilemapSceneV3Migration() {
+    // v2 单层平铺段 → v3 layers[0]（Ground / order −32768 / collision+enabled）
+    const std::string v2 =
+        R"({"schemaVersion":2,"name":"old","entities":[],"tilemap":{"w":2,"h":2,"cell":32,"tileset":"0123456789abcdef","tiles":"0;1;0;1"}})";
+    World w;
+    Scene& s = w.CreateScene("v2");
+    Expect(SceneArchive::Load(s, v2), "v2->v3: load ok");
+    Expect(s.HasTilemap() && s.Tilemap()->LayerCount() == 1, "v2->v3: one Ground layer");
+    const TilemapLayer& layer = L0(*s.Tilemap());
+    Expect(layer.id == 1 && layer.name == "Ground" && layer.order == -32768 &&
+               layer.collision && layer.enabled && layer.tilesetGuid == 0x0123456789abcdefull,
+           "v2->v3: layer identity/order/flags/tileset");
+    Expect(layer.tiles == std::vector<uint32_t>({0, 1, 0, 1}), "v2->v3: tiles preserved");
+    const std::string saved = SceneArchive::Save(s);
+    Expect(saved.find("\"schemaVersion\":3") != std::string::npos &&
+               saved.find("\"layers\"") != std::string::npos &&
+               saved.find("\"name\":\"Ground\"") != std::string::npos,
+           "v2->v3: Save emits v3 layers");
+    Expect(SceneArchive::Load(s, saved) && L0(*s.Tilemap()).tiles ==
+                                                 std::vector<uint32_t>({0, 1, 0, 1}),
+           "v3: resave roundtrip");
+
+    // 逐级迁移（不再跳级）：v1 → v2（scripts）→ v3（layers）
+    std::string text =
+        R"({"schemaVersion":1,"name":"ancient","entities":[{"components":{},"script":{"class":"X","guid":0}}],"tilemap":{"w":2,"h":1,"cell":16,"tileset":"0123456789abcdef","tiles":"2x0"}})";
+    Expect(SceneArchive::Migrate(text, 1), "v1->v2: migrate ok");
+    Expect(text.find("\"schemaVersion\":2") != std::string::npos &&
+               text.find("\"scripts\"") != std::string::npos &&
+               text.find("\"layers\"") == std::string::npos,
+           "v1->v2: per-leg version + scripts, tilemap untouched");
+    Expect(SceneArchive::Migrate(text, 2), "v2->v3: migrate ok");
+    Expect(text.find("\"schemaVersion\":3") != std::string::npos &&
+               text.find("\"layers\"") != std::string::npos,
+           "v2->v3: per-leg version + layers");
+    Scene& s2 = w.CreateScene("v1");
+    Expect(SceneArchive::Load(s2, text), "v1->v3: full chain loads");
+    Expect(s2.HasTilemap() && L0(*s2.Tilemap()).tiles == std::vector<uint32_t>({0, 0}) &&
+               s2.AliveCount() == 1,
+           "v1->v3: tilemap + entity land");
+
+    // layers 为空 = 无 tilemap
+    Scene& s3 = w.CreateScene("empty");
+    Expect(SceneArchive::Load(s3, V3Doc("[]")), "v3: empty layers loads");
+    Expect(!s3.HasTilemap(), "v3: empty layers = no tilemap");
+
+    // 迁移后解析等价：同一 tileset 下 v2 档与 v3 原生档的 tiles / spriteId 快照 /
+    // 合并 walkable / collisionActive 逐位同（画面与碰撞等价的机器面）
+    namespace fs = std::filesystem;
+    const fs::path tmp = fs::temp_directory_path() /
+                         ("lemon-tilemap-b3m-" + std::to_string(lemon::CurrentProcessId()) +
+                          ".tileset");
+    {
+        std::ofstream f(tmp, std::ios::trunc);
+        f << R"({"schemaVersion":1,"name":"g","cell":[32,32],"tiles":[)"
+             R"({"sprite":"0123456789abcdef","solid":false,"group":0},)"
+             R"({"sprite":"fedcba9876543210","solid":true,"group":0}]})";
+    }
+    FakeTilemapSource src;
+    src.tilesetGuid = 0x0123456789abcdefull;
+    src.tilesetAbs = tmp.string();
+    lemon::assets::IndexedEntry sp0;
+    sp0.guid = 0x0123456789abcdefull;
+    sp0.spriteId = 31;
+    lemon::assets::IndexedEntry sp1;
+    sp1.guid = 0xfedcba9876543210ull;
+    sp1.spriteId = 32;
+    src.sprites = {sp0, sp1};
+    const std::string v2Doc = R"({"schemaVersion":2,"name":"eq","entities":[],"tilemap":{"w":2,"h":2,"cell":32,"tileset":"0123456789abcdef","tiles":"0;1;0;1"}})";
+    const std::string v3Layer =
+        V3LayerJson(1, "Ground", "0123456789abcdef", -32768, true, true, "0;1;0;1");
+    Scene& mv2 = w.CreateScene("eq-v2");
+    Scene& mv3 = w.CreateScene("eq-v3");
+    Expect(SceneArchive::Load(mv2, v2Doc) && SceneArchive::Load(mv3, V3Doc("[" + v3Layer + "]")),
+           "migration: both docs load");
+    const auto r2 = lemon::assets::ResolveTilemap(mv2, src);
+    const auto r3 = lemon::assets::ResolveTilemap(mv3, src);
+    Expect(r2.danglingTileset == 0 && r3.danglingTileset == 0 && r2.outOfDomain == 0 &&
+               r3.outOfDomain == 0,
+           "migration: both resolve cleanly");
+    Expect(L0(*mv2.Tilemap()).tiles == L0(*mv3.Tilemap()).tiles &&
+               L0(*mv2.Tilemap()).tileSpriteIds == L0(*mv3.Tilemap()).tileSpriteIds,
+           "migration: tiles + sprite snapshot equivalent");
+    Expect(mv2.Tilemap()->walkable == mv3.Tilemap()->walkable &&
+               mv2.Tilemap()->collisionActive == mv3.Tilemap()->collisionActive,
+           "migration: merged walkable + collision active equivalent");
+    std::error_code ec;
+    fs::remove(tmp, ec);
+}
+
+void TestTilemapLayerResolveDegrade() {
+    namespace fs = std::filesystem;
+    using lemon::assets::IndexedEntry;
+    const fs::path tmp = fs::temp_directory_path() /
+                         ("lemon-tilemap-b3d-" + std::to_string(lemon::CurrentProcessId()) +
+                          ".tileset");
+    const std::string good =
+        R"({"schemaVersion":1,"name":"g","cell":[32,32],"tiles":[)"
+        R"({"sprite":"7e5900000000000a","solid":false,"group":0},)"
+        R"({"sprite":"7e5900000000000b","solid":true,"group":0}]})";
+    {
+        std::ofstream f(tmp, std::ios::trunc);
+        f << good;
+    }
+    FakeTilemapSource src;
+    src.tilesetGuid = 0x7e59000000000001ull;
+    src.tilesetAbs = tmp.string();
+    IndexedEntry sa;
+    sa.guid = 0x7e5900000000000aull;
+    sa.spriteId = 21;
+    IndexedEntry sb;
+    sb.guid = 0x7e5900000000000bull;
+    sb.spriteId = 22;
+    src.sprites = {sa, sb};
+
+    Scene s("degrade");
+    auto tm = std::make_unique<TilemapData>();
+    tm->w = 2;
+    tm->h = 2;
+    tm->cell = 32;
+    // Ground（好 tileset，碰撞）+ Deco（坏 tileset guid，碰撞）
+    tm->layers.push_back(
+        MakeLayer(1, "Ground", src.tilesetGuid, -32768, true, true, {0, 0, 0, 0}));
+    tm->layers.push_back(
+        MakeLayer(2, "Deco", 0x7e59000000000099ull, 10, true, true, {0, 0, 0, 0}));
+    TilemapData* raw = tm.get();
+    s.SetTilemap(std::move(tm));
+
+    int warnDeco = 0;
+    auto sink = [](lemon::LogLevel lv, const char* msg, void* ud) {
+        if (lv == lemon::LogLevel::Warn && std::strstr(msg, "Deco") != nullptr)
+            ++*static_cast<int*>(ud);
+    };
+    lemon::SetLogSink(sink, &warnDeco);
+    const auto st = lemon::assets::ResolveTilemap(s, src);
+    lemon::SetLogSink(nullptr, nullptr);
+    Expect(st.danglingTileset == 1 && raw->layers[0].resolved &&
+               !raw->layers[1].resolved,
+           "degrade: only the broken layer degrades");
+    Expect(warnDeco >= 1, "degrade: warning names the layer");
+    Expect(raw->collisionActive && raw->walkable == std::vector<uint8_t>({1, 1, 1, 1}),
+           "degrade: surviving collision layer still merges");
+    Expect(raw->HasResolvedLayer(), "degrade: at least one resolved layer (Info gate)");
+
+    // 越域只拒该层：Deco 指向同一好 tileset，但瓦号 5 越域
+    raw->layers[1].tilesetGuid = src.tilesetGuid;
+    raw->layers[1].tiles[3] = 5;
+    const auto st2 = lemon::assets::ResolveTilemap(s, src);
+    Expect(st2.outOfDomain == 1 && raw->layers[0].resolved && !raw->layers[1].resolved,
+           "degrade: out-of-domain rejects only that layer");
+
+    // 碰撞层全缺 → 全可走 + 钳制旁路（D6）
+    raw->layers[0].tilesetGuid = 0x7e59000000000098ull;
+    raw->layers[1].tiles[3] = 0;
+    raw->layers[1].tilesetGuid = 0x7e59000000000098ull;
+    const auto st3 = lemon::assets::ResolveTilemap(s, src);
+    Expect(st3.danglingTileset == 2 && !raw->HasResolvedLayer() && !raw->collisionActive,
+           "degrade: no resolved layer -> no collision");
+    Expect(raw->WalkableAt(0, 0) == false, "degrade: no resolved map queries reject");
+    // 全装饰层（碰撞关）仍算已解析：Info=true / 全可走
+    raw->layers[0].tilesetGuid = src.tilesetGuid;
+    raw->layers[0].collision = false;
+    raw->layers[1].tilesetGuid = src.tilesetGuid;
+    raw->layers[1].collision = false;
+    const auto st4 = lemon::assets::ResolveTilemap(s, src);
+    Expect(st4.danglingTileset == 0 && raw->HasResolvedLayer() && !raw->collisionActive,
+           "degrade: decorative-only map resolves but no collision");
+    Expect(raw->WalkableAt(0, 0) && raw->WalkableAt(1, 1), "degrade: decorative = all walkable");
+
+    std::error_code ec;
+    fs::remove(tmp, ec);
+}
+
+void TestTilemapMergedWalkable() {
+    // 真值表：collision / enabled / resolved / 哨兵 四维（D5/D6）
+    TilemapData tm;
+    tm.w = 4;
+    tm.h = 1;
+    tm.cell = 16;
+    auto add = [&](uint32_t id, bool collision, bool enabled, bool resolved,
+                   std::vector<uint32_t> tiles, std::vector<uint8_t> solid) {
+        TilemapLayer l = MakeLayer(id, ("L" + std::to_string(id)).c_str(), 1, 0, collision,
+                                   enabled, std::move(tiles));
+        l.resolved = resolved;
+        l.tileSolid = std::move(solid);
+        tm.layers.push_back(std::move(l));
+    };
+    add(1, true, true, true, {0, 1, 0, 0}, {0, 1});        // cell1 solid
+    add(2, true, true, true, {0, 0, 1, 0}, {0, 1});        // cell2 solid
+    add(3, true, false, true, {0, 0, 0, 1}, {0, 1});       // disabled → ignored
+    add(4, false, true, true, {1, 1, 1, 1}, {0, 1});       // non-collision → ignored
+    const bool changed = tm.RebuildMergedWalkable();
+    Expect(changed && tm.collisionActive && tm.collisionEpoch == 1,
+           "merge: first build sets active + epoch");
+    Expect(tm.walkable == std::vector<uint8_t>({1, 0, 0, 1}),
+           "merge: AND of enabled collision layers (disabled/non-collision ignored)");
+
+    // 同内容再算 = 逐字节同，不 bump（D5 流场重建门）
+    const uint32_t e0 = tm.collisionEpoch;
+    Expect(!tm.RebuildMergedWalkable() && tm.collisionEpoch == e0,
+           "merge: identical rebuild does not bump collisionEpoch");
+
+    // 哨兵格恒可走（即便该层别处 solid）
+    tm.layers[0].tiles[1] = kNoTile;
+    Expect(tm.RebuildMergedWalkable() && tm.walkable[1] == 1,
+           "merge: sentinel cell is walkable (D4)");
+
+    // 全碰撞层关闭 → collisionActive=false + 全可走
+    tm.layers[0].enabled = false;
+    tm.layers[1].enabled = false;
+    Expect(tm.RebuildMergedWalkable() && !tm.collisionActive &&
+               tm.walkable == std::vector<uint8_t>({1, 1, 1, 1}),
+           "merge: no enabled collision layer = clamp bypass");
+
+    // 单格重算（落笔路径）：真变才 bump + 多碰撞层叠加
+    tm.layers[0].enabled = true;
+    tm.layers[1].enabled = true;
+    tm.RebuildMergedWalkable();
+    const uint32_t e1 = tm.collisionEpoch;
+    Expect(!tm.RecomputeWalkableAt(3, 0) && tm.collisionEpoch == e1,
+           "merge: cell recompute no-op when value unchanged");
+    tm.layers[0].tiles[3] = 1; // layer0 solid → cell3 blocked
+    Expect(tm.RecomputeWalkableAt(3, 0) && tm.walkable[3] == 0 &&
+               tm.collisionEpoch == e1 + 1,
+           "merge: cell recompute applies layer solidity");
+    tm.layers[0].tiles[3] = 0; // 取消 → 回可走
+    Expect(tm.RecomputeWalkableAt(3, 0) && tm.walkable[3] == 1 &&
+               tm.collisionEpoch == e1 + 2,
+           "merge: cell recompute restores walkable");
+}
+
+void TestTilemapSentinel() {
+    const std::string guid = "0123456789abcdef";
+    const std::string layer =
+        V3LayerJson(1, "Ground", guid.c_str(), -32768, true, true, "4294967295;0;4294967295;1");
+    World w;
+    Scene& s = w.CreateScene("sentinel");
+    Expect(SceneArchive::Load(s, V3Doc("[" + layer + "]")), "sentinel: v3 doc loads");
+    const TilemapLayer& l = L0(*s.Tilemap());
+    Expect(l.tiles[0] == kNoTile && l.tiles[1] == 0 && l.tiles[2] == kNoTile &&
+               l.tiles[3] == 1,
+           "sentinel: RLE roundtrip preserves kNoTile");
+    const std::string saved = SceneArchive::Save(s);
+    Expect(saved.find("4294967295") != std::string::npos, "sentinel: Save encodes sentinel");
+
+    // 解析期：哨兵跳过值域校验；合并 walkable 可走
+    namespace fs = std::filesystem;
+    const fs::path tmp = fs::temp_directory_path() /
+                         ("lemon-tilemap-b3s-" + std::to_string(lemon::CurrentProcessId()) +
+                          ".tileset");
+    {
+        std::ofstream f(tmp, std::ios::trunc);
+        f << R"({"schemaVersion":1,"name":"g","cell":[32,32],"tiles":[)"
+             R"({"sprite":"0123456789abcdef","solid":true,"group":0},)"
+             R"({"sprite":"fedcba9876543210","solid":true,"group":0}]})";
+    }
+    FakeTilemapSource src;
+    src.tilesetGuid = 0x0123456789abcdefull;
+    src.tilesetAbs = tmp.string();
+    lemon::assets::IndexedEntry sp;
+    sp.guid = 0x0123456789abcdefull;
+    sp.spriteId = 21;
+    lemon::assets::IndexedEntry sp2;
+    sp2.guid = 0xfedcba9876543210ull;
+    sp2.spriteId = 22;
+    src.sprites = {sp, sp2};
+    const auto st = lemon::assets::ResolveTilemap(s, src);
+    Expect(st.outOfDomain == 0 && l.resolved, "sentinel: resolver skips sentinel");
+    Expect(s.Tilemap()->walkable == std::vector<uint8_t>({1, 0, 1, 0}),
+           "sentinel: unwritten cells walkable, drawn solid cells blocked");
+    Expect(s.Tilemap()->TileAt(0, 0) == kNoTile && s.Tilemap()->TileAt(0, 0, 1) == kNoTile,
+           "sentinel: TileAt returns kNoTile");
+    std::error_code ec;
+    fs::remove(tmp, ec);
+}
+
+void TestTilemapLayerLimits() {
+    // 安全钳（D-③c）：层名 >63 / id 重复 / name 重复 / order 越 int16 / 层数 / 总格数
+    const std::string longName(64, 'a');
+    const std::string guid = "0123456789abcdef";
+    World w;
+    Scene& s = w.CreateScene("limits");
+    auto reject = [&](const std::string& layers, const char* what) {
+        Expect(!SceneArchive::Load(s, V3Doc(layers)), what);
+    };
+    reject("[" + V3LayerJson(1, longName.c_str(), guid.c_str(), 0, true, true, "4x0") + "]",
+           "limits: layer name > 63 bytes rejected");
+    reject("[" + V3LayerJson(0, "A", guid.c_str(), 0, true, true, "4x0") + "]",
+           "limits: layer id 0 rejected");
+    reject("[" + V3LayerJson(1, "A", guid.c_str(), 0, true, true, "4x0") + "," +
+               V3LayerJson(1, "B", guid.c_str(), 1, true, true, "4x0") + "]",
+           "limits: duplicate layer id rejected");
+    reject("[" + V3LayerJson(1, "A", guid.c_str(), 0, true, true, "4x0") + "," +
+               V3LayerJson(2, "A", guid.c_str(), 1, true, true, "4x0") + "]",
+           "limits: duplicate layer name rejected");
+    reject("[" + V3LayerJson(1, "A", guid.c_str(), 32768, true, true, "4x0") + "]",
+           "limits: order > int16 rejected");
+    std::string many = "[";
+    for (uint32_t i = 0; i < kTilemapMaxLayers + 1; ++i) {
+        if (i) many += ",";
+        many += V3LayerJson(i + 1, ("L" + std::to_string(i)).c_str(), guid.c_str(), 0,
+                            true, true, "4x0");
+    }
+    many += "]";
+    reject(many, "limits: too many layers rejected");
+    // 17 × 1024×1024 = 17.8M 格 > 16M
+    const uint32_t bigW = 1024, bigH = 1024;
+    std::string big = "[";
+    for (uint32_t i = 0; i < 17; ++i) {
+        if (i) big += ",";
+        const std::string rle = std::to_string((uint64_t)bigW * bigH) + "x0";
+        big += V3LayerJson(i + 1, ("L" + std::to_string(i)).c_str(), guid.c_str(), 0, true,
+                           true, rle);
+    }
+    big += "]";
+    Expect(!SceneArchive::Load(s, V3Doc(big, bigW, bigH)),
+           "limits: total layer cells clamp rejected");
+}
+
+
 
 namespace {
 
@@ -811,19 +1253,24 @@ TilemapData MakeAutotileMap(uint32_t w, uint32_t h) {
     tm.w = w;
     tm.h = h;
     tm.cell = 32;
-    tm.tiles.assign((size_t)w * h, kEmptyTile);
+    tm.layers.push_back(MakeLayer(1, "Ground", 0, -32768, true, true,
+                                  std::vector<uint32_t>((size_t)w * h, kEmptyTile)));
+    TilemapLayer& layer = L0(tm);
+    // 合并 walkable 手动置全可走（本夹具只考察落笔同步；初始空瓦 solid 的派生面
+    // 由 Resolve 测试覆盖）
     tm.walkable.assign((size_t)w * h, 1);
-    tm.resolved = true;
+    tm.collisionActive = true;
+    layer.resolved = true;
     tm.chunksX = (w + kTilemapChunk - 1) / kTilemapChunk;
     tm.chunksY = (h + kTilemapChunk - 1) / kTilemapChunk;
-    tm.chunkEpoch.assign((size_t)tm.chunksX * tm.chunksY, 1);
+    layer.chunkEpoch.assign((size_t)tm.chunksX * tm.chunksY, 1);
     tm.resolveEpoch = 1;
-    tm.tileSolid.assign(kEmptyTile + 1, 0);
-    tm.tileGroups.assign(kEmptyTile + 1, 0);
-    for (uint32_t i = 0; i < kEmptyTile; ++i) tm.tileGroups[i] = 1;
-    tm.hasAutotile = true;
-    tm.autotileGroup = 1;
-    tm.maskToTile = SentinelTable();
+    layer.tileSolid.assign(kEmptyTile + 1, 0);
+    layer.tileGroups.assign(kEmptyTile + 1, 0);
+    for (uint32_t i = 0; i < kEmptyTile; ++i) layer.tileGroups[i] = 1;
+    layer.hasAutotile = true;
+    layer.autotileGroup = 1;
+    layer.maskToTile = SentinelTable();
     return tm;
 }
 
@@ -911,96 +1358,114 @@ void TestAutotileRule() {
 void TestAutotilePaint() {
     // 孤岛 + 相邻格（含中心变体的净变化计数）
     TilemapData tm = MakeAutotileMap(5, 5);
-    auto u = AutotilePaintGroup(tm, 2, 2);
+    TilemapLayer& tl = L0(tm);
+    auto u = AutotilePaintGroup(tm, tl, 2, 2);
     Expect(u.changedTiles == 1 && u.bumpedChunks == 1,
            "paint: island = 1 changed cell / 1 chunk");
-    Expect(tm.tiles[2 * 5 + 2] == 0, "paint: island -> canonical mask 0 tile");
-    Expect(tm.chunkEpoch[0] == 2 && tm.resolveEpoch == 2, "paint: chunk epoch bumped");
-    u = AutotilePaintGroup(tm, 3, 2);
-    Expect(tm.tiles[2 * 5 + 2] == (uint32_t)CanonicalIndex(kAutotileE),
+    Expect(tl.tiles[2 * 5 + 2] == 0, "paint: island -> canonical mask 0 tile");
+    Expect(tl.chunkEpoch[0] == 2 && tm.resolveEpoch == 2, "paint: chunk epoch bumped");
+    u = AutotilePaintGroup(tm, tl, 3, 2);
+    Expect(tl.tiles[2 * 5 + 2] == (uint32_t)CanonicalIndex(kAutotileE),
            "paint: left cell E-connected");
-    Expect(tm.tiles[2 * 5 + 3] == (uint32_t)CanonicalIndex(kAutotileW),
+    Expect(tl.tiles[2 * 5 + 3] == (uint32_t)CanonicalIndex(kAutotileW),
            "paint: new cell W-connected");
     Expect(u.changedTiles == 2 && u.bumpedChunks == 1,
            "paint: second cell = 2 net changes / same chunk");
 
     // 2×2 块四角外角变体（对角位参与）
     TilemapData q = MakeAutotileMap(4, 4);
-    AutotilePaintGroup(q, 1, 1);
-    AutotilePaintGroup(q, 2, 1);
-    AutotilePaintGroup(q, 1, 2);
-    AutotilePaintGroup(q, 2, 2);
-    Expect(q.tiles[1 * 4 + 1] == (uint32_t)CanonicalIndex(28),
+    AutotilePaintGroup(q, L0(q), 1, 1);
+    AutotilePaintGroup(q, L0(q), 2, 1);
+    AutotilePaintGroup(q, L0(q), 1, 2);
+    AutotilePaintGroup(q, L0(q), 2, 2);
+    Expect(L0(q).tiles[1 * 4 + 1] == (uint32_t)CanonicalIndex(28),
            "paint: 2x2 NW outer corner mask 28");
-    Expect(q.tiles[1 * 4 + 2] == (uint32_t)CanonicalIndex(112),
+    Expect(L0(q).tiles[1 * 4 + 2] == (uint32_t)CanonicalIndex(112),
            "paint: 2x2 NE outer corner mask 112");
-    Expect(q.tiles[2 * 4 + 1] == (uint32_t)CanonicalIndex(7),
+    Expect(L0(q).tiles[2 * 4 + 1] == (uint32_t)CanonicalIndex(7),
            "paint: 2x2 SW outer corner mask 7");
-    Expect(q.tiles[2 * 4 + 2] == (uint32_t)CanonicalIndex(193),
+    Expect(L0(q).tiles[2 * 4 + 2] == (uint32_t)CanonicalIndex(193),
            "paint: 2x2 SE outer corner mask 193");
 
     // 图外 = 不连通（地图角单格 → mask 0，而非四边全连通）
     TilemapData edge = MakeAutotileMap(4, 4);
-    AutotilePaintGroup(edge, 0, 0);
-    Expect(edge.tiles[0] == 0, "paint: map corner treats map edge as disconnected");
+    AutotilePaintGroup(edge, L0(edge), 0, 0);
+    Expect(L0(edge).tiles[0] == 0, "paint: map corner treats map edge as disconnected");
 
     // 擦除：group0 覆盖中心 → 3×3 内 3 格回退（中心 + 两邻）
     TilemapData e = MakeAutotileMap(5, 5);
-    AutotilePaintGroup(e, 1, 2);
-    AutotilePaintGroup(e, 2, 2);
-    AutotilePaintGroup(e, 3, 2);
-    Expect(e.tiles[2 * 5 + 2] == (uint32_t)CanonicalIndex(kAutotileE | kAutotileW),
+    TilemapLayer& el = L0(e);
+    AutotilePaintGroup(e, el, 1, 2);
+    AutotilePaintGroup(e, el, 2, 2);
+    AutotilePaintGroup(e, el, 3, 2);
+    Expect(el.tiles[2 * 5 + 2] == (uint32_t)CanonicalIndex(kAutotileE | kAutotileW),
            "paint: line middle E+W");
-    u = AutotilePaintTile(e, 2, 2, kEmptyTile);
+    u = AutotilePaintTile(e, el, 2, 2, kEmptyTile);
     Expect(u.changedTiles == 3, "paint: erase center reverts 3 cells");
-    Expect(e.tiles[2 * 5 + 2] == kEmptyTile && e.tiles[2 * 5 + 1] == 0 &&
-               e.tiles[2 * 5 + 3] == 0,
+    Expect(el.tiles[2 * 5 + 2] == kEmptyTile && el.tiles[2 * 5 + 1] == 0 &&
+               el.tiles[2 * 5 + 3] == 0,
            "paint: erase isolates both ends");
 
     // walkable 随变体 solid 同步（孤岛变体 solid / 相邻变体可走）
     TilemapData s = MakeAutotileMap(5, 5);
-    s.tileSolid[0] = 1;
-    AutotilePaintGroup(s, 2, 2);
+    TilemapLayer& sl = L0(s);
+    sl.tileSolid[0] = 1;
+    AutotilePaintGroup(s, sl, 2, 2);
     Expect(s.walkable[2 * 5 + 2] == 0, "paint: walkable follows variant solid");
-    AutotilePaintGroup(s, 3, 2);
+    AutotilePaintGroup(s, sl, 3, 2);
     Expect(s.walkable[2 * 5 + 2] == 1, "paint: walkable restored on variant change");
 
     // 3×3 块擦中心：9 格净变化 / 跨 4 chunk / 每 chunk 恰 bump 一次
     TilemapData c = MakeAutotileMap(40, 24);
+    TilemapLayer& cl = L0(c);
     for (uint32_t y = 14; y <= 16; ++y)
-        for (uint32_t x = 14; x <= 16; ++x) AutotilePaintGroup(c, x, y);
+        for (uint32_t x = 14; x <= 16; ++x) AutotilePaintGroup(c, cl, x, y);
     const uint32_t oldResolve = c.resolveEpoch;
-    u = AutotilePaintTile(c, 15, 15, kEmptyTile);
+    u = AutotilePaintTile(c, cl, 15, 15, kEmptyTile);
     Expect(u.changedTiles == 9, "paint: erase center of 3x3 blob changes 9 cells");
     Expect(u.bumpedChunks == 4, "paint: chunk-boundary blob touches 4 chunks");
     Expect(c.resolveEpoch == oldResolve + 4, "paint: each touched chunk bumps once");
     uint32_t advanced = 0;
-    for (uint32_t ep : c.chunkEpoch)
+    for (uint32_t ep : cl.chunkEpoch)
         if (ep > oldResolve) ++advanced;
     Expect(advanced == 4, "paint: exactly 4 chunks advanced past old epoch");
 
     // 未解析 / 无 autotile 早退；手动瓦仍可落笔
     TilemapData none = MakeAutotileMap(5, 5);
-    none.resolved = false;
-    Expect(AutotilePaintGroup(none, 2, 2).changedTiles == 0, "paint: unresolved no-op");
-    none.resolved = true;
-    none.hasAutotile = false;
-    Expect(AutotileRecompute3x3(none, 2, 2).changedTiles == 0,
+    TilemapLayer& nl = L0(none);
+    nl.resolved = false;
+    Expect(AutotilePaintGroup(none, nl, 2, 2).changedTiles == 0, "paint: unresolved no-op");
+    nl.resolved = true;
+    nl.hasAutotile = false;
+    Expect(AutotileRecompute3x3(none, nl, 2, 2).changedTiles == 0,
            "paint: no autotile recompute no-op");
-    none.tileSolid[0] = 1;
-    u = AutotilePaintTile(none, 2, 2, 0);
+    nl.tileSolid[0] = 1;
+    u = AutotilePaintTile(none, nl, 2, 2, 0);
     Expect(u.changedTiles == 1 && none.walkable[2 * 5 + 2] == 0,
            "paint: manual tile write syncs walkable");
-    Expect(AutotilePaintTile(none, 5, 0, kEmptyTile).changedTiles == 0,
+    Expect(AutotilePaintTile(none, nl, 5, 0, kEmptyTile).changedTiles == 0,
            "paint: out-of-bounds no-op");
-    Expect(AutotilePaintTile(none, 0, 0, 999).changedTiles == 0,
+    Expect(AutotilePaintTile(none, nl, 0, 0, 999).changedTiles == 0,
            "paint: tile index out of range no-op");
+
+    // 哨兵落笔：可走 + 3×3 邻格断开（ADR-027 D4；批⑤ 擦除落点）
+    TilemapData z = MakeAutotileMap(5, 5);
+    TilemapLayer& zl = L0(z);
+    AutotilePaintGroup(z, zl, 1, 2);
+    AutotilePaintGroup(z, zl, 2, 2);
+    AutotilePaintGroup(z, zl, 3, 2);
+    u = AutotilePaintTile(z, zl, 2, 2, kNoTile);
+    Expect(zl.tiles[2 * 5 + 2] == kNoTile && z.walkable[2 * 5 + 2] == 1,
+           "paint: sentinel = unwritten + walkable");
+    Expect(zl.tiles[2 * 5 + 1] == 0 && zl.tiles[2 * 5 + 3] == 0,
+           "paint: sentinel disconnects autotile neighbours");
 
     // Recompute3x3 正例：外部直接写瓦（批④ 直写路径）后重算纠正到正确变体
     TilemapData r = MakeAutotileMap(5, 5);
-    r.tiles[2 * 5 + 2] = 46; // 满瓦种子，实为孤岛
-    const auto ru = AutotileRecompute3x3(r, 2, 2);
-    Expect(ru.changedTiles == 1 && r.tiles[2 * 5 + 2] == 0,
+    TilemapLayer& rl = L0(r);
+    rl.tiles[2 * 5 + 2] = 46; // 满瓦种子，实为孤岛
+    const auto ru = AutotileRecompute3x3(r, rl, 2, 2);
+    Expect(ru.changedTiles == 1 && rl.tiles[2 * 5 + 2] == 0,
            "paint: Recompute3x3 corrects external tile write");
 }
 
@@ -1042,23 +1507,25 @@ void TestTilemapResolveAutotileSnapshot() {
     tm->w = 2;
     tm->h = 2;
     tm->cell = 32;
-    tm->tilesetGuid = src.tilesetGuid;
-    tm->tiles = {1, 0, 0, 0}; // (0,0) 先落 tile1 → 落笔后变 tile0 可判净变化
+    tm->layers.push_back(MakeLayer(1, "Ground", src.tilesetGuid, -32768, true, true,
+                                   {1, 0, 0, 0})); // (0,0) 先落 tile1 → 落笔后变 tile0
     TilemapData* raw = tm.get();
+    TilemapLayer& layer = L0(*raw);
     s.SetTilemap(std::move(tm));
 
     const auto st = lemon::assets::ResolveTilemap(s, src);
-    Expect(st.danglingTileset == 0 && raw->resolved, "resolve3: autotile tileset resolves");
-    Expect(raw->tileGroups.size() == 2 && raw->tileGroups[0] == 1 && raw->tileGroups[1] == 1,
+    Expect(st.danglingTileset == 0 && layer.resolved, "resolve3: autotile tileset resolves");
+    Expect(layer.tileGroups.size() == 2 && layer.tileGroups[0] == 1 &&
+               layer.tileGroups[1] == 1,
            "resolve3: tileGroups snapshot");
-    Expect(raw->tileSolid.size() == 2 && raw->tileSolid[0] == 0 && raw->tileSolid[1] == 1,
+    Expect(layer.tileSolid.size() == 2 && layer.tileSolid[0] == 0 && layer.tileSolid[1] == 1,
            "resolve3: tileSolid snapshot");
-    Expect(raw->hasAutotile && raw->autotileGroup == 1 && raw->maskToTile.size() == 256,
+    Expect(layer.hasAutotile && layer.autotileGroup == 1 && layer.maskToTile.size() == 256,
            "resolve3: autotile snapshot");
-    Expect(raw->HasEmptyTile() && raw->emptyTile == 1, "resolve3: empty tile snapshot");
+    Expect(layer.HasEmptyTile() && layer.emptyTile == 1, "resolve3: empty tile snapshot");
     // 解析后落笔可跑通（快照接线实证）
-    const auto u = AutotilePaintGroup(*raw, 0, 0);
-    Expect(u.changedTiles == 1 && raw->tiles[0] == 0,
+    const auto u = AutotilePaintGroup(*raw, layer, 0, 0);
+    Expect(u.changedTiles == 1 && layer.tiles[0] == 0,
            "resolve3: paint consumes resolve snapshot");
 
     // 重解析换无 autotile 表 → 快照清空（不留旧表）
@@ -1067,10 +1534,10 @@ void TestTilemapResolveAutotileSnapshot() {
         f << "{\"schemaVersion\":1,\"cell\":[32,32],\"tiles\":["
              "{\"sprite\":\"0123456789abcdef\",\"group\":0}]}";
     }
-    raw->tiles.assign(4, 0);
+    layer.tiles.assign(4, 0);
     const auto st2 = lemon::assets::ResolveTilemap(s, src);
-    Expect(st2.danglingTileset == 0 && raw->resolved && !raw->hasAutotile &&
-               raw->maskToTile.empty() && !raw->HasEmptyTile(),
+    Expect(st2.danglingTileset == 0 && layer.resolved && !layer.hasAutotile &&
+               layer.maskToTile.empty() && !layer.HasEmptyTile(),
            "resolve3: re-resolve without autotile clears snapshot");
 
     // 失败路径清空新快照（坏 JSON）
@@ -1079,9 +1546,9 @@ void TestTilemapResolveAutotileSnapshot() {
         f << "{bad";
     }
     const auto st3 = lemon::assets::ResolveTilemap(s, src);
-    Expect(st3.danglingTileset == 1 && !raw->resolved && raw->tileGroups.empty() &&
-               raw->tileSolid.empty() && raw->maskToTile.empty() &&
-               raw->emptyTile == UINT32_MAX,
+    Expect(st3.danglingTileset == 1 && !layer.resolved && layer.tileGroups.empty() &&
+               layer.tileSolid.empty() && layer.maskToTile.empty() &&
+               layer.emptyTile == UINT32_MAX,
            "resolve3: failure clears derived snapshots");
 
     std::error_code ec;
@@ -1138,10 +1605,13 @@ struct NavTestMap {
         tm.w = w;
         tm.h = h;
         tm.cell = cell;
-        tm.tiles.assign((size_t)w * h, 0);
+        tm.layers.push_back(MakeLayer(1, "Ground", 0, -32768, true, true,
+                                      std::vector<uint32_t>((size_t)w * h, 0)));
+        L0(tm).resolved = true;
         tm.walkable.assign((size_t)w * h, 1);
-        tm.resolved = true;
+        tm.collisionActive = true;
         tm.resolveEpoch = 1;
+        tm.collisionEpoch = 1;
     }
     uint32_t Idx(uint32_t x, uint32_t y) const { return y * tm.w + x; }
     void Wall(uint32_t x, uint32_t y) { tm.walkable[Idx(x, y)] = 0; }
@@ -1160,10 +1630,13 @@ TilemapData* InstallNavMap(Scene& s, uint32_t w, uint32_t h, uint32_t cell = 32)
     tm->w = w;
     tm->h = h;
     tm->cell = cell;
-    tm->tiles.assign((size_t)w * h, 0);
+    tm->layers.push_back(MakeLayer(1, "Ground", 0, -32768, true, true,
+                                   std::vector<uint32_t>((size_t)w * h, 0)));
+    L0(*tm).resolved = true;
     tm->walkable.assign((size_t)w * h, 1);
-    tm->resolved = true;
+    tm->collisionActive = true;
     tm->resolveEpoch = 1;
+    tm->collisionEpoch = 1;
     TilemapData* raw = tm.get();
     s.SetTilemap(std::move(tm));
     return raw;
@@ -1369,7 +1842,7 @@ void TestNavSystemRebuildAmortized() {
     Expect(tm->nav.maxBuildMs > 0.0, "nav: rebuild timing recorded");
 
     // 地形代数变更（落笔/重解析同口径）→ 下一窗重建
-    ++tm->resolveEpoch;
+    ++tm->collisionEpoch;
     for (int f = 0; f < 15 && tm->nav.rebuilds == before; ++f) world.Step(1.0f / 60.0f);
     Expect(tm->nav.rebuilds == before + 1, "nav: terrain epoch change triggers rebuild");
 }
@@ -1414,7 +1887,7 @@ void TestNavFieldNotHashed() {
     World world(WorldDesc{3, 1});
     Scene& s = world.CreateScene("nav-hash-src");
     TilemapData* tm = InstallNavMap(s, 6, 6);
-    tm->tiles.assign(36, 0);
+    L0(*tm).tiles.assign(36, 0);
     const uint64_t h0 = ComputeStateHash(s);
     NavTestMap m(6, 6);
     m.Build({m.Idx(5, 5)});
@@ -1539,6 +2012,11 @@ void RunTilemapTests() {
     TestTilemapAsyncSyncTwin();
     TestTilemapDerivedQueries();
     TestTilemapResolve();
+    TestTilemapSceneV3Migration();
+    TestTilemapLayerResolveDegrade();
+    TestTilemapMergedWalkable();
+    TestTilemapSentinel();
+    TestTilemapLayerLimits();
     TestAutotileRule();
     TestAutotilePaint();
     TestTilemapResolveAutotileSnapshot();

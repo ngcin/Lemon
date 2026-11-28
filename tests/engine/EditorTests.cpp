@@ -2082,31 +2082,45 @@ TilemapData MakeBrushMap(uint32_t w, uint32_t h, bool autotile) {
     tm.w = w;
     tm.h = h;
     tm.cell = 32;
-    tm.resolved = true;
-    tm.tiles.assign((size_t)w * h, autotile ? 47u : 0u);
+    TilemapLayer layer;
+    layer.id = 1;
+    layer.name = "Ground";
+    layer.order = -32768;
+    layer.collision = true;
+    layer.enabled = true;
+    layer.resolved = true;
+    layer.tiles.assign((size_t)w * h, autotile ? 47u : 0u);
+    tm.layers.push_back(std::move(layer));
     tm.walkable.assign((size_t)w * h, autotile ? 0 : 1);
+    tm.collisionActive = true;
     tm.chunksX = (w + kTilemapChunk - 1) / kTilemapChunk;
     tm.chunksY = (h + kTilemapChunk - 1) / kTilemapChunk;
     tm.resolveEpoch = 1;
-    tm.chunkEpoch.assign((size_t)tm.chunksX * tm.chunksY, 1);
+    TilemapLayer& l = tm.layers.front();
+    l.chunkEpoch.assign((size_t)tm.chunksX * tm.chunksY, 1);
     if (autotile) {
-        tm.tileGroups.assign(48, 1);
-        tm.tileSolid.assign(48, 0);
-        tm.tileGroups[47] = 0;
-        tm.tileSolid[47] = 1;
-        tm.hasAutotile = true;
-        tm.autotileGroup = 1;
+        l.tileGroups.assign(48, 1);
+        l.tileSolid.assign(48, 0);
+        l.tileGroups[47] = 0;
+        l.tileSolid[47] = 1;
+        l.hasAutotile = true;
+        l.autotileGroup = 1;
         std::vector<uint32_t> identity(lemon::ecs::kAutotileVariantCount);
         for (size_t i = 0; i < identity.size(); ++i) identity[i] = (uint32_t)i;
-        tm.maskToTile = lemon::ecs::BuildAutotileTable(identity);
-        tm.emptyTile = 47;
+        l.maskToTile = lemon::ecs::BuildAutotileTable(identity);
+        l.emptyTile = 47;
     } else {
-        tm.tileGroups = {0, 0, 0};
-        tm.tileSolid = {0, 1, 1};
-        tm.emptyTile = 2;
+        l.tileGroups = {0, 0, 0};
+        l.tileSolid = {0, 1, 1};
+        l.emptyTile = 2;
     }
     return tm;
 }
+
+/// M12 批③：单层夹具首层（笔刷 API 显式带层）
+TilemapLayer& TL(TilemapData& m) { return m.layers.front(); }
+const TilemapLayer& TL(const TilemapData& m) { return m.layers.front(); }
+
 
 } // namespace
 
@@ -2180,83 +2194,90 @@ void TestTileBrush() {
     using namespace lemon::editor;
     // 手动瓦族：精确写 + walkable + 越界 + 空瓦
     TilemapData m = MakeBrushMap(8, 8, false);
-    Expect(TilemapPaintReady(m), "brush: manual fixture ready");
-    const uint32_t chunkEpoch0 = m.chunkEpoch[0];
-    auto r = PaintCell(m, 1, 1, 1);
-    Expect(r.writes == 1 && r.changed == 1 && m.tiles[1 * 8 + 1] == 1,
+    Expect(TilemapPaintReady(m, TL(m)), "brush: manual fixture ready");
+    const uint32_t chunkEpoch0 = TL(m).chunkEpoch[0];
+    auto r = PaintCell(m, TL(m), 1, 1, 1);
+    Expect(r.writes == 1 && r.changed == 1 && TL(m).tiles[1 * 8 + 1] == 1,
            "brush: cell writes exact tile");
     Expect(m.walkable[1 * 8 + 1] == 0, "brush: solid tile clears walkable");
-    Expect(m.chunkEpoch[0] > chunkEpoch0, "brush: chunk epoch advances");
-    Expect(PaintCell(m, -1, 0, 1).writes == 0, "brush: negative coord no-op");
-    Expect(PaintCell(m, 0, 8, 1).writes == 0, "brush: out-of-bounds no-op");
-    Expect(PaintCell(m, 2, 2, 99).writes == 0, "brush: tile out of range no-op");
-    r = PaintCell(m, 2, 2, 2); // 空瓦（solid）
-    Expect(r.changed == 1 && m.tiles[2 * 8 + 2] == 2 && m.walkable[2 * 8 + 2] == 0,
+    Expect(TL(m).chunkEpoch[0] > chunkEpoch0, "brush: chunk epoch advances");
+    Expect(PaintCell(m, TL(m), -1, 0, 1).writes == 0, "brush: negative coord no-op");
+    Expect(PaintCell(m, TL(m), 0, 8, 1).writes == 0, "brush: out-of-bounds no-op");
+    Expect(PaintCell(m, TL(m), 2, 2, 99).writes == 0, "brush: tile out of range no-op");
+    r = PaintCell(m, TL(m), 2, 2, 2); // 空瓦（solid）
+    Expect(r.changed == 1 && TL(m).tiles[2 * 8 + 2] == 2 && m.walkable[2 * 8 + 2] == 0,
            "brush: erase paints empty tile");
     // 直线插值
     TilemapData l = MakeBrushMap(8, 8, false);
-    r = PaintLine(l, 0, 0, 3, 3, 1);
-    Expect(r.changed == 4 && l.tiles[0] == 1 && l.tiles[1 * 8 + 1] == 1 &&
-               l.tiles[2 * 8 + 2] == 1 && l.tiles[3 * 8 + 3] == 1,
+    r = PaintLine(l, TL(l), 0, 0, 3, 3, 1);
+    Expect(r.changed == 4 && TL(l).tiles[0] == 1 && TL(l).tiles[1 * 8 + 1] == 1 &&
+               TL(l).tiles[2 * 8 + 2] == 1 && TL(l).tiles[3 * 8 + 3] == 1,
            "brush: line paints diagonal without gaps");
     // 矩形（反向拖 + 裁剪）
     TilemapData q = MakeBrushMap(5, 5, false);
-    r = PaintRect(q, 4, 4, 2, 2, 1);
+    r = PaintRect(q, TL(q), 4, 4, 2, 2, 1);
     Expect(r.changed == 9, "brush: rect reverse drag fills inclusive");
-    r = PaintRect(q, -3, -3, 1, 1, 2);
+    r = PaintRect(q, TL(q), -3, -3, 1, 1, 2);
     Expect(r.writes == 4, "brush: rect clips to map");
     // 洪水（4 邻域 + 同值 no-op；墙体阻断跨区）
     TilemapData f = MakeBrushMap(5, 5, false);
-    for (uint32_t y = 0; y < 5; ++y) f.tiles[y * 5 + 2] = 1; // 中央竖墙
-    r = FloodFill(f, 0, 0, 2);
+    for (uint32_t y = 0; y < 5; ++y) TL(f).tiles[y * 5 + 2] = 1; // 中央竖墙
+    r = FloodFill(f, TL(f), 0, 0, 2);
     Expect(r.changed == 10, "brush: flood fills left region up to wall");
-    Expect(f.tiles[0 * 5 + 2] == 1 && f.tiles[0 * 5 + 3] == 0,
+    Expect(TL(f).tiles[0 * 5 + 2] == 1 && TL(f).tiles[0 * 5 + 3] == 0,
            "brush: flood does not cross wall or visit right region");
-    Expect(FloodFill(f, 0, 0, 2).changed == 0, "brush: flood same target no-op");
+    Expect(FloodFill(f, TL(f), 0, 0, 2).changed == 0, "brush: flood same target no-op");
     TilemapData fb = MakeBrushMap(5, 5, false);
     for (uint32_t x = 0; x < 5; ++x) {
-        fb.tiles[0 * 5 + x] = 1;
-        fb.tiles[4 * 5 + x] = 1;
+        TL(fb).tiles[0 * 5 + x] = 1;
+        TL(fb).tiles[4 * 5 + x] = 1;
     }
     for (uint32_t y = 0; y < 5; ++y) {
-        fb.tiles[y * 5 + 0] = 1;
-        fb.tiles[y * 5 + 4] = 1;
+        TL(fb).tiles[y * 5 + 0] = 1;
+        TL(fb).tiles[y * 5 + 4] = 1;
     }
-    Expect(FloodFill(fb, 2, 2, 2).changed == 9, "brush: flood fills interior 3x3");
+    Expect(FloodFill(fb, TL(fb), 2, 2, 2).changed == 9, "brush: flood fills interior 3x3");
     // 取色
     TilemapData p = MakeBrushMap(4, 4, false);
-    p.tiles[1 * 4 + 2] = 1;
-    Expect(PickTile(p, 2, 1) == 1, "brush: eyedropper picks tile");
-    Expect(PickTile(p, -1, 0) == UINT32_MAX, "brush: eyedropper out of map");
+    TL(p).tiles[1 * 4 + 2] = 1;
+    Expect(PickTile(p, TL(p), 2, 1) == 1, "brush: eyedropper picks tile");
+    Expect(PickTile(p, TL(p), -1, 0) == kNoTile, "brush: eyedropper out of map");
+    // 哨兵落笔（批⑤ 擦除语义的数据面；未画 + 可走）
+    TilemapData z = MakeBrushMap(4, 4, false);
+    r = PaintCell(z, TL(z), 1, 1, kNoTile);
+    Expect(r.changed == 1 && TL(z).tiles[1 * 4 + 1] == kNoTile &&
+               z.walkable[1 * 4 + 1] == 1,
+           "brush: sentinel paint = unwritten + walkable");
     // 自动瓦组：邻接变体 + 擦除回退
     TilemapData a = MakeBrushMap(5, 5, true);
-    Expect(TilemapPaintReady(a), "brush: autotile fixture ready");
-    r = PaintCell(a, 2, 2, 0);
-    Expect(r.changed == 1 && a.tiles[2 * 5 + 2] == 0, "brush: autotile island variant 0");
-    r = PaintCell(a, 2, 3, 0);
-    Expect(a.tiles[2 * 5 + 2] == 5 && a.tiles[3 * 5 + 2] == 1,
+    Expect(TilemapPaintReady(a, TL(a)), "brush: autotile fixture ready");
+    r = PaintCell(a, TL(a), 2, 2, 0);
+    Expect(r.changed == 1 && TL(a).tiles[2 * 5 + 2] == 0,
+           "brush: autotile island variant 0");
+    r = PaintCell(a, TL(a), 2, 3, 0);
+    Expect(TL(a).tiles[2 * 5 + 2] == 5 && TL(a).tiles[3 * 5 + 2] == 1,
            "brush: autotile north/south adjacency variants");
-    r = PaintCell(a, 2, 3, 47);
-    Expect(r.changed == 2 && a.tiles[3 * 5 + 2] == 47 && a.tiles[2 * 5 + 2] == 0,
+    r = PaintCell(a, TL(a), 2, 3, 47);
+    Expect(r.changed == 2 && TL(a).tiles[3 * 5 + 2] == 47 && TL(a).tiles[2 * 5 + 2] == 0,
            "brush: erase restores neighbor variant");
     // 差分 + Undo/Redo 精确回写（walkable + 多 chunk bump）
     TilemapData u = MakeBrushMap(40, 24, false);
-    const std::vector<uint32_t> before = u.tiles;
-    PaintRect(u, 0, 0, 39, 23, 1); // 全图跨 3×2 = 6 chunk
-    const auto diff = DiffTiles(before, u);
+    const std::vector<uint32_t> before = TL(u).tiles;
+    PaintRect(u, TL(u), 0, 0, 39, 23, 1); // 全图跨 3×2 = 6 chunk
+    const auto diff = DiffTiles(before, TL(u));
     Expect(diff.size() == 40u * 24u, "brush: diff collects all changed cells");
     const uint32_t epochAtPaint = u.resolveEpoch;
-    Expect(ApplyTileChanges(u, diff, /*undo=*/true) == 40u * 24u,
+    Expect(ApplyTileChanges(u, TL(u), diff, /*undo=*/true) == 40u * 24u,
            "brush: undo applies all cells");
-    Expect(u.tiles == before, "brush: undo restores tiles bit-exact");
+    Expect(TL(u).tiles == before, "brush: undo restores tiles bit-exact");
     Expect(u.resolveEpoch > epochAtPaint, "brush: undo bumps epochs");
     bool allWalk = true;
     for (uint8_t wv : u.walkable) allWalk = allWalk && wv == 1;
     Expect(allWalk, "brush: undo restores walkable");
-    Expect(ApplyTileChanges(u, diff, /*undo=*/false) == 40u * 24u,
+    Expect(ApplyTileChanges(u, TL(u), diff, /*undo=*/false) == 40u * 24u,
            "brush: redo applies all cells");
-    Expect(u.tiles[0] == 1 && u.tiles.back() == 1, "brush: redo restores painted tiles");
-    Expect(DiffTiles(before, u).size() == diff.size(), "brush: redo diff size stable");
+    Expect(TL(u).tiles[0] == 1 && TL(u).tiles.back() == 1, "brush: redo restores painted tiles");
+    Expect(DiffTiles(before, TL(u)).size() == diff.size(), "brush: redo diff size stable");
 }
 #endif
 

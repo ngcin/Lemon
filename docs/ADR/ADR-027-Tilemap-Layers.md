@@ -1,7 +1,7 @@
 # ADR-027：多层瓦片地图——分层数据 + 编辑器图层行（不实体化）
 
 - 日期：2026-11-27（设计稿两轮：排序带版 → 精确排序版；**D1–D13 用户 2026-11-27 拍板「都按推荐」**）
-- 状态：**已采纳，待实施**（实现排期 = [M12 批③–⑥](../Plans/M12/M12.md)）。前置 = [ADR-026](./ADR-026-Sprite-Sort-Exact-Order.md)（排序改版）。
+- 状态：**已采纳，实施中**（数据面 = [M12 批③](../Plans/M12/2026-11-28-b3-multilayer-data.md) ✅ 2026-11-28：`TilemapLayer/layers[]`、哨兵、合并 walkable、逐层解析/单层降级、StateHash、场景 v3 + 迁移、逐层 chunk 渲染、SDK vtable 62；编辑器图层交互 = [批⑤](../Plans/M12/M12.md) 待实施）。前置 = [ADR-026](./ADR-026-Sprite-Sort-Exact-Order.md)（排序改版）。
 - 影响：推翻 [ADR-021 D5](./ADR-021-Tilemap-Data-Rendering-Navigation.md)（单层裁剪）并修订其 D1 排序句、D6 擦除落点、S1 `empty` 键、S2 段形状、S3 结构、S4 SDK 面 · [03-ECS §6/§7](../EngineDesign/03-ECS-Runtime.md) · [05-Editor §7](../EngineDesign/05-Editor.md) · [06-Asset §2.2/§3](../EngineDesign/06-Asset-Pipeline-Out-Of-Box.md) · [04-CSharp](../EngineDesign/04-CSharp-Scripting.md) · [Manual 15](../Manual/15-tilemap.md) · [ADR-018](./ADR-018-Script-Boundary-Vtable-Split-Placeholder.md)（槽位 61 → 62）
 - 设计稿：[`docs/TilemapLayers/`](../TilemapLayers/build-prototypes.mjs)（`prototype-{overview,hierarchy,tile-palette,inspector-layer}.svg`，生成器零依赖）
 

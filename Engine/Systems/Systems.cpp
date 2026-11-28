@@ -807,10 +807,11 @@ void SwarmSystem::Tick(World& world, Scene& scene, float dt) {
 // -------------------------------------------------------------- #5 寻路 ----
 void NavigationSystem::Tick(World& world, Scene& scene, float dt) {
     (void)dt;
-    // M9 批⑤（ADR-021 D2/D4）：流场 = 派生缓存（tm->nav，Scene 级）。早退序 =
-    // 空图 → 未解析 → 无 follower：金档基准场（无 tilemap）只付两次判空。
+    // M9 批⑤（ADR-021 D2/D4）；M12 批③ 多层（ADR-027 D1/D5/D6）：流场 = 派生缓存
+    // （tm->nav，Scene 级合并 walkable）。早退序 = 空图 → 无任何已解析层 → 无
+    // follower：金档基准场（无 tilemap）只付两次判空。
     TilemapData* tm = scene.Tilemap();
-    if (!tm || !tm->resolved) return;
+    if (!tm || !tm->HasResolvedLayer()) return;
     auto& pool = scene.Pool<FlowFollower>();
     const uint32_t n = (uint32_t)pool.size();
     if (n == 0) return;
@@ -1087,11 +1088,12 @@ void SeparationSystem::Tick(World& world, Scene& scene, float dt) {
 void MovementSystem::Tick(World& world, Scene& scene, float dt) {
     const Rect bounds = world.Bounds();
     const bool clamp = world.HasBounds();
-    // M9 批②（ADR-021 D5）：resolved tilemap 在场 → 轴分离滑墙钳制（D-②e：
-    // X 先 Y 后固定序，目标格不可走则弃该轴位移；点语义；图外=阻挡）。
-    // 无图/未解析 = 每 tick 一次判、每实体零成本（金回放零漂移结构保证）。
+    // M9 批②（ADR-021 D5）；M12 批③ 多层（ADR-027 D5/D6）：合并碰撞面在场 →
+    // 轴分离滑墙钳制（D-②e：X 先 Y 后固定序，目标格不可走则弃该轴位移；点语义；
+    // 图外=阻挡）。无碰撞层（含全降级）= 钳制旁路，每实体零成本（金回放零漂移结构
+    // 保证）。
     const TilemapData* tm = scene.Tilemap();
-    const bool terrain = tm && tm->resolved;
+    const bool terrain = tm && tm->collisionActive;
 
     auto& pool = scene.Pool<Velocity>();
     const uint32_t n = (uint32_t)pool.size();

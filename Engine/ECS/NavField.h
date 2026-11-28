@@ -28,9 +28,10 @@ struct NavInputs {
 /// 收集场景流场输入：NavGoal/NavBlocker + Transform2D → 格 idx（图外丢弃）
 NavInputs GatherNavInputs(Scene& scene, const TilemapData& tm);
 
-/// 输入签名（FNV64：w/h/resolveEpoch/目标格/阻挡格）。地形内容变更 = resolveEpoch
-/// 变化（ResolveTilemap 与落笔事务/Undo 均 bump）——全场逐字节哈希太贵，代数即够。
-/// 乱序/重复输入先归一化再入流；正常路径（已排序）零分配、mix 序列逐位不变。
+/// 输入签名（FNV64：w/h/collisionEpoch/目标格/阻挡格）。地形内容变更 = 合并
+/// 碰撞面代数变化（ResolveTilemap 与落笔事务/Undo 在真变时 bump）——全场逐字节
+/// 哈希太贵，代数即够。乱序/重复输入先归一化再入流；正常路径（已排序）零分配、
+/// mix 序列逐位不变。
 uint64_t NavSignature(const TilemapData& tm, const NavInputs& in);
 
 /// 重建场（多源 4 邻 BFS；写入 tm.nav，保留 epoch/rebuilds 累计并 +1）

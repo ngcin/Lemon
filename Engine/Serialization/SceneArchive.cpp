@@ -5,6 +5,7 @@
 #include <cstring>
 #include <memory>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 #include <nlohmann/json.hpp>
@@ -379,15 +380,27 @@ std::string SceneArchive::Save(Scene& scene) {
     Json entities = Json::array();
     for (Entity e : ordered) entities.push_back(WriteEntity(scene, e, entityIds));
     doc["entities"] = std::move(entities);
-    // tilemap 段（M9 批① T3；ADR-021 S2）：仅有网格写键——无 tilemap 旧档输出
-    // 逐位不变（零重录结构性保证之一）；键序 = nlohmann 字母序，确定性
-    if (const TilemapData* tm = scene.Tilemap()) {
+    // tilemap 段（M9 批① T3；ADR-021 S2；M12 批③ / ADR-027 S2 v3）：仅有网格写键
+    // ——无 tilemap 旧档输出逐位不变（零重录结构性保证之一）；键序 = nlohmann
+    // 字母序，确定性。layers 为空 = 无瓦片地图（不写段）；层数组序 = 层级列表序。
+    if (const TilemapData* tm = scene.Tilemap(); tm && !tm->layers.empty()) {
         Json seg;
         seg["w"] = tm->w;
         seg["h"] = tm->h;
         seg["cell"] = tm->cell;
-        seg["tileset"] = assets::GuidToHex(tm->tilesetGuid);
-        seg["tiles"] = TilemapCodec::Encode(tm->tiles);
+        Json layers = Json::array();
+        for (const TilemapLayer& layer : tm->layers) {
+            Json l;
+            l["id"] = layer.id;
+            l["name"] = layer.name;
+            l["tileset"] = assets::GuidToHex(layer.tilesetGuid);
+            l["order"] = (int)layer.order;
+            l["collision"] = layer.collision;
+            l["enabled"] = layer.enabled;
+            l["tiles"] = TilemapCodec::Encode(layer.tiles);
+            layers.push_back(std::move(l));
+        }
+        seg["layers"] = std::move(layers);
         doc["tilemap"] = std::move(seg);
     }
     return doc.dump();
@@ -480,23 +493,38 @@ ecs::Entity SceneArchive::LoadEntityTree(Scene& scene, const std::string& jsonTe
 
 namespace {
 
-/// tilemap 段解析+校验（ADR-021 S2；M9 批① T3）。结构校验级（D-①b）：字段齐全/
-/// 类型/维度钳/RLE 长度与 u32 值域；值域 < tileset.tiles 数的第二级随批② 解析期。
+/// tilemap 段解析+校验（ADR-021 S2 → M12 批③ / ADR-027 S2 v3）。结构校验级：
+/// 字段齐全/类型/维度钳/RLE 长度/层 id 非零互异/name 非空唯一/order int16/tileset
+/// 非零 hex；值域 < tileset.tiles 数的第二级在解析期（ResolveTilemap，逐层降级）。
 /// 失败已告警。ParseSceneDoc 预检 / Apply / Staged::Parse 共用单源。
 bool ParseTilemapSeg(const Json& seg, TilemapData& out) {
     if (!seg.is_object()) {
         LEMON_WARN("scene tilemap: not an object");
         return false;
     }
-    auto readU32 = [&seg](const char* key, uint32_t& v) {
-        if (!seg.contains(key) || !seg.at(key).is_number_unsigned()) return false;
-        const uint64_t n = seg.at(key).get<uint64_t>();
+    auto readU32 = [](const Json& obj, const char* key, uint32_t& v) {
+        if (!obj.contains(key) || !obj.at(key).is_number_unsigned()) return false;
+        const uint64_t n = obj.at(key).get<uint64_t>();
         if (n > UINT32_MAX) return false;
         v = (uint32_t)n;
         return true;
     };
+    auto readI16 = [](const Json& obj, const char* key, int16_t& v) {
+        if (!obj.contains(key) || !obj.at(key).is_number_integer()) return false;
+        int64_t n = 0;
+        if (obj.at(key).is_number_unsigned()) {
+            const uint64_t u = obj.at(key).get<uint64_t>();
+            if (u > 32767) return false;
+            n = (int64_t)u;
+        } else {
+            n = obj.at(key).get<int64_t>();
+        }
+        if (n < -32768 || n > 32767) return false;
+        v = (int16_t)n;
+        return true;
+    };
     uint32_t w = 0, h = 0, cell = 0;
-    if (!readU32("w", w) || !readU32("h", h) || !readU32("cell", cell)) {
+    if (!readU32(seg, "w", w) || !readU32(seg, "h", h) || !readU32(seg, "cell", cell)) {
         LEMON_WARN("scene tilemap: w/h/cell missing or not unsigned integer");
         return false;
     }
@@ -504,28 +532,98 @@ bool ParseTilemapSeg(const Json& seg, TilemapData& out) {
         LEMON_WARN("scene tilemap: dims out of clamp (w=%u h=%u cell=%u)", w, h, cell);
         return false;
     }
-    if (!seg.contains("tileset") || !seg.at("tileset").is_string()) {
-        LEMON_WARN("scene tilemap: tileset guid missing or not string");
+    if (!seg.contains("layers") || !seg.at("layers").is_array()) {
+        LEMON_WARN("scene tilemap: layers missing or not array (schema v3)");
         return false;
     }
-    const uint64_t guid = assets::HexToGuid(seg.at("tileset").get<std::string>().c_str());
-    if (guid == 0) {
-        LEMON_WARN("scene tilemap: tileset guid invalid (need 16-hex, nonzero)");
+    const Json& layers = seg.at("layers");
+    if (layers.size() > kTilemapMaxLayers) {
+        LEMON_WARN("scene tilemap: too many layers (%zu > %u)", layers.size(),
+                   kTilemapMaxLayers);
         return false;
     }
-    if (!seg.contains("tiles") || !seg.at("tiles").is_string()) {
-        LEMON_WARN("scene tilemap: tiles RLE missing or not string");
+    if ((uint64_t)layers.size() * w * h > kTilemapMaxLayerCells) {
+        LEMON_WARN("scene tilemap: layer cells over clamp (%zu layers x %ux%u)",
+                   layers.size(), w, h);
         return false;
     }
-    if (!TilemapCodec::Decode(seg.at("tiles").get<std::string>(), (size_t)w * h,
-                              UINT32_MAX, out.tiles)) {
-        LEMON_WARN("scene tilemap: tiles RLE invalid (len != %ux%u or bad run)", w, h);
-        return false;
+
+    TilemapData parsed;
+    parsed.w = w;
+    parsed.h = h;
+    parsed.cell = cell;
+    parsed.layers.reserve(layers.size());
+    std::unordered_set<uint32_t> ids;
+    std::unordered_set<std::string> names;
+    uint32_t maxId = 0;
+    for (size_t i = 0; i < layers.size(); ++i) {
+        const Json& l = layers[i];
+        if (!l.is_object()) {
+            LEMON_WARN("scene tilemap: layers[%zu] not an object", i);
+            return false;
+        }
+        TilemapLayer layer;
+        if (!readU32(l, "id", layer.id) || layer.id == 0) {
+            LEMON_WARN("scene tilemap: layers[%zu] id missing/zero", i);
+            return false;
+        }
+        if (!ids.insert(layer.id).second) {
+            LEMON_WARN("scene tilemap: duplicate layer id %u", layer.id);
+            return false;
+        }
+        if (!l.contains("name") || !l.at("name").is_string()) {
+            LEMON_WARN("scene tilemap: layers[%zu] name missing or not string", i);
+            return false;
+        }
+        layer.name = l.at("name").get<std::string>();
+        if (layer.name.empty() || layer.name.size() > kTilemapMaxLayerName) {
+            LEMON_WARN("scene tilemap: layers[%zu] name empty or over %zu bytes", i,
+                       kTilemapMaxLayerName);
+            return false;
+        }
+        if (!names.insert(layer.name).second) {
+            LEMON_WARN("scene tilemap: duplicate layer name '%s'", layer.name.c_str());
+            return false;
+        }
+        if (!l.contains("tileset") || !l.at("tileset").is_string()) {
+            LEMON_WARN("scene tilemap: layers[%zu] tileset missing or not string", i);
+            return false;
+        }
+        layer.tilesetGuid = assets::HexToGuid(l.at("tileset").get<std::string>().c_str());
+        if (layer.tilesetGuid == 0) {
+            LEMON_WARN("scene tilemap: layers[%zu] tileset guid invalid (16-hex, nonzero)",
+                       i);
+            return false;
+        }
+        if (!readI16(l, "order", layer.order)) {
+            LEMON_WARN("scene tilemap: layers[%zu] order missing or out of int16", i);
+            return false;
+        }
+        if (!l.contains("collision") || !l.at("collision").is_boolean() ||
+            !l.contains("enabled") || !l.at("enabled").is_boolean()) {
+            LEMON_WARN("scene tilemap: layers[%zu] collision/enabled missing or not bool",
+                       i);
+            return false;
+        }
+        layer.collision = l.at("collision").get<bool>();
+        layer.enabled = l.at("enabled").get<bool>();
+        if (!l.contains("tiles") || !l.at("tiles").is_string()) {
+            LEMON_WARN("scene tilemap: layers[%zu] tiles RLE missing or not string", i);
+            return false;
+        }
+        if (!TilemapCodec::Decode(l.at("tiles").get<std::string>(), (size_t)w * h,
+                                  UINT32_MAX, layer.tiles)) {
+            LEMON_WARN("scene tilemap: layers[%zu] tiles RLE invalid (len != %ux%u or bad "
+                       "run)",
+                       i, w, h);
+            return false;
+        }
+        if (layer.id > maxId) maxId = layer.id;
+        parsed.layers.push_back(std::move(layer));
     }
-    out.w = w;
-    out.h = h;
-    out.cell = cell;
-    out.tilesetGuid = guid;
+    // D2：nextLayerId = max(id)+1（只增不复用；id 耗尽理论不可达 = 新层发号返回 0）
+    parsed.nextLayerId = maxId == UINT32_MAX ? UINT32_MAX : maxId + 1;
+    out = std::move(parsed);
     return true;
 }
 
@@ -583,7 +681,8 @@ void ApplySceneName(Scene& scene, const Json& doc) {
 
 /// tilemap 替换语义（批① D-①a，刻意不对称于 name）：档含段 = 全量替换，无段 =
 /// 清空——tilemap 是世界状态，场景档是其完整定义（name 是显示元数据有默认名兜底，
-/// 故"档含才覆写"；勿统一）。ParseSceneDoc 已预检同段，此处解码必成。
+/// 故"档含才覆写"；勿统一）。ADR-027 S2：layers 为空等价于无 tilemap（清空）。
+/// ParseSceneDoc 已预检同段，此处解码必成。
 void ApplySceneTilemap(Scene& scene, const Json& doc) {
     if (!doc.contains("tilemap")) {
         scene.ClearTilemap();
@@ -592,6 +691,10 @@ void ApplySceneTilemap(Scene& scene, const Json& doc) {
     auto tm = std::make_unique<TilemapData>();
     const bool ok = ParseTilemapSeg(doc.at("tilemap"), *tm);
     LEMON_ASSERT(ok, "tilemap seg passed ParseSceneDoc but failed apply");
+    if (tm->layers.empty()) {
+        scene.ClearTilemap();
+        return;
+    }
     scene.SetTilemap(std::move(tm));
 }
 
@@ -667,7 +770,8 @@ bool SceneArchive::SceneDocName(const std::string& jsonText, std::string& out) {
 
 bool SceneArchive::Migrate(std::string& jsonText, uint32_t fromVersion) {
     // 迁移链：每级一个 case，纯 json→json 变换后回写 schemaVersion（03 §13；
-    // 老档自动升级，风险台账 #7 的 CI 保障）。
+    // 老档自动升级，风险台账 #7 的 CI 保障）。**逐级**：每 case 只升 1 级
+    //（M12 批③ / ADR-027 D8 修正原 case 1 直接写 kSchemaVersion 的跳级）。
     Json doc = Json::parse(jsonText, nullptr, false);
     if (doc.is_discarded()) return false;
     switch (fromVersion) {
@@ -685,7 +789,31 @@ bool SceneArchive::Migrate(std::string& jsonText, uint32_t fromVersion) {
                 ent["scripts"] = Json::array({ent["script"]});
                 ent.erase("script");
             }
-        doc["schemaVersion"] = kSchemaVersion;
+        doc["schemaVersion"] = 2;
+        jsonText = doc.dump();
+        return true;
+    }
+    case 2: {
+        // v2→v3（M12 批③；ADR-027 D8/S2）：单层 tilemap 段 → layers[]。v2 的
+        // tileset/tiles 原样搬进唯一一层 Ground（order −32768 = 旧地形档），画面
+        // 与碰撞不变。无 tilemap 段 = 仅升版本。
+        if (doc.contains("tilemap") && doc.at("tilemap").is_object()) {
+            Json& t = doc["tilemap"];
+            if (!t.contains("layers")) {
+                Json layer;
+                layer["id"] = 1;
+                layer["name"] = "Ground";
+                layer["order"] = -32768;
+                layer["collision"] = true;
+                layer["enabled"] = true;
+                if (t.contains("tileset")) layer["tileset"] = t["tileset"];
+                if (t.contains("tiles")) layer["tiles"] = t["tiles"];
+                t.erase("tileset");
+                t.erase("tiles");
+                t["layers"] = Json::array({std::move(layer)});
+            }
+        }
+        doc["schemaVersion"] = 3;
         jsonText = doc.dump();
         return true;
     }
@@ -723,11 +851,11 @@ std::unique_ptr<StagedSceneBuild> StagedSceneBuild::Parse(const std::string& jso
         out->impl_->hasName = true;
     }
     // tilemap 段 Parse 期解码留存（ParseSceneDoc 已校验；独立于 doc——
-    // ReleaseDocChunk 后集成段仍可取，L25 档名/槽账同款）
+    // ReleaseDocChunk 后集成段仍可取，L25 档名/槽账同款）。layers 为空 = 无图。
     if (out->impl_->doc.contains("tilemap")) {
         const bool ok = ParseTilemapSeg(out->impl_->doc.at("tilemap"), out->impl_->tilemap);
         LEMON_ASSERT(ok, "staged tilemap passed ParseSceneDoc but failed decode");
-        out->impl_->hasTilemap = true;
+        out->impl_->hasTilemap = !out->impl_->tilemap.layers.empty();
     }
     return out;
 }

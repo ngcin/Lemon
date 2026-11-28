@@ -83,12 +83,14 @@ public unsafe struct NativeApi
     // AnimEvents 自缓存（id 永不变更），热路径仍是 AnimFrame 队列 u16 逐位比较。
     // 旧宿主 = null → -1 降级（红字 + 订阅挂空）----
     public delegate* unmanaged<byte*, int> AnimEventIdByName;                  // id 1..65535；-1 = 未注册/无表/空宿主
-    // ---- M9 批②（Lemon.Tilemap 查询门面：ADR-021 S4 查询合并批量口；表尾追加
-    // 同上约定。只读通道不入 StateHash，基准场零调用零漂移；旧宿主 = null 判空
-    // 降级。作用域 = 脚本所在场景）----
-    public delegate* unmanaged<int*, int*, int*, int> TilemapInfo;             // 1=有 resolved 图（三参出）；0=无图/未解析/空宿主
-    public delegate* unmanaged<int, int, int> TilemapGetTile;                  // 瓦片号（tileset 下标）；-1=无图/越界
-    public delegate* unmanaged<int, int, int> TilemapIsWalkable;               // 1=可走/0=墙·图外；无图/未解析=1（引擎钳制旁路口径）
+    // ---- M9 批②（Lemon.Tilemap 查询门面：ADR-021 S4 查询合并批量口）；M12 批③
+    // （ADR-027 D9/S4 多层扩展：Info 增 layerCount 出参、GetTile 增 layerId
+    // （0 = 数组首层）、新增 LayerId 槽。表尾追加同上约定。只读通道不入 StateHash，
+    // 基准场零调用零漂移；旧宿主 = null 判空降级。作用域 = 脚本所在场景）----
+    public delegate* unmanaged<int*, int*, int*, int*, int> TilemapInfo;       // 1=至少一层已解析（四参出）；0=无图/全失败/空宿主
+    public delegate* unmanaged<int, int, uint, int> TilemapGetTile;            // 瓦片号（tileset 下标）；-1=无图/未解析/未画/越界/无此层
+    public delegate* unmanaged<int, int, int> TilemapIsWalkable;               // 1=可走/0=墙·图外；无图/全失败=1（引擎钳制旁路口径）
+    public delegate* unmanaged<byte*, int> TilemapLayerId;                     // 稳定 layerId（1 起）；0=无此层/空名/空宿主
 }
 
 /// <summary>场景档案快照（与 C++ lemon::scripting::SceneInfoC 逐字节一致；
@@ -534,25 +536,37 @@ internal static unsafe class Native
         return Api.AnimEventIdByName(p);
     }
 
-    // ---- M9 批②（Lemon.Tilemap；旧宿主未注册 = 判空降级，与 C++ 空宿主口径一致）----
+    // ---- M9 批②（Lemon.Tilemap；旧宿主未注册 = 判空降级，与 C++ 空宿主口径一致）；
+    // M12 批③ 多层（ADR-027 D9）----
 
-    internal static unsafe bool TilemapInfo(out int w, out int h, out int cell)
+    internal static unsafe bool TilemapInfo(out int w, out int h, out int cell,
+                                            out int layerCount)
     {
         w = 0;
         h = 0;
         cell = 0;
+        layerCount = 0;
         if (Api.TilemapInfo == null) return false;
-        int ww = 0, hh = 0, cc = 0;
-        if (Api.TilemapInfo(&ww, &hh, &cc) != 1) return false;
+        int ww = 0, hh = 0, cc = 0, lc = 0;
+        if (Api.TilemapInfo(&ww, &hh, &cc, &lc) != 1) return false;
         w = ww;
         h = hh;
         cell = cc;
+        layerCount = lc;
         return true;
     }
 
-    internal static int TilemapGetTile(int x, int y)
-        => Api.TilemapGetTile != null ? Api.TilemapGetTile(x, y) : -1;
+    internal static int TilemapGetTile(int x, int y, uint layerId)
+        => Api.TilemapGetTile != null ? Api.TilemapGetTile(x, y, layerId) : -1;
 
     internal static int TilemapIsWalkable(int x, int y)
         => Api.TilemapIsWalkable != null ? Api.TilemapIsWalkable(x, y) : 1;
+
+    internal static unsafe int TilemapLayerId(string name)
+    {
+        if (Api.TilemapLayerId == null || string.IsNullOrEmpty(name)) return 0;
+        byte* p = stackalloc byte[64];
+        CopyUtf8(name, p, 63);
+        return Api.TilemapLayerId(p);
+    }
 }

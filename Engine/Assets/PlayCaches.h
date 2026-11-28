@@ -48,20 +48,23 @@ void BuildControllerCache(ecs::World& world, const PlayCacheSource& src);
 /// 配置表（.tab → TableStore 全字符串格）。EditorContext::BuildPlayTableCache 同源。
 void BuildTableCache(ecs::World& world, const PlayCacheSource& src);
 
-/// tilemap 解析统计（M9 批②；聚合告警归调用方，SpriteRefStats 同款纪律）
+/// tilemap 解析统计（M9 批②；M12 批③ 逐层化——计数按层累计；聚合告警归调用方，
+/// SpriteRefStats 同款纪律）
 struct TilemapResolveStats {
-    uint32_t danglingTileset = 0;  // tileset 查无/不可读/坏档 → resolved=false
-    uint32_t outOfDomain = 0;      // 场景 tiles 值域越界 → resolved=false（ADR S2 第二级）
-    uint32_t danglingSprites = 0;  // 个别瓦 sprite 悬空 → resolved=true，该瓦不渲染
+    uint32_t danglingTileset = 0;  // 层 tileset 查无/不可读/坏档 → 该层 resolved=false
+    uint32_t outOfDomain = 0;      // 层内 tiles 越 tileset 值域 → 该层拒载（ADR S2 第二级）
+    uint32_t danglingSprites = 0;  // 个别瓦 sprite 悬空 → 该层 resolved=true，该瓦不渲染
 };
 
-/// tilemap tileset 解析 + walkable/chunk 派生（M9 批②；ADR-021 D1/D5/S3）。
-/// 无 tilemap = no-op 零统计。失败分级（批② D-②b）：tileset 级失败 = resolved
-/// false（无渲染无钳制）；瓦级 sprite 悬空 = resolved true + 计数（渲染跳过该瓦，
-/// 碰撞仍依 solid）。幂等：重解析 bump resolveEpoch + chunkEpoch 全置（消费侧
-/// SceneExtractor 按 epoch 差重建）。接线点 = 一切 SceneArchive 全量装载之后
-/// （编辑器 OpenScene/EnterPlay/ExitPlay/Recovery/结构Undo/换场 afterBuild；
-/// 运行时初装/afterBuild——派生缓存不入档，快照重建必须重解析）。
+/// tilemap 逐层 tileset 解析 + 合并 walkable/chunk 派生（M9 批②；M12 批③ 多层，
+/// ADR-027 D1/D5/D6）。无 tilemap = no-op 零统计。失败分级：层级失败 = 该层
+/// resolved=false（不渲染不碰撞 + 红字带层名）；瓦级 sprite 悬空 = 该层 resolved
+/// true + 计数（渲染跳过该瓦，碰撞仍依 solid）。合并 walkable 只算「碰撞 ∧ 启用 ∧
+/// 已解析」层；无此类层 = 全可走 + 钳制旁路。幂等：重解析 bump resolveEpoch +
+/// 各层 chunkEpoch 全置；仅当合并碰撞面真变时 bump collisionEpoch 并清 nav。
+/// 接线点 = 一切 SceneArchive 全量装载之后（编辑器 OpenScene/EnterPlay/ExitPlay/
+/// Recovery/结构Undo/换场 afterBuild；运行时初装/afterBuild——派生缓存不入档，
+/// 快照重建必须重解析）。
 TilemapResolveStats ResolveTilemap(ecs::Scene& scene, const PlayCacheSource& src);
 
 } // namespace lemon::assets

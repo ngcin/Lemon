@@ -105,7 +105,9 @@ uint64_t NavSignature(const TilemapData& tm, const NavInputs& rawIn) {
     };
     const uint64_t dims[2] = {tm.w, tm.h};
     mix(dims, sizeof dims);
-    const uint64_t epoch = tm.resolveEpoch;
+    // M12 批③（ADR-027 D5）：地形签名 = 合并碰撞面代数——改非碰撞层 / 拖序 /
+    // 重命名不触发流场重建；落笔/重解析仅当合并 walkable 真变时 bump。
+    const uint64_t epoch = tm.collisionEpoch;
     mix(&epoch, sizeof epoch);
     const uint64_t counts[2] = {in.goals.size(), in.blockers.size()};
     mix(counts, sizeof counts);
