@@ -1,5 +1,13 @@
 # WIP（冷启动文件——永远只记当前态）
 
+- **2026-11-28 流程批 G1 分级门禁 ✅ 机器面（方案待追认）**：`tools/gate.sh` l0/l1/l2——
+  l0 = 构建 + 回归 quick（实测 33.6s）；l1 = 按改动面（`AREA_TABLE`）选受影响回归步 +
+  改到确定性核心才带金回放；l2 = `ci-daily.sh` 全量，批收口必过。回归脚本新增
+  `--only <步 id>`（`--list` 查 id）/ 每步耗时台账 `build/ci-reports/regress-timing.tsv`；
+  `tools/replay-golden.sh` = 金回放档表单源。首测：full 48 步 **6m39s** 全绿、金回放三档
+  293s——**单次全链 ≈ 12 分钟，「1 小时」来自整链重跑与手拼**。回归红先 `--only` 隔离
+  复跑。[DevLog](docs/DevLog/2026-11-28-tiered-gate.md)。**待用户：方案追认 + 金回放
+  sim-mt `--threads` 口径裁决。**
 - **2026-11-28 编辑器图层面（M12 批⑤a/⑤b）✅ 机器面**：`EditorContext` 图层选中/活动层/
   会话锁（与实体选中互斥、换场景清）；`Editor/Layers/TilemapLayerOps`（建/复/删/改名/
   拖序/order 重算/越界回落/清空）；层级「瓦片地图」组 + 层行（眼睛/锁/活动徽标）+ 拖序

@@ -14,6 +14,13 @@ ci-daily 末尾逐步回放比对。
 
 判读：`replay=PASS mismatches=0`（exit 0）；格式 `LREPLAY1` 文本可 diff。
 
+参数面单源 = `tools/replay-golden.sh`（`[sim-st|sim-mt|script|sim]…`，不带 = 三档全跑）：
+`ci-daily.sh` 末段与分级门禁 `tools/gate.sh l1`（改到确定性核心才带）都调它，每档带耗时。
+
+> **待裁决（2026-11-28）**：本表写 sim-mt「同上去 `--threads 8`」，而脚本口径一直是
+> 不带 `--threads`（默认线程数）且全绿。两者本轮均未改动，见
+> [DevLog](../../docs/DevLog/2026-11-28-tiered-gate.md) §5。
+
 ## 换代（重录）规程
 
 判定口径 = [09-Testing §6.8](../../docs/EngineDesign/09-Testing.md) 先例族：

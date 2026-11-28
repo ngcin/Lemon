@@ -651,6 +651,17 @@ lightRT 低分辨率档。
   Distinct>=3 判据下限，语义不变）；③ ~~`bench-sim` 录制模式 avg>8ms 混入
   退出码~~ ✅ 批⑧（`--no-gate` 纯诊断档；默认门禁与回放 hash 门禁不动）。
 
+- **分级门禁（2026-11-28 落地；AGENTS.md「分级脚本 L0/L1 待建」兑现）**：
+  `tools/gate.sh l0|l1|l2`——l0 = 增量构建 + `editor-regression.sh quick`（首测 33.6s）；
+  l1 = l0 的步 + 按改动面（`git diff <base>` + 未跟踪）选出的回归步 + 金回放（改到
+  确定性核心才带；档表单源 `tools/replay-golden.sh`）；l2 = `ci-daily.sh` 全量，批收口
+  必过。回归脚本新增 `--only <步 id>`（`--list` 查 id；夹具随消费步自动建；未知 id 即红）
+  与每步耗时台账 `build/ci-reports/regress-timing.tsv`——首测 full 48 步 **6m39s**
+  （smoke-td 1m54s + template-chain 1m08s 占 46%）、金回放三档 **293s**。L1 是「少跑无关
+  步」不是「降低判据」：选中步与 full 同源，未入表路径一律升级 full，映射表与 `--list`
+  失配即红；回归红先 `--only` 隔离复跑。实测与映射表见
+  [DevLog](../DevLog/2026-11-28-tiered-gate.md)。
+
 - **包完整性校验预算门（M7b 批② 2026-11-16 落地；ADR-022 D5）**：包形态启动全量
   校验（`manifest.pkg.json` files[] 逐件 FNV1a64 对账，`VerifyPkgIntegrity`）耗时进
   `包完整性校验过：N 件 X MiB Y ms` 日志行（读数位即测量位）。**svr-test 实包实测
