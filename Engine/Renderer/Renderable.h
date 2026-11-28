@@ -237,8 +237,10 @@ private:
         uint32_t atlasIndex;
         uint32_t count, cursor;
         // 桶序与快路径统计（准备段归并时累计，视口无关）：minOrder = 桶内最小 order
-        //（偏置值），桶序按（layer, minOrder, hash）；桶内 order 全同的可见桶各自恰
-        // 成一段 → 序列天然按 (layer, order) 非降，Extract 免扫包
+        //（偏置值）。可见桶 order 全同时桶序 =（layer, minOrder, hash）——桶内全同
+        // 的可见桶各自恰成一段 → 序列天然按 (layer, order) 非降，Extract 免扫包；有
+        // 可见桶 order 不全同时桶序 =（layer, hash），minOrder 不参与（M12 批⑥：按
+        // Y 排序时每页最小 order 逐帧变化，参与桶序会让同序跨页并列翻面）
         uint32_t firstOrder = 0;
         uint32_t minOrder = 0xFFFF;
         bool orderUniform = true;

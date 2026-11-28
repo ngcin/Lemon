@@ -644,11 +644,18 @@ void TestSortExactCrossPage() {
         Expect(pk.size() == 3 && switches == 1,
                "exact-sort: equal (layer, order) packets stay grouped per atlas page");
     }
-    // ④b 并列合成最短段 A0 A1 B1：order 1 的两页并列，桶序按最小 order → 页 0 在前
-    //    （p0 最小 order 0 < p1 最小 order 1），页 0 两个包连成一段
-    sameTrail(run("ties-merge", {{sprA, 0, 0}, {sprA, 1, 0}, {sprB, 1, 0}}),
-              {{0, 0}, {0, 1}, {1, 1}},
-              "exact-sort: ties follow bucket (min-order) order and merge into one run");
+    // ④b 混合 order：桶序不再带 minOrder（M12 批⑥）——order 0 的页 0 包必在最前，
+    //    order 1 的两页并列按两页批键哈希定先后（哈希现算比较，不写死页号）
+    {
+        const uint64_t h0 = MakeBatchKey(0, BlendKind::Alpha, FilterKind::Linear, 0).hash;
+        const uint64_t h1 = MakeBatchKey(1, BlendKind::Alpha, FilterKind::Linear, 0).hash;
+        const auto pk = run("ties-merge", {{sprA, 0, 0}, {sprA, 1, 0}, {sprB, 1, 0}});
+        bool ok = pk.size() == 3 && PktPage(pk[0]) == 0 && PktOrder(pk[0]) == 0 &&
+                  PktOrder(pk[1]) == 1 && PktOrder(pk[2]) == 1 &&
+                  PktPage(pk[1]) != PktPage(pk[2]);
+        ok = ok && (PktPage(pk[1]) == 0 ? h0 : h1) < (PktPage(pk[2]) == 0 ? h0 : h1);
+        Expect(ok, "exact-sort: order-0 first, order-1 tie follows batch-key hash order");
+    }
     // ④c 两页各占 order 0 与 2：严格按 order 排必然交错（4 段）——但每个 order 值
     //    内同页相邻，且两页先后在两个 order 值上一致
     {
@@ -674,10 +681,11 @@ void TestSortExactCrossPage() {
 }
 
 // ADR-026 D1/D2/D4 孪生对拍：Extract 的包序列 vs 测试侧独立复算的期望序。
-// 引擎 = 桶序（layer, 桶内最小 order, 批键哈希）搬运 → 桶内池序 → 按 (layer, order)
-// 稳定计数排序 ⇔ 全序键（layer, order, 桶序秩, 池下标）。三页 × 多 order × 两层 ×
-// 槽回收（池序 ≠ 创建序）；偶数 seed 全同 order（快路径）、奇数 seed 混合 order
-//（计数排序路径）。逐 seed 聚合断言（checks 台账不按包数膨胀）
+// 引擎 = 桶序搬运 → 桶内池序 → 按 (layer, order) 稳定计数排序 ⇔ 全序键（layer,
+// order, 桶序秩, 池下标）。桶序随引擎规则二选一（M12 批⑥）：可见桶 order 全同
+//（偶数 seed，快路径）=（layer, 桶内最小 order, 批键哈希）；有可见桶 order 不全同
+//（奇数 seed，计数排序路径）=（layer, 批键哈希），minOrder 不参与。三页 × 多 order
+// × 两层 × 槽回收（池序 ≠ 创建序）。逐 seed 聚合断言（checks 台账不按包数膨胀）
 void TestSortExactTwin() {
     AtlasRegistry atlas;
     std::vector<uint32_t> sprites;
@@ -717,19 +725,27 @@ void TestSortExactTwin() {
         }
         for (int i = 0; i < 120; ++i) spawn();
 
-        // 期望序。桶 =（页, 层）共 6 个；桶内最小 order；桶序 =（layer, minOrder,
-        // 批键哈希）的名次
+        // 期望序。桶 =（页, 层）共 6 个；桶序随引擎规则二选一（M12 批⑥）：可见桶
+        //（无视口 = 全部 live）order 全同 =（layer, minOrder, 批键哈希），有桶混合
+        // order =（layer, 批键哈希）——minOrder 退出
         auto bucketOf = [](const Rec& r) { return r.layer * 3 + r.page; };
         int minOrder[6] = {100, 100, 100, 100, 100, 100};
-        for (const Rec& r : live)
-            minOrder[bucketOf(r)] = std::min(minOrder[bucketOf(r)], r.order);
+        int maxOrder[6] = {-100, -100, -100, -100, -100, -100};
+        for (const Rec& r : live) {
+            const int b = bucketOf(r);
+            minOrder[b] = std::min(minOrder[b], r.order);
+            maxOrder[b] = std::max(maxOrder[b], r.order);
+        }
+        bool uniformTies = true; // 可见桶 order 全同 = 快路径桶序（带 minOrder）
+        for (int b = 0; b < 6; ++b)
+            if (minOrder[b] != 100 && minOrder[b] != maxOrder[b]) uniformTies = false;
         int bucket[6] = {0, 1, 2, 3, 4, 5};
         auto bucketKey = [&](int b) {
             return MakeBatchKey(b % 3, BlendKind::Alpha, FilterKind::Linear, b / 3).hash;
         };
         std::sort(bucket, bucket + 6, [&](int a, int b) {
             if (a / 3 != b / 3) return a / 3 < b / 3;
-            if (minOrder[a] != minOrder[b]) return minOrder[a] < minOrder[b];
+            if (uniformTies && minOrder[a] != minOrder[b]) return minOrder[a] < minOrder[b];
             return bucketKey(a) < bucketKey(b);
         });
         int rankOf[6] = {};
@@ -755,6 +771,49 @@ void TestSortExactTwin() {
         for (size_t i = 0; ok && i < pk.size(); ++i) ok = PktTag(pk2[i]) == PktTag(pk[i]);
         Expect(ok, "exact-sort twin: packet sequence frame-stable");
     }
+}
+
+// M12 批⑥（ADR-026 D4 补强）：同 (layer, order) 的跨页并列在混合 order 场景按批键
+// 哈希固定先后，不随两页当帧最小 order 翻面。夹具 = 两页四精灵（p0: 10, 20；p1:
+// 5, 20）：把 p0 的 order 10 改成 1 后，两页最小 order 的领先关系互换（p1 前 → p0
+// 前）；旧桶序（layer, minOrder, hash）会让 order 20 并列跟着翻面，新桶序（layer,
+// hash）不变。注意 SetSort 不失效准备缓存——改序后须 BeginSimTick 再 Extract
+void TestSortTiePageStable() {
+    AtlasRegistry atlas;
+    atlas.RegisterAtlas(0, rhi::Texture{1}, 64, 64);
+    atlas.RegisterAtlas(1, rhi::Texture{2}, 64, 64);
+    const uint32_t sprA = atlas.AddSprite(0, 0, 0, 16, 16);
+    const uint32_t sprB = atlas.AddSprite(1, 0, 0, 16, 16);
+    RenderableManager rm;
+    auto create = [&](uint32_t spr, int16_t order) {
+        RenderableDesc d;
+        d.spriteId = spr;
+        d.order = order;
+        return rm.Create(d);
+    };
+    const uint32_t r10 = create(sprA, 10); // p0/o10 —— 改序主角（10 → 1）
+    create(sprA, 20);                      // p0/o20 —— 跨页并列成员
+    create(sprB, 5);                       // p1/o5  —— 原最小 order 领先页
+    create(sprB, 20);                      // p1/o20 —— 跨页并列成员
+    const uint64_t h0 = MakeBatchKey(0, BlendKind::Alpha, FilterKind::Linear, 0).hash;
+    const uint64_t h1 = MakeBatchKey(1, BlendKind::Alpha, FilterKind::Linear, 0).hash;
+    auto tiePages = [](std::span<const SpritePacket> pk) { // 末两包 = order 20 并列
+        return std::pair<int, int>{PktPage(pk[2]), PktPage(pk[3])};
+    };
+    const auto pk1 = rm.Extract(atlas, 1.0f); // 无视口 → 无剔除
+    Expect(pk1.size() == 4 && PktOrder(pk1[2]) == 20 && PktOrder(pk1[3]) == 20,
+           "tie-page-stable: fixture draws 5,10,20,20 with the tie last");
+    const auto x = tiePages(pk1);
+    Expect((x.first == 0 ? h0 : h1) < (x.second == 0 ? h0 : h1),
+           "tie-page-stable: order-20 tie follows batch-key hash order");
+    rm.SetSort(r10, 0, 1); // p0 最小 order 10 → 1：两页领先关系互换（p1 前 → p0 前）
+    rm.BeginSimTick();     // SetSort 不失效准备缓存——手动失效再重 Extract
+    const auto pk2 = rm.Extract(atlas, 1.0f);
+    Expect(pk2.size() == 4 && PktOrder(pk2[0]) == 1 && PktOrder(pk2[1]) == 5 &&
+               PktOrder(pk2[2]) == 20 && PktOrder(pk2[3]) == 20,
+           "tie-page-stable: orders resorted to 1,5,20,20 after the change");
+    const auto x2 = tiePages(pk2);
+    Expect(x2 == x, "tie-page-stable: cross-page tie order survives the min-order flip");
 }
 
 // ADR-026 S1：Stats.segments = 绘制段数（Bake 同判据：相邻包批键不同 = 换段）。
@@ -1752,6 +1811,7 @@ void RunRendererTests() {
     TestRenderableExtractOrder();
     TestSortExactCrossPage(); // M12 批①：ADR-026 跨页精确排序 + 并列成段 + 多层逐层
     TestSortExactTwin();      // M12 批①：包序列 vs 独立复算期望序（多页/多层/槽回收）
+    TestSortTiePageStable();  // M12 批⑥：跨页同 order 并列不随两页最小 order 翻面
     TestSortStatsSegments();  // M12 批①：Stats.segments（快路径 = 可见桶数 / 重排后计数）
     TestYSortExtract();       // M12 批②：ADR-026 D3 按 Y 排序（换算/未勾不变/G5 翻转/并列稳定）
     TestRenderableExtractParallel();

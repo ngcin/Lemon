@@ -386,26 +386,42 @@ std::span<const SpritePacket> RenderableManager::Extract(const AtlasRegistry& at
         }
     };
 
-    // 桶的搬运序（ADR-026 D2）=（layer, 桶内最小 order, hash）。桶序不再是绘制序——
-    // 绘制序由下方全局排序定，桶序只决定两件事：并列成段时谁在前，以及「可见桶
-    // order 全同」的常见场景是否天然有序（快路径免扫包）。首遇序会让先创建的高层
-    // 整桶排到低层前面，同样不可用
-    uint8_t order[kMaxSpriteKeys];
-    for (uint32_t si = 0; si < slotCount_; ++si) order[si] = (uint8_t)si;
-    std::sort(order, order + slotCount_, [&](uint8_t a, uint8_t b) {
-        const KeySlot& sa = slots_[a];
-        const KeySlot& sb = slots_[b];
-        return sa.key.layer != sb.key.layer ? sa.key.layer < sb.key.layer
-               : sa.minOrder != sb.minOrder ? sa.minOrder < sb.minOrder
-                                            : sa.key.hash < sb.key.hash;
-    });
-
     const bool useJobs = jobs != nullptr && prepCount >= 1024;
     if (useJobs) {
         jobs->ParallelFor(chunkCount, kChunkGrain, countChunk);
     } else {
         countChunk(0, chunkCount);
     }
+
+    // 桶的搬运序（ADR-026 D2/D4）按「本视口可见桶的 order 是否全同」二选一：全同
+    //（常见）=（layer, 桶内最小 order, hash）——每桶恰一段、段间按 minOrder 递增，
+    // 序列天然有序（快路径免扫包）；有可见桶 order 不全同 =（layer, hash），minOrder
+    // 退出。按 Y 排序时每页最小 order 就是该页当帧最小 Y、逐帧变化，若让它参与桶序，
+    // 同 (layer, order) 的跨页并列会随两页最小 Y 互穿整体翻面；只按哈希则并列先后在
+    // 页的生命周期内恒定（M12 批⑥）。判定必须用本视口可见合计——先归并（countChunk
+    // 已产出逐 chunk 行；slots_.count 段首已清零，就地累加），再判「有无可见非全同
+    // 桶」，与桶序紧邻同源。桶序不再是绘制序——绘制序由下方全局排序定，桶序只决定
+    // 并列成段时谁在前。首遇序会让先创建的高层整桶排到低层前面，同样不可用
+    for (uint32_t ci = 0; ci < chunkCount; ++ci) {
+        const uint32_t* row = &chunkSlotCounts_[(size_t)ci * kMaxSpriteKeys];
+        for (uint32_t si = 0; si < slotCount_; ++si) slots_[si].count += row[si];
+    }
+    bool uniformTies = true; // 可见桶 order 全同 = 快路径桶序（带 minOrder）
+    for (uint32_t si = 0; si < slotCount_; ++si) {
+        if (slots_[si].count != 0 && !slots_[si].orderUniform) {
+            uniformTies = false;
+            break;
+        }
+    }
+    uint8_t order[kMaxSpriteKeys];
+    for (uint32_t si = 0; si < slotCount_; ++si) order[si] = (uint8_t)si;
+    std::sort(order, order + slotCount_, [&](uint8_t a, uint8_t b) {
+        const KeySlot& sa = slots_[a];
+        const KeySlot& sb = slots_[b];
+        return sa.key.layer != sb.key.layer ? sa.key.layer < sb.key.layer
+               : uniformTies && sa.minOrder != sb.minOrder ? sa.minOrder < sb.minOrder
+                                                           : sa.key.hash < sb.key.hash;
+    });
 
     // 串行前缀：可见计数 → 桶起点；chunk 行改写为该 chunk 在桶内的起始游标
     uint32_t offset = 0;
@@ -445,11 +461,12 @@ std::span<const SpritePacket> RenderableManager::Extract(const AtlasRegistry& at
 
     // ---- 全局排序（ADR-026 D1/D2/D4）：sortingLayer → order → 并列稳定 ----------
     // 绘制序的唯一契约 = 包序列按 (layer, order) 非降；并列保持分桶搬运序（桶序 →
-    // 桶内池序）。快路径：可见桶 order 全同 ⇒ 每桶恰一段、段间按 minOrder 递增 ⇒
-    // 序列已有序，不扫包——不开 Y 排序的常态零成本（取代 E5 的桶内排序门控；桶内
-    // stable_sort 已退役，不与本排序叠加）。否则逐层检查：序列已按层成段，层内已
-    // 按 order 非降则跳过，不然稳定计数排序（O(n + 值域)；朴素 std::sort 在 5 万可见
-    // 包上 +3.3ms，见排序 spike 报告）
+    // 桶内池序；混合 order 时桶序 =（layer, hash），minOrder 不参与——见上）。快路径：
+    // 可见桶 order 全同 ⇒ 每桶恰一段、段间按 minOrder 递增 ⇒ 序列已有序，不扫包——
+    // 不开 Y 排序的常态零成本（取代 E5 的桶内排序门控；桶内 stable_sort 已退役，不与
+    // 本排序叠加）。否则逐层检查：序列已按层成段，层内已按 order 非降则跳过，不然
+    // 稳定计数排序（O(n + 值域)；朴素 std::sort 在 5 万可见包上 +3.3ms，见排序 spike
+    // 报告）
     bool needScan = false;
     uint32_t segments = 0;
     for (uint32_t si = 0; si < slotCount_; ++si) {
