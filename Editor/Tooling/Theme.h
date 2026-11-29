@@ -48,10 +48,15 @@ inline constexpr ImVec4 kAddCellBorder{0.450f, 0.550f, 0.650f, 0.600f};      // 
 inline constexpr ImVec4 kAddCellText{0.600f, 0.700f, 0.800f, 1.00f};         // #99B3CC 「+」尾格文字
 inline constexpr ImVec4 kThumbPlaceholderBg{0.240f, 0.240f, 0.250f, 1.00f};  // #3D3D40 缩略图缺失占位
 
+// ---- 资产类型 tint（M15 批①评审收编：原 AssetBrowserPanel.cpp 局部色，等色）----
+inline constexpr ImVec4 kAssetRmlTint{0.616f, 0.533f, 0.902f, 1.00f};   // #9D88E6 UI 文档（紫罗兰，与 Prefab 蓝区分）
+inline constexpr ImVec4 kAssetRcssTint{0.839f, 0.522f, 0.757f, 1.00f};  // #D685C1 UI 样式（品红）
+inline constexpr ImVec4 kAssetAudioTint{0.361f, 0.804f, 0.769f, 1.00f}; // #5CCDC4 音频（青）
+
 // ---- 圆角/内距 ----
 inline constexpr float kRounding = 3.0f; // 全控件统一（窗 4 / 控件 3，Unity 近似）
 
-// ---- 语义尺寸（M15 批①；ADR-030 S1，后续批消费）----
+// ---- 语义尺寸（M15 批①；ADR-030 S1。kPad / kGap 已接 WindowPadding / ItemSpacing，其余后续批消费）----
 inline constexpr float kMenuH = 28.0f;
 inline constexpr float kToolbarH = 38.0f;
 inline constexpr float kTabsH = 30.0f;
@@ -66,7 +71,7 @@ inline constexpr float kGap = 8.0f;
 inline constexpr float kFontPrimary = 16.0f;
 inline constexpr float kFontSecondary = 13.0f;
 
-// ---- 样式接线（M15 批①；值 = 现状，批① 仅 FrameBorderSize 0→1）----
+// ---- 样式接线（M15 批①；值 = 现状。本批行为改动只有两处：FrameBorderSize 0→1、ScrollbarPadding 4 + 轨道透明）----
 inline constexpr float kWindowRounding = 4.0f;
 inline constexpr float kTabRounding = 4.0f;
 inline constexpr float kScrollbarRounding = 3.0f;

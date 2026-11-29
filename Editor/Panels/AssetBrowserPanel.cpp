@@ -97,18 +97,16 @@ IconKind TypeIcon(AssetType t) {
 }
 
 ImVec4 TypeTint(AssetType t) {
-    // 批③b UI 文档/样式 = 紫罗兰/品红（既有色板外新调，与 Prefab 蓝区分）
-    static const ImVec4 kRmlTint{0.616f, 0.533f, 0.902f, 1.0f};
-    static const ImVec4 kRcssTint{0.839f, 0.522f, 0.757f, 1.0f};
-    static const ImVec4 kAudioTint{0.361f, 0.804f, 0.769f, 1.0f}; // 青 = 音频（批①）
+    // 批③b UI 文档/样式 = 紫罗兰/品红（既有色板外新调，与 Prefab 蓝区分）；青 = 音频（批①）
+    // ——三者色值在 Theme.h「资产类型 tint」
     switch (t) {
         case AssetType::Prefab: return theme::kAccent;
         case AssetType::Script: return theme::kTextOk;
         case AssetType::Table: return theme::kTextWarn; // 琥珀 = 数据表（M6a 批②）
         case AssetType::AnimSet: return theme::kAccentDim; // 亮蓝灰 = 动画集（T3c）
-        case AssetType::Rml: return kRmlTint;
-        case AssetType::Rcss: return kRcssTint;
-        case AssetType::Audio: return kAudioTint;
+        case AssetType::Rml: return theme::kAssetRmlTint;
+        case AssetType::Rcss: return theme::kAssetRcssTint;
+        case AssetType::Audio: return theme::kAssetAudioTint;
         default: return theme::kTextDim;
     }
 }
