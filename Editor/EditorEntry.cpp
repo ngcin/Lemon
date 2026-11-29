@@ -122,8 +122,8 @@ int main(int argc, char** argv) {
                                                    // 冲击波三断言 + 关灯帧逐位同 + 三档
         else if (!std::strcmp(argv[i], "--smoke-hidpi"))
             launch.smokeHidpi = launch.smoke = true; // review 2026-11-02 F12：HiDPI 密度
-                                                     // 路径防回归（像素=逻辑×密度 + 16pt
-                                                     // 设计值；须在无 LEMON_NO_HIGHDPI 的
+                                                     // 路径防回归（像素=逻辑×密度 + 设计
+                                                     // 行高；须在无 LEMON_NO_HIGHDPI 的
                                                      // 进程跑——回归脚本专步 unset）
         else if (!std::strcmp(argv[i], "--smoke-tilemap"))
             launch.smokeTilemap = launch.smoke = true; // M9 批②：tilemap 竖切冒烟

@@ -3,11 +3,14 @@
 // 只做 Vulkan 句柄的取得与传递，不创建/销毁任何引擎资源。
 #include "App/ImGuiBackend.h"
 
+#include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
-#include <fstream>
 #include <vector>
+
+#include "App/FontStack.h"
 
 #include <SDL3/SDL.h>
 #include <vulkan/vulkan.h>
@@ -26,10 +29,14 @@
 namespace lemon::editor {
 
 // ------------------------------------------------------------- 字体来源 ----
-// 运行时加载系统 CJK 字体（TrueType 轮廓；stb_truetype 不支持 CFF）。
-// 内嵌 OFL 字体子集是打包项（05 §10 / M4.md §2.3），开发期用系统字体
-// 满足冒烟红线；此处按平台给出候选列表，取首个可加载者。
-static const char* kCjkFontCandidates[] = {
+// M15 批③ / ADR-030 K2：系统字体栈，不内嵌字体（M4 规划 §2.3 的 OFL 子集条已关闭）。
+//   macOS = PingFang SC（中文主源）+ SFNS.ttf（拉丁 / 数字，merge 并入；
+//           主源用 GlyphExcludeRanges 让出 Basic Latin + Latin-1，见 imgui 1.92 合并机制）
+//   Windows = 微软雅黑；Linux 维持原有候选表。
+// 字号按行高换算：ImGui 1.92 的 FontSize = 行高，字面 N px 需 size = N × factor；
+// factor 由 FontStack 运行时实测（与 imgui_draw.cpp 的 stbtt 后端同源）。
+// stb_truetype 不支持 CFF —— FontStack 预检失败即换下一候选。
+static const char* kCjkFallbackCandidates[] = {
 #if defined(__APPLE__)
     "/System/Library/Fonts/STHeiti Light.ttc",   // 华文黑体（TrueType，Apple 系统）
     "/System/Library/Fonts/STHeiti Medium.ttc",
@@ -40,19 +47,59 @@ static const char* kCjkFontCandidates[] = {
     "C:\\Windows\\Fonts\\simhei.ttf",
 #else
     "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc",
-    "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc", // 可能 CFF，加载失败自动跳过
+    "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc", // 可能 CFF，预检失败自动跳过
 #endif
 };
 
-static bool ReadFileBytes(const char* path, std::vector<char>& out) {
-    std::ifstream f(path, std::ios::binary | std::ios::ate);
-    if (!f) return false;
-    std::streampos size = f.tellg();
-    if (size <= 0 || size > 64 * 1024 * 1024) return false;
-    f.seekg(0, std::ios::beg);
-    out.resize((size_t)size);
-    f.read(out.data(), size);
-    return f.good() || f.eof();
+#if defined(__APPLE__)
+// PingFang 不在 /System/Library/Fonts/，而在按需资产的哈希目录：
+// com_apple_MobileAsset_Font7/<sha>.asset/AssetData/PingFang.ttc（枚举 + 排序保证确定性）。
+static bool FindPingFangPath(std::string& out) {
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    const fs::path base("/System/Library/AssetsV2/com_apple_MobileAsset_Font7");
+    std::vector<fs::path> dirs;
+    for (fs::directory_iterator it(base, ec), end; !ec && it != end; it.increment(ec))
+        dirs.push_back(it->path());
+    std::sort(dirs.begin(), dirs.end());
+    for (const fs::path& d : dirs) {
+        const fs::path p = d / "AssetData" / "PingFang.ttc";
+        std::error_code fec;
+        if (fs::is_regular_file(p, fec)) {
+            out = p.string();
+            return true;
+        }
+    }
+    return false;
+}
+#endif
+
+static bool LoadPrimaryFont(fontstack::Face& face) {
+#if defined(__APPLE__)
+    std::string pingFang;
+    // SC Regular 之外不取（误取 HK / TC face 不如直接换下一候选）
+    if (FindPingFangPath(pingFang) &&
+        fontstack::LoadFace(pingFang, "PingFang SC", "Regular", /*face0Fallback=*/false, face))
+        return true;
+#endif
+#if defined(_WIN32)
+    if (fontstack::LoadFace("C:\\Windows\\Fonts\\msyh.ttc", "Microsoft YaHei", "Regular",
+                            /*face0Fallback=*/true, face))
+        return true;
+#endif
+    for (const char* path : kCjkFallbackCandidates) {
+        if (fontstack::LoadFace(path, {}, {}, /*face0Fallback=*/true, face)) return true;
+    }
+    return false;
+}
+
+static bool LoadLatinFont(fontstack::Face& face) {
+#if defined(__APPLE__)
+    return fontstack::LoadFace("/System/Library/Fonts/SFNS.ttf", {}, {}, true, face);
+#else
+    (void)face;
+    return false;
+#endif
 }
 
 // F32：VkFormat 单源映射经 rhi::VulkanFormatValue（原本地复制件删除——M8 实付
@@ -69,7 +116,8 @@ static int s_wheelTicks = 0;
 struct ImGuiBackend::Impl {
     Window* window = nullptr;
     rhi::Device* device = nullptr;
-    std::vector<char> fontData;   // 字体字节（FontDataOwnedByAtlas=false，自行持有）
+    fontstack::Face primaryFont; // 中文主源（ImGui 首个非 merge 源；字节由本 Impl 持有）
+    fontstack::Face latinFont;   // 拉丁 / 数字 merge 源（macOS = SFNS；可缺省）
     bool cjkLoaded = false;
     float scale = 1.0f;
     std::string iniFilename;      // io.IniFilename 指向本串，须长寿
@@ -141,22 +189,52 @@ struct ImGuiBackend::Impl {
         ImGui_ImplVulkan_Shutdown();
     }
 
-    void RebuildFonts(float scale) {
+    void RebuildFonts() {
         ImGuiIO& io = ImGui::GetIO();
         io.Fonts->Clear();
-        if (!fontData.empty()) {
+
+        // 拉丁 / 数字交给系统 UI 字体：主源排除这两段（ImGui 1.92 的合并重叠机制），
+        // 其余（CJK 标点 / 中文 / 省略号）留在 PingFang 主源。
+        static const ImWchar kLatinRanges[] = {0x0020, 0x00FF, 0};
+        static const ImWchar kLatinExclude[] = {0x0020, 0x007E, 0x00A0, 0x00FF, 0};
+
+        if (primaryFont.Valid()) {
+            // 设计字面 16 / 13 → 行高（1.92 FontSize，只收整数）：size = 字面 × factor
+            const float primaryPx =
+                std::round(theme::kFontPrimaryEm * primaryFont.lineFactor);
+            const float secondaryPx =
+                std::round(theme::kFontSecondaryEm * primaryFont.lineFactor);
             ImFontConfig cfg;
             cfg.FontDataOwnedByAtlas = false; // 字节由本 Impl 持有，防双释放
-            cfg.FontNo = 0;                   // TTC 首字体
-            // 字号恒为设计值 16pt——显示密度由 1.92 核心自动栅格（NewFrame 按
-            // FramebufferScale 置 FontRasterizerDensity，见 ApplyScale 批⑧ 注）；
-            // 含 ASCII + 2500 常用简体（05 §10）
-            io.Fonts->AddFontFromMemoryTTF(fontData.data(), (int)fontData.size(),
-                                           16.0f * scale, &cfg,
+            cfg.FontNo = (ImU32)primaryFont.index;
+            cfg.GlyphExcludeRanges = latinFont.Valid() ? kLatinExclude : nullptr;
+            // 显示密度由 1.92 核心自动栅格（NewFrame 按 FramebufferScale 置
+            // FontRasterizerDensity，见 ApplyScale 批⑧ 注）；含 2500 常用简体（05 §10）
+            io.Fonts->AddFontFromMemoryTTF(primaryFont.data.data(),
+                                           (int)primaryFont.data.size(), primaryPx, &cfg,
                                            io.Fonts->GetGlyphRangesChineseSimplifiedCommon());
+            LEMON_LOG("editor font: %s face=%d (%s %s, factor=%.3f) size=%.0f/%.0f",
+                      primaryFont.path.c_str(), primaryFont.index, primaryFont.family.c_str(),
+                      primaryFont.style.c_str(), primaryFont.lineFactor, primaryPx, secondaryPx);
+            if (latinFont.Valid()) {
+                // merge 源按 SizePixels / ref_size 归一到主源：两源任意动态字号下字面一致
+                const float mergePx = primaryPx * latinFont.lineFactor / primaryFont.lineFactor;
+                ImFontConfig merge;
+                merge.FontDataOwnedByAtlas = false;
+                merge.FontNo = (ImU32)latinFont.index;
+                merge.MergeMode = true;
+                io.Fonts->AddFontFromMemoryTTF(latinFont.data.data(),
+                                               (int)latinFont.data.size(), mergePx, &merge,
+                                               kLatinRanges);
+                LEMON_LOG("editor font latin: %s face=%d (%s %s, factor=%.3f) merge=%.2f",
+                          latinFont.path.c_str(), latinFont.index, latinFont.family.c_str(),
+                          latinFont.style.c_str(), latinFont.lineFactor, mergePx);
+            }
+            theme::SetFontMetrics(primaryPx, secondaryPx);
             cjkLoaded = true;
         } else {
             io.Fonts->AddFontDefault(); // 回退：中文将显示为 '?'
+            theme::SetFontMetrics(13.0f, 11.0f); // ProggyClean 13px：次级按 13/16 比例取整
             cjkLoaded = false;
         }
         // 1.92 纹理后端（RendererHasTextures）：不手工 Build，后端按需烘焙上传
@@ -167,13 +245,14 @@ struct ImGuiBackend::Impl {
         // 批⑧ 追修（2026-10-14 用户实报：界面整体放大操作空间减半）：1.92 自动
         // 密度接管——核心按 viewport FramebufferScale（= io.DisplayFramebufferScale，
         // SDL3 后端每帧喂 = SDL_GetWindowDisplayScale）自动置 FontRasterizerDensity
-        //（NewFrame 的 RendererHasTextures 路径，Vulkan 后端在列）：16pt 物理大小
-        // 不变、按密度点对点栅格化。#25 的 ScaleAllSizes + pointSize×density 是
+        //（NewFrame 的 RendererHasTextures 路径，Vulkan 后端在列）：设计字号物理
+        // 大小不变、按密度点对点栅格化。#25 的 ScaleAllSizes + pointSize×density 是
         // 1.91 时代手工方案，1.92 下与自动机制叠加 = 界面双重放大。本函数只保留
         // scale 记账（DisplayScale() 消费方 = 视口 RT 尺寸 ×dpi 等），style/字体
         // 一律铺设计值；顺带消解密度 2→1 时 ScaleAllSizes 不回缩的既有 quirk。
+        // 顺序：先重建字体（写 theme 运行时行高度量）→ 再铺样式（FramePadding 由行高推导）
+        RebuildFonts();
         SetupStyle(1.0f);
-        RebuildFonts(1.0f);
     }
 
     static void EventThunk(const void* sdlEvent, void* userData) {
@@ -208,16 +287,11 @@ bool ImGuiBackend::Init(Window& window, rhi::Device& device, const char* iniDir,
     // 后续会话（cwd 共享 .lemon/editor/imgui.ini 曾致 smoke-drag 间歇失败）
     io.IniFilename = persistLayout ? m->iniFilename.c_str() : nullptr;
 
-    // CJK 字体：取首个可加载候选（加载结果冒烟断言）
-    for (const char* path : kCjkFontCandidates) {
-        if (ReadFileBytes(path, m->fontData)) {
-            LEMON_LOG("editor font: %s (%zu bytes)", path, m->fontData.size());
-            break;
-        }
-        m->fontData.clear();
-    }
-    if (m->fontData.empty())
-        LEMON_WARN("未找到可用 CJK 系统字体（中文将无法渲染；内嵌 OFL 子集在打包期解决）");
+    // 系统字体栈（ADR-030 K2）：中文主源 + 可选拉丁 merge 源（加载结果冒烟断言）
+    if (!LoadPrimaryFont(m->primaryFont)) m->primaryFont = fontstack::Face{};
+    if (m->primaryFont.Valid()) LoadLatinFont(m->latinFont);
+    if (!m->primaryFont.Valid())
+        LEMON_WARN("未找到可用 CJK 系统字体（中文将无法渲染；ADR-030 K2 已关闭内嵌字体）");
 
     m->ApplyScale(1.0f); // 首帧 BeginFrame 内按实际像素密度校正
 

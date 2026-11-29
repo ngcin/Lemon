@@ -1,6 +1,7 @@
 // Lemon 编辑器 — ImGui 后端胶水（M4.md §3.1/§3.2）
 // 职责：ImGui context 生命周期、SDL3 事件桥接、Vulkan 后端初始化（经 RHI interop
-// 豁免口）、DPI 缩放（style.ScaleAllDimensions + 字体按密度重栅格化）、CJK 字体加载。
+// 豁免口）、DPI 缩放（1.92 密度自动栅格 + 设计字号）、系统字体栈加载
+// （M15 批③ / ADR-030 K2：PingFang SC + 系统 UI 拉丁 / 微软雅黑，字号按行高换算）。
 //
 // 纪律（本目录唯一例外 TU）：
 //   * ImGuiBackend.cpp 是 Editor/ 内唯一允许包含 Vulkan 头的编译单元（后端 glue，

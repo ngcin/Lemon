@@ -24,12 +24,10 @@
 
 namespace lemon::editor::av {
 
-// ---- 字号（ADR-024 D13；T1 微验证 2026-11-26 通过：13px 次级信息在真实编辑器可读）----
-inline constexpr float kFontSecondary = 13.0f;
-
+// ---- 字号（M15 批③：13px 字面并入 theme 全局 token，按行高换算 —— ADR-030 S2）----
 /// 次级信息字号的作用域（状态行 / 搜索子路径 / 列表次要列）
 struct SecondaryFontScope {
-    SecondaryFontScope() { ImGui::PushFont(nullptr, kFontSecondary); }
+    SecondaryFontScope() { ImGui::PushFont(nullptr, theme::FontSecondaryPx()); }
     ~SecondaryFontScope() { ImGui::PopFont(); }
     SecondaryFontScope(const SecondaryFontScope&) = delete;
     SecondaryFontScope& operator=(const SecondaryFontScope&) = delete;
@@ -396,7 +394,7 @@ void List(ListParams& p, FCells&& cells, FIcon&& icon, FRow&& row) {
                 {
                     const ListCells c = cells(it);
                     SecondaryFontScope fs;
-                    const float sy = bb.Min.y + (p.rowH - kFontSecondary) * 0.5f - 1.0f;
+                    const float sy = bb.Min.y + (p.rowH - theme::FontSecondaryPx()) * 0.5f - 1.0f;
                     const ImU32 dim = SecondaryTextColor();
                     DrawTextEllipsified(dl, hx[1], sy, c.type, aw[1], dim, 0.0f);
                     DrawTextEllipsified(dl, hx[2], sy, c.size, aw[2], dim, 1.0f);
@@ -424,7 +422,7 @@ void List(ListParams& p, FCells&& cells, FIcon&& icon, FRow&& row) {
         const bool active = p.sort && c != 1 && p.sort->key == keys[c];
         if (hover)
             dl->AddRectFilled(hb.Min, hb.Max, ImGui::GetColorU32(ImGuiCol_HeaderHovered), 3.0f);
-        const float ty = hdr.Min.y + (p.headerH - kFontSecondary) * 0.5f - 1.0f;
+        const float ty = hdr.Min.y + (p.headerH - theme::FontSecondaryPx()) * 0.5f - 1.0f;
         {
             SecondaryFontScope fs;
             DrawTextEllipsified(dl, hx[c], ty, p.headers[c], aw[c] - (active ? 14.0f : 0.0f),

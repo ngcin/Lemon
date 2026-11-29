@@ -35,6 +35,7 @@
 #include "ECS/Hierarchy.h"
 #include "Core/Log.h"
 #include "EditorContext.h"
+#include "Tooling/Theme.h" // smoke-hidpi：设计行高（批③ 起按字体度量）
 #include "Localization/Localization.h" // M8 批⑨ f129 焦点交还（tr 标题重构）
 #include "Panels/BuiltInPanels.h" // SceneViewPanel 完整类型（smoke-drag/ui 注入走 scenePanel_-> 方法；标记表只认类型名漏了成员名）
 #include "Ui/UiSubsystem.h" // 批③a（ADR-014）：游戏 UI 层（RmlUi）
@@ -2754,8 +2755,9 @@ bool EditorApp::SmokeAnimVerdict() {
 // 变量**的进程里跑两个断言：
 //   ① 窗口像素尺寸 == 逻辑尺寸 × 密度（±1px）——恢复「建窗缺
 //      SDL_WINDOW_HIGH_PIXEL_DENSITY」修复①时，4K/Retina 上像素==逻辑 → 红；
-//   ② 字体 SizePixels == 16pt 设计值——恢复「ApplyScale 双重放大」追修②
-//      （pointSize×density）时，密度 >1 的机器上读到 32pt → 红。
+//   ② 字体 LegacySize == 运行设计行高（M15 批③ 起按字体度量：PingFang 栈 22）
+//      且在 [16, 24] 合理区——恢复「ApplyScale 双重放大」追修②（pointSize×density）
+//      时，密度 >1 的机器上读到 ≥32 → 红。
 // 1× 显示器上两断言退化恒真（防线密度随显示器走）；PASS 行带 density 读数，
 // 4K/Retina 本机回归即可拦住两类回退。
 
@@ -2788,12 +2790,17 @@ bool EditorApp::SmokeHidpiVerdict() {
         const float ew = (float)d.lw * d.density, eh = (float)d.lh * d.density;
         const bool sizeOk = std::fabs((float)d.pw - ew) <= 1.0f &&
                             std::fabs((float)d.ph - eh) <= 1.0f;
-        const bool fontOk = std::fabs(d.fontSize - 16.0f) < 0.01f; // 设计值（批⑧ 追修口径）
+        // 设计口径 = 行高（M15 批③ 按字体度量换算；PingFang 栈 22）。合理区上界
+        // = 设计字面 16 × 1.5，覆盖各平台字体系数；密度双重放大（≥32）即红。
+        const bool fontDesigned = std::fabs(d.fontSize - theme::FontPrimaryPx()) < 0.01f;
+        const bool fontSane = d.fontSize >= theme::kFontPrimaryEm &&
+                              d.fontSize <= theme::kFontPrimaryEm * 1.5f;
+        const bool fontOk = fontDesigned && fontSane;
         ok = sizeOk && fontOk;
-        std::printf("[smoke-hidpi] density=%.2f pixel=%dx%d logic=%dx%d font=%.1fpt "
-                    "(size=%d font=%d) => %s\n",
+        std::printf("[smoke-hidpi] density=%.2f pixel=%dx%d logic=%dx%d font=%.1fpx "
+                    "(size=%d designed=%d sane=%d) => %s\n",
                     d.density, d.pw, d.ph, d.lw, d.lh, d.fontSize, (int)sizeOk,
-                    (int)fontOk, ok ? "PASS" : "FAIL");
+                    (int)fontDesigned, (int)fontSane, ok ? "PASS" : "FAIL");
     } else {
         std::printf("[smoke-hidpi] sample missing => FAIL\n");
     }

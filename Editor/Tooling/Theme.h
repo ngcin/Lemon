@@ -35,7 +35,7 @@ inline constexpr ImVec4 kInk{0.059f, 0.067f, 0.078f, 1.00f};   // #0F1114 accent
 
 // ---- 文本三级 + 警示三级 ----
 inline constexpr ImVec4 kText{0.845f, 0.855f, 0.867f, 1.00f};
-inline constexpr ImVec4 kTextDim{0.512f, 0.520f, 0.533f, 1.00f};
+inline constexpr ImVec4 kTextDim{0.620f, 0.627f, 0.643f, 1.00f}; // #9EA0A4：13px 次级在各底色 ≥4.5:1（ADR-030 D-②/S3）
 inline constexpr ImVec4 kTextBright{0.950f, 0.958f, 0.965f, 1.00f};
 inline constexpr ImVec4 kTextError{0.937f, 0.345f, 0.345f, 1.00f};
 inline constexpr ImVec4 kTextWarn{0.937f, 0.784f, 0.345f, 1.00f};
@@ -66,17 +66,34 @@ inline constexpr float kCtrlH = 24.0f;
 inline constexpr float kPad = 8.0f;
 inline constexpr float kGap = 8.0f;
 
-// ---- 字号（M15 批①占位；批③ 按行高实测回填，其他批不得依赖最终值）----
-// 注：与 av::kFontSecondary（AssetView.h）同名不同命名空间，合流前无联动。
-inline constexpr float kFontPrimary = 16.0f;
-inline constexpr float kFontSecondary = 13.0f;
+// ---- 字号（M15 批③，ADR-030 K2 / S2：字面按设计图 16 / 13，按行高定字号）----
+// 设计字面（em px，与原型 SVG 的 text size 同口径）。
+inline constexpr float kFontPrimaryEm = 16.0f;
+inline constexpr float kFontSecondaryEm = 13.0f;
+// 参考栈行高（PingFang SC 实测系数 1.400 ⇒ 22.4 / 18.2，ImGui 1.92 取整后 22 / 18）。
+// 其余字体（STHeiti 1.000 / 雅黑实测）运行时按字体度量换算，见 FontPrimaryPx()。
+inline constexpr float kFontPrimary = 22.0f;
+inline constexpr float kFontSecondary = 18.0f;
+
+// 运行时字号度量（ImGuiBackend 加载字体后写入；默认值 = 回退字体口径）。
+inline float g_fontPrimaryPx = kFontPrimaryEm;
+inline float g_fontSecondaryPx = kFontSecondaryEm;
+inline void SetFontMetrics(float primaryPx, float secondaryPx) {
+    g_fontPrimaryPx = primaryPx > 0.0f ? primaryPx : kFontPrimaryEm;
+    g_fontSecondaryPx = secondaryPx > 0.0f ? secondaryPx : kFontSecondaryEm;
+}
+/// 主 / 次级行高（= ImGui 1.92 的 FontSize，整数值；面板排版按此算行盒与 PushFont）
+inline float FontPrimaryPx() { return g_fontPrimaryPx; }
+inline float FontSecondaryPx() { return g_fontSecondaryPx; }
+/// 设计 16px 字面 = 1：自绘偏移随当前主字号缩放（勿在 SecondaryFontScope 内调用）
+inline float UiScale() { return ImGui::GetFontSize() / g_fontPrimaryPx; }
 
 // ---- 样式接线（M15 批①；值 = 现状。本批行为改动只有两处：FrameBorderSize 0→1、ScrollbarPadding 4 + 轨道透明）----
 inline constexpr float kWindowRounding = 4.0f;
 inline constexpr float kTabRounding = 4.0f;
 inline constexpr float kScrollbarRounding = 3.0f;
 inline constexpr float kBorderSize = 1.0f;
-inline constexpr float kFramePadY = 4.0f;
+// FramePadding.y 不设常量：由 kCtrlH 与运行时行高推导（24 = 行高 + 2×y，批③）
 inline constexpr float kItemGapY = 6.0f;
 inline constexpr float kScrollbarSize = 13.0f;
 inline constexpr float kScrollbarInset = 4.0f; // 13px 热区内 5px 滑块（P6）

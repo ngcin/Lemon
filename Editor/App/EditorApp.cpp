@@ -1194,7 +1194,7 @@ int EditorApp::Run(const EditorLaunch& launch) {
     if (launch.smokeTile && !SmokeTileVerdict()) exitCode = 1;
     // --smoke-package 裁决（S2 批②：面板 dry-run 同链 RESULT 行）
     if (launch.smokePackage && !SmokePackageVerdict()) exitCode = 1;
-    // --smoke-hidpi 裁决（review 2026-11-02 F12：像素=逻辑×密度 + 16pt 设计值）
+    // --smoke-hidpi 裁决（review 2026-11-02 F12：像素=逻辑×密度 + 设计行高）
     if (launch.smokeHidpi && !SmokeHidpiVerdict()) exitCode = 1;
     // --smoke-ui 裁决（裁决行已在帧 160 打印；此处只定退出码）
     // --smoke-ui 裁决（裁决行已在帧 160 打印；此处只定退出码）——外迁（批③c-2）

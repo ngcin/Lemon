@@ -55,8 +55,8 @@ float DrawTextEllipsified(ImDrawList* dl, float x, float y, std::string_view tex
 }
 
 namespace {
-/// UI 缩放（16px 字号 = 1）：条内控件的自绘偏移随主题度量缩放
-float ScaleK() { return ImGui::GetFontSize() / 16.0f; }
+/// UI 缩放（设计 16px 字面 = 1）：条内控件的自绘偏移随主题度量缩放（M15 批③）
+float ScaleK() { return theme::UiScale(); }
 } // namespace
 
 void DrawIconAt(EditorApp& app, IconKind k, const ImVec2& center, float size, ImU32 col,
@@ -198,7 +198,7 @@ bool EmptyState(const char* title, const char* hint, const char* actionLabel) {
         SecondaryFontScope fs;
         const float w = ImGui::CalcTextSize(hint).x;
         dl->AddText(ImVec2(cx - w * 0.5f, y), SecondaryTextColor(), hint);
-        y += 13.0f + ImGui::GetStyle().ItemSpacing.y + 6.0f;
+        y += theme::FontSecondaryPx() + ImGui::GetStyle().ItemSpacing.y + 6.0f;
     }
     bool clicked = false;
     if (actionLabel) {

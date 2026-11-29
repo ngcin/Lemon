@@ -56,7 +56,8 @@ Shared& S() {
     return s;
 }
 
-float ScaleK() { return ImGui::GetFontSize() / 16.0f; }
+/// UI 缩放（设计 16px 字面 = 1；M15 批③ 合流到主题度量）
+float ScaleK() { return theme::UiScale(); }
 
 bool Exists(const fs::path& p) {
     std::error_code ec;
@@ -844,7 +845,7 @@ void FilePicker::DrawToolBar(EditorApp& app) {
     // ---- 栏题（13px 次级字）：左 = 侧栏「位置：」；右 = 内容区「目录与文件：」----
     {
         av::SecondaryFontScope fontScope;
-        const float capY = y + TextY(h, av::kFontSecondary * k) - 1.0f;
+        const float capY = y + TextY(h, theme::FontSecondaryPx() * k) - 1.0f;
         av::DrawTextEllipsified(dl, outer.Min.x + 10.0f * k, capY, tr("fp.places"),
                                 sideW - 14.0f * k, av::SecondaryTextColor());
         const float capX = outer.Min.x + sideW + 10.0f * k;
@@ -890,7 +891,7 @@ void FilePicker::DrawSidebar(EditorApp& app) {
                                           av::ColorOf(theme::kBorder));
                     av::SecondaryFontScope fontScope;
                     av::DrawTextEllipsified(dl, x0 + 10.0f * k,
-                                            ry + TextY(rowH, av::kFontSecondary * k) - 1.0f,
+                                            ry + TextY(rowH, theme::FontSecondaryPx() * k) - 1.0f,
                                             r.label, x1 - x0 - 20.0f * k,
                                             av::SecondaryTextColor());
                     continue;
@@ -1212,7 +1213,7 @@ void FilePicker::DrawFooter(EditorApp& app) {
     const ImRect outer = ImGui::GetCurrentWindow()->InnerRect;
     ImDrawList* dl = ImGui::GetWindowDrawList();
     const float font = ImGui::GetFontSize();
-    const float font13 = av::kFontSecondary * k;
+    const float font13 = theme::FontSecondaryPx() * k;
     const float ctlH = kCtlH * k;
     const float fpY = TextY(ctlH, font);
     const float x0 = outer.Min.x + 12.0f * k, x1 = outer.Max.x - 12.0f * k;

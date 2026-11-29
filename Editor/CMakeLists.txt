@@ -87,6 +87,7 @@ add_executable(lemon-editor
   App/EditorAppScriptReload.cpp
   App/EditorSettings.cpp
   App/RecentProjects.cpp
+  App/FontStack.cpp
   App/ImGuiBackend.cpp
   Localization/Localization.cpp
   Panels/Panels.cpp

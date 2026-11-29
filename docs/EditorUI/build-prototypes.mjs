@@ -32,8 +32,8 @@ const SHELL_W = 1520;
 
 // ============================================================ 令牌审计（⓪b #13；M15 批① 扩 link/ink + 间距）====
 // 读 Editor/Tooling/Theme.h 浮点色 → hex，与 ui.mjs T 表 / INK 逐项比对。
-// 允许的差异只有 ui.mjs 头注登记的一条：textDim（D-② 提亮，Theme.h 仍 #838588 待批③回填）。
-// 其余任一项与 Theme.h 不符 → 生成器非零退出；间距表 S 同源 Theme.h 尺寸 token。
+// 无登记差异（M15 批③ 起 textDim 已回填 #9EA0A4，同其它 token 强比对）。
+// 任一项与 Theme.h 不符 → 生成器非零退出；间距表 S 同源 Theme.h 尺寸 token。
 function f2c(v) { return Math.round(v * 255); }
 function rgba2hex(r, g, b) {
   const h = (v) => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0').toUpperCase();
@@ -78,9 +78,6 @@ function auditTokens() {
     titleBg: k.TitleBg, menuBg: k.MenuBg, tabOn: k.TabOn, tabOff: k.TabOff, tableHead: k.TableHead,
     link: k.Link, ink: k.Ink,
   };
-  const allowed = {
-    textDim: 'D-② 提亮，Theme.h 仍 #838588（批③回填）',
-  };
   const lines = [];
   let bad = 0;
   const tmap = {
@@ -93,9 +90,8 @@ function auditTokens() {
   for (const [name, want] of Object.entries(tmap)) {
     const got = rgba2hex(...conv[name].map(f2c));
     const same = got.toLowerCase() === want.toLowerCase();
-    const tag = same ? '✓' : (allowed[name] ? '≈' : '✗');
-    if (!same && !allowed[name]) bad++;
-    lines.push(`${tag} ${name.padEnd(11)} 原型=${want}  Theme=${got}${same ? '' : allowed[name] ? `  （登记差异：${allowed[name]}）` : '  （未登记，审计不过）'}`);
+    if (!same) bad++;
+    lines.push(`${same ? '✓' : '✗'} ${name.padEnd(11)} 原型=${want}  Theme=${got}${same ? '' : '  （不符，审计不过）'}`);
   }
   // canvas / grid / page 族：原型页专用色，不在 Theme 审计范围
   lines.push('canvas/grid/gridMajor、page 族 = 原型页专用色，不在 Theme 审计范围');

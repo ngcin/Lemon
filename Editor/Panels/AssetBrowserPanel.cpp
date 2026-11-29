@@ -259,7 +259,7 @@ bool BeginMenuHooked(const char* label, const char* hook) {
 // 只有 ~131px，卡片再小一号）；再矮则内容区滚动
 AssetBrowserPanel::Metrics AssetBrowserPanel::MetricsFor(float bodyH) {
     Metrics m;
-    m.k = ImGui::GetFontSize() / 16.0f;
+    m.k = theme::UiScale();
     const float k = m.k;
     if (bodyH >= 212.0f * k) {
         m.navH = 36 * k, m.actH = 36 * k, m.thumb = 72 * k, m.pad = 8 * k, m.pitchX = 96 * k;
@@ -1107,7 +1107,7 @@ void AssetBrowserPanel::DrawContent(EditorApp& app, const Layout& L, float x, fl
                 if (sx + 12.0f * k < typeX - 16.0f * k) {
                     av::SecondaryFontScope fs;
                     av::DrawTextEllipsified(
-                        dl, sx, st.bb.Min.y + (listP_.rowH - av::kFontSecondary * k) * 0.5f - k,
+                        dl, sx, st.bb.Min.y + (listP_.rowH - theme::FontSecondaryPx() * k) * 0.5f - k,
                         st.item->sub, typeX - 16.0f * k - sx, av::SecondaryTextColor());
                 }
             }
@@ -1190,7 +1190,7 @@ void AssetBrowserPanel::DrawActionBar(EditorApp& app, const Layout& L) {
 
     // 左：状态行（13px）——N 项 · 已选 M · 体检红字 K；有提示时：失败红字顶替计数、成功
     // 绿字缀在计数后
-    const float textY = y + (h - av::kFontSecondary * k) * 0.5f - k;
+    const float textY = y + (h - theme::FontSecondaryPx() * k) * 0.5f - k;
     float sx = outer.Min.x + 12.0f * k;
     const float sxMax = std::max(sx, buttonsLeft - 12.0f * k);
     const bool noticeOn = !notice_.empty() && ImGui::GetTime() < noticeUntil_;
@@ -1512,7 +1512,7 @@ bool AssetBrowserPanel::FolderHasPathAddressed(const AssetDatabase& db,
 void AssetBrowserPanel::DrawDropHighlight() {
     if (dropState_ == 0 || dropHoverDir_.empty()) return;
     ImDrawList* dl = ImGui::GetWindowDrawList();
-    const float k = ImGui::GetFontSize() / 16.0f;
+    const float k = theme::UiScale();
     const ImRect& r = dropHoverRect_;
     const ImU32 col = av::ColorOf(dropState_ == 1   ? theme::kAccent
                                   : dropState_ == 3 ? theme::kTextError

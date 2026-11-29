@@ -6,7 +6,7 @@ export const FONT = "-apple-system,'PingFang SC','Helvetica Neue','Microsoft YaH
 // 令牌变更（相对 2026-11-29 入库稿；shell 页令牌区有标记）：
 //   bgHover #35363A → #353639（换算修正）｜selRow #263D56 → #253D56（kSelectRow α0.60 叠 bgDeep 的换算修正）
 //   textDim #838588 → #9EA0A4（D-② 对比度提亮二档：一档 #8E9093 在 bgHover 上仍只有 3.77:1，
-//     提到 #9EA0A4 后五个底色全部 ≥4.5:1（最低 bgHover 4.61）；Theme.h 仍为 #838588，批③ 回填引擎）
+//     提到 #9EA0A4 后五个底色全部 ≥4.5:1（最低 bgHover 4.61）；M15 批③ 已回填 Theme.h，审计强比对）
 //   link（D-② 派生）：accent 链接落在选中 / 悬停行上时的可读版，Theme.h kLink（批① 登记后一致）
 export const T = {
   bgDeep: '#1D1D1F', bgMid: '#29292C', bgHover: '#353639', bgActive: '#414145',

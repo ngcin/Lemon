@@ -297,13 +297,13 @@ retry_step "smoke-assets (asset panel v2: tree/nav/type/view/select/keys/search/
     "${EDITOR}" --project "${TMP}/assets" --smoke-assets --frames 660 --no-reopen
 # review 2026-11-02 F12：HiDPI 密度路径防回归——全步钉 1× 旁路了批⑧（2026-10-14）
 # 双修复的整条路径（恢复修复前代码回归仍全绿，只有 4K/Retina 真人可察）；本步
-# 单独放开 HIGH_PIXEL_DENSITY：交换链像素 = 逻辑×密度 + 字号 16pt 设计值两断言
+# 单独放开 HIGH_PIXEL_DENSITY：交换链像素 = 逻辑×密度 + 设计行高（M15 批③ 按字体度量）两断言
 #（1× 显示器上退化恒真——防线密度随显示器走，4K/Retina 本机回归即拦住两类回退）。
 # 批⑮ #41：原 ( unset … ) 子 shell 把 pass/fail 计数与退出码全丢在子 shell 里
 #（bash 子 shell 自增不传播）——该步 FAIL 时脚本仍 exit 0、汇总不含它 =「FAIL
 # 但门禁绿」；去掉子 shell、env -u 套在编辑器命令上（grep_step 须留在母 shell
 # 计数），同层执行计数照常累计（汇总含本步 = 全绿 29/29）
-grep_step "hidpi smoke (pixel=logic×density + 16pt design font; b8 regression guard)" \
+grep_step "hidpi smoke (pixel=logic×density + design line-height font; b8 regression guard)" \
     "smoke-hidpi.*=> PASS" \
     env -u LEMON_NO_HIGHDPI "${EDITOR}" --smoke-hidpi --frames 60
 

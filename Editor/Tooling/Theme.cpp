@@ -17,7 +17,9 @@ void ApplyTheme(float displayScale) {
     s.WindowBorderSize = kBorderSize * k;
     s.FrameBorderSize = kBorderSize * k;
     s.WindowPadding = ImVec2(kPad * k, kPad * k);
-    s.FramePadding = ImVec2(kPad * k, kFramePadY * k);
+    // 控件高拉回 kCtrlH：行高（1.92 字号，批③ 实测）之外各占一半；字体缺失回退时同样成立
+    const float framePadY = (kCtrlH * k - FontPrimaryPx()) * 0.5f;
+    s.FramePadding = ImVec2(kPad * k, framePadY > 0.0f ? framePadY : 0.0f);
     s.ItemSpacing = ImVec2(kGap * k, kItemGapY * k);
     s.ScrollbarSize = kScrollbarSize * k;
     s.ScrollbarPadding = kScrollbarInset * k; // P6：13px 热区内 5px 滑块

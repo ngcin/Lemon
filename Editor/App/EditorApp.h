@@ -109,8 +109,9 @@ struct EditorLaunch {
     bool smokeLight = false;    // --smoke-light：M8 批② 光贴图冒烟（隐含 --smoke：
                                 // 三段式开灯帧 + 关灯帧逐位同 + SceneView gizmo + 三档 lightRT）
     bool smokeHidpi = false;    // --smoke-hidpi：HiDPI 密度路径冒烟（review 2026-11-02
-                                // F12；隐含 --smoke：交换链像素=逻辑×密度 + 字号 16pt
-                                // 设计值——批⑧ 双修复点的机器防回归位；1× 显示器上
+                                // F12；隐含 --smoke：交换链像素=逻辑×密度 + 设计行高
+                                // （M15 批③ 起按字体度量，PingFang 栈 22）——批⑧ 双
+                                // 修复点的机器防回归位；1× 显示器上
                                 // 退化恒真，防线密度随显示器走，4K/Retina 本机即有效）
     bool smokeTilemap = false;  // --smoke-tilemap：M9 批② tilemap 竖切冒烟（隐含 --smoke：
                                 // 夹具项目自播种 → .scene 装载截图 vs Play 截图逐位同 +
