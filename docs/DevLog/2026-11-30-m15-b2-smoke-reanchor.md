@@ -1,7 +1,7 @@
 # M15 批② DevLog —— 冒烟重锚基建（收窄版，机器面收口）
 
 - 日期：2026-11-30
-- 状态：**机器面 ✅（未提交，待用户令）**
+- 状态：**机器面 ✅（已提交 `401d485` 代码 / `8410b03` 文档）**
 - 批文件：[2026-11-30-b2-smoke-reanchor.md](../Plans/M15/2026-11-30-b2-smoke-reanchor.md)
 - 依据：[M15.md](../Plans/M15/M15.md) ② · [ADR-030](../ADR/ADR-030-EditorUI-v3-Design-Baseline.md) D-① · [09 §8](../EngineDesign/09-Testing.md) · [批⓪ 方案](../Plans/M15/2026-11-29-b0-plan-and-schedule.md) §5 ②；用户 2026-11-30 拍板「收窄做工批②」（侦察后范围修订：只治 `--smoke-ui` rename / scrub 两段 + TestHooks 命中通道）
 
