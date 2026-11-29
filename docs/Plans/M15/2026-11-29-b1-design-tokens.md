@@ -1,6 +1,6 @@
 # M15 批① —— 设计令牌与字面色归位
 
-Status: **✅ 机器面 2026-11-29（T0 预检 + T0.5 基线 + T1–T5b 全落；l2 47/48——唯一红 nsi-template = makensis 环境；视觉残差并入 M15 统一窗口；已提交 `5814c85` / `a9ddf51` / `5750b28`）**——依据 [M15.md](./M15.md) §1 ① / §5 ① · [ADR-030](../../ADR/ADR-030-EditorUI-v3-Design-Baseline.md) S1–S4 / S6 / P6（已追认 2026-11-29）· [批⓪ 方案](./2026-11-29-b0-plan-and-schedule.md) §5 ① / §6.3。关键链位置：⓪ ✅ → **①** → ②；本批只动 `Editor/Tooling/`、`Editor/Panels/TilePalettePanel.cpp`、`Editor/Panels/AnimationPanel.cpp`、`docs/EditorUI/` 治理脚本与 `tests/` 一条断言，`Engine/` 零 diff。
+Status: **✅ 机器面 2026-11-29（T0 预检 + T0.5 基线 + T1–T5b 全落；l2 47/48——唯一红 nsi-template = makensis 环境；视觉残差并入 M15 统一窗口；已提交 `5814c85` / `a9ddf51` / `5750b28`；r4 评审修订 lint 加固 `9ea2180`）**——依据 [M15.md](./M15.md) §1 ① / §5 ① · [ADR-030](../../ADR/ADR-030-EditorUI-v3-Design-Baseline.md) S1–S4 / S6 / P6（已追认 2026-11-29）· [批⓪ 方案](./2026-11-29-b0-plan-and-schedule.md) §5 ① / §6.3。关键链位置：⓪ ✅ → **①** → ②；本批只动 `Editor/Tooling/`、`Editor/Panels/TilePalettePanel.cpp`、`Editor/Panels/AnimationPanel.cpp`、`docs/EditorUI/` 治理脚本与 `tests/` 一条断言，`Engine/` 零 diff。
 
 ## 1. 目标与范围
 
@@ -10,7 +10,7 @@ Status: **✅ 机器面 2026-11-29（T0 预检 + T0.5 基线 + T1–T5b 全落�
 - TilePalette 14 处 + Animation 1 处字面色归位（等色优先，`:349` / `:795` 两处已登记色差）。
 - `FrameBorderSize` 0 → 1；滚动条滑块在 13px 热区内收细到 5px，**轨道透明**（原生 `ScrollbarPadding` + `ScrollbarBg` α=0，P6）。
 - 原型治理：`build-prototypes.mjs` 的 `auditTokens` 改从 `Theme.h` 读 5 枚匿名色、纳入 `link` / `ink`，新增 `auditSpacing`（`ui.mjs` S 表 ↔ `Theme.h`）；`ui.mjs` 头注同步。
-- 防回归：新增「`Editor/` 字面色字面量只准在 Theme + 登记白名单」ctest 断言（并入现有 `imgui-isolation` 条目，ctest 保持 4/4）。
+- 防回归：新增「`Editor/` 字面色字面量只准在 Theme（豁免仅内容锚定哨兵）」ctest 断言 + 夹具自检（r4；并入现有 `imgui-isolation` 条目，ctest 保持 4/4）。
 
 **不做**：字体栈 / 行高 / 字号实际值（批③）；`textDim` 提亮（批③ 回填 `#9EA0A4`）；图标（批④）；面板功能 / 文案改动；新依赖；`Engine/` 改动。
 
@@ -134,12 +134,14 @@ Status: **✅ 机器面 2026-11-29（T0 预检 + T0.5 基线 + T1–T5b 全落�
 ### T5b `tests/` —— 字面色字面量防回归断言
 
 - 新增 `tests/editor_theme_literals.cmake`，由 `tests/imgui_isolation.cmake` 末尾 `include()`（保持 ctest 4/4）。
-- 规则：扫 `Editor/**/*.cpp|h`，凡 `ImVec4` 前三通道为数字字面量（`ImVec4(` / `ImVec4{` 均可）即 FAIL；豁免：
-  - `Editor/Tooling/Theme.h` / `Theme.cpp`（主题定义面）；
-  - 全透明哨兵 `(0,0,0,0)` / `(0.0f,0.0f,0.0f,0.0f)`（覆盖 `Icons.h:19,42`、`AssetView.cpp:81`）；
-  - `Editor/Panels/AssetBrowserPanel.cpp:101-103` 的 3 枚资产类型 tint（**评审清单漏项**：RML 紫 / RCSS 品红 / Audio 青，非 chrome 色；本批不扩 token，登记为路径豁免，后续需要再收编）。
+- 规则（r4 订正）：扫 `Editor/**/*.{cpp,h,mm}`；`ImVec4` / `ImColor` 的直接初始化、具名声明、`= {…}` 拷贝列表初始化与 `IM_COL32(r, g, b …)` 里，**前三个通道任一以数字字面量开头即 FAIL**（可带 C 风格 cast 前缀）；实参换行并成一条逻辑行再判；行注释与单行块注释先剥掉。豁免只有两条，都按内容锚定、不按文件或行号：
+  - 主题定义面 `Editor/Tooling/Theme.h` / `Theme.cpp`（按完整相对路径；同名文件在别的目录照判）；
+  - 全透明哨兵 `(0, 0, 0, 0)` 的各种写法（四通道全零；覆盖 `Icons.h:19,42`、`AssetView.cpp:81`）与 `IM_COL32(255, 255, 255, 255)`（`AddImage` 无着色：`FilePicker.cpp:1007`、`AssetBrowserPanel.cpp:1071`）。
+  - r0–r3 对 `AssetBrowserPanel.cpp:101-103` 的整文件路径豁免已撤销：3 枚资产类型 tint 收编为 `kAssetRmlTint` / `kAssetRcssTint` / `kAssetAudioTint`（等色），lint 零文件级豁免。
+- 不在范围：裸 u32 / 十六进制色（游戏内容色，语法上分不开）、多行块注释。
 - 规则不误伤：`ImVec4(theme::..., 0.55f)` 这类 token 派生透明度、`AnimControllerPanel` 的 `ImVec4{变量...}` 矩形、`TestHooks` 的 `ImVec4{变量...}` 均不以数字开头，不命中。
-- 出口：`ctest -R imgui-isolation` 绿；故意在面板临时插一枚字面色 → 断言红（A/B 自证后还原）。
+- 自检（r4 新增）：扫描器是函数 `lemon_theme_literals_scan(<root> <out>)`，先扫 `tests/fixtures/theme-literals/`（应命中 / 不得命中 / 路径豁免三类夹具，期望「文件:行号」逐行写死），再扫真实树；扫描器与夹具任一侧漂了即红。
+- 出口：`ctest -R imgui-isolation` 绿；r0 的 A/B = 临时插一枚具名声明 → 红；r4 的 A/B = 撤销整文件豁免后先咬住 `AssetBrowserPanel.cpp:101-103`，收编后复绿；另做 7 组变异（去 `ENCODING UTF-8` / 恢复文件名豁免 / 恢复整文件豁免 / 放宽透明 alpha / 不拼续行 / 不扫 `IM_COL32` / 不剥注释），逐个被自检咬住。
 
 ### T6 门禁与收批
 
@@ -205,7 +207,7 @@ Status: **✅ 机器面 2026-11-29（T0 预检 + T0.5 基线 + T1–T5b 全落�
 | R6 | Theme.cpp 剩余匿名色未 token 化 | 本批边界；若要求全量，追加 4 枚 + 0.25 日 |
 | R7 | T5 生成器改动导致 SVG 重写 | 预期零 diff；若出现 diff，停止收批并核对 T 值是否被误改 |
 | R8 | T2 后 5 枚匿名色不再以 `ImVec4` 出现在 Theme.cpp，旧审计正则失配 | T5 同批改从 `Theme.h` 取；先改 T5 再跑生成器，红则停止 |
-| R9 | T5b 白名单漏项（评审只列 3 枚透明哨兵） | 实核多出 AssetBrowserPanel 3 枚资产类型 tint；路径豁免并登记；若要零豁免，追加 3 枚 token + 0.1 日 |
+| R9 | T5b 白名单漏项（评审只列 3 枚透明哨兵） | 实核多出 AssetBrowserPanel 3 枚资产类型 tint；r0–r3 路径豁免并登记；**r4 关闭**：收编为 `kAssetRmlTint` / `kAssetRcssTint` / `kAssetAudioTint`，整文件豁免撤销（零文件级豁免） |
 | R10 | `:349` / 组号角标 / 动画缺图占位 / 滚动条无稳定截帧 | T0.5 实测收窄：hex 等值 + 用户窗口；不为本批扩夹具 |
 
 ## 8. 关联
@@ -231,3 +233,13 @@ Status: **✅ 机器面 2026-11-29（T0 预检 + T0.5 基线 + T1–T5b 全落�
   - 评审未覆盖、本轮补核：T5b 白名单多出 AssetBrowserPanel 3 枚资产类型 tint；`FrameBorderSize` 另影响 child frame / color button；原型 `scrollThumb` 的 3% 白轨道底与 ADR-030 P6「轨道透明」不一致——按 ADR 执行并登记（R3）。
 - **r2 2026-11-29（T0.5 实测）**：smoke-tile 末帧停在 TilePalette 新建表单，`:349` solid 角标与组号不可拍；`:795` 绿色成功消息可拍；anim 占位、滚动条不可拍。截帧判据再收窄（机器只认 `:795` + 1px 边框），其余 hex 等值 + 用户窗口；像素 diff / 绿字均值记 T6。
 - **r3 2026-11-29（机器面收口）**：l0 9/9 / l1 46/48（ctest 抖动 + nsi 环境）/ l2 47/48（仅 nsi）；单测 36,101 / check_alignment 687/687 / 审计 rc=0 / lint 4/4 / `Engine/` 零 diff；视觉残差并入统一窗口；提交待令。
+- **r4 2026-11-30（评审修订：lint 加固）**：批① 提交后评审。代码面（token 值、15 处映射、三提交终态）独立复核无缺陷；缺陷集中在 T5b 这条新防线，逐条探针实测成立并修复（修复提交哈希见 Status）：
+  1. `file(STRINGS)` 缺 `ENCODING UTF-8`：默认 ASCII 模式把非 ASCII 字节当分隔符，行号系统性错位（`AnimationPanel.cpp` 3034 行被拆成 4528 元素、`InspectorPanel.cpp` 2316 → 3338），违规文本在中文处截断 → 加上后与物理行数一致。
+  2. 违规经 `list(APPEND)` 回收：行内 `;` 被当列表分隔符，一条违规拆成多个 Error 块、行尾注释成孤儿条目 → 改为命中即报 `路径:行号`。
+  3. 透明豁免不查 alpha（`ImVec4(0,0,0,0.6f)`、`ImVec4(0,0,0,alpha)` 放行）→ 四通道全零才算哨兵。
+  4. 只认「单行、四通道、首通道数字」的 `ImVec4(`（探针 22 例：真命中 3 / 漏检 16 / 误报 1）→ 并入实参续行、三参、科学计数法、`ImColor`、`IM_COL32`、`= {…}`，前三个通道任一数字即命中；注释里的代码不再误报。
+  5. `AssetBrowserPanel.cpp` 整文件豁免 → 3 枚 tint 收编为 token（R9 关闭）。
+  6. A/B 只测一个具名声明正例 → 扫描器函数化 + 夹具自检（期望逐行写死）+ 7 组变异验证。
+  - 顺带订正：`Theme.h` 两处过期注释（「批① 仅 FrameBorderSize 0→1」、kPad / kGap 已接线）、`build-prototypes.mjs:8` 头注、ADR-030 补批① 实施注记。
+  - 明确推迟：`build-prototypes.mjs:255` SVG 内嵌文案（改即动 SVG 字节，随下次原型修订）；`FilePicker.cpp:37` 本地 `kRowH`（批⑤ / ⑧ / ⑨ 消费 token 时合并）；两个 `style(editor)` 提交类型不追溯（不改历史）。
+  - 给统一人工窗口补两条观察项（非缺陷）：滚动条滑块仍为 `kBgMid` 压 `kBgDeep`（≈1.16:1），原型 `scrollThumb` 是 textDim 45% 透明度（叠底 ≈2.3:1）+ 3% 白轨道、宽 4——R3 只登记了轨道差，R3 的「实看太裸」回退触发应重点看滑块亮度；`:795` 成功绿是 `5814c85` 里唯一截帧可见的色差，等色 `kMsgOk` 备选仍在。

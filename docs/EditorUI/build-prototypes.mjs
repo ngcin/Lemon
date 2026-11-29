@@ -5,7 +5,7 @@
 //       prototype-viewport.svg · prototype-diagnostics.svg · prototype-animation.svg
 //       prototype-animcontroller.svg · prototype-package.svg
 // 模块：ui.mjs（设计系统）· panels.mjs（核心面板）· animation.mjs（动画面板）· ondemand.mjs（按需窗口：动画状态机 / 打包）
-// 配色 = Editor/Tooling/Theme.h / Theme.cpp 令牌换算（auditTokens 逐项审计）+ WCAG 对比度
+// 配色 = Editor/Tooling/Theme.h 令牌换算（auditTokens 逐项审计）+ WCAG 对比度
 // 门禁（必需配对 < 4.5:1 → 非零退出）；字号 = 16px 主 / 13px 次级（M11 已落地）。
 // 本脚本只产出设计稿，不参与引擎构建、不改任何 Editor/ 代码。
 import { readFileSync, writeFileSync } from 'node:fs';
