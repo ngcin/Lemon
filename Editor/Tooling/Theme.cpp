@@ -20,6 +20,7 @@ void ApplyTheme(float displayScale) {
     s.FramePadding = ImVec2(kPad * k, kFramePadY * k);
     s.ItemSpacing = ImVec2(kGap * k, kItemGapY * k);
     s.ScrollbarSize = kScrollbarSize * k;
+    s.ScrollbarPadding = kScrollbarInset * k; // P6：13px 热区内 5px 滑块
 
     ImVec4* c = s.Colors;
     // 背景三层：深（窗口）→ 中（控件）→ hover/active 渐亮；弹层同深色微透
@@ -32,7 +33,7 @@ void ApplyTheme(float displayScale) {
     c[ImGuiCol_TitleBgActive] = kMenuBg; // 与菜单栏同值（#212124）
     c[ImGuiCol_TitleBgCollapsed] = kTitleBg;
     c[ImGuiCol_MenuBarBg] = kMenuBg;
-    c[ImGuiCol_ScrollbarBg] = kTabOff;
+    c[ImGuiCol_ScrollbarBg] = kTransparent; // P6：轨道透明，只画 5px 滑块
     c[ImGuiCol_ScrollbarGrab] = kBgMid;
     c[ImGuiCol_ScrollbarGrabHovered] = kBgHover;
     c[ImGuiCol_ScrollbarGrabActive] = kBgActive;
