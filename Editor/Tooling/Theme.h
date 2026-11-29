@@ -15,11 +15,23 @@ inline constexpr ImVec4 kBgActive{0.253f, 0.255f, 0.271f, 1.00f};// 控件按下
 inline constexpr ImVec4 kPopupBg{0.108f, 0.109f, 0.118f, 0.96f}; // 弹层底（微透）
 inline constexpr ImVec4 kBorder{0.224f, 0.225f, 0.239f, 1.00f};  // 分隔/边框
 
+// ---- 框架 / 页签 / 表头（M15 批①：原 Theme.cpp 匿名色收编）----
+inline constexpr ImVec4 kTitleBg{0.086f, 0.087f, 0.094f, 1.00f};   // #161618 页签条/状态栏
+inline constexpr ImVec4 kMenuBg{0.130f, 0.131f, 0.141f, 1.00f};    // #212124 菜单/工具栏（TitleBgActive 同值）
+inline constexpr ImVec4 kTabOn{0.173f, 0.174f, 0.186f, 1.00f};     // #2C2C2F 激活页签
+inline constexpr ImVec4 kTabOff{0.096f, 0.097f, 0.105f, 1.00f};    // #18191B 未激活页签 / TabDimmed
+inline constexpr ImVec4 kTableHead{0.140f, 0.141f, 0.151f, 1.00f}; // #242427 表头/分组行
+inline constexpr ImVec4 kTransparent{0.0f, 0.0f, 0.0f, 0.0f};      // 透明哨兵（滚动条轨道等）
+
 // ---- 主强调（决议 D3：Unity 蓝惯例）----
 inline constexpr ImVec4 kAccent{0.298f, 0.573f, 0.851f, 1.00f};  // 亮蓝：播放态/主选
 inline constexpr ImVec4 kAccentDim{0.208f, 0.302f, 0.400f, 1.00f}; // 灰蓝：编辑态 Play
 inline constexpr ImVec4 kSelectRow{0.165f, 0.325f, 0.478f, 0.60f}; // 列表选中行
 inline constexpr ImVec4 kPlayStop{0.678f, 0.239f, 0.212f, 1.00f};  // Stop 红调
+
+// ---- 链接 / 墨色（M15 批①：原型派生常量登记）----
+inline constexpr ImVec4 kLink{0.420f, 0.675f, 0.925f, 1.00f};  // #6BACEC 选中/悬停行上的 accent 链接
+inline constexpr ImVec4 kInk{0.059f, 0.067f, 0.078f, 1.00f};   // #0F1114 accent 底字墨
 
 // ---- 文本三级 + 警示三级 ----
 inline constexpr ImVec4 kText{0.845f, 0.855f, 0.867f, 1.00f};
@@ -29,8 +41,40 @@ inline constexpr ImVec4 kTextError{0.937f, 0.345f, 0.345f, 1.00f};
 inline constexpr ImVec4 kTextWarn{0.937f, 0.784f, 0.345f, 1.00f};
 inline constexpr ImVec4 kTextOk{0.541f, 0.835f, 0.569f, 1.00f};
 
+// ---- 面板局部（M15 批①：TilePalette / Animation 等色归位）----
+inline constexpr ImVec4 kTileIndexText{0.600f, 0.600f, 0.600f, 1.00f};       // #999999 缺图序号
+inline constexpr ImVec4 kTileGroupText{0.550f, 0.750f, 0.950f, 1.00f};       // #8CBFF2 瓦片组号
+inline constexpr ImVec4 kAddCellBorder{0.450f, 0.550f, 0.650f, 0.600f};      // #738CA6 α0.60 「+」尾格描边
+inline constexpr ImVec4 kAddCellText{0.600f, 0.700f, 0.800f, 1.00f};         // #99B3CC 「+」尾格文字
+inline constexpr ImVec4 kThumbPlaceholderBg{0.240f, 0.240f, 0.250f, 1.00f};  // #3D3D40 缩略图缺失占位
+
 // ---- 圆角/内距 ----
 inline constexpr float kRounding = 3.0f; // 全控件统一（窗 4 / 控件 3，Unity 近似）
+
+// ---- 语义尺寸（M15 批①；ADR-030 S1，后续批消费）----
+inline constexpr float kMenuH = 28.0f;
+inline constexpr float kToolbarH = 38.0f;
+inline constexpr float kTabsH = 30.0f;
+inline constexpr float kStatusH = 26.0f;
+inline constexpr float kRowH = 24.0f;
+inline constexpr float kCtrlH = 24.0f;
+inline constexpr float kPad = 8.0f;
+inline constexpr float kGap = 8.0f;
+
+// ---- 字号（M15 批①占位；批③ 按行高实测回填，其他批不得依赖最终值）----
+// 注：与 av::kFontSecondary（AssetView.h）同名不同命名空间，合流前无联动。
+inline constexpr float kFontPrimary = 16.0f;
+inline constexpr float kFontSecondary = 13.0f;
+
+// ---- 样式接线（M15 批①；值 = 现状，批① 仅 FrameBorderSize 0→1）----
+inline constexpr float kWindowRounding = 4.0f;
+inline constexpr float kTabRounding = 4.0f;
+inline constexpr float kScrollbarRounding = 3.0f;
+inline constexpr float kBorderSize = 1.0f;
+inline constexpr float kFramePadY = 4.0f;
+inline constexpr float kItemGapY = 6.0f;
+inline constexpr float kScrollbarSize = 13.0f;
+inline constexpr float kScrollbarInset = 4.0f; // 13px 热区内 5px 滑块（P6）
 
 /// 启动（与 DPI 变更重建字体时）调用一次：整体铺色 + 圆角/间距（乘 displayScale）。
 /// 替代 ImGui 默认深色与旧"柠檬黄点缀"——本函数是 ImGuiStyle 颜色的唯一写点。

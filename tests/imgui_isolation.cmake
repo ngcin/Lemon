@@ -20,3 +20,6 @@ if(_violations)
   endforeach()
 endif()
 message(STATUS "[imgui-isolation] Engine/ 树零 ImGui 引用（断言通过）")
+
+# M15 批①：Editor/ 字面色字面量扫描（并入本 ctest 条目，保持 4/4）
+include("${CMAKE_CURRENT_LIST_DIR}/editor_theme_literals.cmake")

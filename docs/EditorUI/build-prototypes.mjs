@@ -12,7 +12,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  T, INK, G, raw, rect, circle, line, text, tw, fit, icon, button, chip, tag, badge,
+  T, INK, S, G, raw, rect, circle, line, text, tw, fit, icon, button, chip, tag, badge,
   callout, menu, reset, out, sheet, pageTitle, heading, panelBox, menuBar,
   toolBar, statusBar, field, check, numField, emptyState, iconBtn, pixel, PIX,
   playBanner,
@@ -30,11 +30,10 @@ const here = dirname(fileURLToPath(import.meta.url));
 const PAGE = 1400, M = 40, CW = PAGE - M * 2;
 const SHELL_W = 1520;
 
-// ============================================================ 令牌审计（⓪b #13）====
-// 读 Editor/Tooling/Theme.h（+ Theme.cpp 现用匿名色）浮点色 → hex，与 ui.mjs T 表逐项比对。
-// 允许的差异只有 ui.mjs 头注登记的四条：bgHover / selRow（换算修正，现已与 Theme.h 一致）、
-// textDim（D-② 提亮，Theme.h 仍 #838588 待批③回填）、link（新增 token，Theme.h 无此键）。
-// 其余任一项与换算值不符 → 生成器非零退出。
+// ============================================================ 令牌审计（⓪b #13；M15 批① 扩 link/ink + 间距）====
+// 读 Editor/Tooling/Theme.h 浮点色 → hex，与 ui.mjs T 表 / INK 逐项比对。
+// 允许的差异只有 ui.mjs 头注登记的一条：textDim（D-② 提亮，Theme.h 仍 #838588 待批③回填）。
+// 其余任一项与 Theme.h 不符 → 生成器非零退出；间距表 S 同源 Theme.h 尺寸 token。
 function f2c(v) { return Math.round(v * 255); }
 function rgba2hex(r, g, b) {
   const h = (v) => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0').toUpperCase();
@@ -43,25 +42,29 @@ function rgba2hex(r, g, b) {
 function composite(fg, alpha, bg) { // [r,g,b] 0..1 浮点叠底
   return [0, 1, 2].map((i) => fg[i] * alpha + bg[i] * (1 - alpha));
 }
-function parseFList(s) { return s.split(',').map((x) => parseFloat(x.trim())); }
-function auditTokens() {
+function readThemeTokens() {
   const thPath = join(here, '../../Editor/Tooling/Theme.h');
-  const tcPath = join(here, '../../Editor/Tooling/Theme.cpp');
-  let th, tc;
+  let th;
   try {
     th = readFileSync(thPath, 'utf8');
-    tc = readFileSync(tcPath, 'utf8');
   } catch (e) {
-    return { ok: false, lines: [`✗ 读不到 Theme 源文件（${e.message}）——审计无法进行`] };
+    return { ok: false, lines: [`✗ 读不到 Theme.h（${e.message}）——审计无法进行`] };
   }
   const k = {};
   for (const m of th.matchAll(/k(\w+)\{\s*([\d.eE+-]+)f?\s*,\s*([\d.eE+-]+)f?\s*,\s*([\d.eE+-]+)f?\s*(?:,\s*([\d.eE+-]+)f?\s*)?\}/g)) {
     k[m[1]] = [parseFloat(m[2]), parseFloat(m[3]), parseFloat(m[4]), m[5] != null ? parseFloat(m[5]) : 1];
   }
-  const cpp = {};
-  for (const m of tc.matchAll(/ImGuiCol_(\w+)\]\s*=\s*ImVec4\(([^)]+)\)/g)) cpp[m[1]] = parseFList(m[2]);
+  const f = {};
+  for (const m of th.matchAll(/k(\w+)\s*=\s*([\d.eE+-]+)f?\s*;/g)) f[m[1]] = parseFloat(m[2]);
+  return { ok: true, k, f };
+}
+function auditTokens() {
+  const r = readThemeTokens();
+  if (!r.ok) return r;
+  const { k } = r;
   const need = ['BgDeep', 'BgMid', 'BgHover', 'BgActive', 'PopupBg', 'Border', 'Accent', 'AccentDim',
-    'SelectRow', 'PlayStop', 'Text', 'TextDim', 'TextBright', 'TextError', 'TextWarn', 'TextOk'];
+    'SelectRow', 'PlayStop', 'Text', 'TextDim', 'TextBright', 'TextError', 'TextWarn', 'TextOk',
+    'TitleBg', 'MenuBg', 'TabOn', 'TabOff', 'TableHead', 'Link', 'Ink'];
   const missing = need.filter((n) => !k[n]);
   if (missing.length) return { ok: false, lines: [`✗ Theme.h 缺 token：${missing.join(', ')}`] };
   const bgDeep = k.BgDeep;
@@ -72,16 +75,11 @@ function auditTokens() {
     text: k.Text, textDim: k.TextDim, textBright: k.TextBright,
     error: k.TextError, warn: k.TextWarn, ok: k.TextOk,
     selRow: composite(k.SelectRow, k.SelectRow[3], bgDeep), // α0.60 叠 bgDeep
+    titleBg: k.TitleBg, menuBg: k.MenuBg, tabOn: k.TabOn, tabOff: k.TabOff, tableHead: k.TableHead,
+    link: k.Link, ink: k.Ink,
   };
-  for (const [token, src] of [['titleBg', 'TitleBg'], ['menuBg', 'MenuBarBg'], ['tabOn', 'TabSelected'], ['tabOff', 'Tab'], ['tableHead', 'TableHeaderBg']]) {
-    if (!cpp[src]) return { ok: false, lines: [`✗ Theme.cpp 缺 ImGuiCol_${src}（${token}）`] };
-    conv[token] = cpp[src];
-  }
   const allowed = {
-    bgHover: '换算修正（现应与 Theme.h 一致）',
-    selRow: '换算修正（现应与 Theme.h 一致）',
     textDim: 'D-② 提亮，Theme.h 仍 #838588（批③回填）',
-    link: '新增 token，Theme.h 无此键（批①登记）',
   };
   const lines = [];
   let bad = 0;
@@ -90,16 +88,35 @@ function auditTokens() {
     border: T.border, accent: T.accent, accentDim: T.accentDim, selRow: T.selRow, stop: T.stop,
     text: T.text, textDim: T.textDim, textBright: T.textBright, error: T.error, warn: T.warn, ok: T.ok,
     titleBg: T.titleBg, menuBg: T.menuBg, tabOn: T.tabOn, tabOff: T.tabOff, tableHead: T.tableHead,
+    link: T.link, ink: INK,
   };
   for (const [name, want] of Object.entries(tmap)) {
     const got = rgba2hex(...conv[name].map(f2c));
     const same = got.toLowerCase() === want.toLowerCase();
     const tag = same ? '✓' : (allowed[name] ? '≈' : '✗');
     if (!same && !allowed[name]) bad++;
-    lines.push(`${tag} ${name.padEnd(11)} T=${want}  Theme=${got}${same ? '' : allowed[name] ? `  （登记差异：${allowed[name]}）` : '  （未登记，审计不过）'}`);
+    lines.push(`${tag} ${name.padEnd(11)} 原型=${want}  Theme=${got}${same ? '' : allowed[name] ? `  （登记差异：${allowed[name]}）` : '  （未登记，审计不过）'}`);
   }
-  // link / canvas / grid / page 族：非 Theme 令牌（登记即可，不比对）
-  lines.push(`- link = ${T.link}（新增，不比对）；canvas/grid/gridMajor、page 族 = 原型页专用色，不在 Theme 审计范围`);
+  // canvas / grid / page 族：原型页专用色，不在 Theme 审计范围
+  lines.push('canvas/grid/gridMajor、page 族 = 原型页专用色，不在 Theme 审计范围');
+  return { ok: bad === 0, lines };
+}
+
+function auditSpacing() {
+  const r = readThemeTokens();
+  if (!r.ok) return r;
+  const pairs = [
+    ['menu', 'MenuH'], ['toolbar', 'ToolbarH'], ['tabs', 'TabsH'], ['status', 'StatusH'],
+    ['pad', 'Pad'], ['row', 'RowH'], ['ctrl', 'CtrlH'], ['gap', 'Gap'],
+  ];
+  const lines = [];
+  let bad = 0;
+  for (const [key, token] of pairs) {
+    const want = S[key], got = r.f[token];
+    const same = Number.isFinite(got) && Math.abs(got - want) < 1e-6;
+    if (!same) bad++;
+    lines.push(`${same ? '✓' : '✗'} S.${key.padEnd(8)} = ${want}  Theme.k${token} = ${got ?? '缺失'}`);
+  }
   return { ok: bad === 0, lines };
 }
 
@@ -131,15 +148,18 @@ function contrastAudit() {
   return { ok: bad === 0, rows };
 }
 const AUDIT = auditTokens();
+const SPACING = auditSpacing();
 const CONTRAST = contrastAudit();
-console.log('== auditTokens：T 表 vs Editor/Tooling/Theme.h(+Theme.cpp) 换算 ==');
+console.log('== auditTokens：T 表 vs Editor/Tooling/Theme.h 换算 ==');
 console.log(AUDIT.lines.join('\n'));
+console.log('== auditSpacing：ui.mjs S 表 vs Theme.h 尺寸 token ==');
+console.log(SPACING.lines.join('\n'));
 console.log('== WCAG 对比度（必需配对，AA ≥ 4.5:1）==');
 for (const r of CONTRAST.rows) {
   console.log(`${r.ok ? '✓' : '✗'} ${r.fg.padEnd(8)} × ${r.bg.padEnd(10)} ${r.ratio.toFixed(2)}:1${r.ok ? '' : '  < 4.5 —— 生成器非零退出'}`);
 }
-if (!AUDIT.ok || !CONTRAST.ok) {
-  console.error('FAIL: 令牌审计 / 对比度门禁未通过');
+if (!AUDIT.ok || !SPACING.ok || !CONTRAST.ok) {
+  console.error('FAIL: 令牌 / 间距审计或对比度门禁未通过');
   process.exit(1);
 }
 

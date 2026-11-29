@@ -336,26 +336,26 @@ void TilePalettePanel::DrawTileGrid(EditorApp& app) {
         if (tex)
             dl->AddImage(tex, mn, mx);
         else {
-            dl->AddRectFilled(mn, mx, ImGui::GetColorU32(ImVec4(0.16f, 0.16f, 0.17f, 1.0f)));
+            dl->AddRectFilled(mn, mx, ImGui::GetColorU32(theme::kBgMid));
             char idx[16];
             std::snprintf(idx, sizeof(idx), "%u", i);
             const ImVec2 ts = ImGui::CalcTextSize(idx);
             dl->AddText(ImVec2((mn.x + mx.x - ts.x) * 0.5f, (mn.y + mx.y - ts.y) * 0.5f),
-                        ImGui::GetColorU32(ImVec4(0.6f, 0.6f, 0.6f, 1.0f)), idx);
+                        ImGui::GetColorU32(theme::kTileIndexText), idx);
         }
         // 角标：碰撞（红）；组 > 0 右下角标组号
         if (data_.tiles[i].solid)
             dl->AddText(ImVec2(mx.x - 14, mn.y + 1),
-                        ImGui::GetColorU32(ImVec4(0.95f, 0.40f, 0.40f, 1.0f)),
+                        ImGui::GetColorU32(theme::kTextError),
                         tr("tilemap.solid_badge"));
         if (data_.tiles[i].group != 0) {
             char grp[16];
             std::snprintf(grp, sizeof(grp), "g%u", data_.tiles[i].group);
             dl->AddText(ImVec2(mn.x + 2, mx.y - 14),
-                        ImGui::GetColorU32(ImVec4(0.55f, 0.75f, 0.95f, 1.0f)), grp);
+                        ImGui::GetColorU32(theme::kTileGroupText), grp);
         }
         if (tb.selectedTile == i)
-            dl->AddRect(mn, mx, ImGui::GetColorU32(ImVec4(0.30f, 0.57f, 0.85f, 1.0f)), 0.0f,
+            dl->AddRect(mn, mx, ImGui::GetColorU32(theme::kAccent), 0.0f,
                         0, 2.0f);
         if (ImGui::IsItemHovered()) {
             ImGui::SetTooltip("%s", trFmt("tilemap.tile_fmt",
@@ -380,11 +380,11 @@ void TilePalettePanel::DrawTileGrid(EditorApp& app) {
     {
         const ImVec2 mn = ImGui::GetItemRectMin();
         const ImVec2 mx = ImGui::GetItemRectMax();
-        dl->AddRect(mn, mx, ImGui::GetColorU32(ImVec4(0.45f, 0.55f, 0.65f, 0.6f)), 4.0f, 0,
+        dl->AddRect(mn, mx, ImGui::GetColorU32(theme::kAddCellBorder), 4.0f, 0,
                     1.5f);
         const ImVec2 ts = ImGui::CalcTextSize("+");
         dl->AddText(ImVec2((mn.x + mx.x - ts.x) * 0.5f, (mn.y + mx.y - ts.y) * 0.5f),
-                    ImGui::GetColorU32(ImVec4(0.60f, 0.70f, 0.80f, 1.0f)), "+");
+                    ImGui::GetColorU32(theme::kAddCellText), "+");
     }
     if (ImGui::BeginDragDropTarget()) {
         if (const ImGuiPayload* pay = ImGui::AcceptDragDropPayload("LemonAsset")) {
@@ -416,7 +416,7 @@ void TilePalettePanel::DrawTileDetails(EditorApp& app, bool playing) {
     TileBrushState& tb = ctx.TileBrush();
     if (!data_.ok || data_.tiles.empty()) {
         if (!data_.error.empty())
-            ImGui::TextColored(ImVec4(0.94f, 0.35f, 0.35f, 1.0f), "%s", data_.error.c_str());
+            ImGui::TextColored(theme::kTextError, "%s", data_.error.c_str());
         return;
     }
     if (tb.selectedTile >= data_.tiles.size()) tb.selectedTile = 0;
@@ -576,7 +576,7 @@ void TilePalettePanel::DrawCreateForm(EditorApp& app, bool playing) {
     ImGui::Separator();
     ImGui::TextDisabled("%s", tr("tilemap.create_title"));
     if (!data_.ok) {
-        ImGui::TextColored(ImVec4(0.94f, 0.35f, 0.35f, 1.0f), "%s",
+        ImGui::TextColored(theme::kTextError, "%s",
                            data_.error.empty() ? tr("tilemap.no_tileset") : data_.error.c_str());
     }
     // tileset 下拉（无图时可选；有图后目标恒随场景，不再提供）
@@ -720,7 +720,7 @@ void TilePalettePanel::DrawTools(EditorApp& app, const ecs::TilemapLayer& layer,
         const bool active = tb.tool == tool;
         ImGui::BeginDisabled(playing || (paintTool && blocked));
         if (active)
-            ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.30f, 0.57f, 0.85f, 1.0f));
+            ImGui::PushStyleColor(ImGuiCol_Button, theme::kAccent);
         if (ImGui::Button(tr(ToolKey(tool)))) tb.tool = tool;
         if (active) ImGui::PopStyleColor();
         ImGui::EndDisabled();
@@ -756,7 +756,7 @@ void TilePalettePanel::OnGui(EditorApp& app) {
     EnsureTileset(app);
 
     if (playing)
-        ImGui::TextColored(ImVec4(0.94f, 0.78f, 0.35f, 1.0f), "%s", tr("tilemap.readonly"));
+        ImGui::TextColored(theme::kTextWarn, "%s", tr("tilemap.readonly"));
     if (tm) {
         const ecs::TilemapLayer* layer = ctx.ActiveLayer();
         const uint64_t tsGuid = layer ? layer->tilesetGuid : 0;
@@ -776,7 +776,7 @@ void TilePalettePanel::OnGui(EditorApp& app) {
         layer = ctx.ActiveLayer(); // 图层条可能切活动层
         if (layer && !layer->resolved)
             ImGui::TextColored(
-                ImVec4(0.94f, 0.35f, 0.35f, 1.0f), "%s",
+                theme::kTextError, "%s",
                 trFmt("tilemap.layer_unresolved_fmt", {layer->name}).c_str());
         ImGui::Separator();
         if (layer && layer->resolved) {
@@ -792,9 +792,8 @@ void TilePalettePanel::OnGui(EditorApp& app) {
         DrawCreateForm(app, playing);
     }
     if (!msg_.empty())
-        ImGui::TextColored(msgOk_ ? ImVec4(0.45f, 0.80f, 0.45f, 1.0f)
-                                  : ImVec4(0.94f, 0.35f, 0.35f, 1.0f),
-                           "%s", msg_.c_str());
+        ImGui::TextColored(msgOk_ ? theme::kTextOk : theme::kTextError, "%s",
+                           msg_.c_str());
     ImGui::End();
 }
 

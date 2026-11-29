@@ -7,7 +7,7 @@ export const FONT = "-apple-system,'PingFang SC','Helvetica Neue','Microsoft YaH
 //   bgHover #35363A → #353639（换算修正）｜selRow #263D56 → #253D56（kSelectRow α0.60 叠 bgDeep 的换算修正）
 //   textDim #838588 → #9EA0A4（D-② 对比度提亮二档：一档 #8E9093 在 bgHover 上仍只有 3.77:1，
 //     提到 #9EA0A4 后五个底色全部 ≥4.5:1（最低 bgHover 4.61）；Theme.h 仍为 #838588，批③ 回填引擎）
-//   link（新增，D-② 派生）：accent 链接落在选中 / 悬停行上时的可读版，Theme.h 无此 token（批① 登记）
+//   link（D-② 派生）：accent 链接落在选中 / 悬停行上时的可读版，Theme.h kLink（批① 登记后一致）
 export const T = {
   bgDeep: '#1D1D1F', bgMid: '#29292C', bgHover: '#353639', bgActive: '#414145',
   popup: '#1C1C1E', border: '#39393D', accent: '#4C92D9', accentDim: '#354D66',

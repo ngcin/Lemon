@@ -1464,7 +1464,7 @@ void AnimationPanel::DrawSegRowThumb(EditorApp& app, const AssetEntry* sheet, ui
     }
     // 占位灰框（悬空/坏档/未导入——具体原因在名字后缀与元信息行）
     dl->AddRectFilled(pos, ImVec2(pos.x + edge, pos.y + edge),
-                      ImGui::ColorConvertFloat4ToU32(ImVec4(0.24f, 0.24f, 0.25f, 1.0f)),
+                      ImGui::ColorConvertFloat4ToU32(theme::kThumbPlaceholderBg),
                       4.0f);
 }
 
