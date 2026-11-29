@@ -2,9 +2,9 @@
 
 **Lemon**：纯 2D 高性能游戏引擎（C++20 + Vulkan 内核 + C# 脚本 + Unity 风格 ECS 编辑器），目标品类 ARPG/塔防/吸血鬼幸存者/增量，坚决不做 3D、不做重物理。
 
-**当前阶段（2026-11-29）**：**M15 编辑器 UI 重构（EditorUI v3）· 批⓪ ✅ 机器面收口（⓪a 规划 + ⓪b 原型修订全链闭、`--audit --strict` rc=0）**——真人截帧目检 = 用户窗口，⓪c [ADR-030](./docs/ADR/ADR-030-EditorUI-v3-Design-Baseline.md) 已追认 2026-11-29（[追认](./docs/DevLog/2026-11-29-m15-b0c-adr-ratify.md)；05 / M4.7 / M4 / 08 / 09 / README 落账），批①–⑬ 按关键链待开工；M14 瓦片地图升级与 M13 项目视口已立项定形、批① 待开工令；M12 精确排序 + 多层瓦片地图机器面收官、真人观感 = 用户窗口。冷启动现状 = [WIP.md](./WIP.md)；里程碑状态流水与基线演进（2026-11-29 迁出）= [docs/Agents/milestone-status.md](./docs/Agents/milestone-status.md)；阶段与出口判据 = [08 路线图](./docs/EngineDesign/08-Development-Roadmap.md) §0 总览表。
+**当前阶段（2026-11-29）**：**M15 编辑器 UI 重构（EditorUI v3）· 批⓪ ✅ 机器面收口（⓪a 规划 + ⓪b 原型修订全链闭、`--audit --strict` rc=0）**——真人截帧目检 = 用户窗口，⓪c [ADR-030](./docs/ADR/ADR-030-EditorUI-v3-Design-Baseline.md) 已追认 2026-11-29（[追认](./docs/DevLog/2026-11-29-m15-b0c-adr-ratify.md)；05 / M4.7 / M4 / 08 / 09 / README 落账），批① ✅ 机器面 2026-11-29（l2 47/48，仅 nsi 环境红；已提交 3 个代码提交；视觉残差并入统一窗口）、批②–⑬ 按关键链待开工；M14 瓦片地图升级与 M13 项目视口已立项定形、批① 待开工令；M12 精确排序 + 多层瓦片地图机器面收官、真人观感 = 用户窗口。冷启动现状 = [WIP.md](./WIP.md)；里程碑状态流水与基线演进（2026-11-29 迁出）= [docs/Agents/milestone-status.md](./docs/Agents/milestone-status.md)；阶段与出口判据 = [08 路线图](./docs/EngineDesign/08-Development-Roadmap.md) §0 总览表。
 
-**待用户（行动项，勿丢）**：M15 批⓪ 真人窗口（修订后 8 张原型截帧目检）· M14 批⓪ 基线走查 + 批① 开工令 · M12 真人观感（批①–⑤ + 批⑥ 专项）· M7b Windows 安装走查 · M9 走查 · M8 动画系列组合走查 · M8.5 作者路径走查 · G1 金回放 README `--threads` 口径裁决。**清单与细节 = [docs/Agents/user-windows.md](./docs/Agents/user-windows.md)（权威位置，状态变化时更新该文件）**。
+**待用户（行动项，勿丢）**：M15 批⓪ 真人窗口（修订后 8 张原型截帧目检）+ 批① 视觉残差并入统一窗口 · M15 批② 开工令（可砍，D-①）· M14 批⓪ 基线走查 + 批① 开工令 · M12 真人观感（批①–⑤ + 批⑥ 专项）· M7b Windows 安装走查 · M9 走查 · M8 动画系列组合走查 · M8.5 作者路径走查 · G1 金回放 README `--threads` 口径裁决。**清单与细节 = [docs/Agents/user-windows.md](./docs/Agents/user-windows.md)（权威位置，状态变化时更新该文件）**。
 
 **当前基线（2026-11-28 M12 批⑥ 收口）**：回归 full **48 步**（本机 **47/48**——nsi-template 因 makensis 3.13 环境坏；批⑥ 当日首现 48/48，改口待复核）· 单测 **36,101** checks（下限绊线 35,800，随批上调）· script-tests **2,157** · ctest 4/4 · vtable **62** · 组件 36 / 系统 21 · bench-survivor fps≥65（硬下限 45）/ bench-lights 软门禁 55 / bench-td-flow nav_avg≤2ms · 金回放三档 mismatches=0（`tests/replay-golden/`，换代规程见 README）。逐批增量与重锚来历 = [milestone-status.md](./docs/Agents/milestone-status.md)。
 
