@@ -1,6 +1,6 @@
 # M15 批③ —— 字体栈与行高换算
 
-Status: **✅ 机器面 2026-11-30（T1–T8 全落：字体栈 PingFang SC + SFNS 实测装配、字号 22/18、FramePadding 联动、textDim 提亮、hidpi 新口径、en/窄窗规则页；l0 quick 9/9 · l2 full 47/48（唯一红 = nsi makensis 环境，既有）· 金回放三档 mismatches=0 · 冷启动受控对照首/二启 785/784 ms；视觉验收并入统一窗口）**——依据 [M15.md](./M15.md) §1 ③ / §5 ③ · [ADR-030](../../ADR/ADR-030-EditorUI-v3-Design-Baseline.md) K2 / S2 / S3 / D-② / D-⑫ / P1 / P3 / P13（已追认 2026-11-29）· [批⓪ 方案](./2026-11-29-b0-plan-and-schedule.md) §5 ③ · [批③a 探针](./2026-11-29-b3a-font-metrics-probe.md) §8（度量已实测）。关键链位置：⓪ ✅ → ① ✅ → ② ✅ → **③ ✅** → ④。
+Status: **✅ 机器面 2026-11-30（T1–T8 全落：字体栈 PingFang SC + SFNS 实测装配、字号 22/18、FramePadding 联动、textDim 提亮、hidpi 新口径、en/窄窗规则页；l0 quick 9/9 · l2 full 47/48（唯一红 = nsi makensis 环境，既有）· 金回放三档 mismatches=0 · 冷启动受控对照首/二启 785/784 ms；视觉验收并入统一窗口；已提交 `8af0a6a`（代码）/ `2afc94c`（文档））**——依据 [M15.md](./M15.md) §1 ③ / §5 ③ · [ADR-030](../../ADR/ADR-030-EditorUI-v3-Design-Baseline.md) K2 / S2 / S3 / D-② / D-⑫ / P1 / P3 / P13（已追认 2026-11-29）· [批⓪ 方案](./2026-11-29-b0-plan-and-schedule.md) §5 ③ · [批③a 探针](./2026-11-29-b3a-font-metrics-probe.md) §8（度量已实测）。关键链位置：⓪ ✅ → ① ✅ → ② ✅ → **③ ✅** → ④。
 
 ## 1. 目标与范围
 
