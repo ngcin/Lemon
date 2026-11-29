@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1520" height="2394" viewBox="0 0 1520 2394" font-family="-apple-system,'PingFang SC','Helvetica Neue','Microsoft YaHei',sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1520" height="2736" viewBox="0 0 1520 2736" font-family="-apple-system,'PingFang SC','Helvetica Neue','Microsoft YaHei',sans-serif">
 <title>Lemon 编辑器整体框架重设计原型</title>
-<rect width="1520" height="2394" fill="#0F0F11"/>
+<rect width="1520" height="2736" fill="#0F0F11"/>
 <text x="40" y="52" font-size="30" fill="#F2F4F6" font-weight="700">编辑器整体框架 · 重设计原型</text>
-<text x="40" y="82" font-size="14" fill="#7E858E">Lemon Editor UI v3 · 2026-11-27 · 状态：待确认，未编码 · 1440×900 实际尺寸 · 配色 = Theme.h 令牌（零换肤）</text>
+<text x="40" y="82" font-size="14" fill="#7E858E">Lemon Editor UI v3 · 2026-11-27 定稿 · 2026-11-29 ⓪b 修订（可实现版） · 1440×900 实际尺寸 · 配色 = Theme.h 令牌（零换肤）</text>
 <rect x="1358.88" y="34" width="121.12" height="21" rx="10.5" fill="#354D66"/>
 <text x="1365.88" y="49" font-size="13" fill="#F2F4F6">落地：ImGui 优先</text>
 <rect x="1243.88" y="34" width="105" height="21" rx="10.5" fill="#354D66"/>
@@ -18,23 +18,23 @@
 <text x="12" y="19" font-size="16" fill="#D7DADD">文件</text>
 <text x="64" y="19" font-size="16" fill="#D7DADD">编辑</text>
 <text x="116" y="19" font-size="16" fill="#D7DADD">资源</text>
-<text x="168" y="19" font-size="16" fill="#D7DADD">游戏对象</text>
-<text x="252" y="19" font-size="16" fill="#D7DADD">窗口</text>
-<text x="304" y="19" font-size="16" fill="#D7DADD">帮助</text>
-<text x="1428" y="19" font-size="13" fill="#838588" text-anchor="end">svr-test</text>
+<text x="168" y="19" font-size="16" fill="#D7DADD">实体</text>
+<text x="220" y="19" font-size="16" fill="#D7DADD">窗口</text>
+<text x="272" y="19" font-size="16" fill="#D7DADD">帮助</text>
+<text x="1428" y="19" font-size="13" fill="#9EA0A4" text-anchor="end">svr-test</text>
 <line x1="0" y1="27.5" x2="1440" y2="27.5" stroke="#0D0D0F" stroke-width="1"/>
 <g transform="translate(0 28)">
 <rect x="0" y="0" width="1440" height="38" fill="#212124"/>
 <g transform="translate(12 11) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6,3.5 2.5,7 6,10.5"/><path d="M2.5 7h7.2a4 4 0 0 1 0 8H7"/></g></g>
-<g transform="translate(38 11) scale(1)" color="#838588" opacity="0.4"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="10,3.5 13.5,7 10,10.5"/><path d="M13.5 7H6.3a4 4 0 0 0 0 8H9"/></g></g>
+<g transform="translate(38 11) scale(1)" color="#9EA0A4" opacity="0.4"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="10,3.5 13.5,7 10,10.5"/><path d="M13.5 7H6.3a4 4 0 0 0 0 8H9"/></g></g>
 <g transform="translate(70 11) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2.5h8.7L14 4.8v8.7H3z"/><rect x="5.3" y="2.5" width="4.7" height="3.6"/><path d="M4.8 13.5V9.2h6.4v4.3"/></g></g>
 <circle cx="85" cy="10" r="3" fill="#EFC858"/>
 <rect x="641" y="3" width="158" height="32" rx="4" fill="#161618"/>
 <rect x="645" y="5" width="78" height="28" rx="3" fill="#354D66"/>
 <g transform="translate(655 11) scale(1)" color="#F2F4F6" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5,3 13,8 5,13" fill="currentColor" stroke="none"/></g></g>
 <text x="677" y="24" font-size="16" fill="#F2F4F6">播放</text>
-<g transform="translate(735 11) scale(1)" color="#838588" opacity="0.4"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4.3" y="3.5" width="2.6" height="9" rx="0.7" fill="currentColor" stroke="none"/><rect x="9.1" y="3.5" width="2.6" height="9" rx="0.7" fill="currentColor" stroke="none"/></g></g>
-<g transform="translate(771 11) scale(1)" color="#838588" opacity="0.4"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="4.2,3.5 10.8,8 4.2,12.5" fill="currentColor" stroke="none"/><line x1="12.6" y1="3.5" x2="12.6" y2="12.5"/></g></g>
+<g transform="translate(735 11) scale(1)" color="#9EA0A4" opacity="0.4"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4.3" y="3.5" width="2.6" height="9" rx="0.7" fill="currentColor" stroke="none"/><rect x="9.1" y="3.5" width="2.6" height="9" rx="0.7" fill="currentColor" stroke="none"/></g></g>
+<g transform="translate(771 11) scale(1)" color="#9EA0A4" opacity="0.4"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="4.2,3.5 10.8,8 4.2,12.5" fill="currentColor" stroke="none"/><line x1="12.6" y1="3.5" x2="12.6" y2="12.5"/></g></g>
 <rect x="1282" y="6" width="150" height="26" rx="3" fill="#29292C"/>
 <text x="1292" y="24.76" font-size="16" fill="#D7DADD">默认布局</text>
 <path d="M1414 16.5h8l-4 5z" fill="#D7DADD"/>
@@ -45,7 +45,7 @@
 <rect x="0" y="0" width="288" height="30" fill="#161618"/>
 <path d="M0 30V6q0-4 4-4h88q4 0 4 4v24z" fill="#2C2C2F"/>
 <text x="16" y="20" font-size="16" fill="#F2F4F6">层级</text>
-<g transform="translate(70 7) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
+<g transform="translate(70 7) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
 <line x1="0" y1="29.5" x2="288" y2="29.5" stroke="#0D0D0F" stroke-width="1"/>
 <rect x="96" y="0" width="192" height="30" fill="#161618"/>
 <rect x="0" y="30" width="288" height="778" fill="#1D1D1F"/>
@@ -53,86 +53,98 @@
 <g transform="translate(0 30)">
 <rect x="0" y="0" width="288" height="778" fill="#1D1D1F"/>
 <rect x="8" y="8" width="210" height="26" rx="3" fill="#29292C"/>
-<g transform="translate(16 13) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="7" r="4.2"/><line x1="10.2" y1="10.2" x2="14" y2="14"/></g></g>
-<text x="38" y="26.76" font-size="16" fill="#838588">搜索层级…</text>
+<g transform="translate(16 13) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="7" r="4.2"/><line x1="10.2" y1="10.2" x2="14" y2="14"/></g></g>
+<text x="38" y="26.76" font-size="16" fill="#9EA0A4">搜索实体名…</text>
 <rect x="226" y="8" width="54" height="26" rx="3" fill="#29292C"/>
 <g transform="translate(236 13) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></g></g>
 <path d="M262 18.5h8l-4 5z" fill="#D7DADD"/>
-<rect x="8" y="42" width="272" height="26" rx="3" fill="#242427"/>
-<g transform="translate(12 47) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
-<g transform="translate(30 47) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5.5 8 9 2 5.5z"/><polyline points="2,8.5 8,12 14,8.5"/><polyline points="2,11.5 8,15 14,11.5"/></g></g>
-<text x="52" y="60" font-size="16" fill="#D7DADD">Grass.scene</text>
-<text x="276" y="60" font-size="13" fill="#838588" text-anchor="end">41</text>
-<circle cx="248.66" cy="55" r="3" fill="#EFC858"/>
-<g transform="translate(26 76) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
-<g transform="translate(44 76) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/></g></g>
-<text x="66" y="89" font-size="16" fill="#D7DADD">World</text>
-<g transform="translate(58 100) scale(1)" color="#5CCDC4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="2.5" width="4.8" height="4.8" rx="0.8" fill="currentColor" stroke="none"/><rect x="8.7" y="2.5" width="4.8" height="4.8" rx="0.8"/><rect x="2.5" y="8.7" width="4.8" height="4.8" rx="0.8"/><rect x="8.7" y="8.7" width="4.8" height="4.8" rx="0.8" fill="currentColor" stroke="none"/></g></g>
-<text x="80" y="113" font-size="16" fill="#D7DADD">Ground</text>
-<g transform="translate(58 124) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5.5h7.5v6H2z"/><path d="M9.5 8l4-2.2v5.4L9.5 9z"/></g></g>
-<text x="80" y="137" font-size="16" fill="#D7DADD">Camera</text>
-<g transform="translate(40 148) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
-<g transform="translate(58 148) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/></g></g>
-<text x="80" y="161" font-size="16" fill="#D7DADD">Lights</text>
-<g transform="translate(72 172) scale(1)" color="#EFC858" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="2.8"/><line x1="8" y1="1.6" x2="8" y2="3.2"/><line x1="8" y1="12.8" x2="8" y2="14.4"/><line x1="1.6" y1="8" x2="3.2" y2="8"/><line x1="12.8" y1="8" x2="14.4" y2="8"/><line x1="3.3" y1="3.3" x2="4.5" y2="4.5"/><line x1="11.5" y1="11.5" x2="12.7" y2="12.7"/><line x1="12.7" y1="3.3" x2="11.5" y2="4.5"/><line x1="4.5" y1="11.5" x2="3.3" y2="12.7"/></g></g>
-<text x="94" y="185" font-size="16" fill="#D7DADD">Torch_01</text>
-<g transform="translate(72 196) scale(1)" color="#EFC858" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="2.8"/><line x1="8" y1="1.6" x2="8" y2="3.2"/><line x1="8" y1="12.8" x2="8" y2="14.4"/><line x1="1.6" y1="8" x2="3.2" y2="8"/><line x1="12.8" y1="8" x2="14.4" y2="8"/><line x1="3.3" y1="3.3" x2="4.5" y2="4.5"/><line x1="11.5" y1="11.5" x2="12.7" y2="12.7"/><line x1="12.7" y1="3.3" x2="11.5" y2="4.5"/><line x1="4.5" y1="11.5" x2="3.3" y2="12.7"/></g></g>
-<text x="94" y="209" font-size="16" fill="#D7DADD">Torch_02</text>
-<g transform="translate(26 220) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
-<g transform="translate(44 220) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/></g></g>
-<text x="66" y="233" font-size="16" fill="#D7DADD">Actors</text>
-<rect x="4" y="240" width="280" height="24" rx="3" fill="#263D56"/>
-<rect x="4" y="240" width="2" height="24" rx="1" fill="#4C92D9"/>
-<g transform="translate(40 244) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
-<g transform="translate(58 244) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/><circle cx="11.4" cy="4" r="1.8" fill="#1D1D1F" stroke="none"/></g></g>
-<text x="80" y="257" font-size="16" fill="#F2F4F6">Player</text>
-<g transform="translate(140.4 245) scale(0.81)" color="#4C92D9" opacity="0.9"><g fill="none" stroke="currentColor" stroke-width="1.48" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/><circle cx="11.4" cy="4" r="1.8" fill="#1D1D1F" stroke="none"/></g></g>
-<g transform="translate(72 268) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><circle cx="5.6" cy="6" r="1.2"/><polyline points="3.4,12 6.6,8.6 9,11 11,8.8 13,11"/></g></g>
-<text x="94" y="281" font-size="16" fill="#D7DADD">Weapon</text>
-<g transform="translate(72 292) scale(1)" color="#EFC858" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="2.8"/><line x1="8" y1="1.6" x2="8" y2="3.2"/><line x1="8" y1="12.8" x2="8" y2="14.4"/><line x1="1.6" y1="8" x2="3.2" y2="8"/><line x1="12.8" y1="8" x2="14.4" y2="8"/><line x1="3.3" y1="3.3" x2="4.5" y2="4.5"/><line x1="11.5" y1="11.5" x2="12.7" y2="12.7"/><line x1="12.7" y1="3.3" x2="11.5" y2="4.5"/><line x1="4.5" y1="11.5" x2="3.3" y2="12.7"/></g></g>
-<text x="94" y="305" font-size="16" fill="#D7DADD">Halo</text>
-<g transform="translate(58 316) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><circle cx="5.6" cy="6" r="1.2"/><polyline points="3.4,12 6.6,8.6 9,11 11,8.8 13,11"/></g></g>
-<text x="80" y="329" font-size="16" fill="#D7DADD">Mob_01</text>
-<rect x="4" y="336" width="280" height="24" rx="3" fill="#35363A"/>
-<g transform="translate(58 340) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><circle cx="5.6" cy="6" r="1.2"/><polyline points="3.4,12 6.6,8.6 9,11 11,8.8 13,11"/></g></g>
-<text x="80" y="353" font-size="16" fill="#D7DADD">Mob_02</text>
-<g transform="translate(240 340) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></g></g>
-<g transform="translate(262 340) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="3.6" cy="8" r="1.1" fill="currentColor" stroke="none"/><circle cx="8" cy="8" r="1.1" fill="currentColor" stroke="none"/><circle cx="12.4" cy="8" r="1.1" fill="currentColor" stroke="none"/></g></g>
-<rect x="4" y="360" width="280" height="24" rx="3" fill="#263D56"/>
-<g transform="translate(58 364) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><circle cx="5.6" cy="6" r="1.2"/><polyline points="3.4,12 6.6,8.6 9,11 11,8.8 13,11"/></g></g>
-<text x="80" y="377" font-size="16" fill="#F2F4F6">Mob_03</text>
-<g transform="translate(58 388) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><circle cx="5.6" cy="6" r="1.2"/><polyline points="3.4,12 6.6,8.6 9,11 11,8.8 13,11"/></g></g>
-<text x="80" y="401" font-size="16" fill="#D7DADD">Mob_04</text>
-<g transform="translate(58 412) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><circle cx="5.6" cy="6" r="1.2"/><polyline points="3.4,12 6.6,8.6 9,11 11,8.8 13,11"/></g></g>
-<text x="80" y="425" font-size="16" fill="#D7DADD">Mob_05</text>
-<g transform="translate(58 436) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><circle cx="5.6" cy="6" r="1.2"/><polyline points="3.4,12 6.6,8.6 9,11 11,8.8 13,11"/></g></g>
-<text x="80" y="449" font-size="16" fill="#D7DADD">Boss</text>
-<g transform="translate(58 460) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/><circle cx="11.4" cy="4" r="1.8" fill="#1D1D1F" stroke="none"/></g></g>
-<text x="80" y="473" font-size="16" fill="#D7DADD">Turret</text>
-<g transform="translate(140.4 461) scale(0.81)" color="#4C92D9" opacity="0.9"><g fill="none" stroke="currentColor" stroke-width="1.48" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/><circle cx="11.4" cy="4" r="1.8" fill="#1D1D1F" stroke="none"/></g></g>
-<g transform="translate(26 484) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
-<g transform="translate(44 484) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/></g></g>
-<text x="66" y="497" font-size="16" fill="#D7DADD">FX</text>
-<g transform="translate(58 508) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><circle cx="5.6" cy="6" r="1.2"/><polyline points="3.4,12 6.6,8.6 9,11 11,8.8 13,11"/></g></g>
-<text x="80" y="521" font-size="16" fill="#D7DADD">Spark</text>
-<g transform="translate(58 532) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><circle cx="5.6" cy="6" r="1.2"/><polyline points="3.4,12 6.6,8.6 9,11 11,8.8 13,11"/></g></g>
-<text x="80" y="545" font-size="16" fill="#D7DADD">Dust</text>
-<g transform="translate(26 556) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
-<g transform="translate(44 556) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/></g></g>
-<text x="66" y="569" font-size="16" fill="#D7DADD">Spawners</text>
-<g transform="translate(58 580) scale(1)" color="#8AD591" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h5.5L13 5.5V14H4z"/><polyline points="9.5,2 9.5,5.5 13,5.5"/><polyline points="7,8 5.5,10 7,12"/><polyline points="9.5,8 11,10 9.5,12"/></g></g>
-<text x="80" y="593" font-size="16" fill="#D7DADD">Wave_01</text>
-<g transform="translate(58 604) scale(1)" color="#8AD591" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h5.5L13 5.5V14H4z"/><polyline points="9.5,2 9.5,5.5 13,5.5"/><polyline points="7,8 5.5,10 7,12"/><polyline points="9.5,8 11,10 9.5,12"/></g></g>
-<text x="80" y="617" font-size="16" fill="#D7DADD">Wave_02</text>
-<g transform="translate(26 628) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6,3.5 10.5,8 6,12.5"/></g></g>
-<g transform="translate(44 628) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/></g></g>
-<text x="66" y="641" font-size="16" fill="#D7DADD">Props</text>
-<g transform="translate(44 652) scale(1)" color="#9D88E6" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><line x1="2" y1="6" x2="14" y2="6"/><line x1="5" y1="9" x2="11" y2="9"/><line x1="5" y1="11" x2="9" y2="11"/></g></g>
-<text x="66" y="665" font-size="16" fill="#D7DADD">UI</text>
-<g transform="translate(44 676) scale(1)" color="#8AD591" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h5.5L13 5.5V14H4z"/><polyline points="9.5,2 9.5,5.5 13,5.5"/><polyline points="7,8 5.5,10 7,12"/><polyline points="9.5,8 11,10 9.5,12"/></g></g>
-<text x="66" y="689" font-size="16" fill="#D7DADD">Systems</text>
+<rect x="8" y="42" width="272" height="26" rx="3" fill="#232326"/>
+<g transform="translate(12 47) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
+<g transform="translate(30 47) scale(1)" color="#5CCDC4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="2.5" width="4.8" height="4.8" rx="0.8" fill="currentColor" stroke="none"/><rect x="8.7" y="2.5" width="4.8" height="4.8" rx="0.8"/><rect x="2.5" y="8.7" width="4.8" height="4.8" rx="0.8"/><rect x="8.7" y="8.7" width="4.8" height="4.8" rx="0.8" fill="currentColor" stroke="none"/></g></g>
+<text x="52" y="60" font-size="16" fill="#D7DADD">瓦片地图（3）</text>
+<g transform="translate(258 47) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></g></g>
+<rect x="4" y="68" width="280" height="24" rx="3" fill="#253D56"/>
+<rect x="4" y="68" width="2" height="24" rx="1" fill="#4C92D9"/>
+<text x="24" y="85" font-size="16" fill="#D7DADD">Ground</text>
+<rect x="178" y="72" width="38" height="16" rx="3" fill="#4C92D9" opacity="0.22"/>
+<text x="184" y="84" font-size="13" fill="#4C92D9">活动</text>
+<g transform="translate(236 72) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></g></g>
+<g transform="translate(260 72) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="6.5" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.6-1.4"/></g></g>
+<text x="24" y="109" font-size="16" fill="#9EA0A4">Decor</text>
+<g transform="translate(236 96) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><line x1="2.5" y1="13.5" x2="13.5" y2="2.5"/></g></g>
+<g transform="translate(260 96) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="6.5" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.6-1.4"/></g></g>
+<text x="24" y="133" font-size="16" fill="#D7DADD">Walls</text>
+<g transform="translate(236 120) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></g></g>
+<g transform="translate(260 120) scale(1)" color="#EFC858" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="6.5" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></g></g>
+<text x="12" y="157" font-size="13" fill="#9EA0A4">实体</text>
+<line x1="46" y1="152.5" x2="276" y2="152.5" stroke="#39393D" stroke-width="1" opacity="0.6"/>
+<rect x="8" y="164" width="272" height="26" rx="3" fill="#242427"/>
+<g transform="translate(12 169) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
+<g transform="translate(30 169) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5.5 8 9 2 5.5z"/><polyline points="2,8.5 8,12 14,8.5"/><polyline points="2,11.5 8,15 14,11.5"/></g></g>
+<text x="52" y="182" font-size="16" fill="#D7DADD">Grass.scene</text>
+<text x="276" y="182" font-size="13" fill="#9EA0A4" text-anchor="end">41</text>
+<circle cx="248.66" cy="177" r="3" fill="#EFC858"/>
+<g transform="translate(26 198) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
+<g transform="translate(44 198) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/></g></g>
+<text x="66" y="211" font-size="16" fill="#D7DADD">World</text>
+<g transform="translate(58 222) scale(1)" color="#5CCDC4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="2.5" width="4.8" height="4.8" rx="0.8" fill="currentColor" stroke="none"/><rect x="8.7" y="2.5" width="4.8" height="4.8" rx="0.8"/><rect x="2.5" y="8.7" width="4.8" height="4.8" rx="0.8"/><rect x="8.7" y="8.7" width="4.8" height="4.8" rx="0.8" fill="currentColor" stroke="none"/></g></g>
+<text x="80" y="235" font-size="16" fill="#D7DADD">Ground</text>
+<g transform="translate(58 246) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5.5h7.5v6H2z"/><path d="M9.5 8l4-2.2v5.4L9.5 9z"/></g></g>
+<text x="80" y="259" font-size="16" fill="#D7DADD">Camera</text>
+<g transform="translate(40 270) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
+<g transform="translate(58 270) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/></g></g>
+<text x="80" y="283" font-size="16" fill="#D7DADD">Lights</text>
+<g transform="translate(72 294) scale(1)" color="#EFC858" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="2.8"/><line x1="8" y1="1.6" x2="8" y2="3.2"/><line x1="8" y1="12.8" x2="8" y2="14.4"/><line x1="1.6" y1="8" x2="3.2" y2="8"/><line x1="12.8" y1="8" x2="14.4" y2="8"/><line x1="3.3" y1="3.3" x2="4.5" y2="4.5"/><line x1="11.5" y1="11.5" x2="12.7" y2="12.7"/><line x1="12.7" y1="3.3" x2="11.5" y2="4.5"/><line x1="4.5" y1="11.5" x2="3.3" y2="12.7"/></g></g>
+<text x="94" y="307" font-size="16" fill="#D7DADD">Torch_01</text>
+<g transform="translate(72 318) scale(1)" color="#EFC858" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="2.8"/><line x1="8" y1="1.6" x2="8" y2="3.2"/><line x1="8" y1="12.8" x2="8" y2="14.4"/><line x1="1.6" y1="8" x2="3.2" y2="8"/><line x1="12.8" y1="8" x2="14.4" y2="8"/><line x1="3.3" y1="3.3" x2="4.5" y2="4.5"/><line x1="11.5" y1="11.5" x2="12.7" y2="12.7"/><line x1="12.7" y1="3.3" x2="11.5" y2="4.5"/><line x1="4.5" y1="11.5" x2="3.3" y2="12.7"/></g></g>
+<text x="94" y="331" font-size="16" fill="#D7DADD">Torch_02</text>
+<g transform="translate(26 342) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
+<g transform="translate(44 342) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/></g></g>
+<text x="66" y="355" font-size="16" fill="#D7DADD">Actors</text>
+<rect x="4" y="362" width="280" height="24" rx="3" fill="#253D56"/>
+<rect x="4" y="362" width="2" height="24" rx="1" fill="#4C92D9"/>
+<g transform="translate(40 366) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
+<g transform="translate(58 366) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/><circle cx="11.4" cy="4" r="1.8" fill="#1D1D1F" stroke="none"/></g></g>
+<text x="80" y="379" font-size="16" fill="#F2F4F6">Player</text>
+<g transform="translate(72 390) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><circle cx="5.6" cy="6" r="1.2"/><polyline points="3.4,12 6.6,8.6 9,11 11,8.8 13,11"/></g></g>
+<text x="94" y="403" font-size="16" fill="#D7DADD">Weapon</text>
+<g transform="translate(72 414) scale(1)" color="#EFC858" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="2.8"/><line x1="8" y1="1.6" x2="8" y2="3.2"/><line x1="8" y1="12.8" x2="8" y2="14.4"/><line x1="1.6" y1="8" x2="3.2" y2="8"/><line x1="12.8" y1="8" x2="14.4" y2="8"/><line x1="3.3" y1="3.3" x2="4.5" y2="4.5"/><line x1="11.5" y1="11.5" x2="12.7" y2="12.7"/><line x1="12.7" y1="3.3" x2="11.5" y2="4.5"/><line x1="4.5" y1="11.5" x2="3.3" y2="12.7"/></g></g>
+<text x="94" y="427" font-size="16" fill="#D7DADD">Halo</text>
+<g transform="translate(58 438) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><circle cx="5.6" cy="6" r="1.2"/><polyline points="3.4,12 6.6,8.6 9,11 11,8.8 13,11"/></g></g>
+<text x="80" y="451" font-size="16" fill="#D7DADD">Mob_01</text>
+<rect x="4" y="458" width="280" height="24" rx="3" fill="#353639"/>
+<g transform="translate(58 462) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><circle cx="5.6" cy="6" r="1.2"/><polyline points="3.4,12 6.6,8.6 9,11 11,8.8 13,11"/></g></g>
+<text x="80" y="475" font-size="16" fill="#D7DADD">Mob_02</text>
+<g transform="translate(240 462) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></g></g>
+<g transform="translate(262 462) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="3.6" cy="8" r="1.1" fill="currentColor" stroke="none"/><circle cx="8" cy="8" r="1.1" fill="currentColor" stroke="none"/><circle cx="12.4" cy="8" r="1.1" fill="currentColor" stroke="none"/></g></g>
+<rect x="4" y="482" width="280" height="24" rx="3" fill="#253D56"/>
+<g transform="translate(58 486) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><circle cx="5.6" cy="6" r="1.2"/><polyline points="3.4,12 6.6,8.6 9,11 11,8.8 13,11"/></g></g>
+<text x="80" y="499" font-size="16" fill="#F2F4F6">Mob_03</text>
+<g transform="translate(58 510) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><circle cx="5.6" cy="6" r="1.2"/><polyline points="3.4,12 6.6,8.6 9,11 11,8.8 13,11"/></g></g>
+<text x="80" y="523" font-size="16" fill="#D7DADD">Boss</text>
+<g transform="translate(58 534) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/><circle cx="11.4" cy="4" r="1.8" fill="#1D1D1F" stroke="none"/></g></g>
+<text x="80" y="547" font-size="16" fill="#D7DADD">Turret</text>
+<g transform="translate(26 558) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
+<g transform="translate(44 558) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/></g></g>
+<text x="66" y="571" font-size="16" fill="#D7DADD">FX</text>
+<g transform="translate(58 582) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><circle cx="5.6" cy="6" r="1.2"/><polyline points="3.4,12 6.6,8.6 9,11 11,8.8 13,11"/></g></g>
+<text x="80" y="595" font-size="16" fill="#D7DADD">Spark</text>
+<g transform="translate(26 606) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
+<g transform="translate(44 606) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/></g></g>
+<text x="66" y="619" font-size="16" fill="#D7DADD">Spawners</text>
+<g transform="translate(58 630) scale(1)" color="#8AD591" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h5.5L13 5.5V14H4z"/><polyline points="9.5,2 9.5,5.5 13,5.5"/><polyline points="7,8 5.5,10 7,12"/><polyline points="9.5,8 11,10 9.5,12"/></g></g>
+<text x="80" y="643" font-size="16" fill="#D7DADD">Wave_01</text>
+<g transform="translate(58 654) scale(1)" color="#8AD591" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h5.5L13 5.5V14H4z"/><polyline points="9.5,2 9.5,5.5 13,5.5"/><polyline points="7,8 5.5,10 7,12"/><polyline points="9.5,8 11,10 9.5,12"/></g></g>
+<text x="80" y="667" font-size="16" fill="#D7DADD">Wave_02</text>
+<g transform="translate(26 678) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6,3.5 10.5,8 6,12.5"/></g></g>
+<g transform="translate(44 678) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/></g></g>
+<text x="66" y="691" font-size="16" fill="#D7DADD">Props</text>
+<g transform="translate(44 702) scale(1)" color="#9D88E6" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><line x1="2" y1="6" x2="14" y2="6"/><line x1="5" y1="9" x2="11" y2="9"/><line x1="5" y1="11" x2="9" y2="11"/></g></g>
+<text x="66" y="715" font-size="16" fill="#D7DADD">UI</text>
+<g transform="translate(44 726) scale(1)" color="#8AD591" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h5.5L13 5.5V14H4z"/><polyline points="9.5,2 9.5,5.5 13,5.5"/><polyline points="7,8 5.5,10 7,12"/><polyline points="9.5,8 11,10 9.5,12"/></g></g>
+<text x="66" y="739" font-size="16" fill="#D7DADD">Systems</text>
 <line x1="8" y1="752" x2="280" y2="752" stroke="#39393D" stroke-width="1"/>
-<text x="8" y="769" font-size="13" fill="#838588">F2 重命名 · Del 删除 · Ctrl+D 复制</text>
+<text x="8" y="769" font-size="13" fill="#9EA0A4">F2 重命名 · Del 删除 · Ctrl+D 复制</text>
 </g>
 </g>
 </g>
@@ -140,8 +152,8 @@
 <rect x="0" y="0" width="360" height="30" fill="#161618"/>
 <path d="M0 30V6q0-4 4-4h104q4 0 4 4v24z" fill="#2C2C2F"/>
 <text x="16" y="20" font-size="16" fill="#F2F4F6">检查器</text>
-<g transform="translate(86 7) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
-<text x="128" y="20" font-size="16" fill="#838588">瓦片面板</text>
+<g transform="translate(86 7) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
+<text x="128" y="20" font-size="16" fill="#9EA0A4">瓦片面板</text>
 <line x1="0" y1="29.5" x2="360" y2="29.5" stroke="#0D0D0F" stroke-width="1"/>
 <rect x="224" y="0" width="136" height="30" fill="#161618"/>
 <rect x="0" y="30" width="360" height="778" fill="#1D1D1F"/>
@@ -150,43 +162,40 @@
 <rect x="0" y="0" width="360" height="778" fill="#1D1D1F"/>
 <g transform="translate(8 18) scale(1.5)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="0.87" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/><circle cx="11.4" cy="4" r="1.8" fill="#1D1D1F" stroke="none"/></g></g>
 <text x="42" y="32" font-size="16" fill="#F2F4F6">Player</text>
-<g transform="translate(104.4 20) scale(0.88)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.2l2.5 2.5-7.6 7.6-3 .5.5-3z"/></g></g>
-<text x="42" y="52" font-size="13" fill="#838588">id 1024 · guid 8f3a…c21</text>
+<g transform="translate(104.4 20) scale(0.88)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.2l2.5 2.5-7.6 7.6-3 .5.5-3z"/></g></g>
+<text x="42" y="52" font-size="13" fill="#9EA0A4">id 1024 · guid 8f3a…c21</text>
 <rect x="8" y="62" width="344" height="28" rx="3" fill="#242427"/>
 <g transform="translate(16 68) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/><circle cx="11.4" cy="4" r="1.8" fill="#1D1D1F" stroke="none"/></g></g>
 <text x="38" y="81" font-size="16" fill="#4C92D9">hero.prefab</text>
-<text x="222" y="81" font-size="13" fill="#D7DADD">Apply</text>
-<text x="266" y="81" font-size="13" fill="#D7DADD">Revert</text>
-<text x="348" y="81" font-size="13" fill="#D7DADD" text-anchor="end">Break</text>
+<text x="348" y="81" font-size="13" fill="#D7DADD" text-anchor="end">Unpack</text>
+<text x="288" y="81" font-size="13" fill="#D7DADD" text-anchor="end">Revert</text>
+<text x="234" y="81" font-size="13" fill="#D7DADD" text-anchor="end">Apply</text>
 <line x1="8" y1="94" x2="352" y2="94" stroke="#39393D" stroke-width="1"/>
-<g transform="translate(8 106) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
+<g transform="translate(8 106) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
 <g transform="translate(28 106) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="2.5" x2="8" y2="13.5"/><line x1="2.5" y1="8" x2="13.5" y2="8"/><polyline points="6,4.5 8,2.5 10,4.5"/><polyline points="6,11.5 8,13.5 10,11.5"/><polyline points="4.5,6 2.5,8 4.5,10"/><polyline points="11.5,6 13.5,8 11.5,10"/></g></g>
 <text x="50" y="119" font-size="16" fill="#F2F4F6">Transform2D</text>
-<text x="8" y="146" font-size="13" fill="#838588">位置</text>
+<text x="8" y="146" font-size="13" fill="#9EA0A4">位置</text>
 <rect x="76" y="130" width="128" height="24" rx="3" fill="#29292C"/>
-<text x="83" y="146.68" font-size="13" fill="#838588">X</text>
+<text x="83" y="146.68" font-size="13" fill="#9EA0A4">X</text>
 <text x="197" y="147.76" font-size="16" fill="#D7DADD" text-anchor="end">128</text>
 <rect x="212" y="130" width="128" height="24" rx="3" fill="#29292C"/>
-<text x="219" y="146.68" font-size="13" fill="#838588">Y</text>
+<text x="219" y="146.68" font-size="13" fill="#9EA0A4">Y</text>
 <text x="333" y="147.76" font-size="16" fill="#D7DADD" text-anchor="end">−32</text>
-<text x="8" y="176" font-size="13" fill="#838588">旋转</text>
+<text x="8" y="176" font-size="13" fill="#9EA0A4">旋转</text>
 <rect x="76" y="160" width="96" height="24" rx="3" fill="#29292C"/>
 <text x="156" y="177.76" font-size="16" fill="#D7DADD" text-anchor="end">0</text>
-<text x="166" y="176.68" font-size="13" fill="#838588" text-anchor="end">°</text>
-<rect x="188" y="164" width="16" height="16" rx="3" fill="#4C92D9" stroke="#4C92D9" stroke-width="1"/>
-<g transform="translate(188.5 164.5) scale(0.94)" color="#0F1114" opacity="1"><g fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,8.5 6.5,11.5 12.5,4.5"/></g></g>
-<text x="212" y="177" font-size="16" fill="#D7DADD">像素对齐</text>
-<text x="8" y="206" font-size="13" fill="#838588">缩放</text>
+<text x="166" y="176.68" font-size="13" fill="#9EA0A4" text-anchor="end">°</text>
+<text x="8" y="206" font-size="13" fill="#9EA0A4">缩放</text>
 <rect x="76" y="190" width="128" height="24" rx="3" fill="#29292C"/>
-<text x="83" y="206.68" font-size="13" fill="#838588">X</text>
+<text x="83" y="206.68" font-size="13" fill="#9EA0A4">X</text>
 <text x="197" y="207.76" font-size="16" fill="#D7DADD" text-anchor="end">1.00</text>
 <rect x="212" y="190" width="128" height="24" rx="3" fill="#29292C"/>
-<text x="219" y="206.68" font-size="13" fill="#838588">Y</text>
+<text x="219" y="206.68" font-size="13" fill="#9EA0A4">Y</text>
 <text x="333" y="207.76" font-size="16" fill="#D7DADD" text-anchor="end">1.00</text>
-<g transform="translate(8 228) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
+<g transform="translate(8 228) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
 <g transform="translate(28 228) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><circle cx="5.6" cy="6" r="1.2"/><polyline points="3.4,12 6.6,8.6 9,11 11,8.8 13,11"/></g></g>
 <text x="50" y="241" font-size="16" fill="#F2F4F6">SpriteRenderer</text>
-<text x="8" y="268" font-size="13" fill="#838588">精灵</text>
+<text x="8" y="268" font-size="13" fill="#9EA0A4">精灵</text>
 <rect x="76" y="252" width="276" height="32" rx="3" fill="#29292C" stroke="#39393D" stroke-width="1"/>
 <rect x="80" y="256" width="24" height="24" rx="2" fill="#19191B" stroke="#39393D" stroke-width="1"/>
 <rect x="87.5" y="260.5" width="9" height="1.5" fill="#4A3123"/>
@@ -214,58 +223,69 @@
 <rect x="87.5" y="275.5" width="3" height="1.5" fill="#6B4A2B"/>
 <rect x="93.5" y="275.5" width="3" height="1.5" fill="#6B4A2B"/>
 <text x="112" y="273" font-size="16" fill="#D7DADD">Hero/idle.png</text>
-<g transform="translate(298 260) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4.5h4l1.6 1.8H14v6.7a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/></g></g>
-<g transform="translate(326 260) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
-<text x="8" y="306" font-size="13" fill="#838588">颜色</text>
+<g transform="translate(298 260) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4.5h4l1.6 1.8H14v6.7a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/></g></g>
+<g transform="translate(326 260) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
+<text x="8" y="306" font-size="13" fill="#9EA0A4">颜色</text>
 <rect x="76" y="290" width="24" height="24" rx="3" fill="#FFFFFF" stroke="#39393D" stroke-width="1"/>
 <rect x="106" y="290" width="92" height="24" rx="3" fill="#29292C"/>
 <text x="114" y="307.76" font-size="16" fill="#D7DADD">FFFFFF</text>
-<text x="8" y="336" font-size="13" fill="#838588">翻转</text>
-<rect x="76" y="324" width="16" height="16" rx="3" fill="#29292C" stroke="#39393D" stroke-width="1"/>
-<text x="100" y="337" font-size="16" fill="#D7DADD">水平</text>
-<rect x="160" y="324" width="16" height="16" rx="3" fill="#29292C" stroke="#39393D" stroke-width="1"/>
-<text x="184" y="337" font-size="16" fill="#D7DADD">垂直</text>
-<text x="240" y="337" font-size="13" fill="#838588">排序</text>
-<rect x="272" y="320" width="68" height="24" rx="3" fill="#29292C"/>
-<text x="333" y="337.76" font-size="16" fill="#D7DADD" text-anchor="end">0</text>
-<g transform="translate(8 358) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
-<g transform="translate(28 358) scale(1)" color="#8AD591" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/></g></g>
-<text x="50" y="371" font-size="16" fill="#F2F4F6">Health</text>
-<text x="8" y="398" font-size="13" fill="#838588">生命</text>
-<rect x="76" y="382" width="96" height="24" rx="3" fill="#29292C"/>
-<text x="165" y="399.76" font-size="16" fill="#D7DADD" text-anchor="end">84</text>
-<text x="180" y="398" font-size="16" fill="#838588">/</text>
-<rect x="196" y="382" width="96" height="24" rx="3" fill="#29292C"/>
-<text x="285" y="399.76" font-size="16" fill="#D7DADD" text-anchor="end">100</text>
-<g transform="translate(8 420) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6,3.5 10.5,8 6,12.5"/></g></g>
-<g transform="translate(28 420) scale(1)" color="#EFC858" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="2.8"/><line x1="8" y1="1.6" x2="8" y2="3.2"/><line x1="8" y1="12.8" x2="8" y2="14.4"/><line x1="1.6" y1="8" x2="3.2" y2="8"/><line x1="12.8" y1="8" x2="14.4" y2="8"/><line x1="3.3" y1="3.3" x2="4.5" y2="4.5"/><line x1="11.5" y1="11.5" x2="12.7" y2="12.7"/><line x1="12.7" y1="3.3" x2="11.5" y2="4.5"/><line x1="4.5" y1="11.5" x2="3.3" y2="12.7"/></g></g>
-<text x="50" y="433" font-size="16" fill="#D7DADD">Light2D</text>
-<text x="352" y="433" font-size="13" fill="#838588" text-anchor="end">点光 · 半径 96</text>
-<g transform="translate(8 448) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6,3.5 10.5,8 6,12.5"/></g></g>
-<g transform="translate(28 448) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3.5" width="12" height="9" rx="1"/><polygon points="6.5,6 10.5,8 6.5,10" fill="currentColor" stroke="none"/></g></g>
-<text x="50" y="461" font-size="16" fill="#D7DADD">Animator2D</text>
-<text x="352" y="461" font-size="13" fill="#838588" text-anchor="end">hero.ani</text>
-<g transform="translate(8 476) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6,3.5 10.5,8 6,12.5"/></g></g>
-<g transform="translate(28 476) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/></g></g>
-<text x="50" y="489" font-size="16" fill="#D7DADD">Collider2D</text>
-<text x="352" y="489" font-size="13" fill="#838588" text-anchor="end">圆 · r 12</text>
-<g transform="translate(8 504) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6,3.5 10.5,8 6,12.5"/></g></g>
-<g transform="translate(28 504) scale(1)" color="#EFC858" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="2.8"/><line x1="8" y1="1.6" x2="8" y2="3.2"/><line x1="8" y1="12.8" x2="8" y2="14.4"/><line x1="1.6" y1="8" x2="3.2" y2="8"/><line x1="12.8" y1="8" x2="14.4" y2="8"/><line x1="3.3" y1="3.3" x2="4.5" y2="4.5"/><line x1="11.5" y1="11.5" x2="12.7" y2="12.7"/><line x1="12.7" y1="3.3" x2="11.5" y2="4.5"/><line x1="4.5" y1="11.5" x2="3.3" y2="12.7"/></g></g>
-<text x="50" y="517" font-size="16" fill="#D7DADD">ParticleEmitter2D</text>
-<text x="352" y="517" font-size="13" fill="#838588" text-anchor="end">火花 12/s</text>
-<g transform="translate(8 532) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6,3.5 10.5,8 6,12.5"/></g></g>
-<g transform="translate(28 532) scale(1)" color="#8AD591" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/></g></g>
-<text x="50" y="545" font-size="16" fill="#D7DADD">StatusEffects</text>
-<text x="352" y="545" font-size="13" fill="#838588" text-anchor="end">2 个</text>
-<g transform="translate(8 560) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6,3.5 10.5,8 6,12.5"/></g></g>
-<g transform="translate(28 560) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><line x1="2.5" y1="4.5" x2="13.5" y2="4.5"/><line x1="2.5" y1="11.5" x2="13.5" y2="11.5"/><circle cx="6" cy="4.5" r="1.6" fill="currentColor" stroke="none"/><circle cx="10" cy="11.5" r="1.6" fill="currentColor" stroke="none"/></g></g>
-<text x="50" y="573" font-size="16" fill="#D7DADD">AnimParams</text>
-<text x="352" y="573" font-size="13" fill="#838588" text-anchor="end">8 槽</text>
-<g transform="translate(8 588) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6,3.5 10.5,8 6,12.5"/></g></g>
-<g transform="translate(28 588) scale(1)" color="#8AD591" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h5.5L13 5.5V14H4z"/><polyline points="9.5,2 9.5,5.5 13,5.5"/><polyline points="7,8 5.5,10 7,12"/><polyline points="9.5,8 11,10 9.5,12"/></g></g>
-<text x="50" y="601" font-size="16" fill="#D7DADD">脚本</text>
-<text x="352" y="601" font-size="13" fill="#838588" text-anchor="end">2 个</text>
-<text x="8" y="630" font-size="13" fill="#838588">右键组件头 = 重置 / 全部折叠 / 全部展开</text>
+<text x="8" y="336" font-size="13" fill="#9EA0A4">图层顺序</text>
+<rect x="76" y="320" width="68" height="24" rx="3" fill="#1D1D1F"/>
+<text x="137" y="337.76" font-size="16" fill="#9EA0A4" text-anchor="end">0</text>
+<text x="156" y="336" font-size="13" fill="#9EA0A4">排序图层</text>
+<rect x="216" y="320" width="68" height="24" rx="3" fill="#29292C"/>
+<text x="277" y="337.76" font-size="16" fill="#D7DADD" text-anchor="end">0</text>
+<rect x="76" y="354" width="16" height="16" rx="3" fill="#4C92D9" stroke="#4C92D9" stroke-width="1"/>
+<g transform="translate(76.5 354.5) scale(0.94)" color="#0F1114" opacity="1"><g fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,8.5 6.5,11.5 12.5,4.5"/></g></g>
+<text x="100" y="367" font-size="16" fill="#D7DADD">按 Y 排序</text>
+<rect x="76" y="384" width="16" height="16" rx="3" fill="#4C92D9" stroke="#4C92D9" stroke-width="1"/>
+<g transform="translate(76.5 384.5) scale(0.94)" color="#0F1114" opacity="1"><g fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,8.5 6.5,11.5 12.5,4.5"/></g></g>
+<text x="100" y="397" font-size="16" fill="#D7DADD">启用</text>
+<rect x="148" y="384" width="16" height="16" rx="3" fill="#29292C" stroke="#39393D" stroke-width="1"/>
+<text x="172" y="397" font-size="16" fill="#D7DADD">翻转 X</text>
+<rect x="238" y="384" width="16" height="16" rx="3" fill="#29292C" stroke="#39393D" stroke-width="1"/>
+<text x="262" y="397" font-size="16" fill="#D7DADD">翻转 Y</text>
+<text x="8" y="426" font-size="13" fill="#9EA0A4">精灵 Guid</text>
+<text x="84" y="427" font-size="16" fill="#9EA0A4">（内部）</text>
+<g transform="translate(8 448) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
+<g transform="translate(28 448) scale(1)" color="#8AD591" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/></g></g>
+<text x="50" y="461" font-size="16" fill="#F2F4F6">Health</text>
+<text x="8" y="488" font-size="13" fill="#9EA0A4">最大值</text>
+<rect x="76" y="472" width="68" height="24" rx="3" fill="#29292C"/>
+<text x="137" y="489.76" font-size="16" fill="#D7DADD" text-anchor="end">100</text>
+<text x="156" y="488" font-size="13" fill="#9EA0A4">当前值</text>
+<rect x="216" y="472" width="68" height="24" rx="3" fill="#29292C"/>
+<text x="277" y="489.76" font-size="16" fill="#D7DADD" text-anchor="end">84</text>
+<text x="8" y="518" font-size="13" fill="#9EA0A4">无敌帧</text>
+<rect x="76" y="502" width="68" height="24" rx="3" fill="#29292C"/>
+<text x="137" y="519.76" font-size="16" fill="#D7DADD" text-anchor="end">0</text>
+<text x="156" y="518" font-size="13" fill="#9EA0A4">无敌窗口</text>
+<rect x="216" y="502" width="68" height="24" rx="3" fill="#29292C"/>
+<text x="277" y="519.76" font-size="16" fill="#D7DADD" text-anchor="end">0.1</text>
+<g transform="translate(8 540) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6,3.5 10.5,8 6,12.5"/></g></g>
+<g transform="translate(28 540) scale(1)" color="#EFC858" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="2.8"/><line x1="8" y1="1.6" x2="8" y2="3.2"/><line x1="8" y1="12.8" x2="8" y2="14.4"/><line x1="1.6" y1="8" x2="3.2" y2="8"/><line x1="12.8" y1="8" x2="14.4" y2="8"/><line x1="3.3" y1="3.3" x2="4.5" y2="4.5"/><line x1="11.5" y1="11.5" x2="12.7" y2="12.7"/><line x1="12.7" y1="3.3" x2="11.5" y2="4.5"/><line x1="4.5" y1="11.5" x2="3.3" y2="12.7"/></g></g>
+<text x="50" y="553" font-size="16" fill="#D7DADD">Light2D</text>
+<text x="352" y="553" font-size="13" fill="#9EA0A4" text-anchor="end">点光 · 半径 96</text>
+<g transform="translate(8 568) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6,3.5 10.5,8 6,12.5"/></g></g>
+<g transform="translate(28 568) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3.5" width="12" height="9" rx="1"/><polygon points="6.5,6 10.5,8 6.5,10" fill="currentColor" stroke="none"/></g></g>
+<text x="50" y="581" font-size="16" fill="#D7DADD">Animator2D</text>
+<text x="352" y="581" font-size="13" fill="#9EA0A4" text-anchor="end">hero.ani</text>
+<g transform="translate(8 596) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6,3.5 10.5,8 6,12.5"/></g></g>
+<g transform="translate(28 596) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/></g></g>
+<text x="50" y="609" font-size="16" fill="#D7DADD">Trigger2D</text>
+<text x="352" y="609" font-size="13" fill="#9EA0A4" text-anchor="end">半径 64</text>
+<g transform="translate(8 624) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6,3.5 10.5,8 6,12.5"/></g></g>
+<g transform="translate(28 624) scale(1)" color="#EFC858" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="2.8"/><line x1="8" y1="1.6" x2="8" y2="3.2"/><line x1="8" y1="12.8" x2="8" y2="14.4"/><line x1="1.6" y1="8" x2="3.2" y2="8"/><line x1="12.8" y1="8" x2="14.4" y2="8"/><line x1="3.3" y1="3.3" x2="4.5" y2="4.5"/><line x1="11.5" y1="11.5" x2="12.7" y2="12.7"/><line x1="12.7" y1="3.3" x2="11.5" y2="4.5"/><line x1="4.5" y1="11.5" x2="3.3" y2="12.7"/></g></g>
+<text x="50" y="637" font-size="16" fill="#D7DADD">ParticleEmitterRef</text>
+<text x="352" y="637" font-size="13" fill="#9EA0A4" text-anchor="end">播放中</text>
+<g transform="translate(8 652) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6,3.5 10.5,8 6,12.5"/></g></g>
+<g transform="translate(28 652) scale(1)" color="#8AD591" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14 5v6l-6 3-6-3V5z"/><path d="M2 5l6 3 6-3"/><line x1="8" y1="8" x2="8" y2="14"/></g></g>
+<text x="50" y="665" font-size="16" fill="#D7DADD">StatusEffects</text>
+<text x="352" y="665" font-size="13" fill="#9EA0A4" text-anchor="end">2 个</text>
+<g transform="translate(8 680) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6,3.5 10.5,8 6,12.5"/></g></g>
+<g transform="translate(28 680) scale(1)" color="#8AD591" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h5.5L13 5.5V14H4z"/><polyline points="9.5,2 9.5,5.5 13,5.5"/><polyline points="7,8 5.5,10 7,12"/><polyline points="9.5,8 11,10 9.5,12"/></g></g>
+<text x="50" y="693" font-size="16" fill="#D7DADD">脚本</text>
+<text x="352" y="693" font-size="13" fill="#9EA0A4" text-anchor="end">2 个</text>
 <line x1="8" y1="738" x2="352" y2="738" stroke="#39393D" stroke-width="1"/>
 <rect x="8" y="746" width="344" height="26" rx="3" fill="#29292C"/>
 <g transform="translate(18 751) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></g></g>
@@ -277,8 +297,8 @@
 <rect x="0" y="0" width="792" height="30" fill="#161618"/>
 <path d="M0 30V6q0-4 4-4h88q4 0 4 4v24z" fill="#2C2C2F"/>
 <text x="16" y="20" font-size="16" fill="#F2F4F6">场景</text>
-<g transform="translate(70 7) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
-<text x="112" y="20" font-size="16" fill="#838588">游戏</text>
+<g transform="translate(70 7) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
+<text x="112" y="20" font-size="16" fill="#9EA0A4">游戏</text>
 <line x1="0" y1="29.5" x2="792" y2="29.5" stroke="#0D0D0F" stroke-width="1"/>
 <rect x="176" y="0" width="616" height="30" fill="#161618"/>
 <rect x="0" y="30" width="792" height="536" fill="#1D1D1F"/>
@@ -1427,12 +1447,12 @@
 <polygon points="458,278 450,273.5 450,282.5" fill="#D96C6C"/>
 <line x1="404" y1="278" x2="404" y2="232" stroke="#6FBF4A" stroke-width="2"/>
 <polygon points="404,224 399.5,232 408.5,232" fill="#6FBF4A"/>
-<rect x="399" y="273" width="10" height="10" rx="1" fill="#F2F4F6" stroke="#0F1114" stroke-width="1"/>
+<rect x="400" y="274" width="8" height="8" rx="1" fill="none" stroke="#F2F4F6" stroke-width="1.2"/>
 <rect x="8" y="8" width="233.89" height="24" rx="3" fill="#161618" stroke="#39393D" stroke-width="1" opacity="0.94"/>
 <text x="16" y="24" font-size="13" fill="#D7DADD">缩放 1.00</text>
-<text x="74.55" y="24" font-size="13" fill="#838588">·</text>
+<text x="74.55" y="24" font-size="13" fill="#9EA0A4">·</text>
 <text x="86.55" y="24" font-size="13" fill="#D7DADD">x −128  y 64</text>
-<text x="162.78" y="24" font-size="13" fill="#838588">·</text>
+<text x="162.78" y="24" font-size="13" fill="#9EA0A4">·</text>
 <text x="174.78" y="24" font-size="13" fill="#D7DADD">可见 37</text>
 <rect x="586" y="8" width="198" height="30" rx="15" fill="#29292C" stroke="#39393D" stroke-width="1" opacity="0.96"/>
 <g transform="translate(593 15) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2l8 7-4.2.6 2.4 4.4-1.8 1-2.4-4.5L3.5 13z" fill="currentColor" stroke="none"/></g></g>
@@ -1448,18 +1468,18 @@
 <polygon points="24,466 20,474 28,474" fill="#6FBF4A"/>
 <line x1="24" y1="502" x2="52" y2="502" stroke="#D96C6C" stroke-width="2"/>
 <polygon points="60,502 52,498 52,506" fill="#D96C6C"/>
-<text x="30" y="518" font-size="13" fill="#838588">世界</text>
+<text x="30" y="518" font-size="13" fill="#9EA0A4">世界</text>
 </g>
 </g>
 </g>
 <g transform="translate(288 566)">
 <rect x="0" y="0" width="792" height="30" fill="#161618"/>
-<path d="M0 30V6q0-4 4-4h134.08q4 0 4 4v24z" fill="#2C2C2F"/>
-<text x="16" y="20" font-size="16" fill="#F2F4F6">控制台 (1)</text>
-<g transform="translate(116.08 7) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
-<text x="158.08" y="20" font-size="16" fill="#838588">资源</text>
-<text x="238.08" y="20" font-size="16" fill="#838588">动画</text>
-<text x="318.08" y="20" font-size="16" fill="#838588">性能分析器</text>
+<text x="16" y="20" font-size="16" fill="#9EA0A4">性能分析器</text>
+<path d="M128 30V6q0-4 4-4h134.08q4 0 4 4v24z" fill="#2C2C2F"/>
+<text x="144" y="20" font-size="16" fill="#F2F4F6">控制台 (1)</text>
+<g transform="translate(244.08 7) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
+<text x="286.08" y="20" font-size="16" fill="#9EA0A4">资源</text>
+<text x="366.08" y="20" font-size="16" fill="#9EA0A4">动画</text>
 <line x1="0" y1="29.5" x2="792" y2="29.5" stroke="#0D0D0F" stroke-width="1"/>
 <rect x="430.08" y="0" width="361.92" height="30" fill="#161618"/>
 <rect x="0" y="30" width="792" height="212" fill="#1D1D1F"/>
@@ -1470,50 +1490,49 @@
 <text x="18" y="23" font-size="13" fill="#F2F4F6">全部</text>
 <text x="73.01" y="23" font-size="13" fill="#F2F4F6" text-anchor="end">128</text>
 <rect x="89.01" y="6" width="75.01" height="24" rx="3" fill="#29292C"/>
-<text x="99.01" y="23" font-size="13" fill="#838588">信息</text>
-<text x="154.02" y="23" font-size="13" fill="#838588" text-anchor="end">124</text>
+<text x="99.01" y="23" font-size="13" fill="#9EA0A4">信息</text>
+<text x="154.02" y="23" font-size="13" fill="#9EA0A4" text-anchor="end">124</text>
 <rect x="170.02" y="6" width="59.67" height="24" rx="3" fill="#29292C"/>
-<text x="180.02" y="23" font-size="13" fill="#838588">警告</text>
+<text x="180.02" y="23" font-size="13" fill="#9EA0A4">警告</text>
 <text x="219.69" y="23" font-size="13" fill="#EFC858" text-anchor="end">3</text>
 <rect x="235.69" y="6" width="59.67" height="24" rx="3" fill="#29292C"/>
-<text x="245.69" y="23" font-size="13" fill="#838588">错误</text>
+<text x="245.69" y="23" font-size="13" fill="#9EA0A4">错误</text>
 <text x="285.36" y="23" font-size="13" fill="#EF5858" text-anchor="end">1</text>
 <rect x="305.36" y="6" width="372.64" height="24" rx="3" fill="#29292C"/>
-<g transform="translate(313.36 10) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="7" r="4.2"/><line x1="10.2" y1="10.2" x2="14" y2="14"/></g></g>
-<text x="335.36" y="22.68" font-size="13" fill="#838588">搜索日志…</text>
+<g transform="translate(313.36 10) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="7" r="4.2"/><line x1="10.2" y1="10.2" x2="14" y2="14"/></g></g>
+<text x="335.36" y="22.68" font-size="13" fill="#9EA0A4">搜索日志…</text>
 <g transform="translate(762 10) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="4.5" x2="13" y2="4.5"/><path d="M6 4.5V3h4v1.5"/><path d="M4.5 4.5 5.3 14h5.4l.8-9.5"/></g></g>
 <rect x="732" y="6" width="24" height="24" rx="3" fill="#354D66"/>
 <g transform="translate(736 10) scale(1)" color="#F2F4F6" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
-<g transform="translate(710 10) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="2,3.5 14,3.5 9.3,8.6 9.3,13 6.7,11.5 6.7,8.6"/></g></g>
+<g transform="translate(710 10) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5h3.2l3.6 7h4.2"/><path d="M2.5 11.5h11"/></g></g>
 <line x1="0" y1="36.5" x2="792" y2="36.5" stroke="#39393D" stroke-width="1"/>
 <clipPath id="clip5"><rect x="0" y="38" width="792" height="174"/></clipPath><g clip-path="url(#clip5)">
-<text x="8" y="55" font-size="13" fill="#838588">12:04:31</text>
-<g transform="translate(64 42) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.6"/><line x1="8" y1="7.2" x2="8" y2="11"/><circle cx="8" cy="4.9" r="0.8" fill="currentColor" stroke="none"/></g></g>
+<text x="8" y="55" font-size="13" fill="#9EA0A4">12:04:31</text>
+<g transform="translate(64 42) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.6"/><line x1="8" y1="7.2" x2="8" y2="11"/><circle cx="8" cy="4.9" r="0.8" fill="currentColor" stroke="none"/></g></g>
 <text x="88" y="55" font-size="16" fill="#D7DADD">资源扫描完成：25 个资产，体检红字 0</text>
-<text x="8" y="79" font-size="13" fill="#838588">12:04:35</text>
+<text x="8" y="79" font-size="13" fill="#9EA0A4">12:04:35</text>
 <g transform="translate(64 66) scale(1)" color="#EFC858" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.6 14.4 13.4H1.6z"/><line x1="8" y1="6.2" x2="8" y2="9.6"/><circle cx="8" cy="11.6" r="0.8" fill="currentColor" stroke="none"/></g></g>
 <text x="88" y="79" font-size="16" fill="#EFC858">热重载替换 2 个行为；未释放 0</text>
 <text x="784" y="79" font-size="13" fill="#8AD591" text-anchor="end">脚本</text>
-<text x="8" y="103" font-size="13" fill="#838588">12:04:41</text>
+<text x="8" y="103" font-size="13" fill="#9EA0A4">12:04:41</text>
 <g transform="translate(64 90) scale(1)" color="#EF5858" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.6"/><line x1="5.8" y1="5.8" x2="10.2" y2="10.2"/><line x1="10.2" y1="5.8" x2="5.8" y2="10.2"/></g></g>
 <text x="88" y="103" font-size="16" fill="#EF5858">HeroController.cs:42 — NullReferenceException: target is null</text>
 <text x="610" y="103" font-size="16" fill="#4C92D9">Hero.cs:42</text>
 <line x1="610" y1="106" x2="692.56" y2="106" stroke="#4C92D9" stroke-width="1" opacity="0.6"/>
-<text x="784" y="103" font-size="13" fill="#4C92D9" text-anchor="end">跳转</text>
-<text x="8" y="127" font-size="13" fill="#838588">12:04:42</text>
+<text x="8" y="127" font-size="13" fill="#9EA0A4">12:04:42</text>
 <g transform="translate(64 114) scale(1)" color="#EFC858" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.6 14.4 13.4H1.6z"/><line x1="8" y1="6.2" x2="8" y2="9.6"/><circle cx="8" cy="11.6" r="0.8" fill="currentColor" stroke="none"/></g></g>
 <text x="88" y="127" font-size="16" fill="#EFC858">TargetBoard：忽略无 Health 实体</text>
 <rect x="355.68" y="113" width="35.84" height="18" rx="9" fill="#1C1C1E" stroke="#39393D" stroke-width="1"/>
-<text x="362.68" y="126" font-size="13" fill="#838588">×12</text>
-<text x="8" y="151" font-size="13" fill="#838588">12:04:45</text>
-<g transform="translate(64 138) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.6"/><line x1="8" y1="7.2" x2="8" y2="11"/><circle cx="8" cy="4.9" r="0.8" fill="currentColor" stroke="none"/></g></g>
+<text x="362.68" y="126" font-size="13" fill="#9EA0A4">×12</text>
+<text x="8" y="151" font-size="13" fill="#9EA0A4">12:04:45</text>
+<g transform="translate(64 138) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.6"/><line x1="8" y1="7.2" x2="8" y2="11"/><circle cx="8" cy="4.9" r="0.8" fill="currentColor" stroke="none"/></g></g>
 <text x="88" y="151" font-size="16" fill="#D7DADD">TilePalette 装载 arena.tileset（47 类规则）</text>
-<text x="8" y="175" font-size="13" fill="#838588">12:04:48</text>
-<g transform="translate(64 162) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.6"/><line x1="8" y1="7.2" x2="8" y2="11"/><circle cx="8" cy="4.9" r="0.8" fill="currentColor" stroke="none"/></g></g>
+<text x="8" y="175" font-size="13" fill="#9EA0A4">12:04:48</text>
+<g transform="translate(64 162) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.6"/><line x1="8" y1="7.2" x2="8" y2="11"/><circle cx="8" cy="4.9" r="0.8" fill="currentColor" stroke="none"/></g></g>
 <text x="88" y="175" font-size="16" fill="#D7DADD">编辑器布局已保存（默认布局）</text>
 </g>
 <rect x="784" y="40" width="4" height="160" rx="2" fill="#FFFFFF" opacity="0.03"/>
-<rect x="784" y="40" width="4" height="70" rx="2" fill="#838588" opacity="0.45"/>
+<rect x="784" y="40" width="4" height="70" rx="2" fill="#9EA0A4" opacity="0.45"/>
 </g>
 </g>
 </g>
@@ -1526,32 +1545,31 @@
 <line x1="0" y1="0.5" x2="1440" y2="0.5" stroke="#0D0D0F" stroke-width="1"/>
 <text x="12" y="18" font-size="16" fill="#D7DADD">Grass.scene</text>
 <circle cx="114.24" cy="13" r="3" fill="#EFC858"/>
-<text x="124.24" y="18" font-size="13" fill="#838588">·</text>
-<text x="136.24" y="18" font-size="13" fill="#838588">svr-test</text>
-<text x="1383.54" y="18" font-size="13" fill="#838588">62 FPS</text>
-<text x="1375.54" y="18" font-size="13" fill="#838588">·</text>
-<text x="1295.35" y="18" font-size="13" fill="#838588">1440×900</text>
-<text x="1287.35" y="18" font-size="13" fill="#838588">·</text>
-<text x="1241.74" y="18" font-size="13" fill="#838588">1.0×</text>
-<text x="1233.74" y="18" font-size="13" fill="#838588">·</text>
-<text x="720" y="18" font-size="13" fill="#838588" text-anchor="middle">选中 2  ·  实体 41  ·  精灵 37</text>
+<text x="124.24" y="18" font-size="13" fill="#9EA0A4">·</text>
+<text x="136.24" y="18" font-size="13" fill="#9EA0A4">svr-test</text>
+<text x="1383.54" y="18" font-size="13" fill="#9EA0A4">62 FPS</text>
+<text x="1375.54" y="18" font-size="13" fill="#9EA0A4">·</text>
+<text x="1295.35" y="18" font-size="13" fill="#9EA0A4">1440×900</text>
+<text x="1287.35" y="18" font-size="13" fill="#9EA0A4">·</text>
+<text x="1241.74" y="18" font-size="13" fill="#9EA0A4">1.0×</text>
+<text x="720" y="18" font-size="13" fill="#9EA0A4" text-anchor="middle">选中 2  ·  实体 41  ·  精灵 37</text>
 </g>
 </g>
 <line x1="28" y1="192" x2="40" y2="200" stroke="#4C92D9" stroke-width="1" opacity="0.7"/>
 <circle cx="18" cy="200" r="11" fill="#4C92D9"/>
-<text x="18" y="205" font-size="13" fill="#FFFFFF" text-anchor="middle" font-weight="700">1</text>
+<text x="18" y="205" font-size="13" fill="#0F1114" text-anchor="middle" font-weight="700">1</text>
 <line x1="28" y1="225" x2="40" y2="233" stroke="#4C92D9" stroke-width="1" opacity="0.7"/>
 <circle cx="18" cy="233" r="11" fill="#4C92D9"/>
-<text x="18" y="238" font-size="13" fill="#FFFFFF" text-anchor="middle" font-weight="700">2</text>
+<text x="18" y="238" font-size="13" fill="#0F1114" text-anchor="middle" font-weight="700">2</text>
 <line x1="28" y1="844" x2="40" y2="852" stroke="#4C92D9" stroke-width="1" opacity="0.7"/>
 <circle cx="18" cy="852" r="11" fill="#4C92D9"/>
-<text x="18" y="857" font-size="13" fill="#FFFFFF" text-anchor="middle" font-weight="700">3</text>
+<text x="18" y="857" font-size="13" fill="#0F1114" text-anchor="middle" font-weight="700">3</text>
 <line x1="28" y1="1065" x2="40" y2="1073" stroke="#4C92D9" stroke-width="1" opacity="0.7"/>
 <circle cx="18" cy="1073" r="11" fill="#4C92D9"/>
-<text x="18" y="1078" font-size="13" fill="#FFFFFF" text-anchor="middle" font-weight="700">7</text>
+<text x="18" y="1078" font-size="13" fill="#0F1114" text-anchor="middle" font-weight="700">7</text>
 <line x1="1492" y1="844" x2="1480" y2="852" stroke="#4C92D9" stroke-width="1" opacity="0.7"/>
 <circle cx="1502" cy="852" r="11" fill="#4C92D9"/>
-<text x="1502" y="857" font-size="13" fill="#FFFFFF" text-anchor="middle" font-weight="700">5</text>
+<text x="1502" y="857" font-size="13" fill="#0F1114" text-anchor="middle" font-weight="700">5</text>
 <circle cx="1096" cy="267" r="9" fill="#4C92D9"/>
 <text x="1096" y="271.5" font-size="13" fill="#FFFFFF" text-anchor="middle" font-weight="700">4</text>
 <circle cx="1096" cy="833" r="9" fill="#4C92D9"/>
@@ -1574,28 +1592,28 @@
 <text x="66" y="1191" font-size="14" fill="#C9CED4">检查器 360px（25%）：选中头 + 组件 + 底部常驻「添加组件」</text>
 <circle cx="748" cy="1186" r="9" fill="#4C92D9"/>
 <text x="748" y="1190.5" font-size="13" fill="#FFFFFF" text-anchor="middle" font-weight="700">⑥</text>
-<text x="766" y="1191" font-size="14" fill="#C9CED4">底部 242px：控制台 / 资源 / 动画 / 性能分析器（页签）</text>
+<text x="766" y="1191" font-size="14" fill="#C9CED4">底部 242px：性能分析器 / 控制台 / 资源 / 动画（页签顺序 = 默认停靠序）</text>
 <circle cx="48" cy="1214" r="9" fill="#4C92D9"/>
 <text x="48" y="1218.5" font-size="13" fill="#FFFFFF" text-anchor="middle" font-weight="700">⑦</text>
 <text x="66" y="1219" font-size="14" fill="#C9CED4">状态栏 26px：场景脏点 · 项目 · 选中/实体/精灵 · 缩放/分辨率/FPS/编译/Play</text>
 <text x="40" y="1258" font-size="13" fill="#7E858E">参照：Unity（检查器/控制台/组件折叠）· Godot 4（顶栏 Play、画布工具胶囊、底部状态）· Defold（面板克制与密度）· Cocos（层级/资源快速导航）。</text>
 <text x="40" y="1280" font-size="13" fill="#7E858E">取舍：只借成熟引擎的“信息位置与操作路径”，不引它们的视觉皮肤；不新增面板、不改默认停靠、不改资源面板。</text>
 <text x="40" y="1334" font-size="22" fill="#F2F4F6" font-weight="700">2 · Play 态：同一框架，只换状态色与横幅</text>
-<text x="40" y="1360" font-size="14" fill="#7E858E">Stop 转红、暂停可用、Play 胶囊出现；检查器/场景的 Play 提示为蓝色系（非警告黄），见面板稿</text>
+<text x="40" y="1360" font-size="14" fill="#7E858E">Stop 转红、暂停可用、Play 胶囊出现；状态栏 Play 徽与检查器横幅为蓝色系（非警告黄），见面板稿</text>
 <g transform="translate(40 1382)">
 <rect x="0" y="0" width="1440" height="28" fill="#161618"/>
 <text x="12" y="19" font-size="16" fill="#D7DADD">文件</text>
 <text x="64" y="19" font-size="16" fill="#D7DADD">编辑</text>
 <text x="116" y="19" font-size="16" fill="#D7DADD">资源</text>
-<text x="168" y="19" font-size="16" fill="#D7DADD">游戏对象</text>
-<text x="252" y="19" font-size="16" fill="#D7DADD">窗口</text>
-<text x="304" y="19" font-size="16" fill="#D7DADD">帮助</text>
-<text x="1428" y="19" font-size="13" fill="#838588" text-anchor="end">svr-test</text>
+<text x="168" y="19" font-size="16" fill="#D7DADD">实体</text>
+<text x="220" y="19" font-size="16" fill="#D7DADD">窗口</text>
+<text x="272" y="19" font-size="16" fill="#D7DADD">帮助</text>
+<text x="1428" y="19" font-size="13" fill="#9EA0A4" text-anchor="end">svr-test</text>
 <line x1="0" y1="27.5" x2="1440" y2="27.5" stroke="#0D0D0F" stroke-width="1"/>
 <g transform="translate(0 28)">
 <rect x="0" y="0" width="1440" height="38" fill="#212124"/>
-<g transform="translate(12 11) scale(1)" color="#838588" opacity="0.4"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6,3.5 2.5,7 6,10.5"/><path d="M2.5 7h7.2a4 4 0 0 1 0 8H7"/></g></g>
-<g transform="translate(38 11) scale(1)" color="#838588" opacity="0.4"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="10,3.5 13.5,7 10,10.5"/><path d="M13.5 7H6.3a4 4 0 0 0 0 8H9"/></g></g>
+<g transform="translate(12 11) scale(1)" color="#9EA0A4" opacity="0.4"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6,3.5 2.5,7 6,10.5"/><path d="M2.5 7h7.2a4 4 0 0 1 0 8H7"/></g></g>
+<g transform="translate(38 11) scale(1)" color="#9EA0A4" opacity="0.4"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="10,3.5 13.5,7 10,10.5"/><path d="M13.5 7H6.3a4 4 0 0 0 0 8H9"/></g></g>
 <g transform="translate(70 11) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2.5h8.7L14 4.8v8.7H3z"/><rect x="5.3" y="2.5" width="4.7" height="3.6"/><path d="M4.8 13.5V9.2h6.4v4.3"/></g></g>
 <rect x="641" y="3" width="158" height="32" rx="4" fill="#161618"/>
 <rect x="645" y="5" width="78" height="28" rx="3" fill="#AD3D36"/>
@@ -1612,185 +1630,285 @@
 <path d="M1414 16.5h8l-4 5z" fill="#D7DADD"/>
 <line x1="0" y1="37.5" x2="1440" y2="37.5" stroke="#0D0D0F" stroke-width="1"/>
 </g>
-<g transform="translate(0 78)">
+<g transform="translate(0 66)">
+<rect x="0" y="0" width="1440" height="30" fill="#243444"/>
+<circle cx="14" cy="15" r="3" fill="#4C92D9"/>
+<text x="26" y="19.68" font-size="13" fill="#F2F4F6">PLAY MODE — 改动在 Stop 后丢弃；游戏视图聚焦时键鼠进入游戏</text>
+</g>
+<g transform="translate(0 96)">
 <rect x="0" y="0" width="1440" height="26" fill="#161618"/>
 <line x1="0" y1="0.5" x2="1440" y2="0.5" stroke="#0D0D0F" stroke-width="1"/>
 <text x="12" y="18" font-size="16" fill="#F2F4F6">Grass.scene</text>
-<text x="112.24" y="18" font-size="13" fill="#838588">·</text>
-<text x="124.24" y="18" font-size="13" fill="#838588">svr-test</text>
-<text x="1383.54" y="18" font-size="13" fill="#838588">62 FPS</text>
-<text x="1375.54" y="18" font-size="13" fill="#838588">·</text>
-<text x="1295.35" y="18" font-size="13" fill="#838588">1440×900</text>
-<text x="1287.35" y="18" font-size="13" fill="#838588">·</text>
-<text x="1241.74" y="18" font-size="13" fill="#838588">1.0×</text>
-<text x="1233.74" y="18" font-size="13" fill="#838588">·</text>
+<text x="112.24" y="18" font-size="13" fill="#9EA0A4">·</text>
+<text x="124.24" y="18" font-size="13" fill="#9EA0A4">svr-test</text>
+<text x="1383.54" y="18" font-size="13" fill="#9EA0A4">62 FPS</text>
+<text x="1375.54" y="18" font-size="13" fill="#9EA0A4">·</text>
+<text x="1295.35" y="18" font-size="13" fill="#9EA0A4">1440×900</text>
+<text x="1287.35" y="18" font-size="13" fill="#9EA0A4">·</text>
+<text x="1241.74" y="18" font-size="13" fill="#9EA0A4">1.0×</text>
+<text x="1233.74" y="18" font-size="13" fill="#9EA0A4">·</text>
 <rect x="1151.07" y="5" width="62.67" height="17" rx="8.5" fill="#354D66"/>
 <text x="1182.41" y="18.18" font-size="13" fill="#F2F4F6" text-anchor="middle">Play 中</text>
-<text x="720" y="18" font-size="13" fill="#838588" text-anchor="middle">选中 2  ·  实体 41  ·  精灵 37</text>
+<text x="720" y="18" font-size="13" fill="#9EA0A4" text-anchor="middle">选中 2  ·  实体 41  ·  精灵 37</text>
 </g>
 </g>
-<text x="40" y="1510" font-size="13" fill="#7E858E">Play 中布局不重排：Play/Pause/Step 永远在屏幕正中，肌肉记忆不随状态变化。</text>
-<text x="40" y="1562" font-size="22" fill="#F2F4F6" font-weight="700">3 · 主题令牌（沿用 Theme.h，不换肤）</text>
-<text x="40" y="1588" font-size="14" fill="#7E858E">深灰三级 + 蓝强调；本次只规定用法，不新增品牌色</text>
-<rect x="40" y="1606" width="280" height="52" rx="3" fill="#1D1D1F" stroke="#39393D" stroke-width="0.6"/>
-<rect x="48" y="1612" width="40" height="40" rx="3" fill="#1D1D1F" stroke="#000000" stroke-width="0.4"/>
-<text x="98" y="1628" font-size="13" fill="#D7DADD">bgDeep</text>
-<text x="98" y="1646" font-size="13" fill="#838588">#1D1D1F · 窗口 / 面板底</text>
-<rect x="328" y="1606" width="280" height="52" rx="3" fill="#1D1D1F" stroke="#39393D" stroke-width="0.6"/>
-<rect x="336" y="1612" width="40" height="40" rx="3" fill="#29292C" stroke="#000000" stroke-width="0.4"/>
-<text x="386" y="1628" font-size="13" fill="#D7DADD">bgMid</text>
-<text x="386" y="1646" font-size="13" fill="#838588">#29292C · 控件 / 输入框</text>
-<rect x="616" y="1606" width="280" height="52" rx="3" fill="#1D1D1F" stroke="#39393D" stroke-width="0.6"/>
-<rect x="624" y="1612" width="40" height="40" rx="3" fill="#35363A" stroke="#000000" stroke-width="0.4"/>
-<text x="674" y="1628" font-size="13" fill="#D7DADD">bgHover</text>
-<text x="674" y="1646" font-size="13" fill="#838588">#35363A · 悬停</text>
-<rect x="904" y="1606" width="280" height="52" rx="3" fill="#1D1D1F" stroke="#39393D" stroke-width="0.6"/>
-<rect x="912" y="1612" width="40" height="40" rx="3" fill="#414145" stroke="#000000" stroke-width="0.4"/>
-<text x="962" y="1628" font-size="13" fill="#D7DADD">bgActive</text>
-<text x="962" y="1646" font-size="13" fill="#838588">#414145 · 按下</text>
-<rect x="1192" y="1606" width="280" height="52" rx="3" fill="#1D1D1F" stroke="#39393D" stroke-width="0.6"/>
-<rect x="1200" y="1612" width="40" height="40" rx="3" fill="#39393D" stroke="#000000" stroke-width="0.4"/>
-<text x="1250" y="1628" font-size="13" fill="#D7DADD">border</text>
-<text x="1250" y="1646" font-size="13" fill="#838588">#39393D · 分隔 / 边框</text>
-<rect x="40" y="1666" width="280" height="52" rx="3" fill="#1D1D1F" stroke="#39393D" stroke-width="0.6"/>
-<rect x="48" y="1672" width="40" height="40" rx="3" fill="#161618" stroke="#000000" stroke-width="0.4"/>
-<text x="98" y="1688" font-size="13" fill="#D7DADD">titleBg</text>
-<text x="98" y="1706" font-size="13" fill="#838588">#161618 · 页签条 / 状态栏</text>
-<rect x="328" y="1666" width="280" height="52" rx="3" fill="#1D1D1F" stroke="#39393D" stroke-width="0.6"/>
-<rect x="336" y="1672" width="40" height="40" rx="3" fill="#212124" stroke="#000000" stroke-width="0.4"/>
-<text x="386" y="1688" font-size="13" fill="#D7DADD">menuBg</text>
-<text x="386" y="1706" font-size="13" fill="#838588">#212124 · 工具栏 / 菜单</text>
-<rect x="616" y="1666" width="280" height="52" rx="3" fill="#1D1D1F" stroke="#39393D" stroke-width="0.6"/>
-<rect x="624" y="1672" width="40" height="40" rx="3" fill="#2C2C2F" stroke="#000000" stroke-width="0.4"/>
-<text x="674" y="1688" font-size="13" fill="#D7DADD">tabOn</text>
-<text x="674" y="1706" font-size="13" fill="#838588">#2C2C2F · 激活页签</text>
-<rect x="904" y="1666" width="280" height="52" rx="3" fill="#1D1D1F" stroke="#39393D" stroke-width="0.6"/>
-<rect x="912" y="1672" width="40" height="40" rx="3" fill="#242427" stroke="#000000" stroke-width="0.4"/>
-<text x="962" y="1688" font-size="13" fill="#D7DADD">tableHead</text>
-<text x="962" y="1706" font-size="13" fill="#838588">#242427 · 表头 / 分组行</text>
-<rect x="1192" y="1666" width="280" height="52" rx="3" fill="#1D1D1F" stroke="#39393D" stroke-width="0.6"/>
-<rect x="1200" y="1672" width="40" height="40" rx="3" fill="#1C1C1E" stroke="#000000" stroke-width="0.4"/>
-<text x="1250" y="1688" font-size="13" fill="#D7DADD">popup</text>
-<text x="1250" y="1706" font-size="13" fill="#838588">#1C1C1E · 提示 / 浮标</text>
-<rect x="40" y="1726" width="280" height="52" rx="3" fill="#1D1D1F" stroke="#39393D" stroke-width="0.6"/>
-<rect x="48" y="1732" width="40" height="40" rx="3" fill="#4C92D9" stroke="#000000" stroke-width="0.4"/>
-<text x="98" y="1748" font-size="13" fill="#D7DADD">accent</text>
-<text x="98" y="1766" font-size="13" fill="#838588">#4C92D9 · 选中 / 链接 / Play</text>
-<rect x="328" y="1726" width="280" height="52" rx="3" fill="#1D1D1F" stroke="#39393D" stroke-width="0.6"/>
-<rect x="336" y="1732" width="40" height="40" rx="3" fill="#354D66" stroke="#000000" stroke-width="0.4"/>
-<text x="386" y="1748" font-size="13" fill="#D7DADD">accentDim</text>
-<text x="386" y="1766" font-size="13" fill="#838588">#354D66 · 选中底 / Play 键</text>
-<rect x="616" y="1726" width="280" height="52" rx="3" fill="#1D1D1F" stroke="#39393D" stroke-width="0.6"/>
-<rect x="624" y="1732" width="40" height="40" rx="3" fill="#263D56" stroke="#000000" stroke-width="0.4"/>
-<text x="674" y="1748" font-size="13" fill="#D7DADD">selRow</text>
-<text x="674" y="1766" font-size="13" fill="#838588">#263D56 · 列表选中行</text>
-<rect x="904" y="1726" width="280" height="52" rx="3" fill="#1D1D1F" stroke="#39393D" stroke-width="0.6"/>
-<rect x="912" y="1732" width="40" height="40" rx="3" fill="#AD3D36" stroke="#000000" stroke-width="0.4"/>
-<text x="962" y="1748" font-size="13" fill="#D7DADD">stop</text>
-<text x="962" y="1766" font-size="13" fill="#838588">#AD3D36 · Stop / 危险</text>
-<rect x="1192" y="1726" width="280" height="52" rx="3" fill="#1D1D1F" stroke="#39393D" stroke-width="0.6"/>
-<rect x="1200" y="1732" width="40" height="40" rx="3" fill="#F2F4F6" stroke="#000000" stroke-width="0.4"/>
-<text x="1250" y="1748" font-size="13" fill="#D7DADD">textBright</text>
-<text x="1250" y="1766" font-size="13" fill="#838588">#F2F4F6 · 强调文本</text>
-<rect x="40" y="1786" width="280" height="52" rx="3" fill="#1D1D1F" stroke="#39393D" stroke-width="0.6"/>
-<rect x="48" y="1792" width="40" height="40" rx="3" fill="#D7DADD" stroke="#000000" stroke-width="0.4"/>
-<text x="98" y="1808" font-size="13" fill="#D7DADD">text</text>
-<text x="98" y="1826" font-size="13" fill="#838588">#D7DADD · 正文</text>
-<rect x="328" y="1786" width="280" height="52" rx="3" fill="#1D1D1F" stroke="#39393D" stroke-width="0.6"/>
-<rect x="336" y="1792" width="40" height="40" rx="3" fill="#838588" stroke="#000000" stroke-width="0.4"/>
-<text x="386" y="1808" font-size="13" fill="#D7DADD">textDim</text>
-<text x="386" y="1826" font-size="13" fill="#838588">#838588 · 标签 / 次级</text>
-<rect x="616" y="1786" width="280" height="52" rx="3" fill="#1D1D1F" stroke="#39393D" stroke-width="0.6"/>
-<rect x="624" y="1792" width="40" height="40" rx="3" fill="#EF5858" stroke="#000000" stroke-width="0.4"/>
-<text x="674" y="1808" font-size="13" fill="#D7DADD">error</text>
-<text x="674" y="1826" font-size="13" fill="#838588">#EF5858 · 错误</text>
-<rect x="904" y="1786" width="280" height="52" rx="3" fill="#1D1D1F" stroke="#39393D" stroke-width="0.6"/>
-<rect x="912" y="1792" width="40" height="40" rx="3" fill="#EFC858" stroke="#000000" stroke-width="0.4"/>
-<text x="962" y="1808" font-size="13" fill="#D7DADD">warn</text>
-<text x="962" y="1826" font-size="13" fill="#838588">#EFC858 · 警告 / 脏点</text>
-<rect x="1192" y="1786" width="280" height="52" rx="3" fill="#1D1D1F" stroke="#39393D" stroke-width="0.6"/>
-<rect x="1200" y="1792" width="40" height="40" rx="3" fill="#8AD591" stroke="#000000" stroke-width="0.4"/>
-<text x="1250" y="1808" font-size="13" fill="#D7DADD">ok</text>
-<text x="1250" y="1826" font-size="13" fill="#838588">#8AD591 · 成功 / 达标</text>
-<text x="40" y="1898" font-size="22" fill="#F2F4F6" font-weight="700">4 · 字号 / 间距 / 控件状态</text>
-<text x="40" y="1924" font-size="14" fill="#7E858E">两级字号、4px 栅格；控件高度统一，避免面板之间“各长各的”</text>
-<text x="40" y="1940" font-size="13" fill="#838588">字号</text>
-<text x="40" y="1972" font-size="16" fill="#D7DADD">Player · SpriteRenderer · 资源扫描完成</text>
-<text x="40" y="1994" font-size="13" fill="#7E858E">16px / 主文本：值、名称、菜单、日志</text>
-<text x="40" y="2028" font-size="13" fill="#838588">id 1024 · guid 8f3a… · 选中 2 · 62 FPS · 12:04:31</text>
-<text x="40" y="2050" font-size="13" fill="#7E858E">13px / 次级：标签、状态、时间、快捷键、徽标</text>
-<text x="40" y="2084" font-size="13" fill="#7E858E">仅两级字号，不引第三档——控制字体图集体积与加载时间。</text>
-<text x="510" y="1940" font-size="13" fill="#838588">间距</text>
-<rect x="510" y="1972" width="4" height="4" rx="2" fill="#354D66" stroke="#4C92D9" stroke-width="0.8"/>
-<text x="512" y="2010" font-size="13" fill="#7E858E" text-anchor="middle">4</text>
-<rect x="572" y="1970" width="8" height="8" rx="2" fill="#354D66" stroke="#4C92D9" stroke-width="0.8"/>
-<text x="576" y="2010" font-size="13" fill="#7E858E" text-anchor="middle">8</text>
-<rect x="634" y="1968" width="12" height="12" rx="2" fill="#354D66" stroke="#4C92D9" stroke-width="0.8"/>
-<text x="640" y="2010" font-size="13" fill="#7E858E" text-anchor="middle">12</text>
-<rect x="696" y="1966" width="16" height="16" rx="2" fill="#354D66" stroke="#4C92D9" stroke-width="0.8"/>
-<text x="704" y="2010" font-size="13" fill="#7E858E" text-anchor="middle">16</text>
-<rect x="758" y="1962" width="24" height="24" rx="2" fill="#354D66" stroke="#4C92D9" stroke-width="0.8"/>
-<text x="770" y="2010" font-size="13" fill="#7E858E" text-anchor="middle">24</text>
-<rect x="820" y="1958" width="32" height="32" rx="2" fill="#354D66" stroke="#4C92D9" stroke-width="0.8"/>
-<text x="836" y="2010" font-size="13" fill="#7E858E" text-anchor="middle">32</text>
-<text x="510" y="2046" font-size="13" fill="#C9CED4">行高 24 · 控件 24/26 · 页签 30 · 工具栏 38</text>
-<text x="510" y="2068" font-size="13" fill="#C9CED4">状态栏 26 · 面板内距 8 · 分区间距 16</text>
-<text x="940" y="1940" font-size="13" fill="#838588">控件状态</text>
-<rect x="940" y="1956" width="260" height="24" rx="3" fill="#29292C"/>
-<text x="950" y="1973" font-size="16" fill="#D7DADD">列表行 · 常态</text>
-<text x="1130" y="1973" font-size="13" fill="#838588" text-anchor="end"></text>
-<rect x="940" y="1986" width="260" height="24" rx="3" fill="#35363A"/>
-<text x="950" y="2003" font-size="16" fill="#D7DADD">列表行 · 悬停</text>
-<text x="1130" y="2003" font-size="13" fill="#838588" text-anchor="end"></text>
-<rect x="940" y="2016" width="260" height="24" rx="3" fill="#263D56"/>
-<rect x="940" y="2016" width="2" height="24" rx="1" fill="#4C92D9"/>
-<text x="950" y="2033" font-size="16" fill="#F2F4F6">列表行 · 选中</text>
-<text x="1130" y="2033" font-size="13" fill="#838588" text-anchor="end">60% 蓝 + 左条</text>
-<rect x="940" y="2046" width="260" height="24" rx="3" fill="#29292C" stroke="#4C92D9" stroke-width="1.2"/>
-<text x="950" y="2063" font-size="16" fill="#D7DADD">列表行 · 焦点</text>
-<text x="1130" y="2063" font-size="13" fill="#838588" text-anchor="end">1.2px 蓝边</text>
-<rect x="940" y="2076" width="260" height="24" rx="3" fill="#29292C"/>
-<text x="950" y="2093" font-size="16" fill="#838588">列表行 · 禁用</text>
-<text x="1130" y="2093" font-size="13" fill="#838588" text-anchor="end"></text>
-<rect x="940" y="2106" width="260" height="24" rx="3" fill="#29292C"/>
-<text x="950" y="2123" font-size="16" fill="#EF5858">列表行 · 危险</text>
-<text x="1130" y="2123" font-size="13" fill="#838588" text-anchor="end"></text>
-<text x="40" y="2158" font-size="22" fill="#F2F4F6" font-weight="700">5 · 改动清单（本稿决策点）</text>
-<text x="40" y="2184" font-size="14" fill="#7E858E">D1–D12 是实现期的检查表；标「新增」的控件都可单独砍掉而不破坏骨架</text>
-<rect x="40" y="2184" width="30.12" height="21" rx="10.5" fill="#354D66"/>
-<text x="47" y="2199" font-size="13" fill="#F2F4F6">D1</text>
-<text x="92" y="2198" font-size="14" fill="#C9CED4">框架尺寸：菜单 28 / 工具栏 38 / 页签 30 / 状态栏 26；4px 栅格</text>
-<rect x="720" y="2184" width="30.12" height="21" rx="10.5" fill="#354D66"/>
-<text x="727" y="2199" font-size="13" fill="#F2F4F6">D2</text>
-<text x="772" y="2198" font-size="14" fill="#C9CED4">工具栏左段新增 撤销/重做/保存（接线既有命令，保存键带脏点）</text>
-<rect x="40" y="2210" width="30.12" height="21" rx="10.5" fill="#354D66"/>
-<text x="47" y="2225" font-size="13" fill="#F2F4F6">D3</text>
-<text x="92" y="2224" font-size="14" fill="#C9CED4">页签统一：激活连通面板 + 关闭 ×；控制台错误数进标题</text>
-<rect x="720" y="2210" width="30.12" height="21" rx="10.5" fill="#354D66"/>
-<text x="727" y="2225" font-size="13" fill="#F2F4F6">D4</text>
-<text x="772" y="2224" font-size="14" fill="#C9CED4">层级：场景根行 + 类型图标 + 悬停行操作 + 搜索结果计数</text>
-<rect x="40" y="2236" width="30.12" height="21" rx="10.5" fill="#354D66"/>
-<text x="47" y="2251" font-size="13" fill="#F2F4F6">D5</text>
-<text x="92" y="2250" font-size="14" fill="#C9CED4">检查器：字段标签 13px / 值 16px；组件悬停 ⋯；底部添加组件常驻</text>
-<rect x="720" y="2236" width="30.12" height="21" rx="10.5" fill="#354D66"/>
-<text x="727" y="2251" font-size="13" fill="#F2F4F6">D6</text>
-<text x="772" y="2250" font-size="14" fill="#C9CED4">场景：左上状态胶囊 + 左下迷你轴向；工具胶囊位置/交互不变</text>
-<rect x="40" y="2262" width="30.12" height="21" rx="10.5" fill="#354D66"/>
-<text x="47" y="2277" font-size="13" fill="#F2F4F6">D7</text>
-<text x="92" y="2276" font-size="14" fill="#C9CED4">游戏：工具条重排（比例 / Ui 预览 / 提示）；画布角标</text>
-<rect x="720" y="2262" width="30.12" height="21" rx="10.5" fill="#354D66"/>
-<text x="727" y="2277" font-size="13" fill="#F2F4F6">D8</text>
-<text x="772" y="2276" font-size="14" fill="#C9CED4">控制台：级别 chip + 搜索（新增，可砍）+ 跳转链接 + Play 分隔行</text>
-<rect x="40" y="2288" width="30.12" height="21" rx="10.5" fill="#354D66"/>
-<text x="47" y="2303" font-size="13" fill="#F2F4F6">D9</text>
-<text x="92" y="2302" font-size="14" fill="#C9CED4">性能：KPI 行 + 系统表内联条 + GC 状态</text>
-<rect x="720" y="2288" width="37.79" height="21" rx="10.5" fill="#354D66"/>
-<text x="727" y="2303" font-size="13" fill="#F2F4F6">D10</text>
-<text x="772" y="2302" font-size="14" fill="#C9CED4">状态栏：左场景/项目，右技术指标；Play/编译态独立</text>
-<rect x="40" y="2314" width="37.79" height="21" rx="10.5" fill="#354D66"/>
-<text x="47" y="2329" font-size="13" fill="#F2F4F6">D11</text>
-<text x="92" y="2328" font-size="14" fill="#C9CED4">新增自绘图标约 24 枚（16 栅格 / 1.5 描边），不引图标字体</text>
-<rect x="720" y="2314" width="37.79" height="21" rx="10.5" fill="#354D66"/>
-<text x="727" y="2329" font-size="13" fill="#F2F4F6">D12</text>
-<text x="772" y="2328" font-size="14" fill="#C9CED4">默认停靠不动；资源面板 v2 与文件对话框沿用既有定稿</text>
+<text x="40" y="1528" font-size="13" fill="#7E858E">引擎工具栏 Play 横幅照画（chrome.json banner.play_mode）；工具栏「Play 中」胶囊 = 设计新增（D2）。</text>
+<text x="40" y="1550" font-size="13" fill="#7E858E">Play 中布局不重排：Play/Pause/Step 永远在屏幕正中，肌肉记忆不随状态变化。</text>
+<text x="40" y="1580" font-size="22" fill="#F2F4F6" font-weight="700">3 · 主题令牌（沿用 Theme.h，不换肤）</text>
+<text x="40" y="1606" font-size="14" fill="#7E858E">深灰三级 + 蓝强调；换算逐项审计见生成器 auditTokens 输出（登记差异外全部 = Theme.h/Theme.cpp 换算值）</text>
+<rect x="40" y="1624" width="280" height="52" rx="3" fill="#1D1D1F" stroke="#39393D" stroke-width="0.6"/>
+<rect x="48" y="1630" width="40" height="40" rx="3" fill="#1D1D1F" stroke="#000000" stroke-width="0.4"/>
+<text x="98" y="1646" font-size="13" fill="#D7DADD">bgDeep</text>
+<text x="98" y="1664" font-size="13" fill="#9EA0A4">#1D1D1F · 窗口 / 面板底</text>
+<rect x="328" y="1624" width="280" height="52" rx="3" fill="#1D1D1F" stroke="#39393D" stroke-width="0.6"/>
+<rect x="336" y="1630" width="40" height="40" rx="3" fill="#29292C" stroke="#000000" stroke-width="0.4"/>
+<text x="386" y="1646" font-size="13" fill="#D7DADD">bgMid</text>
+<text x="386" y="1664" font-size="13" fill="#9EA0A4">#29292C · 控件 / 输入框</text>
+<rect x="616" y="1624" width="280" height="52" rx="3" fill="#1D1D1F" stroke="#39393D" stroke-width="0.6"/>
+<rect x="624" y="1630" width="40" height="40" rx="3" fill="#353639" stroke="#000000" stroke-width="0.4"/>
+<text x="674" y="1646" font-size="13" fill="#D7DADD">bgHover</text>
+<text x="674" y="1664" font-size="13" fill="#9EA0A4">#353639 · 悬停</text>
+<rect x="850" y="1632" width="38" height="17" rx="8.5" fill="#3A3320"/>
+<text x="869" y="1644" font-size="13" fill="#EFC858" text-anchor="middle">变更</text>
+<rect x="904" y="1624" width="280" height="52" rx="3" fill="#1D1D1F" stroke="#39393D" stroke-width="0.6"/>
+<rect x="912" y="1630" width="40" height="40" rx="3" fill="#414145" stroke="#000000" stroke-width="0.4"/>
+<text x="962" y="1646" font-size="13" fill="#D7DADD">bgActive</text>
+<text x="962" y="1664" font-size="13" fill="#9EA0A4">#414145 · 按下</text>
+<rect x="1192" y="1624" width="280" height="52" rx="3" fill="#1D1D1F" stroke="#39393D" stroke-width="0.6"/>
+<rect x="1200" y="1630" width="40" height="40" rx="3" fill="#39393D" stroke="#000000" stroke-width="0.4"/>
+<text x="1250" y="1646" font-size="13" fill="#D7DADD">border</text>
+<text x="1250" y="1664" font-size="13" fill="#9EA0A4">#39393D · 分隔 / 边框</text>
+<rect x="40" y="1684" width="280" height="52" rx="3" fill="#1D1D1F" stroke="#39393D" stroke-width="0.6"/>
+<rect x="48" y="1690" width="40" height="40" rx="3" fill="#161618" stroke="#000000" stroke-width="0.4"/>
+<text x="98" y="1706" font-size="13" fill="#D7DADD">titleBg</text>
+<text x="98" y="1724" font-size="13" fill="#9EA0A4">#161618 · 页签条 / 状态栏</text>
+<rect x="328" y="1684" width="280" height="52" rx="3" fill="#1D1D1F" stroke="#39393D" stroke-width="0.6"/>
+<rect x="336" y="1690" width="40" height="40" rx="3" fill="#212124" stroke="#000000" stroke-width="0.4"/>
+<text x="386" y="1706" font-size="13" fill="#D7DADD">menuBg</text>
+<text x="386" y="1724" font-size="13" fill="#9EA0A4">#212124 · 工具栏 / 菜单</text>
+<rect x="616" y="1684" width="280" height="52" rx="3" fill="#1D1D1F" stroke="#39393D" stroke-width="0.6"/>
+<rect x="624" y="1690" width="40" height="40" rx="3" fill="#2C2C2F" stroke="#000000" stroke-width="0.4"/>
+<text x="674" y="1706" font-size="13" fill="#D7DADD">tabOn</text>
+<text x="674" y="1724" font-size="13" fill="#9EA0A4">#2C2C2F · 激活页签</text>
+<rect x="904" y="1684" width="280" height="52" rx="3" fill="#1D1D1F" stroke="#39393D" stroke-width="0.6"/>
+<rect x="912" y="1690" width="40" height="40" rx="3" fill="#242427" stroke="#000000" stroke-width="0.4"/>
+<text x="962" y="1706" font-size="13" fill="#D7DADD">tableHead</text>
+<text x="962" y="1724" font-size="13" fill="#9EA0A4">#242427 · 表头 / 分组行</text>
+<rect x="1192" y="1684" width="280" height="52" rx="3" fill="#1D1D1F" stroke="#39393D" stroke-width="0.6"/>
+<rect x="1200" y="1690" width="40" height="40" rx="3" fill="#1C1C1E" stroke="#000000" stroke-width="0.4"/>
+<text x="1250" y="1706" font-size="13" fill="#D7DADD">popup</text>
+<text x="1250" y="1724" font-size="13" fill="#9EA0A4">#1C1C1E · 提示 / 浮标</text>
+<rect x="40" y="1744" width="280" height="52" rx="3" fill="#1D1D1F" stroke="#39393D" stroke-width="0.6"/>
+<rect x="48" y="1750" width="40" height="40" rx="3" fill="#4C92D9" stroke="#000000" stroke-width="0.4"/>
+<text x="98" y="1766" font-size="13" fill="#D7DADD">accent</text>
+<text x="98" y="1784" font-size="13" fill="#9EA0A4">#4C92D9 · 选中 / 链接 / Play</text>
+<rect x="328" y="1744" width="280" height="52" rx="3" fill="#1D1D1F" stroke="#39393D" stroke-width="0.6"/>
+<rect x="336" y="1750" width="40" height="40" rx="3" fill="#354D66" stroke="#000000" stroke-width="0.4"/>
+<text x="386" y="1766" font-size="13" fill="#D7DADD">accentDim</text>
+<text x="386" y="1784" font-size="13" fill="#9EA0A4">#354D66 · 选中底 / Play 键</text>
+<rect x="616" y="1744" width="280" height="52" rx="3" fill="#1D1D1F" stroke="#39393D" stroke-width="0.6"/>
+<rect x="624" y="1750" width="40" height="40" rx="3" fill="#253D56" stroke="#000000" stroke-width="0.4"/>
+<text x="674" y="1766" font-size="13" fill="#D7DADD">selRow</text>
+<text x="674" y="1784" font-size="13" fill="#9EA0A4">#253D56 · 列表选中行</text>
+<rect x="850" y="1752" width="38" height="17" rx="8.5" fill="#3A3320"/>
+<text x="869" y="1764" font-size="13" fill="#EFC858" text-anchor="middle">变更</text>
+<rect x="904" y="1744" width="280" height="52" rx="3" fill="#1D1D1F" stroke="#39393D" stroke-width="0.6"/>
+<rect x="912" y="1750" width="40" height="40" rx="3" fill="#AD3D36" stroke="#000000" stroke-width="0.4"/>
+<text x="962" y="1766" font-size="13" fill="#D7DADD">stop</text>
+<text x="962" y="1784" font-size="13" fill="#9EA0A4">#AD3D36 · Stop / 危险</text>
+<rect x="1192" y="1744" width="280" height="52" rx="3" fill="#1D1D1F" stroke="#39393D" stroke-width="0.6"/>
+<rect x="1200" y="1750" width="40" height="40" rx="3" fill="#F2F4F6" stroke="#000000" stroke-width="0.4"/>
+<text x="1250" y="1766" font-size="13" fill="#D7DADD">textBright</text>
+<text x="1250" y="1784" font-size="13" fill="#9EA0A4">#F2F4F6 · 强调文本</text>
+<rect x="40" y="1804" width="280" height="52" rx="3" fill="#1D1D1F" stroke="#39393D" stroke-width="0.6"/>
+<rect x="48" y="1810" width="40" height="40" rx="3" fill="#D7DADD" stroke="#000000" stroke-width="0.4"/>
+<text x="98" y="1826" font-size="13" fill="#D7DADD">text</text>
+<text x="98" y="1844" font-size="13" fill="#9EA0A4">#D7DADD · 正文</text>
+<rect x="328" y="1804" width="280" height="52" rx="3" fill="#1D1D1F" stroke="#39393D" stroke-width="0.6"/>
+<rect x="336" y="1810" width="40" height="40" rx="3" fill="#9EA0A4" stroke="#000000" stroke-width="0.4"/>
+<text x="386" y="1826" font-size="13" fill="#D7DADD">textDim</text>
+<text x="386" y="1844" font-size="13" fill="#9EA0A4">#9EA0A4 · 标签 / 次级</text>
+<rect x="562" y="1812" width="38" height="17" rx="8.5" fill="#3A3320"/>
+<text x="581" y="1824" font-size="13" fill="#EFC858" text-anchor="middle">变更</text>
+<rect x="616" y="1804" width="280" height="52" rx="3" fill="#1D1D1F" stroke="#39393D" stroke-width="0.6"/>
+<rect x="624" y="1810" width="40" height="40" rx="3" fill="#EF5858" stroke="#000000" stroke-width="0.4"/>
+<text x="674" y="1826" font-size="13" fill="#D7DADD">error</text>
+<text x="674" y="1844" font-size="13" fill="#9EA0A4">#EF5858 · 错误</text>
+<rect x="904" y="1804" width="280" height="52" rx="3" fill="#1D1D1F" stroke="#39393D" stroke-width="0.6"/>
+<rect x="912" y="1810" width="40" height="40" rx="3" fill="#EFC858" stroke="#000000" stroke-width="0.4"/>
+<text x="962" y="1826" font-size="13" fill="#D7DADD">warn</text>
+<text x="962" y="1844" font-size="13" fill="#9EA0A4">#EFC858 · 警告 / 脏点</text>
+<rect x="1192" y="1804" width="280" height="52" rx="3" fill="#1D1D1F" stroke="#39393D" stroke-width="0.6"/>
+<rect x="1200" y="1810" width="40" height="40" rx="3" fill="#8AD591" stroke="#000000" stroke-width="0.4"/>
+<text x="1250" y="1826" font-size="13" fill="#D7DADD">ok</text>
+<text x="1250" y="1844" font-size="13" fill="#9EA0A4">#8AD591 · 成功 / 达标</text>
+<rect x="40" y="1864" width="280" height="52" rx="3" fill="#1D1D1F" stroke="#39393D" stroke-width="0.6"/>
+<rect x="48" y="1870" width="40" height="40" rx="3" fill="#6BACEC" stroke="#000000" stroke-width="0.4"/>
+<text x="98" y="1886" font-size="13" fill="#D7DADD">link</text>
+<text x="98" y="1904" font-size="13" fill="#9EA0A4">#6BACEC · accent 链接（选中/悬停行）</text>
+<rect x="274" y="1872" width="38" height="17" rx="8.5" fill="#354D66"/>
+<text x="293" y="1884" font-size="13" fill="#F2F4F6" text-anchor="middle">新增</text>
+<text x="40" y="1944" font-size="13" fill="#7E858E">「变更」：bgHover #35363A→#353639、selRow #263D56→#253D56（换算修正，已与 Theme.h 一致）、textDim #838588→#9EA0A4（D-② 提亮，Theme.h 待批③回填）；「新增」：link。</text>
+<text x="40" y="1976" font-size="22" fill="#F2F4F6" font-weight="700">3b · 文字 × 底色对比度（AA ≥ 4.5:1 门禁）</text>
+<text x="40" y="2002" font-size="14" fill="#7E858E">字号 13px 不变，靠 textDim 提亮达标（#8E9093 在 bgHover 上仍 3.77:1 → 提至 #9EA0A4）；计算在生成器内，逐次运行校验</text>
+<rect x="40" y="2020" width="660" height="22" rx="3" fill="#1D1D1F" opacity="0.6"/>
+<rect x="48" y="2023" width="16" height="16" rx="3" fill="#D7DADD" stroke="#39393D" stroke-width="0.6"/>
+<rect x="70" y="2023" width="16" height="16" rx="3" fill="#1D1D1F" stroke="#39393D" stroke-width="0.6"/>
+<text x="96" y="2036" font-size="13" fill="#D7DADD">text × bgDeep</text>
+<text x="340" y="2036" font-size="13" fill="#8AD591">11.99 : 1</text>
+<text x="688" y="2036" font-size="13" fill="#8AD591" text-anchor="end">✓ AA</text>
+<rect x="40" y="2044" width="660" height="22" rx="3" fill="#29292C" opacity="0.6"/>
+<rect x="48" y="2047" width="16" height="16" rx="3" fill="#D7DADD" stroke="#39393D" stroke-width="0.6"/>
+<rect x="70" y="2047" width="16" height="16" rx="3" fill="#29292C" stroke="#39393D" stroke-width="0.6"/>
+<text x="96" y="2060" font-size="13" fill="#D7DADD">text × bgMid</text>
+<text x="340" y="2060" font-size="13" fill="#8AD591">10.33 : 1</text>
+<text x="688" y="2060" font-size="13" fill="#8AD591" text-anchor="end">✓ AA</text>
+<rect x="40" y="2068" width="660" height="22" rx="3" fill="#1D1D1F" opacity="0.6"/>
+<rect x="48" y="2071" width="16" height="16" rx="3" fill="#D7DADD" stroke="#39393D" stroke-width="0.6"/>
+<rect x="70" y="2071" width="16" height="16" rx="3" fill="#212124" stroke="#39393D" stroke-width="0.6"/>
+<text x="96" y="2084" font-size="13" fill="#D7DADD">text × menuBg</text>
+<text x="340" y="2084" font-size="13" fill="#8AD591">11.44 : 1</text>
+<text x="688" y="2084" font-size="13" fill="#8AD591" text-anchor="end">✓ AA</text>
+<rect x="40" y="2092" width="660" height="22" rx="3" fill="#29292C" opacity="0.6"/>
+<rect x="48" y="2095" width="16" height="16" rx="3" fill="#D7DADD" stroke="#39393D" stroke-width="0.6"/>
+<rect x="70" y="2095" width="16" height="16" rx="3" fill="#242427" stroke="#39393D" stroke-width="0.6"/>
+<text x="96" y="2108" font-size="13" fill="#D7DADD">text × tableHead</text>
+<text x="340" y="2108" font-size="13" fill="#8AD591">11.03 : 1</text>
+<text x="688" y="2108" font-size="13" fill="#8AD591" text-anchor="end">✓ AA</text>
+<rect x="40" y="2116" width="660" height="22" rx="3" fill="#1D1D1F" opacity="0.6"/>
+<rect x="48" y="2119" width="16" height="16" rx="3" fill="#D7DADD" stroke="#39393D" stroke-width="0.6"/>
+<rect x="70" y="2119" width="16" height="16" rx="3" fill="#353639" stroke="#39393D" stroke-width="0.6"/>
+<text x="96" y="2132" font-size="13" fill="#D7DADD">text × bgHover</text>
+<text x="340" y="2132" font-size="13" fill="#8AD591">8.61 : 1</text>
+<text x="688" y="2132" font-size="13" fill="#8AD591" text-anchor="end">✓ AA</text>
+<rect x="40" y="2140" width="660" height="22" rx="3" fill="#29292C" opacity="0.6"/>
+<rect x="48" y="2143" width="16" height="16" rx="3" fill="#9EA0A4" stroke="#39393D" stroke-width="0.6"/>
+<rect x="70" y="2143" width="16" height="16" rx="3" fill="#1D1D1F" stroke="#39393D" stroke-width="0.6"/>
+<text x="96" y="2156" font-size="13" fill="#D7DADD">textDim × bgDeep</text>
+<text x="340" y="2156" font-size="13" fill="#8AD591">6.43 : 1</text>
+<text x="688" y="2156" font-size="13" fill="#8AD591" text-anchor="end">✓ AA</text>
+<rect x="40" y="2164" width="660" height="22" rx="3" fill="#1D1D1F" opacity="0.6"/>
+<rect x="48" y="2167" width="16" height="16" rx="3" fill="#9EA0A4" stroke="#39393D" stroke-width="0.6"/>
+<rect x="70" y="2167" width="16" height="16" rx="3" fill="#29292C" stroke="#39393D" stroke-width="0.6"/>
+<text x="96" y="2180" font-size="13" fill="#D7DADD">textDim × bgMid</text>
+<text x="340" y="2180" font-size="13" fill="#8AD591">5.54 : 1</text>
+<text x="688" y="2180" font-size="13" fill="#8AD591" text-anchor="end">✓ AA</text>
+<rect x="740" y="2020" width="660" height="22" rx="3" fill="#29292C" opacity="0.6"/>
+<rect x="748" y="2023" width="16" height="16" rx="3" fill="#9EA0A4" stroke="#39393D" stroke-width="0.6"/>
+<rect x="770" y="2023" width="16" height="16" rx="3" fill="#212124" stroke="#39393D" stroke-width="0.6"/>
+<text x="796" y="2036" font-size="13" fill="#D7DADD">textDim × menuBg</text>
+<text x="1040" y="2036" font-size="13" fill="#8AD591">6.13 : 1</text>
+<text x="1388" y="2036" font-size="13" fill="#8AD591" text-anchor="end">✓ AA</text>
+<rect x="740" y="2044" width="660" height="22" rx="3" fill="#1D1D1F" opacity="0.6"/>
+<rect x="748" y="2047" width="16" height="16" rx="3" fill="#9EA0A4" stroke="#39393D" stroke-width="0.6"/>
+<rect x="770" y="2047" width="16" height="16" rx="3" fill="#242427" stroke="#39393D" stroke-width="0.6"/>
+<text x="796" y="2060" font-size="13" fill="#D7DADD">textDim × tableHead</text>
+<text x="1040" y="2060" font-size="13" fill="#8AD591">5.91 : 1</text>
+<text x="1388" y="2060" font-size="13" fill="#8AD591" text-anchor="end">✓ AA</text>
+<rect x="740" y="2068" width="660" height="22" rx="3" fill="#29292C" opacity="0.6"/>
+<rect x="748" y="2071" width="16" height="16" rx="3" fill="#9EA0A4" stroke="#39393D" stroke-width="0.6"/>
+<rect x="770" y="2071" width="16" height="16" rx="3" fill="#353639" stroke="#39393D" stroke-width="0.6"/>
+<text x="796" y="2084" font-size="13" fill="#D7DADD">textDim × bgHover</text>
+<text x="1040" y="2084" font-size="13" fill="#8AD591">4.61 : 1</text>
+<text x="1388" y="2084" font-size="13" fill="#8AD591" text-anchor="end">✓ AA</text>
+<rect x="740" y="2092" width="660" height="22" rx="3" fill="#1D1D1F" opacity="0.6"/>
+<rect x="748" y="2095" width="16" height="16" rx="3" fill="#0F1114" stroke="#39393D" stroke-width="0.6"/>
+<rect x="770" y="2095" width="16" height="16" rx="3" fill="#4C92D9" stroke="#39393D" stroke-width="0.6"/>
+<text x="796" y="2108" font-size="13" fill="#D7DADD">INK × accent</text>
+<text x="1040" y="2108" font-size="13" fill="#8AD591">5.78 : 1</text>
+<text x="1388" y="2108" font-size="13" fill="#8AD591" text-anchor="end">✓ AA</text>
+<rect x="740" y="2116" width="660" height="22" rx="3" fill="#29292C" opacity="0.6"/>
+<rect x="748" y="2119" width="16" height="16" rx="3" fill="#6BACEC" stroke="#39393D" stroke-width="0.6"/>
+<rect x="770" y="2119" width="16" height="16" rx="3" fill="#253D56" stroke="#39393D" stroke-width="0.6"/>
+<text x="796" y="2132" font-size="13" fill="#D7DADD">link × selRow</text>
+<text x="1040" y="2132" font-size="13" fill="#8AD591">4.65 : 1</text>
+<text x="1388" y="2132" font-size="13" fill="#8AD591" text-anchor="end">✓ AA</text>
+<rect x="740" y="2140" width="660" height="22" rx="3" fill="#1D1D1F" opacity="0.6"/>
+<rect x="748" y="2143" width="16" height="16" rx="3" fill="#6BACEC" stroke="#39393D" stroke-width="0.6"/>
+<rect x="770" y="2143" width="16" height="16" rx="3" fill="#353639" stroke="#39393D" stroke-width="0.6"/>
+<text x="796" y="2156" font-size="13" fill="#D7DADD">link × bgHover</text>
+<text x="1040" y="2156" font-size="13" fill="#8AD591">5.03 : 1</text>
+<text x="1388" y="2156" font-size="13" fill="#8AD591" text-anchor="end">✓ AA</text>
+<text x="40" y="2204" font-size="13" fill="#7E858E">色块 = 配对双方实际色（前 = 文字，后 = 底色）；INK / link 为 ui.mjs 派生常量，其余取 T 表。</text>
+<text x="40" y="2240" font-size="22" fill="#F2F4F6" font-weight="700">4 · 字号 / 间距 / 控件状态</text>
+<text x="40" y="2266" font-size="14" fill="#7E858E">两级字号；尺寸口径 = 语义尺寸表 S + 偶数栅格（D-③，尺寸照图），控件高度统一，避免面板之间“各长各的”</text>
+<text x="40" y="2282" font-size="13" fill="#9EA0A4">字号</text>
+<text x="40" y="2314" font-size="16" fill="#D7DADD">Player · SpriteRenderer · 资源扫描完成</text>
+<text x="40" y="2336" font-size="13" fill="#7E858E">16px / 主文本：值、名称、菜单、日志</text>
+<text x="40" y="2370" font-size="13" fill="#9EA0A4">id 1024 · guid 8f3a… · 选中 2 · 62 FPS · 12:04:31</text>
+<text x="40" y="2392" font-size="13" fill="#7E858E">13px / 次级：标签、状态、时间、快捷键、徽标</text>
+<text x="40" y="2426" font-size="13" fill="#7E858E">仅两级字号，不引第三档——控制字体图集体积与加载时间。</text>
+<text x="510" y="2282" font-size="13" fill="#9EA0A4">间距</text>
+<rect x="510" y="2314" width="4" height="4" rx="2" fill="#354D66" stroke="#4C92D9" stroke-width="0.8"/>
+<text x="512" y="2352" font-size="13" fill="#7E858E" text-anchor="middle">4</text>
+<rect x="572" y="2312" width="8" height="8" rx="2" fill="#354D66" stroke="#4C92D9" stroke-width="0.8"/>
+<text x="576" y="2352" font-size="13" fill="#7E858E" text-anchor="middle">8</text>
+<rect x="634" y="2310" width="12" height="12" rx="2" fill="#354D66" stroke="#4C92D9" stroke-width="0.8"/>
+<text x="640" y="2352" font-size="13" fill="#7E858E" text-anchor="middle">12</text>
+<rect x="696" y="2308" width="16" height="16" rx="2" fill="#354D66" stroke="#4C92D9" stroke-width="0.8"/>
+<text x="704" y="2352" font-size="13" fill="#7E858E" text-anchor="middle">16</text>
+<rect x="758" y="2304" width="24" height="24" rx="2" fill="#354D66" stroke="#4C92D9" stroke-width="0.8"/>
+<text x="770" y="2352" font-size="13" fill="#7E858E" text-anchor="middle">24</text>
+<rect x="820" y="2300" width="32" height="32" rx="2" fill="#354D66" stroke="#4C92D9" stroke-width="0.8"/>
+<text x="836" y="2352" font-size="13" fill="#7E858E" text-anchor="middle">32</text>
+<text x="510" y="2388" font-size="13" fill="#C9CED4">行高 24 · 控件 24/26 · 页签 30 · 工具栏 38</text>
+<text x="510" y="2410" font-size="13" fill="#C9CED4">状态栏 26 · 面板内距 8 · 分区间距 16</text>
+<text x="940" y="2282" font-size="13" fill="#9EA0A4">控件状态</text>
+<rect x="940" y="2298" width="330" height="24" rx="3" fill="#29292C"/>
+<text x="950" y="2315" font-size="16" fill="#D7DADD">列表行 · 常态</text>
+<text x="1260" y="2315" font-size="13" fill="#9EA0A4" text-anchor="end"></text>
+<rect x="940" y="2328" width="330" height="24" rx="3" fill="#353639"/>
+<text x="950" y="2345" font-size="16" fill="#D7DADD">列表行 · 悬停</text>
+<text x="1260" y="2345" font-size="13" fill="#9EA0A4" text-anchor="end"></text>
+<rect x="940" y="2358" width="330" height="24" rx="3" fill="#253D56"/>
+<rect x="940" y="2358" width="2" height="24" rx="1" fill="#4C92D9"/>
+<text x="950" y="2375" font-size="16" fill="#F2F4F6">列表行 · 选中</text>
+<text x="1260" y="2375" font-size="13" fill="#9EA0A4" text-anchor="end">60% 蓝 + 左条</text>
+<rect x="940" y="2388" width="330" height="24" rx="3" fill="#29292C" stroke="#4C92D9" stroke-width="1.2"/>
+<text x="950" y="2405" font-size="16" fill="#D7DADD">列表行 · 焦点</text>
+<text x="1260" y="2405" font-size="13" fill="#9EA0A4" text-anchor="end">1.2px 蓝边</text>
+<rect x="940" y="2418" width="330" height="24" rx="3" fill="#29292C"/>
+<text x="950" y="2435" font-size="16" fill="#9EA0A4">列表行 · 禁用</text>
+<text x="1260" y="2435" font-size="13" fill="#9EA0A4" text-anchor="end"></text>
+<rect x="940" y="2448" width="330" height="24" rx="3" fill="#29292C"/>
+<text x="950" y="2465" font-size="16" fill="#EF5858">列表行 · 危险</text>
+<text x="1260" y="2465" font-size="13" fill="#9EA0A4" text-anchor="end"></text>
+<text x="40" y="2500" font-size="22" fill="#F2F4F6" font-weight="700">5 · 改动清单（本稿决策点）</text>
+<text x="40" y="2526" font-size="14" fill="#7E858E">D1–D12 是实现期的检查表；标「新增」的控件都可单独砍掉而不破坏骨架</text>
+<rect x="40" y="2526" width="30.12" height="21" rx="10.5" fill="#354D66"/>
+<text x="47" y="2541" font-size="13" fill="#F2F4F6">D1</text>
+<text x="92" y="2540" font-size="14" fill="#C9CED4">框架尺寸：菜单 28 / 工具栏 38 / 页签 30 / 状态栏 26；尺寸照图（语义尺寸表 + 偶数栅格，D-③）</text>
+<rect x="720" y="2526" width="30.12" height="21" rx="10.5" fill="#354D66"/>
+<text x="727" y="2541" font-size="13" fill="#F2F4F6">D2</text>
+<text x="772" y="2540" font-size="14" fill="#C9CED4">工具栏左段新增 撤销/重做/保存（接线既有命令，保存键带脏点）</text>
+<rect x="40" y="2552" width="30.12" height="21" rx="10.5" fill="#354D66"/>
+<text x="47" y="2567" font-size="13" fill="#F2F4F6">D3</text>
+<text x="92" y="2566" font-size="14" fill="#C9CED4">页签统一：激活连通面板 + 关闭 ×；控制台错误数进标题</text>
+<rect x="720" y="2552" width="30.12" height="21" rx="10.5" fill="#354D66"/>
+<text x="727" y="2567" font-size="13" fill="#F2F4F6">D4</text>
+<text x="772" y="2566" font-size="14" fill="#C9CED4">层级：场景根行 + 类型图标 + 悬停行操作 + 搜索结果计数</text>
+<rect x="40" y="2578" width="30.12" height="21" rx="10.5" fill="#354D66"/>
+<text x="47" y="2593" font-size="13" fill="#F2F4F6">D5</text>
+<text x="92" y="2592" font-size="14" fill="#C9CED4">检查器：字段标签 13px / 值 16px；组件悬停 ⋯；底部添加组件常驻</text>
+<rect x="720" y="2578" width="30.12" height="21" rx="10.5" fill="#354D66"/>
+<text x="727" y="2593" font-size="13" fill="#F2F4F6">D6</text>
+<text x="772" y="2592" font-size="14" fill="#C9CED4">场景：左上状态胶囊 + 左下迷你轴向；工具胶囊位置/交互不变</text>
+<rect x="40" y="2604" width="30.12" height="21" rx="10.5" fill="#354D66"/>
+<text x="47" y="2619" font-size="13" fill="#F2F4F6">D7</text>
+<text x="92" y="2618" font-size="14" fill="#C9CED4">游戏：工具条重排（比例 / Ui 预览 / 提示）；画布角标</text>
+<rect x="720" y="2604" width="30.12" height="21" rx="10.5" fill="#354D66"/>
+<text x="727" y="2619" font-size="13" fill="#F2F4F6">D8</text>
+<text x="772" y="2618" font-size="14" fill="#C9CED4">控制台：级别 chip + 搜索（新增，可砍）+ 跳转链接 + Play 分隔行</text>
+<rect x="40" y="2630" width="30.12" height="21" rx="10.5" fill="#354D66"/>
+<text x="47" y="2645" font-size="13" fill="#F2F4F6">D9</text>
+<text x="92" y="2644" font-size="14" fill="#C9CED4">性能：KPI 行 + 系统表内联条 + GC 状态</text>
+<rect x="720" y="2630" width="37.79" height="21" rx="10.5" fill="#354D66"/>
+<text x="727" y="2645" font-size="13" fill="#F2F4F6">D10</text>
+<text x="772" y="2644" font-size="14" fill="#C9CED4">状态栏：左场景/项目，右技术指标；Play/编译态独立</text>
+<rect x="40" y="2656" width="37.79" height="21" rx="10.5" fill="#354D66"/>
+<text x="47" y="2671" font-size="13" fill="#F2F4F6">D11</text>
+<text x="92" y="2670" font-size="14" fill="#C9CED4">新增自绘图标约 24 枚（16 栅格 / 1.5 描边），不引图标字体</text>
+<rect x="720" y="2656" width="37.79" height="21" rx="10.5" fill="#354D66"/>
+<text x="727" y="2671" font-size="13" fill="#F2F4F6">D12</text>
+<text x="772" y="2670" font-size="14" fill="#C9CED4">默认停靠不动；资源面板 v2 与文件对话框沿用既有定稿</text>
 </svg>

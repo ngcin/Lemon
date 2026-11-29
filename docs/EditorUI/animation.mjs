@@ -3,7 +3,7 @@
 import {
   T, G, rect, circle, line, text, tw, icon, button, iconBtn, field,
   numField, menu, pixel, PIX, PAL, tabBar, sheet, heading, pageTitle,
-  reset, out,
+  reset, out, playBanner,
 } from './ui.mjs';
 
 const M = 40, PAGE = 1400;
@@ -100,8 +100,6 @@ function leftColumn(x, y, w, h, o = {}) {
     let ry = y + 124;
     const rows = SEGS;
     for (const s of rows) { segRow(cx, ry, cw, s); ry += 44; }
-    text(cx, y + h - 28, '动画 = 一段一 .clip', { size: 13, fill: T.textDim });
-    text(cx, y + h - 12, '运行时按所在集解析名称', { size: 13, fill: T.textDim });
   } else {
     field(cx, y + 8, cw, 'hero.ani', { icon: 'animset', h: 24 });
     let ix = cx;
@@ -130,7 +128,8 @@ function breadcrumb(x, y, o = {}) {
 }
 function saveButton(x, y, dirty, disabled) {
   const w = 66, h = 24;
-  rect(x, y, w, h, { fill: dirty && !disabled ? T.accentDim : T.bgMid, r: 3, stroke: dirty ? T.accent : undefined, sw: 1 });
+  // 只读态不亮强调边框（评审：条件应为 dirty && !disabled）
+  rect(x, y, w, h, { fill: dirty && !disabled ? T.accentDim : T.bgMid, r: 3, stroke: dirty && !disabled ? T.accent : undefined, sw: 1 });
   icon('save', x + 8, y + 4, 16, disabled ? T.textDim : T.text, 1.5, disabled ? 0.4 : 1);
   text(x + 28, y + 17, '保存', { size: 16, fill: disabled ? T.textDim : T.text });
   if (dirty && !disabled) circle(x + w - 6, y + 5, 3, { fill: T.warn });
@@ -196,7 +195,7 @@ function eventChips(x, y, w, o = {}) {
     cx += cw + 6;
   }
   rect(cx, y + 1, 62, 20, { fill: T.popup, r: 10, stroke: ro ? T.border : T.accent });
-  text(cx + 31, y + 15, '＋ 打点', { size: 13, fill: ro ? T.textDim : T.accent, anchor: 'middle' });
+  text(cx + 31, y + 15, '＋ 添加事件', { size: 13, fill: ro ? T.textDim : T.accent, anchor: 'middle' });
 }
 function stripHeader(x, y, w, o = {}) {
   iconBtn(x, y, 'minus', { sz: 18, iconSize: 14, color: T.textDim });
@@ -239,9 +238,8 @@ function rightArea(x, y, w, h, o = {}) {
   const compact = !!o.compact, ro = !!o.ro, bare = !!o.bare;
   let cy = y;
   if (ro) {
-    rect(x, cy, w, 24, { fill: '#3A3320', r: 3 });
-    icon('warn', x + 8, cy + 4, 16, T.warn, 1.4);
-    text(x + 30, cy + 16, 'Play 进行中：面板只读（当前局用进 Play 时刻快照，改动下一局生效）', { size: 13, fill: T.warn });
+    // Play 只读横幅 = 蓝色（M4.7 D3：Play 走蓝；黄只给「想编辑但被锁」），共用 playBanner()
+    playBanner(w, 'Play 进行中：面板只读，改动下一局生效');
     cy += 30;
   }
   // 行 1：面包屑 + 保存 + 大窗/停靠
@@ -292,9 +290,11 @@ function animBigWindow(w = 780, h = 600) {
   });
 }
 function animBottomDock(w = 792, h = 242) {
+  // 页签顺序 = SetupDefaultLayout 底部区停靠序（EditorAppChrome.cpp:69-74）：
+  // Profiler → Console → Assets → Animation
   tabBar(w, [
-    { label: '控制台', badge: 1 }, { label: '资源' }, { label: '动画' }, { label: '性能分析器' },
-  ], 2);
+    { label: '性能分析器' }, { label: '控制台', badge: 1 }, { label: '资源' }, { label: '动画' },
+  ], 3);
   rect(0, 30, w, h - 30, { fill: T.bgDeep });
   G(0, 30, () => {
     leftColumn(8, 6, 222, h - 42, { compact: true });
@@ -312,8 +312,8 @@ function emptyTile(w = 620, h = 250) {
   rect(0, 0, w, h, { fill: T.bgDeep, r: 4, stroke: T.border });
   icon('animset', w / 2 - 18, 60, 36, T.textDim, 1.2, 0.9);
   text(w / 2, 124, '打开动画', { size: 16, fill: T.text, anchor: 'middle' });
-  text(w / 2, 150, '双击 Assets 中的动画集（.ani）或动画剪辑（.clip）', { size: 13, fill: T.textDim, anchor: 'middle' });
-  text(w / 2, 172, '集内：左侧 ＋ 新建动画 —— 只输入名字，帧在右侧加', { size: 13, fill: T.textDim, anchor: 'middle' });
+  text(w / 2, 150, '双击 Assets 中的动画集（.ani）或动画剪辑（.clip）打开', { size: 13, fill: T.textDim, anchor: 'middle' });
+  text(w / 2, 172, '左侧选择动画，或点 ＋ 新建', { size: 13, fill: T.textDim, anchor: 'middle' });
 }
 function bareTile(w = 560, h = 220) {
   rect(0, 0, w, h, { fill: T.bgDeep, r: 4, stroke: T.border });
@@ -345,21 +345,24 @@ function frameCellsDetail(w = 560, h = 230) {
 }
 function menusTile(w = 560, h = 220) {
   rect(0, 0, w, h, { fill: T.bgDeep, r: 4, stroke: T.border });
-  text(16, 26, '帧右键（左） / 段右键（右）', { size: 13, fill: T.textDim });
+  text(16, 26, '帧右键（左） / 段右键（右）', { size: 13, fill: T.pageDim });
+  // 菜单样式与层级右键统一：带图标行（评审 P2：层级带图标、动画/组件不带——二选一取统一）
   menu(16, 38, [
-    { label: '在之前插入副本' }, { label: '在之后插入副本' }, '-', { label: '删除帧', hint: 'Del' },
-    '-', { label: '添加帧事件…' }, { label: '编辑帧事件…' },
+    { label: '在之前插入副本', icon: 'plus' }, { label: '在之后插入副本', icon: 'plus' }, '-',
+    { label: '删除帧', icon: 'trash', danger: true, hint: 'Del' },
+    '-', { label: '添加帧事件…', icon: 'warn' }, { label: '编辑帧事件…', icon: 'pencil' },
   ], 250);
   menu(296, 38, [
-    { label: '重命名' }, { label: '从集移除' }, '-', { label: '删除动画文件', danger: true },
+    { label: '重命名', icon: 'pencil' }, { label: '从集移除', icon: 'minus' }, '-',
+    { label: '删除动画文件', icon: 'trash', danger: true },
   ], 220);
 }
 function addMenuTile(w = 260, h = 200) {
   rect(0, 0, w, h, { fill: T.bgDeep, r: 4, stroke: T.border });
   button(16, 16, '添加帧', { icon: 'plus', caret: true, w: 100, h: 26, fill: T.accentDim, color: T.textBright });
   menu(16, 50, [
-    { label: '空帧（插到选中后）', hl: true }, { label: '从精灵表…' },
-    { label: '从图片文件…' }, { label: '从动画剪辑复制…' },
+    { label: '空帧（插到选中后）', icon: 'plus', hl: true }, { label: '从精灵表…', icon: 'image' },
+    { label: '从图片文件…', icon: 'folder' }, { label: '从动画剪辑复制…', icon: 'copy' },
   ], 228);
 }
 function toggleTile(w = 260, h = 140) {
@@ -461,7 +464,7 @@ export function animationSheet() {
     '· fps/loop、保存（段+集连存）、Play 只读',
     '· 40–128 胶片带缩放',
   ], { gap: 26 });
-  text(M, y5 + 40 + 6 * 26 + 26, '待你确认：大窗默认 780×600；底部紧凑是否保留左列（若想更纯粹，可改为悬停展开）。', { size: 13, fill: T.pageDim });
+  text(M, y5 + 40 + 6 * 26 + 26, '已确认（D-⑩）：大窗默认 780×600 不改；底部紧凑保留左列。', { size: 13, fill: T.pageDim });
   return sheet(PAGE, y5 + 40 + 6 * 26 + 70, out(), 'Lemon 动画面板重设计原型');
 }
 

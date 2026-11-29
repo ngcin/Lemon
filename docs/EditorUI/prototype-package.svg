@@ -22,16 +22,16 @@
 <g transform="translate(608 9) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
 <g transform="translate(0 34)">
 <rect x="0" y="0" width="640" height="28" fill="#161618"/>
-<g transform="translate(8 6) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.6"/><line x1="8" y1="7.2" x2="8" y2="11"/><circle cx="8" cy="4.9" r="0.8" fill="currentColor" stroke="none"/></g></g>
-<text x="32" y="18" font-size="16" fill="#838588">就绪</text>
-<text x="8" y="57" font-size="13" fill="#838588">产物形态</text>
+<g transform="translate(8 6) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.6"/><line x1="8" y1="7.2" x2="8" y2="11"/><circle cx="8" cy="4.9" r="0.8" fill="currentColor" stroke="none"/></g></g>
+<text x="32" y="18" font-size="16" fill="#9EA0A4">就绪</text>
+<text x="8" y="57" font-size="13" fill="#9EA0A4">产物形态</text>
 <rect x="8" y="69" width="16" height="16" rx="3" fill="#4C92D9" stroke="#4C92D9" stroke-width="1"/>
 <g transform="translate(8.5 69.5) scale(0.94)" color="#0F1114" opacity="1"><g fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,8.5 6.5,11.5 12.5,4.5"/></g></g>
 <text x="32" y="82" font-size="16" fill="#D7DADD">zip 分发（解压即跑）</text>
 <rect x="223.04" y="69" width="16" height="16" rx="3" fill="#4C92D9" stroke="#4C92D9" stroke-width="1"/>
 <g transform="translate(223.54 69.5) scale(0.94)" color="#0F1114" opacity="1"><g fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,8.5 6.5,11.5 12.5,4.5"/></g></g>
 <text x="247.04" y="82" font-size="16" fill="#D7DADD">NSIS 安装器</text>
-<text x="8" y="116" font-size="13" fill="#838588">输出目录</text>
+<text x="8" y="116" font-size="13" fill="#9EA0A4">输出目录</text>
 <rect x="76" y="99" width="486" height="26" rx="3" fill="#29292C"/>
 <text x="84" y="117.76" font-size="16" fill="#D7DADD">/Users/ngcin/ZCodeProject/GameEngine/demo/svr-test/.…</text>
 <rect x="568" y="100" width="64" height="24" rx="3" fill="#29292C"/>
@@ -40,7 +40,7 @@
 <g transform="translate(18 139) scale(1)" color="#F2F4F6" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5,3 13,8 5,13" fill="currentColor" stroke="none"/></g></g>
 <text x="40" y="152.76" font-size="16" fill="#F2F4F6">开始构建</text>
 <line x1="8" y1="171.5" x2="632" y2="171.5" stroke="#39393D" stroke-width="1" opacity="1"/>
-<text x="8" y="197" font-size="13" fill="#838588">前置检查</text>
+<text x="8" y="197" font-size="13" fill="#9EA0A4">前置检查</text>
 <rect x="8" y="206" width="72.9" height="22" rx="3" fill="#1C1C1E" stroke="#39393D" stroke-width="1"/>
 <circle cx="19" cy="217" r="3.5" fill="#8AD591"/>
 <text x="28" y="221" font-size="13" fill="#D7DADD">prlctl</text>
@@ -64,15 +64,15 @@
 <text x="10" y="21" font-size="13" fill="#4C92D9">package-runner: dry-run 启动（.lemon/pkg/run-20261128-161002）</text>
 <text x="10" y="43" font-size="13" fill="#4C92D9">== package-win: repo=/Users/ngcin/ZCodeProject/GameEngine/Lemon</text>
 <text x="10" y="65" font-size="13" fill="#4C92D9">== [probe] 前置探测</text>
-<text x="10" y="87" font-size="13" fill="#838588">probe: prlctl=OK vm(Windows 11)=OK packager=OK makensis=MISSING</text>
-<text x="10" y="109" font-size="13" fill="#838588">probe: project=OK csproj=Game/Game.csproj</text>
+<text x="10" y="87" font-size="13" fill="#9EA0A4">probe: prlctl=OK vm(Windows 11)=OK packager=OK makensis=MISSING</text>
+<text x="10" y="109" font-size="13" fill="#9EA0A4">probe: project=OK csproj=Game/Game.csproj</text>
 <rect x="0" y="116" width="620" height="22" fill="#8AD591" opacity="0.12"/>
 <rect x="0" y="116" width="3" height="22" fill="#8AD591"/>
 <g transform="translate(10 119) scale(1)" color="#8AD591" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,8.5 6.5,11.5 12.5,4.5"/></g></g>
 <text x="34" y="131" font-size="13" fill="#8AD591">RESULT package-win(dry-run): probe prlctl=OK vm=OK packager=OK makensis=MISSING …</text>
 </g>
 <rect x="618" y="6" width="4" height="261" rx="2" fill="#FFFFFF" opacity="0.03"/>
-<rect x="618" y="6" width="4" height="81.9" rx="2" fill="#838588" opacity="0.45"/>
+<rect x="618" y="6" width="4" height="81.9" rx="2" fill="#9EA0A4" opacity="0.45"/>
 </g>
 </g>
 </g>
@@ -89,23 +89,23 @@
 <text x="32" y="18" font-size="16" fill="#F2F4F6">构建中…</text>
 <rect x="572" y="3" width="60" height="22" rx="3" fill="#29292C"/>
 <text x="580" y="18.68" font-size="13" fill="#D7DADD">取消</text>
-<text x="8" y="57" font-size="13" fill="#838588">产物形态</text>
+<text x="8" y="57" font-size="13" fill="#9EA0A4">产物形态</text>
 <rect x="8" y="69" width="16" height="16" rx="3" fill="#29292C" stroke="#39393D" stroke-width="1"/>
-<g transform="translate(8.5 69.5) scale(0.94)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,8.5 6.5,11.5 12.5,4.5"/></g></g>
-<text x="32" y="82" font-size="16" fill="#838588">zip 分发（解压即跑）</text>
+<g transform="translate(8.5 69.5) scale(0.94)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,8.5 6.5,11.5 12.5,4.5"/></g></g>
+<text x="32" y="82" font-size="16" fill="#9EA0A4">zip 分发（解压即跑）</text>
 <rect x="223.04" y="69" width="16" height="16" rx="3" fill="#29292C" stroke="#39393D" stroke-width="1"/>
-<g transform="translate(223.54 69.5) scale(0.94)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,8.5 6.5,11.5 12.5,4.5"/></g></g>
-<text x="247.04" y="82" font-size="16" fill="#838588">NSIS 安装器</text>
-<text x="8" y="116" font-size="13" fill="#838588">输出目录</text>
+<g transform="translate(223.54 69.5) scale(0.94)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,8.5 6.5,11.5 12.5,4.5"/></g></g>
+<text x="247.04" y="82" font-size="16" fill="#9EA0A4">NSIS 安装器</text>
+<text x="8" y="116" font-size="13" fill="#9EA0A4">输出目录</text>
 <rect x="76" y="99" width="486" height="26" rx="3" fill="#29292C"/>
-<text x="84" y="117.76" font-size="16" fill="#838588">/Users/ngcin/ZCodeProject/GameEngine/demo/svr-test/.…</text>
+<text x="84" y="117.76" font-size="16" fill="#9EA0A4">/Users/ngcin/ZCodeProject/GameEngine/demo/svr-test/.…</text>
 <rect x="568" y="100" width="64" height="24" rx="3" fill="#29292C"/>
-<text x="578" y="116.68" font-size="13" fill="#838588" opacity="0.8">选择…</text>
+<text x="578" y="116.68" font-size="13" fill="#9EA0A4" opacity="0.8">选择…</text>
 <rect x="8" y="133" width="624" height="28" rx="3" fill="#29292C"/>
-<g transform="translate(18 139) scale(1)" color="#838588" opacity="0.45"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5,3 13,8 5,13" fill="currentColor" stroke="none"/></g></g>
-<text x="40" y="152.76" font-size="16" fill="#838588" opacity="0.8">开始构建</text>
+<g transform="translate(18 139) scale(1)" color="#9EA0A4" opacity="0.45"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5,3 13,8 5,13" fill="currentColor" stroke="none"/></g></g>
+<text x="40" y="152.76" font-size="16" fill="#9EA0A4" opacity="0.8">开始构建</text>
 <line x1="8" y1="171.5" x2="632" y2="171.5" stroke="#39393D" stroke-width="1" opacity="1"/>
-<text x="8" y="197" font-size="13" fill="#838588">前置检查</text>
+<text x="8" y="197" font-size="13" fill="#9EA0A4">前置检查</text>
 <rect x="8" y="206" width="72.9" height="22" rx="3" fill="#1C1C1E" stroke="#39393D" stroke-width="1"/>
 <circle cx="19" cy="217" r="3.5" fill="#8AD591"/>
 <text x="28" y="221" font-size="13" fill="#D7DADD">prlctl</text>
@@ -128,7 +128,7 @@
 <text x="10" y="21" font-size="13" fill="#4C92D9">package-runner: 打包启动（.lemon/pkg/run-20261128-161030）</text>
 <text x="10" y="43" font-size="13" fill="#4C92D9">== package-win: repo=/Users/ngcin/ZCodeProject/GameEngine/Lemon</text>
 <text x="10" y="65" font-size="13" fill="#4C92D9">== [probe] 前置探测</text>
-<text x="10" y="87" font-size="13" fill="#838588">probe: prlctl=OK vm(Windows 11)=OK packager=OK makensis=OK</text>
+<text x="10" y="87" font-size="13" fill="#9EA0A4">probe: prlctl=OK vm(Windows 11)=OK packager=OK makensis=OK</text>
 <text x="10" y="109" font-size="13" fill="#4C92D9">== [prep] 生成 VM 侧脚本 + csproj 重锚</text>
 <text x="10" y="131" font-size="13" fill="#4C92D9">== [tar] 引擎工作树 + 游戏工程</text>
 <text x="10" y="153" font-size="13" fill="#4C92D9">== [vm] 就绪检查</text>
@@ -137,7 +137,7 @@
 <text x="10" y="219" font-size="13" fill="#4C92D9">== [stage:fixture] OK (141s 累计)</text>
 </g>
 <rect x="618" y="6" width="4" height="261" rx="2" fill="#FFFFFF" opacity="0.03"/>
-<rect x="618" y="6" width="4" height="81.9" rx="2" fill="#838588" opacity="0.45"/>
+<rect x="618" y="6" width="4" height="81.9" rx="2" fill="#9EA0A4" opacity="0.45"/>
 </g>
 </g>
 </g>
@@ -158,14 +158,14 @@
 <rect x="0" y="0" width="640" height="28" fill="#161618"/>
 <g transform="translate(8 6) scale(1)" color="#8AD591" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,8.5 6.5,11.5 12.5,4.5"/></g></g>
 <text x="32" y="18" font-size="16" fill="#8AD591">完成 · 产物已输出到输出目录</text>
-<text x="8" y="57" font-size="13" fill="#838588">产物形态</text>
+<text x="8" y="57" font-size="13" fill="#9EA0A4">产物形态</text>
 <rect x="8" y="69" width="16" height="16" rx="3" fill="#4C92D9" stroke="#4C92D9" stroke-width="1"/>
 <g transform="translate(8.5 69.5) scale(0.94)" color="#0F1114" opacity="1"><g fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,8.5 6.5,11.5 12.5,4.5"/></g></g>
 <text x="32" y="82" font-size="16" fill="#D7DADD">zip 分发（解压即跑）</text>
 <rect x="223.04" y="69" width="16" height="16" rx="3" fill="#4C92D9" stroke="#4C92D9" stroke-width="1"/>
 <g transform="translate(223.54 69.5) scale(0.94)" color="#0F1114" opacity="1"><g fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,8.5 6.5,11.5 12.5,4.5"/></g></g>
 <text x="247.04" y="82" font-size="16" fill="#D7DADD">NSIS 安装器</text>
-<text x="8" y="116" font-size="13" fill="#838588">输出目录</text>
+<text x="8" y="116" font-size="13" fill="#9EA0A4">输出目录</text>
 <rect x="76" y="99" width="486" height="26" rx="3" fill="#29292C"/>
 <text x="84" y="117.76" font-size="16" fill="#D7DADD">/Users/ngcin/ZCodeProject/GameEngine/demo/svr-test/.…</text>
 <rect x="568" y="100" width="64" height="24" rx="3" fill="#29292C"/>
@@ -174,7 +174,7 @@
 <g transform="translate(18 139) scale(1)" color="#F2F4F6" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5,3 13,8 5,13" fill="currentColor" stroke="none"/></g></g>
 <text x="40" y="152.76" font-size="16" fill="#F2F4F6">开始构建</text>
 <line x1="8" y1="171.5" x2="632" y2="171.5" stroke="#39393D" stroke-width="1" opacity="1"/>
-<text x="8" y="197" font-size="13" fill="#838588">前置检查</text>
+<text x="8" y="197" font-size="13" fill="#9EA0A4">前置检查</text>
 <rect x="8" y="206" width="72.9" height="22" rx="3" fill="#1C1C1E" stroke="#39393D" stroke-width="1"/>
 <circle cx="19" cy="217" r="3.5" fill="#8AD591"/>
 <text x="28" y="221" font-size="13" fill="#D7DADD">prlctl</text>
@@ -202,7 +202,7 @@
 <text x="34" y="65" font-size="13" fill="#8AD591">RESULT package-win: zip=OK nsi=OK run=20261128-161030 elapsed=215s =&gt; OK</text>
 </g>
 <rect x="618" y="6" width="4" height="73" rx="2" fill="#FFFFFF" opacity="0.03"/>
-<rect x="618" y="6" width="4" height="30" rx="2" fill="#838588" opacity="0.45"/>
+<rect x="618" y="6" width="4" height="30" rx="2" fill="#9EA0A4" opacity="0.45"/>
 </g>
 </g>
 </g>
@@ -217,14 +217,14 @@
 <rect x="0" y="0" width="640" height="28" fill="#161618"/>
 <g transform="translate(8 6) scale(1)" color="#EF5858" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.6"/><line x1="5.8" y1="5.8" x2="10.2" y2="10.2"/><line x1="10.2" y1="5.8" x2="5.8" y2="10.2"/></g></g>
 <text x="32" y="18" font-size="16" fill="#EF5858">失败（rc=1）</text>
-<text x="8" y="57" font-size="13" fill="#838588">产物形态</text>
+<text x="8" y="57" font-size="13" fill="#9EA0A4">产物形态</text>
 <rect x="8" y="69" width="16" height="16" rx="3" fill="#4C92D9" stroke="#4C92D9" stroke-width="1"/>
 <g transform="translate(8.5 69.5) scale(0.94)" color="#0F1114" opacity="1"><g fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,8.5 6.5,11.5 12.5,4.5"/></g></g>
 <text x="32" y="82" font-size="16" fill="#D7DADD">zip 分发（解压即跑）</text>
 <rect x="223.04" y="69" width="16" height="16" rx="3" fill="#4C92D9" stroke="#4C92D9" stroke-width="1"/>
 <g transform="translate(223.54 69.5) scale(0.94)" color="#0F1114" opacity="1"><g fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,8.5 6.5,11.5 12.5,4.5"/></g></g>
 <text x="247.04" y="82" font-size="16" fill="#D7DADD">NSIS 安装器</text>
-<text x="8" y="116" font-size="13" fill="#838588">输出目录</text>
+<text x="8" y="116" font-size="13" fill="#9EA0A4">输出目录</text>
 <rect x="76" y="99" width="486" height="26" rx="3" fill="#29292C"/>
 <text x="84" y="117.76" font-size="16" fill="#D7DADD">/Users/ngcin/ZCodeProject/GameEngine/demo/svr-test/.…</text>
 <rect x="568" y="100" width="64" height="24" rx="3" fill="#29292C"/>
@@ -233,7 +233,7 @@
 <g transform="translate(18 139) scale(1)" color="#F2F4F6" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5,3 13,8 5,13" fill="currentColor" stroke="none"/></g></g>
 <text x="40" y="152.76" font-size="16" fill="#F2F4F6">开始构建</text>
 <line x1="8" y1="171.5" x2="632" y2="171.5" stroke="#39393D" stroke-width="1" opacity="1"/>
-<text x="8" y="197" font-size="13" fill="#838588">前置检查</text>
+<text x="8" y="197" font-size="13" fill="#9EA0A4">前置检查</text>
 <rect x="8" y="206" width="72.9" height="22" rx="3" fill="#1C1C1E" stroke="#39393D" stroke-width="1"/>
 <circle cx="19" cy="217" r="3.5" fill="#8AD591"/>
 <text x="28" y="221" font-size="13" fill="#D7DADD">prlctl</text>
@@ -261,7 +261,7 @@
 <text x="34" y="65" font-size="13" fill="#EF5858">RESULT package-win: stage:build FAIL =&gt; FAIL</text>
 </g>
 <rect x="618" y="6" width="4" height="73" rx="2" fill="#FFFFFF" opacity="0.03"/>
-<rect x="618" y="6" width="4" height="30" rx="2" fill="#838588" opacity="0.45"/>
+<rect x="618" y="6" width="4" height="30" rx="2" fill="#9EA0A4" opacity="0.45"/>
 </g>
 </g>
 </g>
@@ -280,14 +280,14 @@
 <rect x="0" y="0" width="640" height="28" fill="#161618"/>
 <g transform="translate(8 6) scale(1)" color="#EFC858" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.6"/><line x1="8" y1="7.2" x2="8" y2="11"/><circle cx="8" cy="4.9" r="0.8" fill="currentColor" stroke="none"/></g></g>
 <text x="32" y="18" font-size="16" fill="#F2F4F6">已取消</text>
-<text x="8" y="57" font-size="13" fill="#838588">产物形态</text>
+<text x="8" y="57" font-size="13" fill="#9EA0A4">产物形态</text>
 <rect x="8" y="69" width="16" height="16" rx="3" fill="#4C92D9" stroke="#4C92D9" stroke-width="1"/>
 <g transform="translate(8.5 69.5) scale(0.94)" color="#0F1114" opacity="1"><g fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,8.5 6.5,11.5 12.5,4.5"/></g></g>
 <text x="32" y="82" font-size="16" fill="#D7DADD">zip 分发（解压即跑）</text>
 <rect x="223.04" y="69" width="16" height="16" rx="3" fill="#4C92D9" stroke="#4C92D9" stroke-width="1"/>
 <g transform="translate(223.54 69.5) scale(0.94)" color="#0F1114" opacity="1"><g fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,8.5 6.5,11.5 12.5,4.5"/></g></g>
 <text x="247.04" y="82" font-size="16" fill="#D7DADD">NSIS 安装器</text>
-<text x="8" y="116" font-size="13" fill="#838588">输出目录</text>
+<text x="8" y="116" font-size="13" fill="#9EA0A4">输出目录</text>
 <rect x="76" y="99" width="486" height="26" rx="3" fill="#29292C"/>
 <text x="84" y="117.76" font-size="16" fill="#D7DADD">/Users/ngcin/ZCodeProject/GameEngine/demo/svr-test/.…</text>
 <rect x="568" y="100" width="64" height="24" rx="3" fill="#29292C"/>
@@ -296,7 +296,7 @@
 <g transform="translate(18 139) scale(1)" color="#F2F4F6" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5,3 13,8 5,13" fill="currentColor" stroke="none"/></g></g>
 <text x="40" y="152.76" font-size="16" fill="#F2F4F6">开始构建</text>
 <line x1="8" y1="171.5" x2="632" y2="171.5" stroke="#39393D" stroke-width="1" opacity="1"/>
-<text x="8" y="197" font-size="13" fill="#838588">前置检查</text>
+<text x="8" y="197" font-size="13" fill="#9EA0A4">前置检查</text>
 <rect x="8" y="206" width="72.9" height="22" rx="3" fill="#1C1C1E" stroke="#39393D" stroke-width="1"/>
 <circle cx="19" cy="217" r="3.5" fill="#8AD591"/>
 <text x="28" y="221" font-size="13" fill="#D7DADD">prlctl</text>
@@ -321,7 +321,7 @@
 <text x="10" y="65" font-size="13" fill="#4C92D9">package-runner: 已取消（VM 侧已在跑的段会自然结束，产物路径见共享目录）</text>
 </g>
 <rect x="618" y="6" width="4" height="73" rx="2" fill="#FFFFFF" opacity="0.03"/>
-<rect x="618" y="6" width="4" height="30" rx="2" fill="#838588" opacity="0.45"/>
+<rect x="618" y="6" width="4" height="30" rx="2" fill="#9EA0A4" opacity="0.45"/>
 </g>
 </g>
 </g>
@@ -334,28 +334,28 @@
 <g transform="translate(608 9) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
 <g transform="translate(0 34)">
 <rect x="0" y="0" width="640" height="28" fill="#161618"/>
-<g transform="translate(8 6) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.6"/><line x1="8" y1="7.2" x2="8" y2="11"/><circle cx="8" cy="4.9" r="0.8" fill="currentColor" stroke="none"/></g></g>
-<text x="32" y="18" font-size="16" fill="#838588">就绪</text>
-<text x="8" y="57" font-size="13" fill="#838588">产物形态</text>
+<g transform="translate(8 6) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.6"/><line x1="8" y1="7.2" x2="8" y2="11"/><circle cx="8" cy="4.9" r="0.8" fill="currentColor" stroke="none"/></g></g>
+<text x="32" y="18" font-size="16" fill="#9EA0A4">就绪</text>
+<text x="8" y="57" font-size="13" fill="#9EA0A4">产物形态</text>
 <rect x="8" y="69" width="16" height="16" rx="3" fill="#29292C" stroke="#39393D" stroke-width="1"/>
-<g transform="translate(8.5 69.5) scale(0.94)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,8.5 6.5,11.5 12.5,4.5"/></g></g>
-<text x="32" y="82" font-size="16" fill="#838588">zip 分发（解压即跑）</text>
+<g transform="translate(8.5 69.5) scale(0.94)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,8.5 6.5,11.5 12.5,4.5"/></g></g>
+<text x="32" y="82" font-size="16" fill="#9EA0A4">zip 分发（解压即跑）</text>
 <rect x="223.04" y="69" width="16" height="16" rx="3" fill="#29292C" stroke="#39393D" stroke-width="1"/>
-<g transform="translate(223.54 69.5) scale(0.94)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,8.5 6.5,11.5 12.5,4.5"/></g></g>
-<text x="247.04" y="82" font-size="16" fill="#838588">NSIS 安装器</text>
-<text x="8" y="116" font-size="13" fill="#838588">输出目录</text>
+<g transform="translate(223.54 69.5) scale(0.94)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,8.5 6.5,11.5 12.5,4.5"/></g></g>
+<text x="247.04" y="82" font-size="16" fill="#9EA0A4">NSIS 安装器</text>
+<text x="8" y="116" font-size="13" fill="#9EA0A4">输出目录</text>
 <rect x="76" y="99" width="486" height="26" rx="3" fill="#29292C"/>
-<text x="84" y="117.76" font-size="16" fill="#838588">/Users/ngcin/ZCodeProject/GameEngine/demo/svr-test/.…</text>
+<text x="84" y="117.76" font-size="16" fill="#9EA0A4">/Users/ngcin/ZCodeProject/GameEngine/demo/svr-test/.…</text>
 <rect x="568" y="100" width="64" height="24" rx="3" fill="#29292C"/>
-<text x="578" y="116.68" font-size="13" fill="#838588" opacity="0.8">选择…</text>
+<text x="578" y="116.68" font-size="13" fill="#9EA0A4" opacity="0.8">选择…</text>
 <rect x="8" y="133" width="624" height="28" rx="3" fill="#29292C"/>
-<g transform="translate(18 139) scale(1)" color="#838588" opacity="0.45"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5,3 13,8 5,13" fill="currentColor" stroke="none"/></g></g>
-<text x="40" y="152.76" font-size="16" fill="#838588" opacity="0.8">开始构建</text>
+<g transform="translate(18 139) scale(1)" color="#9EA0A4" opacity="0.45"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5,3 13,8 5,13" fill="currentColor" stroke="none"/></g></g>
+<text x="40" y="152.76" font-size="16" fill="#9EA0A4" opacity="0.8">开始构建</text>
 <text x="624" y="151" font-size="13" fill="#EFC858" text-anchor="end">未打开项目</text>
 <line x1="8" y1="171.5" x2="632" y2="171.5" stroke="#39393D" stroke-width="1" opacity="1"/>
 <g transform="translate(8 184)">
 <rect x="0" y="0" width="624" height="146" rx="3" fill="#161618" stroke="#39393D" stroke-width="1"/>
-<g transform="translate(296 23) scale(2)" color="#838588" opacity="0.9"><g fill="none" stroke="currentColor" stroke-width="0.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 4h8"/><path d="M5.5 8h8"/><path d="M5.5 12h8"/><circle cx="2.8" cy="4" r="0.9" fill="currentColor" stroke="none"/><circle cx="2.8" cy="8" r="0.9" fill="currentColor" stroke="none"/><circle cx="2.8" cy="12" r="0.9" fill="currentColor" stroke="none"/></g></g>
+<g transform="translate(296 23) scale(2)" color="#9EA0A4" opacity="0.9"><g fill="none" stroke="currentColor" stroke-width="0.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 4h8"/><path d="M5.5 8h8"/><path d="M5.5 12h8"/><circle cx="2.8" cy="4" r="0.9" fill="currentColor" stroke="none"/><circle cx="2.8" cy="8" r="0.9" fill="currentColor" stroke="none"/><circle cx="2.8" cy="12" r="0.9" fill="currentColor" stroke="none"/></g></g>
 <text x="312" y="71" font-size="16" fill="#D7DADD" text-anchor="middle">暂无输出 · 点击「开始构建」后显示日志</text>
 </g>
 </g>
@@ -388,7 +388,7 @@
 <text x="24" y="158" font-size="13" fill="#7E858E">日志行：运行器 / 阶段 = 强调色；探测输出 = 灰；RESULT = 底色 + 左条</text>
 <text x="44" y="202" font-size="26" fill="#4C92D9">package-runner: dry-run 启动（.lemon/pkg/run-20261128-161002）</text>
 <text x="44" y="250" font-size="26" fill="#4C92D9">== [stage:build] OK (128s 累计)</text>
-<text x="44" y="298" font-size="26" fill="#838588">probe: prlctl=OK vm(Windows 11)=OK packager=OK makensis=OK</text>
+<text x="44" y="298" font-size="26" fill="#9EA0A4">probe: prlctl=OK vm(Windows 11)=OK packager=OK makensis=OK</text>
 <rect x="24" y="316" width="1272" height="44" fill="#EF5858" opacity="0.12"/>
 <rect x="24" y="316" width="6" height="44" fill="#EF5858"/>
 <g transform="translate(44 322) scale(2)" color="#EF5858" opacity="1"><g fill="none" stroke="currentColor" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.6"/><line x1="5.8" y1="5.8" x2="10.2" y2="10.2"/><line x1="10.2" y1="5.8" x2="5.8" y2="10.2"/></g></g>
@@ -412,9 +412,9 @@
 <text x="350" y="2496" font-size="14" fill="#C9CED4">· 日志区独立底色与边框</text>
 <text x="350" y="2522" font-size="14" fill="#C9CED4">· 窗口标题栏沿用统一样式</text>
 <rect x="660" y="2326" width="680" height="24" rx="3" fill="#242427"/>
-<text x="670" y="2343" font-size="13" fill="#838588">现有</text>
-<text x="870" y="2343" font-size="13" fill="#838588">新</text>
-<text x="1130" y="2343" font-size="13" fill="#838588">依据</text>
+<text x="670" y="2343" font-size="13" fill="#9EA0A4">现有</text>
+<text x="870" y="2343" font-size="13" fill="#9EA0A4">新</text>
+<text x="1130" y="2343" font-size="13" fill="#9EA0A4">依据</text>
 <text x="670" y="2368" font-size="13" fill="#C9CED4">打包（面板名 / 文件菜单项）</text>
 <text x="870" y="2368" font-size="13" fill="#F2F4F6">构建</text>
 <text x="1130" y="2368" font-size="13" fill="#7E858E">Build 译作构建，待你确认</text>

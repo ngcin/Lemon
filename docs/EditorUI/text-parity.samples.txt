@@ -1,0 +1,193 @@
+# 审计白名单（text-parity.check.mjs --audit 用，逐字精确匹配）
+# 条目 = 原型 5 个 .mjs 中「对不上文案」的字面量，按类别分组：
+#   样例数据（fmt 键填值后的形态、实体名、数值拼串、日志行）/ 说明页图注与标注 / 图标键名。
+# 界面文案一律不进本表——出现新的未登记界面文案应改原型或登记对照表，而不是加白名单。
+
+# ---- 动画面板样例数据（段行元信息 / 段计数 / 帧计数 / 预览信息行 / 胶片带计数）（12 条）----
+8 帧 · 0.67 s
+16 帧 · 1.33 s
+5 帧 · 0.42 s
+3 帧 · 0.25 s
+6 帧 · 0.50 s
+7 帧 · 0.58 s
+12 帧 · 1.00 s
+9 段
+9 段 · 滚动查看更多
+帧 7 / 16 · 0.083 s/帧 · 总长 1.33 s
+16 帧
+帧 7/16 · 12 fps · 1.33 s
+
+# ---- 动画面板细节页图注（2× 说明瓦片、状态标注、页面脚注）（18 条）----
+段行（2×）：选中 / 脏点 / 悬空
+44 行高 · 32 缩略图 · 名称 16 / 元信息 13 · 选中 = selRow + 2px 左条 · 双击改名
+帧格（2×）：常态 / 悬停 / 当前帧 / 事件帧 + 多选
+常态
+悬停
+事件 + 多选
+当前 = 2.5px accent · 多选 = 1.5px accentDim · 事件旗点 warn · 播放游标 1.5px textBright
+帧右键（左） / 段右键（右）
+大窗切换（同一面板状态）
+底部 ↔ 780×600 浮动；不是第二份编辑数据
+窗口标题 = 动画（身份稳定）；资产名在面包屑
+帧事件 chips：全部打点一览
+点击跳帧 / × 删除 / 右键编辑；＋ 在选中帧打点
+帧格右上角旗点 = 该帧有事件；多事件加细环
+Play 只读：帧编辑/新建/保存禁用；播放、切帧、查看事件可用；改动下一局生效。
+空态：不显示空白左列；提示双击 .ani/.clip；集内用 ＋ 新建动画。
+裸 clip：无集时左列隐藏；名称在工具条内联编辑；保存/帧操作同右区。
+已确认（D-⑩）：大窗默认 780×600 不改；底部紧凑保留左列。
+
+# ---- 核心面板填充样例（Play 组头 / 搜索计数 / 脚本槽 / Prefab 条 / 组件摘要 / 状态胶囊 / 控制台日志行 / 性能 KPI / 游戏 UI 样本）（19 条）----
+3 个匹配 · 含子级
+MainMenu（根 12）
+Grass（根 41）
+(默认)
+8 槽 · 同类型唯一
+已挂 HeroController
+hero.prefab（缺失）
+点光 · 半径 96
+半径 64
+2 个
+缩放 1.00
+退出到主菜单
+热重载替换 2 个行为；未释放 0
+TargetBoard：忽略无 Health 实体
+TilePalette 装载 arena.tileset（47 类规则）
+编辑器布局已保存（默认布局）
+次 · 未回收 0
+帧时间 16.1 ms · 峰值 22.4 ms
+240 帧
+
+# ---- 状态机 / 构建面板 L 表填充样例（fmt 键填值后形态；引擎告警样本 warnReach 为 C++ 侧文案，语言包外）（6 条）----
+已存在：Assets/Controllers/hero.controller
+状态机解析失败：invalid token
+jump：从 entry 不可达（无入边可达——死状态）
+attack 的 Has Exit Time 过渡不会触发：集「hero.ani」绑定的 clip 为 Loop 模式（改为单次，或改用条件过渡）
+删除任意节点（清空 2 条全局过渡）
+失败（rc=1）
+
+# ---- 构建面板日志样本（取自 tools/package-win.sh 与 PackageRunner.cpp 真实输出行）（13 条）----
+package-runner: dry-run 启动（.lemon/pkg/run-20261128-161002）
+== [probe] 前置探测
+package-runner: 打包启动（.lemon/pkg/run-20261128-161030）
+== [prep] 生成 VM 侧脚本 + csproj 重锚
+== [tar] 引擎工作树 + 游戏工程
+== [vm] 就绪检查
+== [stage:extract] OK (9s 累计)
+== [stage:build] OK (128s 累计)
+== [stage:fixture] OK (141s 累计)
+== [stage:pkg] OK (176s 累计)
+== [zip] mac 侧归档
+== [nsi] mac 侧 makensis 出安装器
+package-runner: 已取消（VM 侧已在跑的段会自然结束，产物路径见共享目录）
+
+# ---- 说明页标注与 spec 瓦片（编号图例、差异要点、结构细则、状态标注、filled 提示行）（62 条）----
+参照：Unity（检查器/控制台/组件折叠）· Godot 4（顶栏 Play、画布工具胶囊、底部状态）· Defold（面板克制与密度）· Cocos（层级/资源快速导航）。
+引擎工具栏 Play 横幅照画（chrome.json banner.play_mode）；工具栏「Play 中」胶囊 = 设计新增（D2）。
+新增
+4 · 字号 / 间距 / 控件状态
+两级字号；尺寸口径 = 语义尺寸表 S + 偶数栅格（D-③，尺寸照图），控件高度统一，避免面板之间“各长各的”
+字号
+Player · SpriteRenderer · 资源扫描完成
+16px / 主文本：值、名称、菜单、日志
+id 1024 · guid 8f3a… · 选中 2 · 62 FPS · 12:04:31
+行高 24 · 控件 24/26 · 页签 30 · 工具栏 38
+焦点
+新增自绘图标约 24 枚（16 栅格 / 1.5 描边），不引图标字体
+默认停靠不动；资源面板 v2 与文件对话框沿用既有定稿
+1 · 四种主状态（与当前停靠尺寸 1:1）
+常态行
+悬停 = bgHover；主选中 = selRow + 2px 左条；次选中 = selRow
+缩进 12 + 14×级 · chevron 16 · 类型图标 16 · 名称 16 · 操作 16
+类型图标：精灵 / 灯光 / 相机 / 瓦片 / UI / 脚本 / Prefab
+Prefab 实例 = 行首 prefab 图标 accent 着色（单一标识；名称后不再加第二个链标）
+悬停操作：＋ 添加子实体 · ⋯ 菜单（创建/重命名/复制/Prefab 化/删除）
+＋ 创建（下拉）
+图层行右键（layer_ctx）
+1 · 三种主状态（与当前停靠尺寸 1:1）
+3 · 结构细则
+字段行与组件头的尺寸；全部可在 ImGui 用既有控件 + 1px 边框实现
+字段行（1×）
+· 标签列 64px，13px 灰；控件 24px 高，数值右对齐
+· Vector2 分量前缀 X/Y 在框内，不额外占一列
+· 行距 6px；字段组之间 8px 分隔
+· 所有输入统一 3px 圆角 / 1px 边框 / bgMid 底
+· 数值标签可拖擦（label-scrub）：悬停/拖动 = 名字下 accent 下划线（图中「旋转」）
+组件头 / 选中头 / 底部条
+组件头 28px：chevron / 图标 / 名称 / 悬停 ⋯；默认折叠（Transform2D 例外）
+Prefab 条 28px：源链接 + 三个动作；缺失时整条转红并禁用 Revert
+底部条：通栏按钮，永远是面板最后一个元素（不随滚动跑掉）
+数值 · Float（拖擦）
+Shooter.interval · DragFloat；标签悬停/拖动 = accent 下划线
+Bool 复选
+实体引用
+Chase.target · EntityRef = 只读文本 + 右键「选中该实体」（不做下拉）
+右键：选中该实体
+只读（内部）
+脚本字段 默认/已覆盖
+未覆盖 =(默认) 标记（引擎 "(%s)" 半角）；编辑写档后消失 = 已覆盖
+Vec2 双分量
+Patrol.a · DragFloat2（X/Y 分量同框）
+Float · 度数后缀
+Transform2D.rot · ED_DEG（弧度存储按角度编辑；后缀 TextDisabled deg）
+3 · 游戏视图（Play · 16:9）
+· 预览文档居中，不遮工具栏
+可见 37
+出视野 / 输入路由 / 点击聚焦——引擎画在视口内文本行（TextDisabled），不加胶囊
+缩放 1.00x  中心 (−128, 64)  可见 0
+跳转链接
+· 折叠开关图标 = merge（连续重复行合并语义，原漏斗）
+资源扫描完成：25 个资产，体检红字 0
+· 分隔行不参与级别过滤与复制
+· 系统名 / 最近 / 峰值 / 次数 + 最近列内联条
+不可达（灰化）
+把手 = 各边中点，半径 5；悬停时出现，拖出即建过渡
+选中：强调色 2.5px · 箭头 11px
+参数面禁用；无探测输出时不显示前置检查
+
+# ---- 生成器校验输出消息（非界面文案）（2 条）----
+< 4.5 —— 生成器非零退出
+FAIL: 令牌审计 / 对比度门禁未通过
+
+# ---- 图标键名 / SVG 片段 / 实体名与英文示例值（41 条）----
+animset
+plus
+trash
+warn
+pencil
+minus
+svr-test
+Mob
+Player
+chevD
+Spawner.burst · DragInt
+dashSpeed
+1 monsters
+<polygon points="60,0 51,12 69,12" fill="#6FBF4A"/>
+Null
+NullReference
+NullReferenceException
+Hero.cs:42
+hurt
+speed>0.1
+speed<0.1
+sliders
+branch
+Assets/Controllers
+/Users/ngcin/ZCodeProject/GameEngine/demo/svr-test/.lemon/pkg
+detach
+LaserWeapon
+id 1024 · guid 8f3a…c21
+reset
+chevU
+info
+<line x1="
+" stroke="
+" stroke-width="
+<clipPath id="
+"><rect x="
+" width="
+" height="
+"/></clipPath><g clip-path="url(#
+redo
+62 FPS

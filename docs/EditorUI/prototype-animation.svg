@@ -19,22 +19,22 @@
 <line x1="0" y1="34.5" x2="780" y2="34.5" stroke="#0D0D0F" stroke-width="1"/>
 <g transform="translate(10 9) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3.5" width="12" height="9" rx="1.2"/><line x1="5" y1="3.5" x2="5" y2="12.5"/><line x1="11" y1="3.5" x2="11" y2="12.5"/></g></g>
 <text x="32" y="22" font-size="16" fill="#F2F4F6">动画</text>
-<text x="736" y="22" font-size="13" fill="#838588" text-anchor="end">大窗</text>
+<text x="736" y="22" font-size="13" fill="#9EA0A4" text-anchor="end">大窗</text>
 <g transform="translate(748 9) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
 <g transform="translate(0 34)">
 <rect x="8" y="8" width="222" height="558" rx="3" fill="#1D1D1F" stroke="#39393D" stroke-width="1"/>
-<text x="16" y="26" font-size="13" fill="#838588">动画集</text>
+<text x="16" y="26" font-size="13" fill="#9EA0A4">动画集</text>
 <rect x="16" y="34" width="206" height="26" rx="3" fill="#29292C"/>
-<g transform="translate(24 39) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3.5" width="12" height="9" rx="1.2"/><line x1="5" y1="3.5" x2="5" y2="12.5"/><line x1="11" y1="3.5" x2="11" y2="12.5"/></g></g>
+<g transform="translate(24 39) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3.5" width="12" height="9" rx="1.2"/><line x1="5" y1="3.5" x2="5" y2="12.5"/><line x1="11" y1="3.5" x2="11" y2="12.5"/></g></g>
 <text x="46" y="52.76" font-size="16" fill="#D7DADD">hero.ani</text>
 <g transform="translate(20 70) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></g></g>
 <g transform="translate(48 70) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.2l2.5 2.5-7.6 7.6-3 .5.5-3z"/></g></g>
 <g transform="translate(76 70) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5.5" y="2.5" width="8" height="9.5" rx="1"/><path d="M3.5 5H2.5v8.5h8V12.5"/></g></g>
 <g transform="translate(104 70) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="8" x2="13" y2="8"/></g></g>
-<text x="222" y="83" font-size="13" fill="#838588" text-anchor="end">9 段</text>
+<text x="222" y="83" font-size="13" fill="#9EA0A4" text-anchor="end">9 段</text>
 <rect x="16" y="98" width="206" height="26" rx="3" fill="#29292C"/>
-<g transform="translate(24 103) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="7" r="4.2"/><line x1="10.2" y1="10.2" x2="14" y2="14"/></g></g>
-<text x="46" y="116.76" font-size="16" fill="#838588">搜索动画…</text>
+<g transform="translate(24 103) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="7" r="4.2"/><line x1="10.2" y1="10.2" x2="14" y2="14"/></g></g>
+<text x="46" y="116.76" font-size="16" fill="#9EA0A4">搜索动画…</text>
 <rect x="22" y="138" width="32" height="32" rx="2" fill="#141416" stroke="#2C2C30" stroke-width="1"/>
 <rect x="23" y="139" width="6" height="6" fill="#242427"/>
 <rect x="29" y="139" width="6" height="6" fill="#1B1B1E"/>
@@ -86,8 +86,8 @@
 <rect x="35" y="159" width="2" height="1" fill="#6B4A2B"/>
 <rect x="39" y="159" width="2" height="1" fill="#6B4A2B"/>
 <text x="62" y="150.48" font-size="16" fill="#D7DADD">idle</text>
-<text x="62" y="168.48" font-size="13" fill="#838588">8 帧 · 0.67 s</text>
-<rect x="16" y="176" width="206" height="44" rx="3" fill="#263D56"/>
+<text x="62" y="168.48" font-size="13" fill="#9EA0A4">8 帧 · 0.67 s</text>
+<rect x="16" y="176" width="206" height="44" rx="3" fill="#253D56"/>
 <rect x="16" y="176" width="2" height="44" rx="1" fill="#4C92D9"/>
 <rect x="22" y="182" width="32" height="32" rx="2" fill="#141416" stroke="#2C2C30" stroke-width="1"/>
 <rect x="23" y="183" width="6" height="6" fill="#242427"/>
@@ -137,7 +137,7 @@
 <rect x="33" y="202" width="2" height="1" fill="#6B4A2B"/>
 <rect x="41" y="202" width="2" height="1" fill="#6B4A2B"/>
 <text x="62" y="194.48" font-size="16" fill="#F2F4F6">run</text>
-<text x="62" y="212.48" font-size="13" fill="#838588">16 帧 · 1.33 s</text>
+<text x="62" y="212.48" font-size="13" fill="#9EA0A4">16 帧 · 1.33 s</text>
 <circle cx="212" cy="198" r="3" fill="#EFC858"/>
 <rect x="22" y="226" width="32" height="32" rx="2" fill="#141416" stroke="#2C2C30" stroke-width="1"/>
 <rect x="23" y="227" width="6" height="6" fill="#242427"/>
@@ -190,7 +190,7 @@
 <rect x="35" y="246" width="2" height="1" fill="#6B4A2B"/>
 <rect x="39" y="246" width="2" height="1" fill="#6B4A2B"/>
 <text x="62" y="238.48" font-size="16" fill="#D7DADD">attack</text>
-<text x="62" y="256.48" font-size="13" fill="#838588">5 帧 · 0.42 s</text>
+<text x="62" y="256.48" font-size="13" fill="#9EA0A4">5 帧 · 0.42 s</text>
 <rect x="22" y="270" width="32" height="32" rx="2" fill="#141416" stroke="#2C2C30" stroke-width="1"/>
 <rect x="23" y="271" width="6" height="6" fill="#242427"/>
 <rect x="29" y="271" width="6" height="6" fill="#1B1B1E"/>
@@ -239,7 +239,7 @@
 <rect x="33" y="290" width="2" height="1" fill="#6B4A2B"/>
 <rect x="41" y="290" width="2" height="1" fill="#6B4A2B"/>
 <text x="62" y="282.48" font-size="16" fill="#D7DADD">hurt</text>
-<text x="62" y="300.48" font-size="13" fill="#838588">3 帧 · 0.25 s</text>
+<text x="62" y="300.48" font-size="13" fill="#9EA0A4">3 帧 · 0.25 s</text>
 <rect x="22" y="314" width="32" height="32" rx="2" fill="#141416" stroke="#2C2C30" stroke-width="1"/>
 <rect x="23" y="315" width="6" height="6" fill="#242427"/>
 <rect x="29" y="315" width="6" height="6" fill="#1B1B1E"/>
@@ -288,7 +288,7 @@
 <rect x="33" y="334" width="2" height="1" fill="#6B4A2B"/>
 <rect x="41" y="334" width="2" height="1" fill="#6B4A2B"/>
 <text x="62" y="326.48" font-size="16" fill="#D7DADD">dash</text>
-<text x="62" y="344.48" font-size="13" fill="#838588">6 帧 · 0.50 s</text>
+<text x="62" y="344.48" font-size="13" fill="#9EA0A4">6 帧 · 0.50 s</text>
 <rect x="22" y="358" width="32" height="32" rx="2" fill="#141416" stroke="#2C2C30" stroke-width="1"/>
 <rect x="23" y="359" width="6" height="6" fill="#242427"/>
 <rect x="29" y="359" width="6" height="6" fill="#1B1B1E"/>
@@ -327,7 +327,7 @@
 <rect x="36" y="379" width="1" height="1" fill="#1B1B1F"/>
 <rect x="37" y="379" width="2" height="1" fill="#F0C69A"/>
 <text x="62" y="370.48" font-size="16" fill="#D7DADD">dead</text>
-<text x="62" y="388.48" font-size="13" fill="#838588">5 帧 · 0.42 s</text>
+<text x="62" y="388.48" font-size="13" fill="#9EA0A4">5 帧 · 0.42 s</text>
 <rect x="22" y="402" width="32" height="32" rx="2" fill="#141416" stroke="#2C2C30" stroke-width="1"/>
 <rect x="23" y="403" width="6" height="6" fill="#242427"/>
 <rect x="29" y="403" width="6" height="6" fill="#1B1B1E"/>
@@ -379,7 +379,7 @@
 <rect x="35" y="422" width="2" height="1" fill="#6B4A2B"/>
 <rect x="39" y="422" width="2" height="1" fill="#6B4A2B"/>
 <text x="62" y="414.48" font-size="16" fill="#D7DADD">cast</text>
-<text x="62" y="432.48" font-size="13" fill="#838588">7 帧 · 0.58 s</text>
+<text x="62" y="432.48" font-size="13" fill="#9EA0A4">7 帧 · 0.58 s</text>
 <rect x="22" y="446" width="32" height="32" rx="2" fill="#141416" stroke="#2C2C30" stroke-width="1"/>
 <rect x="23" y="447" width="6" height="6" fill="#242427"/>
 <rect x="29" y="447" width="6" height="6" fill="#1B1B1E"/>
@@ -428,7 +428,7 @@
 <rect x="33" y="466" width="2" height="1" fill="#6B4A2B"/>
 <rect x="41" y="466" width="2" height="1" fill="#6B4A2B"/>
 <text x="62" y="458.48" font-size="16" fill="#D7DADD">walk</text>
-<text x="62" y="476.48" font-size="13" fill="#838588">12 帧 · 1.00 s</text>
+<text x="62" y="476.48" font-size="13" fill="#9EA0A4">12 帧 · 1.00 s</text>
 <rect x="22" y="490" width="32" height="32" rx="2" fill="#141416" stroke="#2C2C30" stroke-width="1"/>
 <rect x="23" y="491" width="6" height="6" fill="#242427"/>
 <rect x="29" y="491" width="6" height="6" fill="#1B1B1E"/>
@@ -480,12 +480,10 @@
 <rect x="35" y="511" width="2" height="1" fill="#6B4A2B"/>
 <rect x="39" y="511" width="2" height="1" fill="#6B4A2B"/>
 <text x="62" y="502.48" font-size="16" fill="#D7DADD">jump</text>
-<text x="62" y="520.48" font-size="13" fill="#838588">6 帧 · 0.50 s</text>
-<text x="16" y="538" font-size="13" fill="#838588">动画 = 一段一 .clip</text>
-<text x="16" y="554" font-size="13" fill="#838588">运行时按所在集解析名称</text>
+<text x="62" y="520.48" font-size="13" fill="#9EA0A4">6 帧 · 0.50 s</text>
 <line x1="238.5" y1="8" x2="238.5" y2="550" stroke="#39393D" stroke-width="1"/>
-<text x="246" y="25" font-size="13" fill="#838588">hero.ani</text>
-<text x="307.82" y="25" font-size="13" fill="#838588">/</text>
+<text x="246" y="25" font-size="13" fill="#9EA0A4">hero.ani</text>
+<text x="307.82" y="25" font-size="13" fill="#9EA0A4">/</text>
 <text x="319.82" y="25" font-size="16" fill="#F2F4F6">run</text>
 <circle cx="354.22" cy="21" r="3" fill="#EFC858"/>
 <rect x="706" y="9" width="66" height="24" rx="3" fill="#354D66" stroke="#4C92D9" stroke-width="1"/>
@@ -503,12 +501,12 @@
 <rect x="424" y="40" width="66" height="26" rx="3" fill="#29292C"/>
 <text x="432" y="58.76" font-size="16" fill="#D7DADD">删除帧</text>
 <line x1="500" y1="45" x2="500" y2="61" stroke="#39393D" stroke-width="1"/>
-<text x="510" y="57" font-size="13" fill="#838588">fps</text>
+<text x="510" y="57" font-size="13" fill="#9EA0A4">fps</text>
 <rect x="534" y="41" width="50" height="24" rx="3" fill="#29292C"/>
 <text x="577" y="58.76" font-size="16" fill="#D7DADD" text-anchor="end">12</text>
 <rect x="592" y="41" width="84" height="24" rx="3" fill="#29292C"/>
 <text x="600" y="58.76" font-size="16" fill="#D7DADD">循环</text>
-<path d="M660 50.5h8l-4 5z" fill="#838588"/>
+<path d="M660 50.5h8l-4 5z" fill="#9EA0A4"/>
 <g transform="translate(250 84) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="3.5" x2="4" y2="12.5"/><polygon points="12,3.5 5.5,8 12,12.5" fill="currentColor" stroke="none"/></g></g>
 <g transform="translate(278 84) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="10,3.5 5.5,8 10,12.5"/></g></g>
 <rect x="302" y="80" width="24" height="24" rx="3" fill="#354D66"/>
@@ -617,30 +615,30 @@
 <rect x="402" y="116" width="8" height="4" fill="#30435F"/>
 <rect x="374" y="120" width="8" height="4" fill="#6B4A2B"/>
 <rect x="406" y="120" width="8" height="4" fill="#6B4A2B"/>
-<text x="450" y="96" font-size="13" fill="#838588">帧 7 / 16 · 0.083 s/帧 · 总长 1.33 s</text>
+<text x="450" y="96" font-size="13" fill="#9EA0A4">帧 7 / 16 · 0.083 s/帧 · 总长 1.33 s</text>
 <circle cx="453" cy="120" r="3" fill="#EFC858"/>
 <text x="460" y="124" font-size="13" fill="#EFC858">有未保存改动</text>
-<text x="450" y="148" font-size="13" fill="#838588">Space 播放/暂停 · 拖入图片 = 加帧</text>
-<text x="246" y="171" font-size="13" fill="#838588">帧事件</text>
+<text x="450" y="148" font-size="13" fill="#9EA0A4">Space 播放/暂停 · 拖入图片 = 加帧</text>
+<text x="246" y="171" font-size="13" fill="#9EA0A4">帧事件</text>
 <rect x="290" y="157" width="111.87" height="20" rx="10" fill="#212124" stroke="#39393D" stroke-width="1"/>
 <circle cx="299" cy="167" r="3" fill="#EFC858"/>
 <text x="306" y="171" font-size="13" fill="#D7DADD">footstep·#1</text>
-<g transform="translate(384.87 160) scale(0.75)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.87" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
+<g transform="translate(384.87 160) scale(0.75)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.87" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
 <rect x="407.87" y="157" width="76.12" height="20" rx="10" fill="#212124" stroke="#39393D" stroke-width="1"/>
 <circle cx="416.87" cy="167" r="3" fill="#EFC858"/>
 <text x="423.87" y="171" font-size="13" fill="#D7DADD">hit·#2</text>
-<g transform="translate(466.99 160) scale(0.75)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.87" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
+<g transform="translate(466.99 160) scale(0.75)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.87" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
 <rect x="489.99" y="157" width="90.42" height="20" rx="10" fill="#212124" stroke="#39393D" stroke-width="1"/>
 <circle cx="498.99" cy="167" r="3" fill="#EFC858"/>
 <text x="505.99" y="171" font-size="13" fill="#D7DADD">shoot·#3</text>
-<g transform="translate(563.41 160) scale(0.75)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.87" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
+<g transform="translate(563.41 160) scale(0.75)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.87" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
 <rect x="586.41" y="157" width="62" height="20" rx="10" fill="#1C1C1E" stroke="#4C92D9" stroke-width="1"/>
-<text x="617.41" y="171" font-size="13" fill="#4C92D9" text-anchor="middle">＋ 打点</text>
-<g transform="translate(248 184) scale(0.88)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.71" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="8" x2="13" y2="8"/></g></g>
-<g transform="translate(268 184) scale(0.88)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.71" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></g></g>
-<text x="292" y="196" font-size="13" fill="#838588">帧列表</text>
-<text x="346" y="196" font-size="13" fill="#838588">拖拽重排 · Del 删 · Ctrl+D 复制</text>
-<text x="772" y="196" font-size="13" fill="#838588" text-anchor="end">16 帧</text>
+<text x="617.41" y="171" font-size="13" fill="#4C92D9" text-anchor="middle">＋ 添加事件</text>
+<g transform="translate(248 184) scale(0.88)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.71" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="8" x2="13" y2="8"/></g></g>
+<g transform="translate(268 184) scale(0.88)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.71" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></g></g>
+<text x="292" y="196" font-size="13" fill="#9EA0A4">帧列表</text>
+<text x="346" y="196" font-size="13" fill="#9EA0A4">拖拽重排 · Del 删 · Ctrl+D 复制</text>
+<text x="772" y="196" font-size="13" fill="#9EA0A4" text-anchor="end">16 帧</text>
 <rect x="246" y="206" width="526" height="352" rx="3" fill="#161618" stroke="#39393D" stroke-width="1"/>
 <rect x="256" y="216" width="76" height="76" rx="2" fill="#141416" stroke="#2C2C30" stroke-width="1"/>
 <rect x="257" y="217" width="8" height="8" fill="#242427"/>
@@ -767,7 +765,7 @@
 <rect x="298" y="270" width="8" height="4" fill="#30435F"/>
 <rect x="282" y="274" width="8" height="4" fill="#6B4A2B"/>
 <rect x="298" y="274" width="8" height="4" fill="#6B4A2B"/>
-<text x="294" y="305" font-size="13" fill="#838588" text-anchor="middle">00</text>
+<text x="294" y="305" font-size="13" fill="#9EA0A4" text-anchor="middle">00</text>
 <rect x="340" y="216" width="76" height="76" rx="2" fill="#141416" stroke="#2C2C30" stroke-width="1"/>
 <rect x="341" y="217" width="8" height="8" fill="#242427"/>
 <rect x="349" y="217" width="8" height="8" fill="#1B1B1E"/>
@@ -890,7 +888,7 @@
 <rect x="386" y="267" width="8" height="4" fill="#30435F"/>
 <rect x="358" y="271" width="8" height="4" fill="#6B4A2B"/>
 <rect x="390" y="271" width="8" height="4" fill="#6B4A2B"/>
-<text x="378" y="305" font-size="13" fill="#838588" text-anchor="middle">01</text>
+<text x="378" y="305" font-size="13" fill="#9EA0A4" text-anchor="middle">01</text>
 <rect x="424" y="216" width="76" height="76" rx="2" fill="#141416" stroke="#2C2C30" stroke-width="1"/>
 <rect x="425" y="217" width="8" height="8" fill="#242427"/>
 <rect x="433" y="217" width="8" height="8" fill="#1B1B1E"/>
@@ -1017,7 +1015,7 @@
 <rect x="450" y="274" width="8" height="4" fill="#6B4A2B"/>
 <rect x="466" y="274" width="8" height="4" fill="#6B4A2B"/>
 <circle cx="494" cy="222" r="3.5" fill="#EFC858"/>
-<text x="462" y="305" font-size="13" fill="#838588" text-anchor="middle">02</text>
+<text x="462" y="305" font-size="13" fill="#9EA0A4" text-anchor="middle">02</text>
 <rect x="508" y="216" width="76" height="76" rx="2" fill="#141416" stroke="#2C2C30" stroke-width="1"/>
 <rect x="509" y="217" width="8" height="8" fill="#242427"/>
 <rect x="517" y="217" width="8" height="8" fill="#1B1B1E"/>
@@ -1140,7 +1138,7 @@
 <rect x="554" y="267" width="8" height="4" fill="#30435F"/>
 <rect x="526" y="271" width="8" height="4" fill="#6B4A2B"/>
 <rect x="558" y="271" width="8" height="4" fill="#6B4A2B"/>
-<text x="546" y="305" font-size="13" fill="#838588" text-anchor="middle">03</text>
+<text x="546" y="305" font-size="13" fill="#9EA0A4" text-anchor="middle">03</text>
 <rect x="592" y="216" width="76" height="76" rx="2" fill="#141416" stroke="#2C2C30" stroke-width="1"/>
 <rect x="593" y="217" width="8" height="8" fill="#242427"/>
 <rect x="601" y="217" width="8" height="8" fill="#1B1B1E"/>
@@ -1266,7 +1264,7 @@
 <rect x="634" y="266" width="8" height="4" fill="#30435F"/>
 <rect x="618" y="270" width="8" height="4" fill="#6B4A2B"/>
 <rect x="634" y="270" width="8" height="4" fill="#6B4A2B"/>
-<text x="630" y="305" font-size="13" fill="#838588" text-anchor="middle">04</text>
+<text x="630" y="305" font-size="13" fill="#9EA0A4" text-anchor="middle">04</text>
 <rect x="676" y="216" width="76" height="76" rx="2" fill="#141416" stroke="#2C2C30" stroke-width="1"/>
 <rect x="677" y="217" width="8" height="8" fill="#242427"/>
 <rect x="685" y="217" width="8" height="8" fill="#1B1B1E"/>
@@ -1389,7 +1387,7 @@
 <rect x="722" y="267" width="8" height="4" fill="#30435F"/>
 <rect x="694" y="271" width="8" height="4" fill="#6B4A2B"/>
 <rect x="726" y="271" width="8" height="4" fill="#6B4A2B"/>
-<text x="714" y="305" font-size="13" fill="#838588" text-anchor="middle">05</text>
+<text x="714" y="305" font-size="13" fill="#9EA0A4" text-anchor="middle">05</text>
 <rect x="256" y="314" width="76" height="76" rx="2" fill="#141416" stroke="#2C2C30" stroke-width="1"/>
 <rect x="257" y="315" width="8" height="8" fill="#242427"/>
 <rect x="265" y="315" width="8" height="8" fill="#1B1B1E"/>
@@ -1641,7 +1639,7 @@
 <rect x="386" y="365" width="8" height="4" fill="#30435F"/>
 <rect x="358" y="369" width="8" height="4" fill="#6B4A2B"/>
 <rect x="390" y="369" width="8" height="4" fill="#6B4A2B"/>
-<text x="378" y="403" font-size="13" fill="#838588" text-anchor="middle">07</text>
+<text x="378" y="403" font-size="13" fill="#9EA0A4" text-anchor="middle">07</text>
 <rect x="424" y="314" width="76" height="76" rx="2" fill="#141416" stroke="#2C2C30" stroke-width="1"/>
 <rect x="425" y="315" width="8" height="8" fill="#242427"/>
 <rect x="433" y="315" width="8" height="8" fill="#1B1B1E"/>
@@ -1767,7 +1765,7 @@
 <rect x="466" y="368" width="8" height="4" fill="#30435F"/>
 <rect x="450" y="372" width="8" height="4" fill="#6B4A2B"/>
 <rect x="466" y="372" width="8" height="4" fill="#6B4A2B"/>
-<text x="462" y="403" font-size="13" fill="#838588" text-anchor="middle">08</text>
+<text x="462" y="403" font-size="13" fill="#9EA0A4" text-anchor="middle">08</text>
 <rect x="508" y="314" width="76" height="76" rx="2" fill="#141416" stroke="#2C2C30" stroke-width="1"/>
 <rect x="509" y="315" width="8" height="8" fill="#242427"/>
 <rect x="517" y="315" width="8" height="8" fill="#1B1B1E"/>
@@ -1893,7 +1891,7 @@
 <rect x="550" y="365" width="8" height="4" fill="#30435F"/>
 <rect x="534" y="369" width="8" height="4" fill="#6B4A2B"/>
 <rect x="550" y="369" width="8" height="4" fill="#6B4A2B"/>
-<text x="546" y="403" font-size="13" fill="#838588" text-anchor="middle">09</text>
+<text x="546" y="403" font-size="13" fill="#9EA0A4" text-anchor="middle">09</text>
 <rect x="592" y="314" width="76" height="76" rx="2" fill="#141416" stroke="#2C2C30" stroke-width="1"/>
 <rect x="593" y="315" width="8" height="8" fill="#242427"/>
 <rect x="601" y="315" width="8" height="8" fill="#1B1B1E"/>
@@ -2019,7 +2017,7 @@
 <rect x="634" y="368" width="8" height="4" fill="#30435F"/>
 <rect x="618" y="372" width="8" height="4" fill="#6B4A2B"/>
 <rect x="634" y="372" width="8" height="4" fill="#6B4A2B"/>
-<text x="630" y="403" font-size="13" fill="#838588" text-anchor="middle">10</text>
+<text x="630" y="403" font-size="13" fill="#9EA0A4" text-anchor="middle">10</text>
 <rect x="676" y="314" width="76" height="76" rx="2" fill="#141416" stroke="#2C2C30" stroke-width="1"/>
 <rect x="677" y="315" width="8" height="8" fill="#242427"/>
 <rect x="685" y="315" width="8" height="8" fill="#1B1B1E"/>
@@ -2142,7 +2140,7 @@
 <rect x="722" y="365" width="8" height="4" fill="#30435F"/>
 <rect x="694" y="369" width="8" height="4" fill="#6B4A2B"/>
 <rect x="726" y="369" width="8" height="4" fill="#6B4A2B"/>
-<text x="714" y="403" font-size="13" fill="#838588" text-anchor="middle">11</text>
+<text x="714" y="403" font-size="13" fill="#9EA0A4" text-anchor="middle">11</text>
 <rect x="256" y="412" width="76" height="76" rx="2" fill="#141416" stroke="#2C2C30" stroke-width="1"/>
 <rect x="257" y="413" width="8" height="8" fill="#242427"/>
 <rect x="265" y="413" width="8" height="8" fill="#1B1B1E"/>
@@ -2268,7 +2266,7 @@
 <rect x="298" y="466" width="8" height="4" fill="#30435F"/>
 <rect x="282" y="470" width="8" height="4" fill="#6B4A2B"/>
 <rect x="298" y="470" width="8" height="4" fill="#6B4A2B"/>
-<text x="294" y="501" font-size="13" fill="#838588" text-anchor="middle">12</text>
+<text x="294" y="501" font-size="13" fill="#9EA0A4" text-anchor="middle">12</text>
 <rect x="340" y="412" width="76" height="76" rx="2" fill="#141416" stroke="#2C2C30" stroke-width="1"/>
 <rect x="341" y="413" width="8" height="8" fill="#242427"/>
 <rect x="349" y="413" width="8" height="8" fill="#1B1B1E"/>
@@ -2391,7 +2389,7 @@
 <rect x="386" y="463" width="8" height="4" fill="#30435F"/>
 <rect x="358" y="467" width="8" height="4" fill="#6B4A2B"/>
 <rect x="390" y="467" width="8" height="4" fill="#6B4A2B"/>
-<text x="378" y="501" font-size="13" fill="#838588" text-anchor="middle">13</text>
+<text x="378" y="501" font-size="13" fill="#9EA0A4" text-anchor="middle">13</text>
 <rect x="424" y="412" width="76" height="76" rx="2" fill="#141416" stroke="#2C2C30" stroke-width="1"/>
 <rect x="425" y="413" width="8" height="8" fill="#242427"/>
 <rect x="433" y="413" width="8" height="8" fill="#1B1B1E"/>
@@ -2517,7 +2515,7 @@
 <rect x="466" y="462" width="8" height="4" fill="#30435F"/>
 <rect x="450" y="466" width="8" height="4" fill="#6B4A2B"/>
 <rect x="466" y="466" width="8" height="4" fill="#6B4A2B"/>
-<text x="462" y="501" font-size="13" fill="#838588" text-anchor="middle">14</text>
+<text x="462" y="501" font-size="13" fill="#9EA0A4" text-anchor="middle">14</text>
 <rect x="508" y="412" width="76" height="76" rx="2" fill="#141416" stroke="#2C2C30" stroke-width="1"/>
 <rect x="509" y="413" width="8" height="8" fill="#242427"/>
 <rect x="517" y="413" width="8" height="8" fill="#1B1B1E"/>
@@ -2640,10 +2638,10 @@
 <rect x="554" y="463" width="8" height="4" fill="#30435F"/>
 <rect x="526" y="467" width="8" height="4" fill="#6B4A2B"/>
 <rect x="558" y="467" width="8" height="4" fill="#6B4A2B"/>
-<text x="546" y="501" font-size="13" fill="#838588" text-anchor="middle">15</text>
+<text x="546" y="501" font-size="13" fill="#9EA0A4" text-anchor="middle">15</text>
 <rect x="592" y="412" width="76" height="76" rx="2" fill="#1C1C1E" stroke="#354D66" stroke-width="1.5" stroke-dasharray="4 4"/>
-<g transform="translate(622 436) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></g></g>
-<text x="630" y="464" font-size="13" fill="#838588" text-anchor="middle">追加</text>
+<g transform="translate(622 436) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></g></g>
+<text x="630" y="464" font-size="13" fill="#9EA0A4" text-anchor="middle">追加</text>
 </g>
 </g>
 <text x="860" y="212" font-size="14" fill="#F2F4F6" font-weight="600">左列</text>
@@ -2666,29 +2664,29 @@
 <text x="40" y="898" font-size="14" fill="#7E858E">大窗按钮在右上角；左列保留段切换，工具条合并，胶片带一行滚动</text>
 <g transform="translate(40 928)">
 <rect x="0" y="0" width="792" height="30" fill="#161618"/>
-<text x="16" y="20" font-size="16" fill="#838588">控制台 (1)</text>
-<text x="142.08" y="20" font-size="16" fill="#838588">资源</text>
-<path d="M206.08 30V6q0-4 4-4h88q4 0 4 4v24z" fill="#2C2C2F"/>
-<text x="222.08" y="20" font-size="16" fill="#F2F4F6">动画</text>
-<g transform="translate(276.08 7) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
-<text x="318.08" y="20" font-size="16" fill="#838588">性能分析器</text>
+<text x="16" y="20" font-size="16" fill="#9EA0A4">性能分析器</text>
+<text x="144" y="20" font-size="16" fill="#9EA0A4">控制台 (1)</text>
+<text x="270.08" y="20" font-size="16" fill="#9EA0A4">资源</text>
+<path d="M334.08 30V6q0-4 4-4h88q4 0 4 4v24z" fill="#2C2C2F"/>
+<text x="350.08" y="20" font-size="16" fill="#F2F4F6">动画</text>
+<g transform="translate(404.08 7) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
 <line x1="0" y1="29.5" x2="792" y2="29.5" stroke="#0D0D0F" stroke-width="1"/>
 <rect x="430.08" y="0" width="361.92" height="30" fill="#161618"/>
 <rect x="0" y="30" width="792" height="212" fill="#1D1D1F"/>
 <g transform="translate(0 30)">
 <rect x="8" y="6" width="222" height="200" rx="3" fill="#1D1D1F" stroke="#39393D" stroke-width="1"/>
 <rect x="16" y="14" width="206" height="24" rx="3" fill="#29292C"/>
-<g transform="translate(24 18) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3.5" width="12" height="9" rx="1.2"/><line x1="5" y1="3.5" x2="5" y2="12.5"/><line x1="11" y1="3.5" x2="11" y2="12.5"/></g></g>
+<g transform="translate(24 18) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3.5" width="12" height="9" rx="1.2"/><line x1="5" y1="3.5" x2="5" y2="12.5"/><line x1="11" y1="3.5" x2="11" y2="12.5"/></g></g>
 <text x="46" y="31.76" font-size="16" fill="#D7DADD">hero.ani</text>
 <g transform="translate(20 48) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></g></g>
 <g transform="translate(48 48) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.2l2.5 2.5-7.6 7.6-3 .5.5-3z"/></g></g>
 <g transform="translate(76 48) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5.5" y="2.5" width="8" height="9.5" rx="1"/><path d="M3.5 5H2.5v8.5h8V12.5"/></g></g>
 <g transform="translate(104 48) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="8" x2="13" y2="8"/></g></g>
-<text x="222" y="60" font-size="13" fill="#838588" text-anchor="end">9 段</text>
+<text x="222" y="60" font-size="13" fill="#9EA0A4" text-anchor="end">9 段</text>
 <rect x="16" y="72" width="206" height="24" rx="3" fill="#29292C"/>
-<g transform="translate(24 76) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="7" r="4.2"/><line x1="10.2" y1="10.2" x2="14" y2="14"/></g></g>
-<text x="46" y="88.68" font-size="13" fill="#838588">搜索动画…</text>
-<rect x="16" y="102" width="206" height="40" rx="3" fill="#263D56"/>
+<g transform="translate(24 76) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="7" r="4.2"/><line x1="10.2" y1="10.2" x2="14" y2="14"/></g></g>
+<text x="46" y="88.68" font-size="13" fill="#9EA0A4">搜索动画…</text>
+<rect x="16" y="102" width="206" height="40" rx="3" fill="#253D56"/>
 <rect x="16" y="102" width="2" height="40" rx="1" fill="#4C92D9"/>
 <rect x="22" y="108" width="28" height="28" rx="2" fill="#141416" stroke="#2C2C30" stroke-width="1"/>
 <rect x="23" y="109" width="6" height="6" fill="#242427"/>
@@ -2738,7 +2736,7 @@
 <rect x="31" y="126" width="2" height="1" fill="#6B4A2B"/>
 <rect x="39" y="126" width="2" height="1" fill="#6B4A2B"/>
 <text x="58" y="118.8" font-size="16" fill="#F2F4F6">run</text>
-<text x="58" y="136.8" font-size="13" fill="#838588">16 帧 · 1.33 s</text>
+<text x="58" y="136.8" font-size="13" fill="#9EA0A4">16 帧 · 1.33 s</text>
 <circle cx="212" cy="122" r="3" fill="#EFC858"/>
 <rect x="22" y="148" width="28" height="28" rx="2" fill="#141416" stroke="#2C2C30" stroke-width="1"/>
 <rect x="23" y="149" width="6" height="6" fill="#242427"/>
@@ -2791,11 +2789,11 @@
 <rect x="33" y="167" width="2" height="1" fill="#6B4A2B"/>
 <rect x="37" y="167" width="2" height="1" fill="#6B4A2B"/>
 <text x="58" y="158.8" font-size="16" fill="#D7DADD">idle</text>
-<text x="58" y="176.8" font-size="13" fill="#838588">8 帧 · 0.67 s</text>
-<text x="16" y="196" font-size="13" fill="#838588">9 段 · 滚动查看更多</text>
+<text x="58" y="176.8" font-size="13" fill="#9EA0A4">8 帧 · 0.67 s</text>
+<text x="16" y="196" font-size="13" fill="#9EA0A4">9 段 · 滚动查看更多</text>
 <line x1="238.5" y1="6" x2="238.5" y2="200" stroke="#39393D" stroke-width="1"/>
-<text x="246" y="23" font-size="13" fill="#838588">hero.ani</text>
-<text x="307.82" y="23" font-size="13" fill="#838588">/</text>
+<text x="246" y="23" font-size="13" fill="#9EA0A4">hero.ani</text>
+<text x="307.82" y="23" font-size="13" fill="#9EA0A4">/</text>
 <text x="319.82" y="23" font-size="16" fill="#F2F4F6">run</text>
 <circle cx="354.22" cy="19" r="3" fill="#EFC858"/>
 <rect x="718" y="7" width="66" height="24" rx="3" fill="#354D66" stroke="#4C92D9" stroke-width="1"/>
@@ -2813,12 +2811,12 @@
 <rect x="406" y="32" width="60" height="26" rx="3" fill="#29292C"/>
 <text x="414" y="50.76" font-size="16" fill="#D7DADD">删除帧</text>
 <line x1="476" y1="37" x2="476" y2="53" stroke="#39393D" stroke-width="1"/>
-<text x="486" y="49" font-size="13" fill="#838588">fps</text>
+<text x="486" y="49" font-size="13" fill="#9EA0A4">fps</text>
 <rect x="510" y="33" width="50" height="24" rx="3" fill="#29292C"/>
 <text x="553" y="50.76" font-size="16" fill="#D7DADD" text-anchor="end">12</text>
 <rect x="568" y="33" width="84" height="24" rx="3" fill="#29292C"/>
 <text x="576" y="50.76" font-size="16" fill="#D7DADD">循环</text>
-<path d="M636 42.5h8l-4 5z" fill="#838588"/>
+<path d="M636 42.5h8l-4 5z" fill="#9EA0A4"/>
 <g transform="translate(249 67) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="3.5" x2="4" y2="12.5"/><polygon points="12,3.5 5.5,8 12,12.5" fill="currentColor" stroke="none"/></g></g>
 <g transform="translate(273 67) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="10,3.5 5.5,8 10,12.5"/></g></g>
 <rect x="294" y="64" width="22" height="22" rx="3" fill="#354D66"/>
@@ -2871,23 +2869,23 @@
 <rect x="364" y="82" width="4" height="2" fill="#30435F"/>
 <rect x="350" y="84" width="4" height="2" fill="#6B4A2B"/>
 <rect x="366" y="84" width="4" height="2" fill="#6B4A2B"/>
-<text x="382" y="79" font-size="13" fill="#838588">帧 7/16 · 12 fps · 1.33 s</text>
-<text x="246" y="109" font-size="13" fill="#838588">帧事件</text>
+<text x="382" y="79" font-size="13" fill="#9EA0A4">帧 7/16 · 12 fps · 1.33 s</text>
+<text x="246" y="109" font-size="13" fill="#9EA0A4">帧事件</text>
 <rect x="290" y="95" width="111.87" height="20" rx="10" fill="#212124" stroke="#39393D" stroke-width="1"/>
 <circle cx="299" cy="105" r="3" fill="#EFC858"/>
 <text x="306" y="109" font-size="13" fill="#D7DADD">footstep·#1</text>
-<g transform="translate(384.87 98) scale(0.75)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.87" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
+<g transform="translate(384.87 98) scale(0.75)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.87" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
 <rect x="407.87" y="95" width="76.12" height="20" rx="10" fill="#212124" stroke="#39393D" stroke-width="1"/>
 <circle cx="416.87" cy="105" r="3" fill="#EFC858"/>
 <text x="423.87" y="109" font-size="13" fill="#D7DADD">hit·#2</text>
-<g transform="translate(466.99 98) scale(0.75)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.87" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
+<g transform="translate(466.99 98) scale(0.75)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.87" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
 <rect x="489.99" y="95" width="62" height="20" rx="10" fill="#1C1C1E" stroke="#4C92D9" stroke-width="1"/>
-<text x="520.99" y="109" font-size="13" fill="#4C92D9" text-anchor="middle">＋ 打点</text>
-<g transform="translate(248 118) scale(0.88)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.71" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="8" x2="13" y2="8"/></g></g>
-<g transform="translate(268 118) scale(0.88)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.71" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></g></g>
-<text x="292" y="130" font-size="13" fill="#838588">帧列表</text>
-<text x="346" y="130" font-size="13" fill="#838588">拖拽重排 · Del 删 · Ctrl+D 复制</text>
-<text x="784" y="130" font-size="13" fill="#838588" text-anchor="end">16 帧</text>
+<text x="520.99" y="109" font-size="13" fill="#4C92D9" text-anchor="middle">＋ 添加事件</text>
+<g transform="translate(248 118) scale(0.88)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.71" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="8" x2="13" y2="8"/></g></g>
+<g transform="translate(268 118) scale(0.88)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.71" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></g></g>
+<text x="292" y="130" font-size="13" fill="#9EA0A4">帧列表</text>
+<text x="346" y="130" font-size="13" fill="#9EA0A4">拖拽重排 · Del 删 · Ctrl+D 复制</text>
+<text x="784" y="130" font-size="13" fill="#9EA0A4" text-anchor="end">16 帧</text>
 <rect x="246" y="136" width="538" height="64" rx="3" fill="#161618" stroke="#39393D" stroke-width="1"/>
 <rect x="256" y="142" width="44" height="44" rx="2" fill="#141416" stroke="#2C2C30" stroke-width="1"/>
 <rect x="257" y="143" width="8" height="8" fill="#242427"/>
@@ -2950,7 +2948,7 @@
 <rect x="280" y="172" width="4" height="2" fill="#30435F"/>
 <rect x="272" y="174" width="4" height="2" fill="#6B4A2B"/>
 <rect x="280" y="174" width="4" height="2" fill="#6B4A2B"/>
-<text x="278" y="199" font-size="13" fill="#838588" text-anchor="middle">00</text>
+<text x="278" y="199" font-size="13" fill="#9EA0A4" text-anchor="middle">00</text>
 <rect x="304" y="142" width="44" height="44" rx="2" fill="#141416" stroke="#2C2C30" stroke-width="1"/>
 <rect x="305" y="143" width="8" height="8" fill="#242427"/>
 <rect x="313" y="143" width="8" height="8" fill="#1B1B1E"/>
@@ -3009,7 +3007,7 @@
 <rect x="330" y="171" width="4" height="2" fill="#30435F"/>
 <rect x="316" y="173" width="4" height="2" fill="#6B4A2B"/>
 <rect x="332" y="173" width="4" height="2" fill="#6B4A2B"/>
-<text x="326" y="199" font-size="13" fill="#838588" text-anchor="middle">01</text>
+<text x="326" y="199" font-size="13" fill="#9EA0A4" text-anchor="middle">01</text>
 <rect x="352" y="142" width="44" height="44" rx="2" fill="#141416" stroke="#2C2C30" stroke-width="1"/>
 <rect x="353" y="143" width="8" height="8" fill="#242427"/>
 <rect x="361" y="143" width="8" height="8" fill="#1B1B1E"/>
@@ -3072,7 +3070,7 @@
 <rect x="368" y="174" width="4" height="2" fill="#6B4A2B"/>
 <rect x="376" y="174" width="4" height="2" fill="#6B4A2B"/>
 <circle cx="390" cy="148" r="3.5" fill="#EFC858"/>
-<text x="374" y="199" font-size="13" fill="#838588" text-anchor="middle">02</text>
+<text x="374" y="199" font-size="13" fill="#9EA0A4" text-anchor="middle">02</text>
 <rect x="400" y="142" width="44" height="44" rx="2" fill="#141416" stroke="#2C2C30" stroke-width="1"/>
 <rect x="401" y="143" width="8" height="8" fill="#242427"/>
 <rect x="409" y="143" width="8" height="8" fill="#1B1B1E"/>
@@ -3131,7 +3129,7 @@
 <rect x="426" y="171" width="4" height="2" fill="#30435F"/>
 <rect x="412" y="173" width="4" height="2" fill="#6B4A2B"/>
 <rect x="428" y="173" width="4" height="2" fill="#6B4A2B"/>
-<text x="422" y="199" font-size="13" fill="#838588" text-anchor="middle">03</text>
+<text x="422" y="199" font-size="13" fill="#9EA0A4" text-anchor="middle">03</text>
 <rect x="448" y="142" width="44" height="44" rx="2" fill="#141416" stroke="#2C2C30" stroke-width="1"/>
 <rect x="449" y="143" width="8" height="8" fill="#242427"/>
 <rect x="457" y="143" width="8" height="8" fill="#1B1B1E"/>
@@ -3193,7 +3191,7 @@
 <rect x="472" y="170" width="4" height="2" fill="#30435F"/>
 <rect x="464" y="172" width="4" height="2" fill="#6B4A2B"/>
 <rect x="472" y="172" width="4" height="2" fill="#6B4A2B"/>
-<text x="470" y="199" font-size="13" fill="#838588" text-anchor="middle">04</text>
+<text x="470" y="199" font-size="13" fill="#9EA0A4" text-anchor="middle">04</text>
 <rect x="496" y="142" width="44" height="44" rx="2" fill="#141416" stroke="#2C2C30" stroke-width="1"/>
 <rect x="497" y="143" width="8" height="8" fill="#242427"/>
 <rect x="505" y="143" width="8" height="8" fill="#1B1B1E"/>
@@ -3252,7 +3250,7 @@
 <rect x="522" y="171" width="4" height="2" fill="#30435F"/>
 <rect x="508" y="173" width="4" height="2" fill="#6B4A2B"/>
 <rect x="524" y="173" width="4" height="2" fill="#6B4A2B"/>
-<text x="518" y="199" font-size="13" fill="#838588" text-anchor="middle">05</text>
+<text x="518" y="199" font-size="13" fill="#9EA0A4" text-anchor="middle">05</text>
 <rect x="544" y="142" width="44" height="44" rx="2" fill="#141416" stroke="#2C2C30" stroke-width="1"/>
 <rect x="545" y="143" width="8" height="8" fill="#242427"/>
 <rect x="553" y="143" width="8" height="8" fill="#1B1B1E"/>
@@ -3319,8 +3317,8 @@
 <circle cx="582" cy="148" r="6" fill="none" stroke="#EFC858" stroke-width="1.5"/>
 <text x="566" y="199" font-size="13" fill="#4C92D9" text-anchor="middle">06</text>
 <rect x="592" y="142" width="44" height="44" rx="2" fill="#1C1C1E" stroke="#354D66" stroke-width="1.5" stroke-dasharray="4 4"/>
-<g transform="translate(606 150) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></g></g>
-<text x="614" y="178" font-size="13" fill="#838588" text-anchor="middle">追加</text>
+<g transform="translate(606 150) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></g></g>
+<text x="614" y="178" font-size="13" fill="#9EA0A4" text-anchor="middle">追加</text>
 </g>
 </g>
 <text x="860" y="948" font-size="14" fill="#F2F4F6" font-weight="600">为什么仍是底部</text>
@@ -3338,33 +3336,33 @@
 <text x="40" y="1274" font-size="14" fill="#7E858E">只读 = 编辑与保存禁用、传输可用；空态给出下一步</text>
 <g transform="translate(40 1308)">
 <rect x="0" y="0" width="620" height="250" rx="4" fill="#1D1D1F" stroke="#39393D" stroke-width="1"/>
-<rect x="12" y="10" width="596" height="24" rx="3" fill="#3A3320"/>
-<g transform="translate(20 14) scale(1)" color="#EFC858" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.6 14.4 13.4H1.6z"/><line x1="8" y1="6.2" x2="8" y2="9.6"/><circle cx="8" cy="11.6" r="0.8" fill="currentColor" stroke="none"/></g></g>
-<text x="42" y="26" font-size="13" fill="#EFC858">Play 进行中：面板只读（当前局用进 Play 时刻快照，改动下一局生效）</text>
-<text x="12" y="57" font-size="13" fill="#838588">hero.ani</text>
-<text x="73.82" y="57" font-size="13" fill="#838588">/</text>
+<rect x="0" y="0" width="596" height="30" fill="#243444"/>
+<circle cx="14" cy="15" r="3" fill="#4C92D9"/>
+<text x="26" y="19.68" font-size="13" fill="#F2F4F6">Play 进行中：面板只读，改动下一局生效</text>
+<text x="12" y="57" font-size="13" fill="#9EA0A4">hero.ani</text>
+<text x="73.82" y="57" font-size="13" fill="#9EA0A4">/</text>
 <text x="85.82" y="57" font-size="16" fill="#F2F4F6">run</text>
 <circle cx="120.22" cy="53" r="3" fill="#EFC858"/>
-<rect x="542" y="41" width="66" height="24" rx="3" fill="#29292C" stroke="#4C92D9" stroke-width="1"/>
-<g transform="translate(550 45) scale(1)" color="#838588" opacity="0.4"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2.5h8.7L14 4.8v8.7H3z"/><rect x="5.3" y="2.5" width="4.7" height="3.6"/><path d="M4.8 13.5V9.2h6.4v4.3"/></g></g>
-<text x="570" y="58" font-size="16" fill="#838588">保存</text>
+<rect x="542" y="41" width="66" height="24" rx="3" fill="#29292C"/>
+<g transform="translate(550 45) scale(1)" color="#9EA0A4" opacity="0.4"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2.5h8.7L14 4.8v8.7H3z"/><rect x="5.3" y="2.5" width="4.7" height="3.6"/><path d="M4.8 13.5V9.2h6.4v4.3"/></g></g>
+<text x="570" y="58" font-size="16" fill="#9EA0A4">保存</text>
 <rect x="510" y="41" width="24" height="24" rx="3" fill="#29292C"/>
 <g transform="translate(514 45) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3,7 3,3 7,3"/><polyline points="13,9 13,13 9,13"/><line x1="3.5" y1="3.5" x2="7" y2="7"/><line x1="12.5" y1="12.5" x2="9" y2="9"/></g></g>
 <rect x="12" y="66" width="88" height="26" rx="3" fill="#29292C"/>
-<g transform="translate(20 71) scale(1)" color="#838588" opacity="0.45"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></g></g>
-<text x="42" y="84.76" font-size="16" fill="#838588" opacity="0.8">添加帧</text>
-<path d="M84 76.5h8l-4 5z" fill="#838588"/>
+<g transform="translate(20 71) scale(1)" color="#9EA0A4" opacity="0.45"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></g></g>
+<text x="42" y="84.76" font-size="16" fill="#9EA0A4" opacity="0.8">添加帧</text>
+<path d="M84 76.5h8l-4 5z" fill="#9EA0A4"/>
 <rect x="106" y="66" width="60" height="26" rx="3" fill="#29292C"/>
-<text x="114" y="84.76" font-size="16" fill="#838588" opacity="0.8">复制帧</text>
+<text x="114" y="84.76" font-size="16" fill="#9EA0A4" opacity="0.8">复制帧</text>
 <rect x="172" y="66" width="60" height="26" rx="3" fill="#29292C"/>
-<text x="180" y="84.76" font-size="16" fill="#838588" opacity="0.8">删除帧</text>
+<text x="180" y="84.76" font-size="16" fill="#9EA0A4" opacity="0.8">删除帧</text>
 <line x1="242" y1="71" x2="242" y2="87" stroke="#39393D" stroke-width="1"/>
-<text x="252" y="83" font-size="13" fill="#838588">fps</text>
+<text x="252" y="83" font-size="13" fill="#9EA0A4">fps</text>
 <rect x="276" y="67" width="50" height="24" rx="3" fill="#29292C"/>
-<text x="319" y="84.76" font-size="16" fill="#838588" text-anchor="end">12</text>
+<text x="319" y="84.76" font-size="16" fill="#9EA0A4" text-anchor="end">12</text>
 <rect x="334" y="67" width="84" height="24" rx="3" fill="#29292C"/>
-<text x="342" y="84.76" font-size="16" fill="#838588">循环</text>
-<path d="M402 76.5h8l-4 5z" fill="#838588"/>
+<text x="342" y="84.76" font-size="16" fill="#9EA0A4">循环</text>
+<path d="M402 76.5h8l-4 5z" fill="#9EA0A4"/>
 <g transform="translate(15 101) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="3.5" x2="4" y2="12.5"/><polygon points="12,3.5 5.5,8 12,12.5" fill="currentColor" stroke="none"/></g></g>
 <g transform="translate(39 101) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="10,3.5 5.5,8 10,12.5"/></g></g>
 <rect x="60" y="98" width="22" height="22" rx="3" fill="#354D66"/>
@@ -3417,23 +3415,23 @@
 <rect x="130" y="116" width="4" height="2" fill="#30435F"/>
 <rect x="116" y="118" width="4" height="2" fill="#6B4A2B"/>
 <rect x="132" y="118" width="4" height="2" fill="#6B4A2B"/>
-<text x="148" y="113" font-size="13" fill="#838588">帧 7/16 · 12 fps · 1.33 s</text>
-<text x="12" y="143" font-size="13" fill="#838588">帧事件</text>
+<text x="148" y="113" font-size="13" fill="#9EA0A4">帧 7/16 · 12 fps · 1.33 s</text>
+<text x="12" y="143" font-size="13" fill="#9EA0A4">帧事件</text>
 <rect x="56" y="129" width="111.87" height="20" rx="10" fill="#212124" stroke="#39393D" stroke-width="1"/>
 <circle cx="65" cy="139" r="3" fill="#EFC858"/>
 <text x="72" y="143" font-size="13" fill="#D7DADD">footstep·#1</text>
-<g transform="translate(150.87 132) scale(0.75)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.87" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
+<g transform="translate(150.87 132) scale(0.75)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.87" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
 <rect x="173.87" y="129" width="76.12" height="20" rx="10" fill="#212124" stroke="#39393D" stroke-width="1"/>
 <circle cx="182.87" cy="139" r="3" fill="#EFC858"/>
 <text x="189.87" y="143" font-size="13" fill="#D7DADD">hit·#2</text>
-<g transform="translate(232.99 132) scale(0.75)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.87" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
+<g transform="translate(232.99 132) scale(0.75)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.87" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
 <rect x="255.99" y="129" width="62" height="20" rx="10" fill="#1C1C1E" stroke="#39393D" stroke-width="1"/>
-<text x="286.99" y="143" font-size="13" fill="#838588" text-anchor="middle">＋ 打点</text>
-<g transform="translate(14 152) scale(0.88)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.71" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="8" x2="13" y2="8"/></g></g>
-<g transform="translate(34 152) scale(0.88)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.71" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></g></g>
-<text x="58" y="164" font-size="13" fill="#838588">帧列表</text>
-<text x="112" y="164" font-size="13" fill="#838588">拖拽重排 · Del 删 · Ctrl+D 复制</text>
-<text x="608" y="164" font-size="13" fill="#838588" text-anchor="end">16 帧</text>
+<text x="286.99" y="143" font-size="13" fill="#9EA0A4" text-anchor="middle">＋ 添加事件</text>
+<g transform="translate(14 152) scale(0.88)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.71" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="8" x2="13" y2="8"/></g></g>
+<g transform="translate(34 152) scale(0.88)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.71" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></g></g>
+<text x="58" y="164" font-size="13" fill="#9EA0A4">帧列表</text>
+<text x="112" y="164" font-size="13" fill="#9EA0A4">拖拽重排 · Del 删 · Ctrl+D 复制</text>
+<text x="608" y="164" font-size="13" fill="#9EA0A4" text-anchor="end">16 帧</text>
 <rect x="12" y="170" width="596" height="70" rx="3" fill="#161618" stroke="#39393D" stroke-width="1"/>
 <rect x="22" y="176" width="44" height="44" rx="2" fill="#141416" stroke="#2C2C30" stroke-width="1"/>
 <rect x="23" y="177" width="8" height="8" fill="#242427"/>
@@ -3496,7 +3494,7 @@
 <rect x="46" y="206" width="4" height="2" fill="#30435F"/>
 <rect x="38" y="208" width="4" height="2" fill="#6B4A2B"/>
 <rect x="46" y="208" width="4" height="2" fill="#6B4A2B"/>
-<text x="44" y="233" font-size="13" fill="#838588" text-anchor="middle">00</text>
+<text x="44" y="233" font-size="13" fill="#9EA0A4" text-anchor="middle">00</text>
 <rect x="70" y="176" width="44" height="44" rx="2" fill="#141416" stroke="#2C2C30" stroke-width="1"/>
 <rect x="71" y="177" width="8" height="8" fill="#242427"/>
 <rect x="79" y="177" width="8" height="8" fill="#1B1B1E"/>
@@ -3555,7 +3553,7 @@
 <rect x="96" y="205" width="4" height="2" fill="#30435F"/>
 <rect x="82" y="207" width="4" height="2" fill="#6B4A2B"/>
 <rect x="98" y="207" width="4" height="2" fill="#6B4A2B"/>
-<text x="92" y="233" font-size="13" fill="#838588" text-anchor="middle">01</text>
+<text x="92" y="233" font-size="13" fill="#9EA0A4" text-anchor="middle">01</text>
 <rect x="118" y="176" width="44" height="44" rx="2" fill="#141416" stroke="#2C2C30" stroke-width="1"/>
 <rect x="119" y="177" width="8" height="8" fill="#242427"/>
 <rect x="127" y="177" width="8" height="8" fill="#1B1B1E"/>
@@ -3618,7 +3616,7 @@
 <rect x="134" y="208" width="4" height="2" fill="#6B4A2B"/>
 <rect x="142" y="208" width="4" height="2" fill="#6B4A2B"/>
 <circle cx="156" cy="182" r="3.5" fill="#EFC858"/>
-<text x="140" y="233" font-size="13" fill="#838588" text-anchor="middle">02</text>
+<text x="140" y="233" font-size="13" fill="#9EA0A4" text-anchor="middle">02</text>
 <rect x="166" y="176" width="44" height="44" rx="2" fill="#141416" stroke="#2C2C30" stroke-width="1"/>
 <rect x="167" y="177" width="8" height="8" fill="#242427"/>
 <rect x="175" y="177" width="8" height="8" fill="#1B1B1E"/>
@@ -3677,7 +3675,7 @@
 <rect x="192" y="205" width="4" height="2" fill="#30435F"/>
 <rect x="178" y="207" width="4" height="2" fill="#6B4A2B"/>
 <rect x="194" y="207" width="4" height="2" fill="#6B4A2B"/>
-<text x="188" y="233" font-size="13" fill="#838588" text-anchor="middle">03</text>
+<text x="188" y="233" font-size="13" fill="#9EA0A4" text-anchor="middle">03</text>
 <rect x="214" y="176" width="44" height="44" rx="2" fill="#141416" stroke="#2C2C30" stroke-width="1"/>
 <rect x="215" y="177" width="8" height="8" fill="#242427"/>
 <rect x="223" y="177" width="8" height="8" fill="#1B1B1E"/>
@@ -3739,7 +3737,7 @@
 <rect x="238" y="204" width="4" height="2" fill="#30435F"/>
 <rect x="230" y="206" width="4" height="2" fill="#6B4A2B"/>
 <rect x="238" y="206" width="4" height="2" fill="#6B4A2B"/>
-<text x="236" y="233" font-size="13" fill="#838588" text-anchor="middle">04</text>
+<text x="236" y="233" font-size="13" fill="#9EA0A4" text-anchor="middle">04</text>
 <rect x="262" y="176" width="44" height="44" rx="2" fill="#141416" stroke="#2C2C30" stroke-width="1"/>
 <rect x="263" y="177" width="8" height="8" fill="#242427"/>
 <rect x="271" y="177" width="8" height="8" fill="#1B1B1E"/>
@@ -3798,7 +3796,7 @@
 <rect x="288" y="205" width="4" height="2" fill="#30435F"/>
 <rect x="274" y="207" width="4" height="2" fill="#6B4A2B"/>
 <rect x="290" y="207" width="4" height="2" fill="#6B4A2B"/>
-<text x="284" y="233" font-size="13" fill="#838588" text-anchor="middle">05</text>
+<text x="284" y="233" font-size="13" fill="#9EA0A4" text-anchor="middle">05</text>
 <rect x="310" y="176" width="44" height="44" rx="2" fill="#141416" stroke="#2C2C30" stroke-width="1"/>
 <rect x="311" y="177" width="8" height="8" fill="#242427"/>
 <rect x="319" y="177" width="8" height="8" fill="#1B1B1E"/>
@@ -3868,18 +3866,18 @@
 <text x="40" y="1578" font-size="13" fill="#7E858E">Play 只读：帧编辑/新建/保存禁用；播放、切帧、查看事件可用；改动下一局生效。</text>
 <g transform="translate(684 1308)">
 <rect x="0" y="0" width="620" height="250" rx="4" fill="#1D1D1F" stroke="#39393D" stroke-width="1"/>
-<g transform="translate(292 60) scale(2.25)" color="#838588" opacity="0.9"><g fill="none" stroke="currentColor" stroke-width="0.53" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3.5" width="12" height="9" rx="1.2"/><line x1="5" y1="3.5" x2="5" y2="12.5"/><line x1="11" y1="3.5" x2="11" y2="12.5"/></g></g>
+<g transform="translate(292 60) scale(2.25)" color="#9EA0A4" opacity="0.9"><g fill="none" stroke="currentColor" stroke-width="0.53" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3.5" width="12" height="9" rx="1.2"/><line x1="5" y1="3.5" x2="5" y2="12.5"/><line x1="11" y1="3.5" x2="11" y2="12.5"/></g></g>
 <text x="310" y="124" font-size="16" fill="#D7DADD" text-anchor="middle">打开动画</text>
-<text x="310" y="150" font-size="13" fill="#838588" text-anchor="middle">双击 Assets 中的动画集（.ani）或动画剪辑（.clip）</text>
-<text x="310" y="172" font-size="13" fill="#838588" text-anchor="middle">集内：左侧 ＋ 新建动画 —— 只输入名字，帧在右侧加</text>
+<text x="310" y="150" font-size="13" fill="#9EA0A4" text-anchor="middle">双击 Assets 中的动画集（.ani）或动画剪辑（.clip）打开</text>
+<text x="310" y="172" font-size="13" fill="#9EA0A4" text-anchor="middle">左侧选择动画，或点 ＋ 新建</text>
 </g>
 <text x="684" y="1578" font-size="13" fill="#7E858E">空态：不显示空白左列；提示双击 .ani/.clip；集内用 ＋ 新建动画。</text>
 <text x="40" y="1650" font-size="22" fill="#F2F4F6" font-weight="700">4 · 细节（2×）</text>
 <text x="40" y="1676" font-size="14" fill="#7E858E">段行、帧格、菜单与裸 clip；全部为现有操作面的视觉整理</text>
 <g transform="translate(40 1706)">
 <rect x="0" y="0" width="560" height="230" rx="4" fill="#1D1D1F" stroke="#39393D" stroke-width="1"/>
-<text x="16" y="26" font-size="13" fill="#838588">段行（2×）：选中 / 脏点 / 悬空</text>
-<rect x="16" y="38" width="528" height="76" rx="3" fill="#263D56"/>
+<text x="16" y="26" font-size="13" fill="#9EA0A4">段行（2×）：选中 / 脏点 / 悬空</text>
+<rect x="16" y="38" width="528" height="76" rx="3" fill="#253D56"/>
 <rect x="16" y="38" width="2" height="76" rx="1" fill="#4C92D9"/>
 <rect x="24" y="48" width="56" height="56" rx="2" fill="#141416" stroke="#2C2C30" stroke-width="1"/>
 <rect x="25" y="49" width="6" height="6" fill="#242427"/>
@@ -3985,9 +3983,9 @@
 <rect x="37" y="88" width="6" height="3" fill="#6B4A2B"/>
 <rect x="61" y="88" width="6" height="3" fill="#6B4A2B"/>
 <text x="92" y="69.92" font-size="28" fill="#F2F4F6">run</text>
-<text x="92" y="98.92" font-size="24" fill="#838588">16 帧 · 1.33 s</text>
+<text x="92" y="98.92" font-size="24" fill="#9EA0A4">16 帧 · 1.33 s</text>
 <circle cx="534" cy="76" r="3" fill="#EFC858"/>
-<rect x="16" y="122" width="528" height="76" rx="3" fill="#35363A"/>
+<rect x="16" y="122" width="528" height="76" rx="3" fill="#353639"/>
 <rect x="24" y="132" width="56" height="56" rx="2" fill="#141416" stroke="#2C2C30" stroke-width="1"/>
 <rect x="25" y="133" width="6" height="6" fill="#242427"/>
 <rect x="31" y="133" width="6" height="6" fill="#1B1B1E"/>
@@ -4092,12 +4090,12 @@
 <rect x="37" y="172" width="6" height="3" fill="#6B4A2B"/>
 <rect x="61" y="172" width="6" height="3" fill="#6B4A2B"/>
 <text x="92" y="153.92" font-size="28" fill="#D7DADD">dash</text>
-<text x="92" y="182.92" font-size="24" fill="#838588">6 帧 · 0.50 s</text>
+<text x="92" y="182.92" font-size="24" fill="#9EA0A4">6 帧 · 0.50 s</text>
 <text x="16" y="208" font-size="13" fill="#7E858E">44 行高 · 32 缩略图 · 名称 16 / 元信息 13 · 选中 = selRow + 2px 左条 · 双击改名</text>
 </g>
 <g transform="translate(624 1706)">
 <rect x="0" y="0" width="560" height="230" rx="4" fill="#1D1D1F" stroke="#39393D" stroke-width="1"/>
-<text x="16" y="26" font-size="13" fill="#838588">帧格（2×）：常态 / 悬停 / 当前帧 / 事件帧 + 多选</text>
+<text x="16" y="26" font-size="13" fill="#9EA0A4">帧格（2×）：常态 / 悬停 / 当前帧 / 事件帧 + 多选</text>
 <rect x="20" y="44" width="104" height="104" rx="2" fill="#141416" stroke="#2C2C30" stroke-width="1"/>
 <rect x="21" y="45" width="8" height="8" fill="#242427"/>
 <rect x="29" y="45" width="8" height="8" fill="#1B1B1E"/>
@@ -4292,7 +4290,7 @@
 <rect x="78" y="120" width="12" height="6" fill="#30435F"/>
 <rect x="54" y="126" width="12" height="6" fill="#6B4A2B"/>
 <rect x="78" y="126" width="12" height="6" fill="#6B4A2B"/>
-<text x="72" y="161" font-size="13" fill="#838588" text-anchor="middle">00</text>
+<text x="72" y="161" font-size="13" fill="#9EA0A4" text-anchor="middle">00</text>
 <text x="72" y="180" font-size="13" fill="#7E858E" text-anchor="middle">常态</text>
 <rect x="132" y="44" width="104" height="104" rx="2" fill="#141416" stroke="#2C2C30" stroke-width="1"/>
 <rect x="133" y="45" width="8" height="8" fill="#242427"/>
@@ -4486,7 +4484,7 @@
 <rect x="154" y="121" width="12" height="6" fill="#6B4A2B"/>
 <rect x="202" y="121" width="12" height="6" fill="#6B4A2B"/>
 <rect x="132" y="44" width="104" height="104" fill="#FFFFFF" opacity="0.05"/>
-<text x="184" y="161" font-size="13" fill="#838588" text-anchor="middle">01</text>
+<text x="184" y="161" font-size="13" fill="#9EA0A4" text-anchor="middle">01</text>
 <text x="184" y="180" font-size="13" fill="#7E858E" text-anchor="middle">悬停</text>
 <rect x="244" y="44" width="104" height="104" rx="2" fill="#141416" stroke="#2C2C30" stroke-width="1"/>
 <rect x="245" y="45" width="8" height="8" fill="#242427"/>
@@ -4879,29 +4877,37 @@
 <rect x="355" y="43" width="106" height="106" rx="2" fill="none" stroke="#354D66" stroke-width="1.5"/>
 <circle cx="454" cy="50" r="3.5" fill="#EFC858"/>
 <circle cx="454" cy="50" r="6" fill="none" stroke="#EFC858" stroke-width="1.5"/>
-<text x="408" y="161" font-size="13" fill="#838588" text-anchor="middle">03</text>
+<text x="408" y="161" font-size="13" fill="#9EA0A4" text-anchor="middle">03</text>
 <text x="408" y="180" font-size="13" fill="#7E858E" text-anchor="middle">事件 + 多选</text>
 <text x="16" y="208" font-size="13" fill="#7E858E">当前 = 2.5px accent · 多选 = 1.5px accentDim · 事件旗点 warn · 播放游标 1.5px textBright</text>
 </g>
 <g transform="translate(40 1960)">
 <rect x="0" y="0" width="560" height="220" rx="4" fill="#1D1D1F" stroke="#39393D" stroke-width="1"/>
-<text x="16" y="26" font-size="13" fill="#838588">帧右键（左） / 段右键（右）</text>
+<text x="16" y="26" font-size="13" fill="#7E858E">帧右键（左） / 段右键（右）</text>
 <rect x="18" y="41" width="250" height="162" rx="4" fill="#000000" opacity="0.35"/>
 <rect x="16" y="38" width="250" height="162" rx="3" fill="#212124" stroke="#39393D" stroke-width="1"/>
-<text x="28" y="63" font-size="16" fill="#D7DADD">在之前插入副本</text>
-<text x="28" y="89" font-size="16" fill="#D7DADD">在之后插入副本</text>
+<g transform="translate(28 50) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></g></g>
+<text x="52" y="63" font-size="16" fill="#D7DADD">在之前插入副本</text>
+<g transform="translate(28 76) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></g></g>
+<text x="52" y="89" font-size="16" fill="#D7DADD">在之后插入副本</text>
 <line x1="24" y1="101" x2="258" y2="101" stroke="#39393D" stroke-width="1"/>
-<text x="28" y="124" font-size="16" fill="#D7DADD">删除帧</text>
-<text x="254" y="124" font-size="13" fill="#838588" text-anchor="end">Del</text>
+<g transform="translate(28 111) scale(1)" color="#EF5858" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="4.5" x2="13" y2="4.5"/><path d="M6 4.5V3h4v1.5"/><path d="M4.5 4.5 5.3 14h5.4l.8-9.5"/></g></g>
+<text x="52" y="124" font-size="16" fill="#EF5858">删除帧</text>
+<text x="254" y="124" font-size="13" fill="#9EA0A4" text-anchor="end">Del</text>
 <line x1="24" y1="136" x2="258" y2="136" stroke="#39393D" stroke-width="1"/>
-<text x="28" y="159" font-size="16" fill="#D7DADD">添加帧事件…</text>
-<text x="28" y="185" font-size="16" fill="#D7DADD">编辑帧事件…</text>
+<g transform="translate(28 146) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.6 14.4 13.4H1.6z"/><line x1="8" y1="6.2" x2="8" y2="9.6"/><circle cx="8" cy="11.6" r="0.8" fill="currentColor" stroke="none"/></g></g>
+<text x="52" y="159" font-size="16" fill="#D7DADD">添加帧事件…</text>
+<g transform="translate(28 172) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.2l2.5 2.5-7.6 7.6-3 .5.5-3z"/></g></g>
+<text x="52" y="185" font-size="16" fill="#D7DADD">编辑帧事件…</text>
 <rect x="298" y="41" width="220" height="101" rx="4" fill="#000000" opacity="0.35"/>
 <rect x="296" y="38" width="220" height="101" rx="3" fill="#212124" stroke="#39393D" stroke-width="1"/>
-<text x="308" y="63" font-size="16" fill="#D7DADD">重命名</text>
-<text x="308" y="89" font-size="16" fill="#D7DADD">从集移除</text>
+<g transform="translate(308 50) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.2l2.5 2.5-7.6 7.6-3 .5.5-3z"/></g></g>
+<text x="332" y="63" font-size="16" fill="#D7DADD">重命名</text>
+<g transform="translate(308 76) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="8" x2="13" y2="8"/></g></g>
+<text x="332" y="89" font-size="16" fill="#D7DADD">从集移除</text>
 <line x1="304" y1="101" x2="508" y2="101" stroke="#39393D" stroke-width="1"/>
-<text x="308" y="124" font-size="16" fill="#EF5858">删除动画文件</text>
+<g transform="translate(308 111) scale(1)" color="#EF5858" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="4.5" x2="13" y2="4.5"/><path d="M6 4.5V3h4v1.5"/><path d="M4.5 4.5 5.3 14h5.4l.8-9.5"/></g></g>
+<text x="332" y="124" font-size="16" fill="#EF5858">删除动画文件</text>
 </g>
 <text x="624" y="1952" font-size="13" fill="#7E858E">裸 clip：无集时左列隐藏；名称在工具条内联编辑；保存/帧操作同右区。</text>
 <g transform="translate(624 1960)">
@@ -4923,13 +4929,13 @@
 <rect x="170" y="34" width="60" height="26" rx="3" fill="#29292C"/>
 <text x="178" y="52.76" font-size="16" fill="#D7DADD">删除帧</text>
 <line x1="240" y1="39" x2="240" y2="55" stroke="#39393D" stroke-width="1"/>
-<text x="250" y="51" font-size="13" fill="#838588">fps</text>
+<text x="250" y="51" font-size="13" fill="#9EA0A4">fps</text>
 <rect x="274" y="35" width="50" height="24" rx="3" fill="#29292C"/>
 <text x="317" y="52.76" font-size="16" fill="#D7DADD" text-anchor="end">12</text>
 <rect x="332" y="35" width="84" height="24" rx="3" fill="#29292C"/>
 <text x="340" y="52.76" font-size="16" fill="#D7DADD">循环</text>
-<path d="M400 44.5h8l-4 5z" fill="#838588"/>
-<text x="424" y="51" font-size="13" fill="#838588">名称</text>
+<path d="M400 44.5h8l-4 5z" fill="#9EA0A4"/>
+<text x="424" y="51" font-size="13" fill="#9EA0A4">名称</text>
 <rect x="452" y="35" width="80" height="24" rx="3" fill="#29292C"/>
 <text x="460" y="52.76" font-size="16" fill="#D7DADD">run</text>
 <g transform="translate(13 69) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="3.5" x2="4" y2="12.5"/><polygon points="12,3.5 5.5,8 12,12.5" fill="currentColor" stroke="none"/></g></g>
@@ -4984,23 +4990,23 @@
 <rect x="128" y="84" width="4" height="2" fill="#30435F"/>
 <rect x="114" y="86" width="4" height="2" fill="#6B4A2B"/>
 <rect x="130" y="86" width="4" height="2" fill="#6B4A2B"/>
-<text x="146" y="81" font-size="13" fill="#838588">帧 7/16 · 12 fps · 1.33 s</text>
-<text x="10" y="111" font-size="13" fill="#838588">帧事件</text>
+<text x="146" y="81" font-size="13" fill="#9EA0A4">帧 7/16 · 12 fps · 1.33 s</text>
+<text x="10" y="111" font-size="13" fill="#9EA0A4">帧事件</text>
 <rect x="54" y="97" width="111.87" height="20" rx="10" fill="#212124" stroke="#39393D" stroke-width="1"/>
 <circle cx="63" cy="107" r="3" fill="#EFC858"/>
 <text x="70" y="111" font-size="13" fill="#D7DADD">footstep·#1</text>
-<g transform="translate(148.87 100) scale(0.75)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.87" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
+<g transform="translate(148.87 100) scale(0.75)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.87" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
 <rect x="171.87" y="97" width="76.12" height="20" rx="10" fill="#212124" stroke="#39393D" stroke-width="1"/>
 <circle cx="180.87" cy="107" r="3" fill="#EFC858"/>
 <text x="187.87" y="111" font-size="13" fill="#D7DADD">hit·#2</text>
-<g transform="translate(230.99 100) scale(0.75)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.87" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
+<g transform="translate(230.99 100) scale(0.75)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.87" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
 <rect x="253.99" y="97" width="62" height="20" rx="10" fill="#1C1C1E" stroke="#4C92D9" stroke-width="1"/>
-<text x="284.99" y="111" font-size="13" fill="#4C92D9" text-anchor="middle">＋ 打点</text>
-<g transform="translate(12 120) scale(0.88)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.71" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="8" x2="13" y2="8"/></g></g>
-<g transform="translate(32 120) scale(0.88)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.71" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></g></g>
-<text x="56" y="132" font-size="13" fill="#838588">帧列表</text>
-<text x="110" y="132" font-size="13" fill="#838588">拖拽重排 · Del 删 · Ctrl+D 复制</text>
-<text x="550" y="132" font-size="13" fill="#838588" text-anchor="end">16 帧</text>
+<text x="284.99" y="111" font-size="13" fill="#4C92D9" text-anchor="middle">＋ 添加事件</text>
+<g transform="translate(12 120) scale(0.88)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.71" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="8" x2="13" y2="8"/></g></g>
+<g transform="translate(32 120) scale(0.88)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.71" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></g></g>
+<text x="56" y="132" font-size="13" fill="#9EA0A4">帧列表</text>
+<text x="110" y="132" font-size="13" fill="#9EA0A4">拖拽重排 · Del 删 · Ctrl+D 复制</text>
+<text x="550" y="132" font-size="13" fill="#9EA0A4" text-anchor="end">16 帧</text>
 <rect x="10" y="138" width="540" height="74" rx="3" fill="#161618" stroke="#39393D" stroke-width="1"/>
 <rect x="20" y="144" width="44" height="44" rx="2" fill="#141416" stroke="#2C2C30" stroke-width="1"/>
 <rect x="21" y="145" width="8" height="8" fill="#242427"/>
@@ -5063,7 +5069,7 @@
 <rect x="44" y="174" width="4" height="2" fill="#30435F"/>
 <rect x="36" y="176" width="4" height="2" fill="#6B4A2B"/>
 <rect x="44" y="176" width="4" height="2" fill="#6B4A2B"/>
-<text x="42" y="201" font-size="13" fill="#838588" text-anchor="middle">00</text>
+<text x="42" y="201" font-size="13" fill="#9EA0A4" text-anchor="middle">00</text>
 <rect x="68" y="144" width="44" height="44" rx="2" fill="#141416" stroke="#2C2C30" stroke-width="1"/>
 <rect x="69" y="145" width="8" height="8" fill="#242427"/>
 <rect x="77" y="145" width="8" height="8" fill="#1B1B1E"/>
@@ -5122,7 +5128,7 @@
 <rect x="94" y="173" width="4" height="2" fill="#30435F"/>
 <rect x="80" y="175" width="4" height="2" fill="#6B4A2B"/>
 <rect x="96" y="175" width="4" height="2" fill="#6B4A2B"/>
-<text x="90" y="201" font-size="13" fill="#838588" text-anchor="middle">01</text>
+<text x="90" y="201" font-size="13" fill="#9EA0A4" text-anchor="middle">01</text>
 <rect x="116" y="144" width="44" height="44" rx="2" fill="#141416" stroke="#2C2C30" stroke-width="1"/>
 <rect x="117" y="145" width="8" height="8" fill="#242427"/>
 <rect x="125" y="145" width="8" height="8" fill="#1B1B1E"/>
@@ -5185,7 +5191,7 @@
 <rect x="132" y="176" width="4" height="2" fill="#6B4A2B"/>
 <rect x="140" y="176" width="4" height="2" fill="#6B4A2B"/>
 <circle cx="154" cy="150" r="3.5" fill="#EFC858"/>
-<text x="138" y="201" font-size="13" fill="#838588" text-anchor="middle">02</text>
+<text x="138" y="201" font-size="13" fill="#9EA0A4" text-anchor="middle">02</text>
 <rect x="164" y="144" width="44" height="44" rx="2" fill="#141416" stroke="#2C2C30" stroke-width="1"/>
 <rect x="165" y="145" width="8" height="8" fill="#242427"/>
 <rect x="173" y="145" width="8" height="8" fill="#1B1B1E"/>
@@ -5244,7 +5250,7 @@
 <rect x="190" y="173" width="4" height="2" fill="#30435F"/>
 <rect x="176" y="175" width="4" height="2" fill="#6B4A2B"/>
 <rect x="192" y="175" width="4" height="2" fill="#6B4A2B"/>
-<text x="186" y="201" font-size="13" fill="#838588" text-anchor="middle">03</text>
+<text x="186" y="201" font-size="13" fill="#9EA0A4" text-anchor="middle">03</text>
 <rect x="212" y="144" width="44" height="44" rx="2" fill="#141416" stroke="#2C2C30" stroke-width="1"/>
 <rect x="213" y="145" width="8" height="8" fill="#242427"/>
 <rect x="221" y="145" width="8" height="8" fill="#1B1B1E"/>
@@ -5306,7 +5312,7 @@
 <rect x="236" y="172" width="4" height="2" fill="#30435F"/>
 <rect x="228" y="174" width="4" height="2" fill="#6B4A2B"/>
 <rect x="236" y="174" width="4" height="2" fill="#6B4A2B"/>
-<text x="234" y="201" font-size="13" fill="#838588" text-anchor="middle">04</text>
+<text x="234" y="201" font-size="13" fill="#9EA0A4" text-anchor="middle">04</text>
 <rect x="260" y="144" width="44" height="44" rx="2" fill="#141416" stroke="#2C2C30" stroke-width="1"/>
 <rect x="261" y="145" width="8" height="8" fill="#242427"/>
 <rect x="269" y="145" width="8" height="8" fill="#1B1B1E"/>
@@ -5365,7 +5371,7 @@
 <rect x="286" y="173" width="4" height="2" fill="#30435F"/>
 <rect x="272" y="175" width="4" height="2" fill="#6B4A2B"/>
 <rect x="288" y="175" width="4" height="2" fill="#6B4A2B"/>
-<text x="282" y="201" font-size="13" fill="#838588" text-anchor="middle">05</text>
+<text x="282" y="201" font-size="13" fill="#9EA0A4" text-anchor="middle">05</text>
 <rect x="308" y="144" width="44" height="44" rx="2" fill="#141416" stroke="#2C2C30" stroke-width="1"/>
 <rect x="309" y="145" width="8" height="8" fill="#242427"/>
 <rect x="317" y="145" width="8" height="8" fill="#1B1B1E"/>
@@ -5432,8 +5438,8 @@
 <circle cx="346" cy="150" r="6" fill="none" stroke="#EFC858" stroke-width="1.5"/>
 <text x="330" y="201" font-size="13" fill="#4C92D9" text-anchor="middle">06</text>
 <rect x="356" y="144" width="44" height="44" rx="2" fill="#1C1C1E" stroke="#354D66" stroke-width="1.5" stroke-dasharray="4 4"/>
-<g transform="translate(370 152) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></g></g>
-<text x="378" y="180" font-size="13" fill="#838588" text-anchor="middle">追加</text>
+<g transform="translate(370 152) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></g></g>
+<text x="378" y="180" font-size="13" fill="#9EA0A4" text-anchor="middle">追加</text>
 </g>
 <g transform="translate(40 2204)">
 <rect x="0" y="0" width="260" height="200" rx="4" fill="#1D1D1F" stroke="#39393D" stroke-width="1"/>
@@ -5443,15 +5449,19 @@
 <path d="M98 26.5h8l-4 5z" fill="#F2F4F6"/>
 <rect x="18" y="53" width="228" height="118" rx="4" fill="#000000" opacity="0.35"/>
 <rect x="16" y="50" width="228" height="118" rx="3" fill="#212124" stroke="#39393D" stroke-width="1"/>
-<rect x="20" y="57" width="220" height="26" rx="3" fill="#35363A"/>
-<text x="28" y="75" font-size="16" fill="#D7DADD">空帧（插到选中后）</text>
-<text x="28" y="101" font-size="16" fill="#D7DADD">从精灵表…</text>
-<text x="28" y="127" font-size="16" fill="#D7DADD">从图片文件…</text>
-<text x="28" y="153" font-size="16" fill="#D7DADD">从动画剪辑复制…</text>
+<rect x="20" y="57" width="220" height="26" rx="3" fill="#353639"/>
+<g transform="translate(28 62) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></g></g>
+<text x="52" y="75" font-size="16" fill="#D7DADD">空帧（插到选中后）</text>
+<g transform="translate(28 88) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><circle cx="5.6" cy="6" r="1.2"/><polyline points="3.4,12 6.6,8.6 9,11 11,8.8 13,11"/></g></g>
+<text x="52" y="101" font-size="16" fill="#D7DADD">从精灵表…</text>
+<g transform="translate(28 114) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4.5h4l1.6 1.8H14v6.7a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/></g></g>
+<text x="52" y="127" font-size="16" fill="#D7DADD">从图片文件…</text>
+<g transform="translate(28 140) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5.5" y="2.5" width="8" height="9.5" rx="1"/><path d="M3.5 5H2.5v8.5h8V12.5"/></g></g>
+<text x="52" y="153" font-size="16" fill="#D7DADD">从动画剪辑复制…</text>
 </g>
 <g transform="translate(324 2204)">
 <rect x="0" y="0" width="260" height="140" rx="4" fill="#1D1D1F" stroke="#39393D" stroke-width="1"/>
-<text x="16" y="26" font-size="13" fill="#838588">大窗切换（同一面板状态）</text>
+<text x="16" y="26" font-size="13" fill="#9EA0A4">大窗切换（同一面板状态）</text>
 <rect x="16" y="42" width="104" height="28" rx="3" fill="#354D66"/>
 <g transform="translate(24 48) scale(1)" color="#F2F4F6" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3,7 3,3 7,3"/><polyline points="13,9 13,13 9,13"/><line x1="3.5" y1="3.5" x2="7" y2="7"/><line x1="12.5" y1="12.5" x2="9" y2="9"/></g></g>
 <text x="46" y="61" font-size="16" fill="#F2F4F6">大窗</text>
@@ -5463,18 +5473,18 @@
 </g>
 <g transform="translate(608 2204)">
 <rect x="0" y="0" width="400" height="140" rx="4" fill="#1D1D1F" stroke="#39393D" stroke-width="1"/>
-<text x="16" y="26" font-size="13" fill="#838588">帧事件 chips：全部打点一览</text>
-<text x="16" y="53" font-size="13" fill="#838588">帧事件</text>
+<text x="16" y="26" font-size="13" fill="#9EA0A4">帧事件 chips：全部打点一览</text>
+<text x="16" y="53" font-size="13" fill="#9EA0A4">帧事件</text>
 <rect x="60" y="39" width="111.87" height="20" rx="10" fill="#212124" stroke="#39393D" stroke-width="1"/>
 <circle cx="69" cy="49" r="3" fill="#EFC858"/>
 <text x="76" y="53" font-size="13" fill="#D7DADD">footstep·#1</text>
-<g transform="translate(154.87 42) scale(0.75)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.87" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
+<g transform="translate(154.87 42) scale(0.75)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.87" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
 <rect x="177.87" y="39" width="76.12" height="20" rx="10" fill="#212124" stroke="#39393D" stroke-width="1"/>
 <circle cx="186.87" cy="49" r="3" fill="#EFC858"/>
 <text x="193.87" y="53" font-size="13" fill="#D7DADD">hit·#2</text>
-<g transform="translate(236.99 42) scale(0.75)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.87" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
+<g transform="translate(236.99 42) scale(0.75)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.87" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
 <rect x="259.99" y="39" width="62" height="20" rx="10" fill="#1C1C1E" stroke="#4C92D9" stroke-width="1"/>
-<text x="290.99" y="53" font-size="13" fill="#4C92D9" text-anchor="middle">＋ 打点</text>
+<text x="290.99" y="53" font-size="13" fill="#4C92D9" text-anchor="middle">＋ 添加事件</text>
 <text x="16" y="84" font-size="13" fill="#7E858E">点击跳帧 / × 删除 / 右键编辑；＋ 在选中帧打点</text>
 <text x="16" y="106" font-size="13" fill="#7E858E">帧格右上角旗点 = 该帧有事件；多事件加细环</text>
 </g>
@@ -5491,5 +5501,5 @@
 <text x="740" y="2584" font-size="14" fill="#C9CED4">· 帧事件注册表与 chips 交互</text>
 <text x="740" y="2610" font-size="14" fill="#C9CED4">· fps/loop、保存（段+集连存）、Play 只读</text>
 <text x="740" y="2636" font-size="14" fill="#C9CED4">· 40–128 胶片带缩放</text>
-<text x="40" y="2688" font-size="13" fill="#7E858E">待你确认：大窗默认 780×600；底部紧凑是否保留左列（若想更纯粹，可改为悬停展开）。</text>
+<text x="40" y="2688" font-size="13" fill="#7E858E">已确认（D-⑩）：大窗默认 780×600 不改；底部紧凑保留左列。</text>
 </svg>

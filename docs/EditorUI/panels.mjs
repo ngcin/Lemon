@@ -3,7 +3,7 @@
 import {
   T, S, G, raw, rect, circle, line, text, tw, fit, path, icon, caret,
   button, iconBtn, field, numField, check, chip, menu, scrollThumb, emptyState,
-  pixel, PIX, clipped,
+  pixel, PIX, clipped, playBanner,
 } from './ui.mjs';
 
 let gradSeq = 0;
@@ -45,6 +45,13 @@ function groupHeader(w, y, name, count, o = {}) {
   }
   text(w - 12, y + 18, String(count), { size: 13, fill: T.textDim, anchor: 'end' });
 }
+// Play 态组头（HierarchyPanel drawGroup）：引擎为纯文本组名 + 分隔线，文案自带计数
+//（「Grass（根 41）」/「DontDestroyOnLoad（跨场幸存）」）；活动场 accent 着色。
+// 组名取引擎全文后右侧不放重复计数，长组名（DDOL）不再塞图标。
+function playGroupHeader(w, y, name, o = {}) {
+  rect(8, y, w - 16, 26, { fill: '#232326', r: 3 });
+  text(16, y + 18, name, { size: 16, fill: o.accent ? T.accent : T.text, op: o.accent ? 1 : 0.72 });
+}
 function entityRow(w, y, r) {
   if (r.sel) {
     rect(4, y, w - 8, 24, { fill: T.selRow, r: 3 });
@@ -58,7 +65,7 @@ function entityRow(w, y, r) {
   icon(ic.glyph, indent + 18, y + 4, 16, r.dim ? T.textDim : ic.tint, 1.4, r.dim ? 0.5 : 1);
   const nx = indent + 40;
   const nameCol = r.sel ? T.textBright : (r.dim ? T.textDim : T.text);
-  const maxName = w - 8 - nx - (r.hover ? 58 : (r.prefab ? 26 : 10));
+  const maxName = w - 8 - nx - (r.hover ? 58 : (r.badge ? 58 : 10));
   if (r.rename) {
     field(nx - 4, y + 1, 150, r.name, { h: 22, size: 16, focused: true, fill: T.bgDeep });
   } else if (r.match) {
@@ -67,11 +74,48 @@ function entityRow(w, y, r) {
   } else {
     text(nx, y + 17, fit(r.name, maxName, 16), { size: 16, fill: nameCol });
   }
-  if (r.prefab) icon('prefab', nx + tw(fit(r.name, maxName, 16), 16) + 6, y + 5, 13, T.accent, 1.2, 0.9);
+  // 行尾徽标（HierarchyPanel 批⑩：DDOL 行尾右对齐小徽——prefab 标识只在类型图标上，
+  // 不再名称后加第二个 prefab 链标 = 评审「双重 prefab 标识」）
+  if (r.badge) {
+    const bw = tw(r.badge, 13) + 14;
+    rect(w - 10 - bw, y + 4, bw, 16, { fill: T.accentDim, r: 8 });
+    text(w - 10 - bw + 7, y + 16, r.badge, { size: 13, fill: T.textBright });
+  }
   if (r.hover) {
     icon('plus', w - 48, y + 4, 16, T.textDim, 1.5);
     icon('more', w - 26, y + 4, 16, T.text, 1.5);
   }
+}
+// M12 批⑤ 层行（DrawLayerRow）：名称居左；行尾 眼睛→锁 图标 + 活动徽（徽在图标左侧）；
+// 停用层名称与眼睛灰显，锁定锁图标用警告黄
+function layerRow(w, y, r) {
+  if (r.sel) {
+    rect(4, y, w - 8, 24, { fill: T.selRow, r: 3 });
+    rect(4, y, 2, 24, { fill: T.accent, r: 1 });
+  }
+  text(24, y + 17, fit(r.name, w - 24 - 92, 16), { size: 16, fill: r.enabled === false ? T.textDim : T.text });
+  if (r.active) {
+    const bw = tw('活动', 13) + 12;
+    rect(w - 72 - bw, y + 4, bw, 16, { fill: T.accent, op: 0.22, r: 3 });
+    text(w - 72 - bw + 6, y + 16, '活动', { size: 13, fill: T.accent });
+  }
+  icon(r.enabled === false ? 'eyeOff' : 'eye', w - 52, y + 4, 16, r.enabled === false ? T.textDim : T.text, 1.4);
+  icon(r.locked ? 'lock' : 'lockOpen', w - 28, y + 4, 16, r.locked ? T.warn : T.textDim, 1.4);
+}
+// M12 批⑤ 瓦片地图组头（DrawTilemapGroup：TreeNodeEx「瓦片地图（N）」默认展开）；
+// 行尾 + 照引擎画（HierarchyPanel.cpp:1021-1030，SmallButton "+" = 新建图层，
+// tip = hier.layer_new，Play 中禁用——原型不画 Play 态瓦片组头）
+function tilemapGroupHeader(w, y, count) {
+  rect(8, y, w - 16, 26, { fill: '#232326', r: 3 });
+  icon('chevD', 12, y + 5, 16, T.textDim, 1.5);
+  icon('tileset', 30, y + 5, 16, '#5CCDC4', 1.4);
+  text(52, y + 18, `瓦片地图（${count}）`, { fill: T.text });
+  icon('plus', w - 30, y + 5, 16, T.textDim, 1.5);
+}
+// 树分段（DrawLayerSeparator「实体」）
+function treeSepRow(w, y) {
+  text(12, y + 17, '实体', { size: 13, fill: T.textDim });
+  line(12 + tw('实体', 13) + 8, y + 12.5, w - 12, y + 12.5, { stroke: T.border, op: 0.6 });
 }
 function hierarchyHints(w, h, x = 8) {
   line(8, h - 26, w - 8, h - 26);
@@ -81,7 +125,7 @@ export function hierarchyBody(w, h, o = {}) {
   rect(0, 0, w, h, { fill: T.bgDeep });
   const createW = 54;
   const searchW = w - 16 - createW - 8;
-  field(8, 8, searchW, o.query || '搜索层级…', {
+  field(8, 8, searchW, o.query || '搜索实体名…', {
     icon: 'search', hint: !o.query, clear: !!o.query, h: 26, focused: !!o.focused,
   });
   button(w - 8 - createW, 8, '', { w: createW, h: 26, icon: 'plus', caret: true });
@@ -98,44 +142,56 @@ export function hierarchyBody(w, h, o = {}) {
     return;
   }
   if (o.play) {
-    groupHeader(w, y, '跨场常驻 · DDOL', 4, { play: true, badge: '跨场' }); y += 26;
-    const cross = [
-      { l: 1, name: 'GameFlow', kind: 'script' },
-      { l: 1, name: 'Transition', kind: 'ui' },
-      { l: 1, name: 'AudioBus', kind: 'audio' },
-    ];
-    for (const r of cross) { entityRow(w, y, r); y += 24; }
+    // Play 态组序 = HierarchyPanel.cpp:432-441 现状：DDOL 置顶 → 已装载场景（活动 accent）→ 未分组兜底
+    playGroupHeader(w, y, 'DontDestroyOnLoad（跨场景保留）'); y += 26;
+    for (const r of [
+      { l: 1, name: 'GameFlow', kind: 'script', badge: 'DDOL' },
+      { l: 1, name: 'Transition', kind: 'ui', badge: 'DDOL' },
+      { l: 1, name: 'AudioBus', kind: 'audio', badge: 'DDOL' },
+    ]) { entityRow(w, y, r); y += 24; }
     y += 6;
-    groupHeader(w, y, 'MainMenu · 已装载', 12, { play: true }); y += 26;
-    entityRow(w, y, { l: 1, name: 'Player', kind: 'prefab', prefab: true }); y += 24;
-    entityRow(w, y, { l: 1, name: 'UIRoot', kind: 'ui' }); y += 24;
-    entityRow(w, y, { l: 1, name: 'SettingsMenu', kind: 'ui' }); y += 24;
-    entityRow(w, y, { l: 1, name: 'LoadingScreen', kind: 'ui' }); y += 24;
+    playGroupHeader(w, y, 'MainMenu（根 12）'); y += 26;
+    for (const r of [
+      { l: 1, name: 'Player', kind: 'prefab' },
+      { l: 1, name: 'UIRoot', kind: 'ui' },
+      { l: 1, name: 'SettingsMenu', kind: 'ui' },
+    ]) { entityRow(w, y, r); y += 24; }
     y += 6;
-    groupHeader(w, y, 'Grass · 活动', 41, { play: true }); y += 26;
-    entityRow(w, y, { l: 1, name: 'World', kind: 'group', open: true }); y += 24;
-    entityRow(w, y, { l: 2, name: 'Ground', kind: 'tile' }); y += 24;
-    entityRow(w, y, { l: 1, name: 'Actors', kind: 'group', open: true }); y += 24;
-    entityRow(w, y, { l: 2, name: 'Player', kind: 'prefab', prefab: true, sel: true, primary: true, open: true }); y += 24;
-    entityRow(w, y, { l: 3, name: 'Weapon', kind: 'sprite' }); y += 24;
-    entityRow(w, y, { l: 3, name: 'Halo', kind: 'light' }); y += 24;
-    entityRow(w, y, { l: 2, name: 'Mob_01', kind: 'sprite' }); y += 24;
-    entityRow(w, y, { l: 2, name: 'Mob_02', kind: 'sprite' }); y += 24;
-    entityRow(w, y, { l: 2, name: 'Mob_03', kind: 'sprite' }); y += 24;
-    entityRow(w, y, { l: 2, name: 'Mob_04', kind: 'sprite' }); y += 24;
-    entityRow(w, y, { l: 2, name: 'Mob_05', kind: 'sprite' }); y += 24;
-    entityRow(w, y, { l: 2, name: 'Turret', kind: 'prefab', prefab: true }); y += 24;
-    entityRow(w, y, { l: 2, name: 'Boss', kind: 'sprite' }); y += 24;
-    entityRow(w, y, { l: 1, name: 'FX', kind: 'group', open: true }); y += 24;
-    entityRow(w, y, { l: 2, name: 'Spark', kind: 'sprite' }); y += 24;
-    entityRow(w, y, { l: 1, name: 'Spawners', kind: 'group', open: true }); y += 24;
-    entityRow(w, y, { l: 2, name: 'Wave_01', kind: 'script' }); y += 24;
-    entityRow(w, y, { l: 1, name: 'UI', kind: 'ui' }); y += 24;
-    entityRow(w, y, { l: 1, name: 'Systems', kind: 'script' }); y += 24;
+    playGroupHeader(w, y, 'Grass（根 41）', { accent: true }); y += 26;
+    for (const r of [
+      { l: 1, name: 'World', kind: 'group', open: true },
+      { l: 2, name: 'Ground', kind: 'tile' },
+      { l: 1, name: 'Actors', kind: 'group', open: true },
+      { l: 2, name: 'Player', kind: 'prefab', sel: true, primary: true, open: true },
+      { l: 3, name: 'Weapon', kind: 'sprite' },
+      { l: 3, name: 'Halo', kind: 'light' },
+      { l: 2, name: 'Mob_01', kind: 'sprite' },
+      { l: 2, name: 'Mob_02', kind: 'sprite' },
+      { l: 2, name: 'Turret', kind: 'prefab' },
+      { l: 1, name: 'FX', kind: 'group', open: true },
+      { l: 2, name: 'Spark', kind: 'sprite' },
+      { l: 1, name: 'Spawners', kind: 'group', open: true },
+      { l: 2, name: 'Wave_01', kind: 'script' },
+      { l: 1, name: 'UI', kind: 'ui' },
+      { l: 1, name: 'Systems', kind: 'script' },
+    ]) { entityRow(w, y, r); y += 24; }
+    y += 6;
+    playGroupHeader(w, y, '未分组'); y += 26;
+    for (const r of [
+      { l: 1, name: 'ScratchWorld', kind: 'group', open: false },
+      { l: 1, name: 'DebugProbe', kind: 'script' },
+    ]) { entityRow(w, y, r); y += 24; }
     hierarchyHints(w, h);
     return;
   }
-  // 编辑态：场景根行 + 实体树
+  // 编辑态：瓦片地图组（M12 批⑤）→「实体」分隔 → 场景根行 + 实体树
+  tilemapGroupHeader(w, y, 3); y += 26;
+  for (const r of [
+    { l: 1, name: 'Ground', active: true, sel: true },
+    { l: 1, name: 'Decor', enabled: false },
+    { l: 1, name: 'Walls', locked: true },
+  ]) { layerRow(w, y, r); y += 24; }
+  treeSepRow(w, y); y += 24;
   sceneHeader(w, y, 'Grass.scene', 41, { dirty: true }); y += 30;
   const rows = o.rows ?? [
     { l: 1, name: 'World', kind: 'group', open: true },
@@ -145,19 +201,16 @@ export function hierarchyBody(w, h, o = {}) {
     { l: 3, name: 'Torch_01', kind: 'light' },
     { l: 3, name: 'Torch_02', kind: 'light' },
     { l: 1, name: 'Actors', kind: 'group', open: true },
-    { l: 2, name: 'Player', kind: 'prefab', prefab: true, open: true, sel: true, primary: true },
+    { l: 2, name: 'Player', kind: 'prefab', open: true, sel: true, primary: true },
     { l: 3, name: 'Weapon', kind: 'sprite' },
     { l: 3, name: 'Halo', kind: 'light' },
     { l: 2, name: 'Mob_01', kind: 'sprite' },
     { l: 2, name: 'Mob_02', kind: 'sprite', hover: true },
     { l: 2, name: 'Mob_03', kind: 'sprite', sel: true },
-    { l: 2, name: 'Mob_04', kind: 'sprite' },
-    { l: 2, name: 'Mob_05', kind: 'sprite' },
     { l: 2, name: 'Boss', kind: 'sprite' },
-    { l: 2, name: 'Turret', kind: 'prefab', prefab: true },
+    { l: 2, name: 'Turret', kind: 'prefab' },
     { l: 1, name: 'FX', kind: 'group', open: true },
     { l: 2, name: 'Spark', kind: 'sprite' },
-    { l: 2, name: 'Dust', kind: 'sprite' },
     { l: 1, name: 'Spawners', kind: 'group', open: true },
     { l: 2, name: 'Wave_01', kind: 'script' },
     { l: 2, name: 'Wave_02', kind: 'script' },
@@ -170,16 +223,18 @@ export function hierarchyBody(w, h, o = {}) {
     y += 24;
   }
   if (o.menuAt != null) {
+    // 实体行右键 = HierarchyPanel node_ctx（InspectorPanel 无关）引擎全集逐字；
+    // 快捷键内嵌在键值里（hier.rename_f2 等），不再自拟 hint 列。菜单项不带创建项
+    //（创建族只存在于「+ 创建」下拉与空区右键——见层级页「右键菜单全集」区）。
     menu(70, o.menuAt, [
-      { label: '创建空实体', icon: 'plus' },
-      { label: '创建精灵', icon: 'image' },
-      '-',
       { label: '重命名', icon: 'pencil', hint: 'F2' },
       { label: '复制', icon: 'copy', hint: 'Ctrl+D' },
+      { label: '脱离父级', icon: 'detach' },
+      '-',
       { label: '创建 Prefab', icon: 'prefab' },
       '-',
       { label: '删除', icon: 'trash', danger: true, hint: 'Del' },
-    ], 196);
+    ], 232);
   }
   if (o.renameHint) {
     text(8, h - 62, '名称不能为空；回车确认 · Esc 取消', { size: 13, fill: T.textDim });
@@ -188,12 +243,6 @@ export function hierarchyBody(w, h, o = {}) {
 }
 
 // ============================================================ Inspector ====
-function playBanner(w) {
-  rect(0, 0, w, 30, { fill: '#243444' });
-  circle(14, 15, 3, { fill: T.accent });
-  text(26, 19, 'Play 中 · 改动随 Stop 丢弃', { size: 13, fill: T.textBright });
-  text(w - 10, 19, 'Play World', { size: 13, fill: T.accent, anchor: 'end' });
-}
 function compHeader(w, y, name, o = {}) {
   const hh = 28;
   if (o.hover) rect(4, y, w - 8, hh, { fill: T.tableHead, r: 3 });
@@ -210,17 +259,30 @@ function vecRow(w, y, label, a, b) {
   numField(76, y, 128, a, { prefix: 'X' });
   numField(212, y, 128, b, { prefix: 'Y' });
 }
+// 两个短数值字段同行（Health 四字段 / SpriteRenderer 排序对用）
+function pairRow(w, y, labelA, a, labelB, b, o = {}) {
+  fieldLabel(8, y, labelA);
+  numField(76, y, 68, a, o.aDisable ? { disabled: true } : {});
+  fieldLabel(156, y, labelB);
+  numField(216, y, 68, b, o.bDisable ? { disabled: true } : {});
+}
 function transformBody(w, y) {
+  // 字段面 = 引擎 Transform2D 全集：位置 / 旋转 / 缩放（display.Transform2D.*）。
+  // 「像素对齐」不进 Inspector——它是视口开关（D-⑤）
   let cy = y;
   vecRow(w, cy, '位置', '128', '−32'); cy += 30;
   fieldLabel(8, cy, '旋转');
   numField(76, cy, 96, '0', { suffix: '°' });
-  check(188, cy + 4, '像素对齐', true);
   cy += 30;
   vecRow(w, cy, '缩放', '1.00', '1.00'); cy += 30;
   return cy - y;
 }
 function spriteBody(w, y) {
+  // 字段面与顺序 = ComponentCatalog kSpriteRenderer 声明序（display.json 逐字）：
+  // 精灵 → 颜色 → 图层顺序 → 排序图层 → 按Y排序 → flags → 精灵 Guid。
+  // flags 按位拆具名复选框（K6：kSrFlipX/kSrFlipY/kSrEnabled/kSrYSort，数据不动）；
+  // 样本勾了按 Y 排序 → 图层顺序灰显（insp.ysort_tip：手填 order 不再生效）；
+  // spriteGuid 字段 ED_HIDE → 值列「（内部）」（与引擎 TextDisabled 同）。
   let cy = y;
   fieldLabel(8, cy, '精灵');
   rect(76, cy, w - 84, 32, { fill: T.bgMid, r: 3, stroke: T.border });
@@ -234,20 +296,25 @@ function spriteBody(w, y) {
   rect(76, cy, 24, 24, { fill: '#FFFFFF', r: 3, stroke: T.border });
   field(106, cy, 92, 'FFFFFF', { h: 24 });
   cy += 30;
-  fieldLabel(8, cy, '翻转');
-  check(76, cy + 4, '水平', false);
-  check(160, cy + 4, '垂直', false);
-  text(240, cy + 17, '排序', { size: 13, fill: T.textDim });
-  numField(272, cy, 68, '0');
+  pairRow(w, cy, '图层顺序', '0', '排序图层', '0', { aDisable: true });
+  cy += 30;
+  check(76, cy + 4, '按 Y 排序', true);
+  cy += 30;
+  check(76, cy + 4, '启用', true);
+  check(148, cy + 4, '翻转 X', false);
+  check(238, cy + 4, '翻转 Y', false);
+  cy += 30;
+  fieldLabel(8, cy, '精灵 Guid');
+  text(84, cy + 17, '（内部）', { size: 16, fill: T.textDim });
   cy += 30;
   return cy - y;
 }
 function healthBody(w, y) {
-  fieldLabel(8, y, '生命');
-  numField(76, y, 96, '84');
-  text(180, y + 16, '/', { size: 16, fill: T.textDim });
-  numField(196, y, 96, '100');
-  return 30;
+  // 字段面 = 引擎 Health 全集：最大值 / 当前值 / 无敌帧 / 无敌窗口（display.Health.*）
+  let cy = y;
+  pairRow(w, cy, '最大值', '100', '当前值', '84'); cy += 30;
+  pairRow(w, cy, '无敌帧', '0', '无敌窗口', '0.1'); cy += 30;
+  return cy - y;
 }
 function scriptsBody(w, y, o = {}) {
   let cy = y;
@@ -257,13 +324,36 @@ function scriptsBody(w, y, o = {}) {
     text(84, cy + 18, name, { size: 16, fill: T.text });
     caret(258, cy + 13, T.textDim);
     icon('close', w - 32, cy + 5, 16, T.textDim, 1.5);
-    if (dup) text(284, cy + 17, '同类型已挂', { size: 13, fill: T.warn });
+    if (dup) text(284, cy + 17, '同类型已添加', { size: 13, fill: T.warn });
     cy += 30;
   };
   slot(0, 'HeroController');
   slot(1, 'LaserWeapon');
+  // 槽 1 的 manifest 字段表（DrawScriptFieldRow）：未覆盖字段值尾随 (默认) 禁用
+  // 标记（insp.script_field_default，引擎 "(%s)" 半角括号），编辑写档后标记消失 = 已覆盖
+  fieldLabel(14, cy, 'moveSpeed');
+  numField(76, cy, 128, '3.0');
+  text(212, cy + 17, '(默认)', { size: 13, fill: T.textDim });
+  cy += 30;
+  fieldLabel(14, cy, 'dashSpeed');
+  numField(76, cy, 128, '8.5');
+  cy += 30;
   button(76, cy, '添加脚本', { icon: 'plus', h: 24, size: 16, padX: 8 });
   text(178, cy + 17, '8 槽 · 同类型唯一', { size: 13, fill: T.textDim });
+  // 「添加脚本」弹层现状（InspectorPanel add_script popup）：首项 = 新建脚本…
+  //（insp.new_script），分隔后为类型表，已挂类型置灰并带 insp.script_attached
+  // 前缀（zh「已挂 」/ en "attached "，同类型唯一）。
+  // 弹层向上打开覆盖槽位行（真实弹层语义），不占正文流高度
+  if (o.scriptMenu) {
+    const items = [
+      { label: '新建脚本…', icon: 'plus', hl: true },
+      '-',
+      { label: '已挂 HeroController', icon: 'script', disabled: true },
+      { label: 'LaserWeapon', icon: 'script' },
+    ];
+    const mh = 14 + items.reduce((a, it) => a + (it === '-' ? 9 : 26), 0);
+    menu(76, cy - mh - 6, items, 220);
+  }
   cy += 30;
   return cy - y;
 }
@@ -298,9 +388,11 @@ function prefabBand(w, y, o = {}) {
     size: 16, fill: o.missing ? T.error : T.accent,
   });
   if (!o.missing) {
-    text(w - 138, y + 19, 'Apply', { size: 13, fill: T.text });
-    text(w - 94, y + 19, 'Revert', { size: 13, fill: T.text });
-    text(w - 12, y + 19, 'Break', { size: 13, fill: T.text, anchor: 'end' });
+    // 三动作右对齐排布（Unpack 比 Break 宽——端锚 + 名义 16px 间距：tw() 低估 Chrome
+    // 实际渲染 ~8px，名义 8px 会贴死（2026-11-29 主会话抽检实测），故间距加倍）
+    text(w - 12, y + 19, 'Unpack', { size: 13, fill: T.text, anchor: 'end' });
+    text(w - 72, y + 19, 'Revert', { size: 13, fill: T.text, anchor: 'end' });
+    text(w - 126, y + 19, 'Apply', { size: 13, fill: T.text, anchor: 'end' });
   } else {
     text(w - 12, y + 19, 'Revert 不可用', { size: 13, fill: T.textDim, anchor: 'end' });
   }
@@ -308,7 +400,8 @@ function prefabBand(w, y, o = {}) {
 export function inspectorBody(w, h, o = {}) {
   rect(0, 0, w, h, { fill: T.bgDeep });
   let y = 8;
-  if (o.play) { playBanner(w); y = 38; }
+  // Play 横幅右侧不放「Play World」跳转（用户追认 ⑥：Play World 原型侧全删）
+  if (o.play) { playBanner(w, '▶ Play 模式：改动随 Stop 丢弃'); y = 38; }
   if (o.empty) {
     emptyState(w / 2, 180, 'sliders', '未选中实体', '在层级或场景视图中点选');
     text(w / 2, 280, 'Shift 点选多选 · Ctrl 点选加减', { size: 13, fill: T.textDim, anchor: 'middle' });
@@ -327,43 +420,47 @@ export function inspectorBody(w, h, o = {}) {
   // Health
   y += compHeader(w, y, 'Health', { open: !o.compact, icon: 'box', tint: T.ok, inline: o.compact ? '84 / 100' : null });
   if (!o.compact) y += 4 + healthBody(w, y + 2);
-  // Light2D / Animator2D 折叠态
+  // 折叠态组件（样本 = 注册表真实组件；Collider2D/ParticleEmitter2D 并不存在，
+  // 已换成 Trigger2D / ParticleEmitterRef——ComponentCatalog REGISTER 段）
   if (!o.lean) {
     y += compHeader(w, y, 'Light2D', { open: false, icon: 'sun', tint: T.warn, inline: '点光 · 半径 96' });
     y += compHeader(w, y, 'Animator2D', { open: false, icon: 'game', tint: T.accent, inline: 'hero.ani' });
   }
   if (!o.compact) {
-    y += compHeader(w, y, 'Collider2D', { open: false, icon: 'box', tint: T.textDim, inline: '圆 · r 12' });
-    y += compHeader(w, y, 'ParticleEmitter2D', { open: false, icon: 'sun', tint: T.warn, inline: '火花 12/s' });
+    y += compHeader(w, y, 'Trigger2D', { open: false, icon: 'box', tint: T.textDim, inline: '半径 64' });
+    y += compHeader(w, y, 'ParticleEmitterRef', { open: false, icon: 'sun', tint: T.warn, inline: '播放中' });
     y += compHeader(w, y, 'StatusEffects', { open: false, icon: 'box', tint: T.ok, inline: '2 个' });
-    y += compHeader(w, y, 'AnimParams', { open: false, icon: 'sliders', tint: T.textDim, inline: '8 槽' });
   }
   // 脚本
   y += compHeader(w, y, '脚本', { open: !!o.scriptsOpen, icon: 'script', tint: T.ok, inline: o.scriptsOpen ? null : '2 个' });
-  if (o.scriptsOpen) y += 4 + scriptsBody(w, y + 2);
+  if (o.scriptsOpen) y += 4 + scriptsBody(w, y + 2, { scriptMenu: o.scriptMenu });
   // 提示
   if (!o.scriptsOpen && y < h - 96) {
     text(8, y + 20, '右键组件头 = 重置 / 全部折叠 / 全部展开', { size: 13, fill: T.textDim });
   }
   addComponentBar(w, h);
   if (o.compMenu) menu(w - 186, transformHeaderY + 30, [
-    { label: '重置组件' }, '-', { label: '全部折叠' }, { label: '全部展开' },
-  ], 176);
+    { label: '重置组件', icon: 'reset' }, '-', { label: '全部折叠', icon: 'chevU' }, { label: '全部展开', icon: 'chevD' },
+  ], 186);
   if (o.addCompPopup) {
     const pw = 320, ph = 360, px = w - pw - 8, py = h - ph - 40;
     rect(px + 2, py + 3, pw, ph, { fill: '#000000', op: 0.35, r: 4 });
     rect(px, py, pw, ph, { fill: T.menuBg, r: 3, stroke: T.border });
     field(px + 8, py + 8, pw - 16, '搜索组件…', { icon: 'search', h: 26, focused: true });
     let ly = py + 42;
+    // 列表跟引擎 add_comp 现状：排除已挂载（meta.hasFn → continue）与受保护组件
+    //（Transform2D / Meta / DestroyQueueTag）。样本实体已挂 Transform2D / SpriteRenderer /
+    // Health / Light2D / Animator2D / Trigger2D / ParticleEmitterRef / StatusEffects，
+    // 故下列全部为注册表中未挂的真实组件名。搜索式列表 = D5 已登记的设计变化。
     const items = [
-      ['Transform2D', 'box', T.text], ['SpriteRenderer', 'image', T.accent], ['Health', 'box', T.ok],
-      ['Light2D', 'sun', T.warn], ['Animator2D', 'game', T.accent], ['Collider2D', 'box', T.textDim],
-      ['Rigidbody2D', 'move', T.textDim], ['ParticleEmitter2D', 'spark', T.warn], ['UIDocument', 'ui', '#9D88E6'],
+      ['Mover', 'move', T.textDim], ['Stats', 'sliders', T.textDim], ['Spawner', 'box', T.ok],
+      ['Hazard', 'warn', T.warn], '-', ['AudioSource', 'audio', '#5CCDC4'], ['UIDocument', 'ui', '#9D88E6'],
+      ['BlobShadow2D', 'image', T.textDim], ['FlowFollower', 'move', T.textDim],
     ];
     items.forEach((it, i) => {
-      if (i === 3) { line(px + 8, ly, px + pw - 8, ly); ly += 6; }
+      if (it === '-') { line(px + 8, ly, px + pw - 8, ly); ly += 6; return; }
       if (i === 0) rect(px + 4, ly, pw - 8, 26, { fill: T.bgHover, r: 3 });
-      icon(it[1] === 'spark' ? 'sun' : it[1], px + 12, ly + 5, 16, it[2], 1.4);
+      icon(it[1], px + 12, ly + 5, 16, it[2], 1.4);
       text(px + 36, ly + 18, it[0], { size: 16, fill: T.text });
       ly += 26;
     });
@@ -416,7 +513,8 @@ function gizmo(cx, cy) {
   // Y 轴（上）
   line(cx, cy, cx, cy - L, { stroke: '#6FBF4A', sw: 2 });
   raw(`<polygon points="${cx},${cy - L - 8} ${cx - 4.5},${cy - L} ${cx + 4.5},${cy - L}" fill="#6FBF4A"/>`);
-  rect(cx - 5, cy - 5, 10, 10, { fill: T.textBright, r: 1, stroke: '#0F1114', sw: 1 });
+  // 中心 = 空心小方块（评审 P2：10px 实心白块遮挡被选精灵）
+  rect(cx - 4, cy - 4, 8, 8, { r: 1, stroke: T.textBright, sw: 1.2 });
 }
 function selectionBox(x, y, w, h) {
   rect(x, y, w, h, { stroke: T.accent, sw: 1.5 });
@@ -425,23 +523,31 @@ function selectionBox(x, y, w, h) {
   }
 }
 function statusPill(w, o = {}) {
-  const segs = o.play ? ['Play World', '缩放 1.00', 'x −128  y 64', '可见 37'] : ['缩放 1.00', 'x −128  y 64', '可见 37'];
+  // 内容 = vp.status_fmt 段（缩放 / 中心 / 可见）；Play 态不再加「Play World」段——
+  // Play 提示只在引擎实际有的位置（工具栏按钮转 Stop / 状态栏 Play 徽 / 检查器横幅）
+  const segs = ['缩放 1.00', 'x −128  y 64', '可见 37'];
   let wd = 16;
   segs.forEach((s) => { wd += tw(s, 13) + 14; });
   rect(8, 8, wd, 24, { fill: '#161618', r: 3, stroke: T.border, op: 0.94 });
   let x = 8 + 8;
   segs.forEach((s, i) => {
     if (i) { text(x, 24, '·', { size: 13, fill: T.textDim }); x += 12; }
-    text(x, 24, s, { size: 13, fill: i === 0 && o.play ? T.accent : T.text });
+    text(x, 24, s, { size: 13, fill: T.text });
     x += tw(s, 13) + 2;
   });
 }
-function toolPill(w) {
-  const pw = 6 + 6 * 24 + 6 * 8, ph = 30;
+function toolPill(w, o = {}) {
+  const brush = !!o.brush;
+  const nBtn = brush ? 5 : 4;
+  // 胶囊宽 = 基线公式 6 + 6*24 + 6*8（工具 4 + 网格/吸附 2 键）；笔刷态 +1 键
+  const pw = 6 + (nBtn + 2) * 24 + (nBtn + 2) * 8, ph = 30;
   const x = w - pw - 8, y = 8;
   rect(x, y, pw, ph, { fill: T.bgMid, r: 15, stroke: T.border, op: 0.96 });
   let bx = x + 3;
-  const tools = [['cursor', false], ['move', true], ['rotate', false], ['scale', false]];
+  // 笔刷态（评审 P2）：「笔刷」为激活位（brush 图标），「移动」不再保持激活
+  const tools = brush
+    ? [['cursor', false], ['brush', true], ['move', false], ['rotate', false], ['scale', false]]
+    : [['cursor', false], ['move', true], ['rotate', false], ['scale', false]];
   tools.forEach(([name, on]) => { iconBtn(bx, y + 3, name, { on, sz: 24 }); bx += 24 + 8; });
   bx -= 4;
   line(bx + 0.5, y + 8, bx + 0.5, y + 22, { stroke: T.border });
@@ -467,21 +573,14 @@ export function sceneBody(w, h, o = {}) {
   selectionBox(372, 244, 64, 70);
   gizmo(404, 278);
   // 角标与悬浮
-  statusPill(w, { play: o.play });
-  toolPill(w);
+  statusPill(w);
+  toolPill(w, { brush: o.brush });
   // 左下迷你轴向
   line(24, h - 34, 24, h - 62, { stroke: '#6FBF4A', sw: 2 });
   raw(`<polygon points="24,${h - 70} 20,${h - 62} 28,${h - 62}" fill="#6FBF4A"/>`);
   line(24, h - 34, 52, h - 34, { stroke: '#D96C6C', sw: 2 });
   raw(`<polygon points="60,${h - 34} 52,${h - 38} 52,${h - 30}" fill="#D96C6C"/>`);
   text(30, h - 18, '世界', { size: 13, fill: T.textDim });
-  if (o.play) {
-    const label = 'Play 中 · 编辑 Play World';
-    const cw = tw(label, 13) + 20;
-    rect((w - cw) / 2, 8, cw, 24, { fill: '#3A3320', r: 3, stroke: T.border });
-    circle((w - cw) / 2 + 10, 20, 3, { fill: T.warn });
-    text((w - cw) / 2 + 18, 24, label, { size: 13, fill: T.warn });
-  }
   if (o.brush) {
     const bx = 496, by = 232, cell = 32;
     rect(bx - cell, by - cell, cell * 3, cell * 3, { fill: T.accent, op: 0.10 });
@@ -489,8 +588,9 @@ export function sceneBody(w, h, o = {}) {
     // 笔刷幽灵瓦片（中心格）
     rect(bx, by, cell, cell, { fill: '#4E8C4A', op: 0.45 });
     rect(bx, by, cell, cell, { stroke: T.textBright, sw: 1 });
-    icon('cursor', bx + 10, by + 8, 18, T.textBright, 1.5);
-    const label = '笔刷 3×3 · 左键绘制 · 右键擦除 · Shift 直线';
+    icon('brush', bx + 10, by + 8, 18, T.textBright, 1.5);
+    // 提示条文案 = tilemap.paint_hint 逐字（panels.json:22）；无「Shift 直线」「右键擦除」
+    const label = '左键绘制 · 右键平移';
     const cw = tw(label, 13) + 22;
     rect((w - cw) / 2, h - 48, cw, 26, { fill: '#161618', r: 4, stroke: T.border, op: 0.95 });
     text(w / 2, h - 30, label, { size: 13, fill: T.text, anchor: 'middle' });
@@ -512,10 +612,10 @@ function nightGame(w, h) {
   const vid = `vig${++gradSeq}`;
   raw(`<defs><radialGradient id="${vid}" cx="50%" cy="50%" r="72%"><stop offset="0.55" stop-color="#000000" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity="0.45"/></radialGradient></defs>`);
   rect(0, 0, w, h, { fill: `url(#${vid})` });
-  // HUD：血条 / 波次 / 经验
-  rect(16, 14, 156, 12, { fill: '#0E0F12', r: 6, stroke: '#000000', sw: 1 });
-  rect(17, 15, 132, 10, { fill: '#C94A3F', r: 5 });
-  text(180, 25, '84 / 100', { size: 13, fill: T.textBright });
+  // HUD：血条 / 波次 / 经验（血条下移让开画布左上的 Play 输入路由提示行）
+  rect(16, 30, 156, 12, { fill: '#0E0F12', r: 6, stroke: '#000000', sw: 1 });
+  rect(17, 31, 132, 10, { fill: '#C94A3F', r: 5 });
+  text(180, 41, '84 / 100', { size: 13, fill: T.textBright });
   const wave = 'WAVE 3';
   text(w / 2, 26, wave, { size: 16, fill: T.textBright, anchor: 'middle' });
   rect(w / 2 - 42, 34, 84, 4, { fill: '#0E0F12', r: 2 });
@@ -563,18 +663,16 @@ export function gameBody(w, h, o = {}) {
   clipped(ix, iy, iw, ih, () => G(ix, iy, () => nightGame(iw, ih)));
   if (o.uipreview) {
     G(ix, iy, () => uiPreviewDialog(iw, ih));
-    const label = 'Ui 预览 · 编辑文档';
+    const label = 'UI 预览 · 编辑文档';
     const bw = tw(label, 13) + 20;
     const cx = ix + iw - bw - 8;
     rect(cx, iy + 8, bw, 24, { fill: '#161618', r: 3, stroke: T.accent, op: 0.95 });
     text(cx + 10, iy + 24, label, { size: 13, fill: T.accent });
-  } else if (o.playing) {
-    const label = 'Play · 运行中';
-    const bw = tw(label, 13) + 20;
-    const cx = ix + iw - bw - 8;
-    rect(cx, iy + 8, bw, 24, { fill: '#161618', r: 3, stroke: T.border, op: 0.9 });
-    circle(cx + 10, iy + 20, 3, { fill: T.accent });
-    text(cx + 18, iy + 24, label, { size: 13, fill: T.textBright });
+  }
+  // Play 态提示 = 引擎实际位置：画布左上 13px 灰字（ViewportPanels.cpp:1279-1281，
+  // vp.input_routed / vp.click_to_focus 逐字）；右上角自拟「Play · 运行中」角标已删
+  if (o.playing) {
+    text(ix + 10, iy + 20, o.unfocused ? '点击聚焦后键鼠进游戏' : '键鼠输入已进入游戏（WASD / 空格）', { size: 13, fill: T.textDim });
   }
   // 画布角标
   const meta = `${o.res ?? '1280×720'} · ${o.aspect ?? '16:9'}`;
@@ -594,14 +692,25 @@ function levelChip(x, y, label, count, on, countColor) {
   text(x + wd - 10, y + 17, String(count), { size: 13, fill: countColor, anchor: 'end' });
   return wd;
 }
-function logRow(w, y, r) {
+function logRow(w, y, r, q) {
   if (r.hover) rect(4, y, w - 8, 24, { fill: T.bgHover, r: 3 });
   text(8, y + 17, r.t, { size: 13, fill: T.textDim });
   const lv = r.level === 'err' ? ['err', T.error] : r.level === 'warn' ? ['warn', T.warn] : ['info', T.textDim];
   icon(lv[0], 64, y + 4, 16, lv[1], 1.4);
   const col = r.level === 'err' ? T.error : r.level === 'warn' ? T.warn : T.text;
-  text(88, y + 17, r.msg, { fill: col });
+  // 搜索态：命中段 accent 高亮（其余按级别色）——过滤 + 高亮 + 计数（页脚 hint）
+  if (q) {
+    const i = r.msg.indexOf(q);
+    if (i >= 0) {
+      text(88, y + 17, r.msg.slice(0, i), { fill: col });
+      let mx = 88 + tw(r.msg.slice(0, i), 16);
+      text(mx, y + 17, q, { size: 16, fill: T.link });
+      mx += tw(q, 16);
+      text(mx, y + 17, r.msg.slice(i + q.length), { size: 16, fill: col });
+    } else text(88, y + 17, r.msg, { fill: col });
+  } else text(88, y + 17, r.msg, { fill: col });
   if (r.link) {
+    // 跳转入口只有一个 = 行内 accent 链接（评审 P2：时间/链接/「跳转」字样/行尾图标多入口并存）
     const lx = 88 + tw(r.msg, 16) + 10;
     text(lx, y + 17, r.link, { size: 16, fill: T.accent });
     line(lx, y + 20, lx + tw(r.link, 16), y + 20, { stroke: T.accent, sw: 1, op: 0.6 });
@@ -613,8 +722,7 @@ function logRow(w, y, r) {
     rect(cx, y + 3, cw, 18, { fill: T.popup, r: 9, stroke: T.border });
     text(cx + 7, y + 16, label, { size: 13, fill: T.textDim });
   }
-  if (r.source && !(r.hover && r.link)) text(w - 8, y + 17, r.source, { size: 13, fill: r.sourceColor ?? T.textDim, anchor: 'end' });
-  if (r.hover && r.link) icon('jump', w - 28, y + 4, 16, T.accent, 1.5);
+  if (r.source) text(w - 8, y + 17, r.source, { size: 13, fill: r.sourceColor ?? T.textDim, anchor: 'end' });
 }
 export function consoleBody(w, h, o = {}) {
   rect(0, 0, w, h, { fill: T.bgDeep });
@@ -629,13 +737,13 @@ export function consoleBody(w, h, o = {}) {
   let rx = w - 8;
   rx -= 26; iconBtn(rx, 6, 'trash');
   rx -= 26; iconBtn(rx, 6, 'chevD', { on: true });
-  rx -= 26; iconBtn(rx, 6, 'filter', { on: o.collapse });
+  rx -= 26; iconBtn(rx, 6, 'merge', { on: o.collapse }); // 「折叠重复」= 合并连续重复行（原漏斗图标）
   line(0, 36.5, w, 36.5);
   const y0 = 38, RH = 24;
   const rows = o.rows ?? [
     { t: '12:04:31', level: 'info', msg: '资源扫描完成：25 个资产，体检红字 0' },
     { t: '12:04:35', level: 'warn', msg: '热重载替换 2 个行为；未释放 0', source: '脚本', sourceColor: T.ok },
-    { t: '12:04:41', level: 'err', msg: 'HeroController.cs:42 — NullReferenceException: target is null', link: 'Hero.cs:42', source: '跳转', sourceColor: T.accent },
+    { t: '12:04:41', level: 'err', msg: 'HeroController.cs:42 — NullReferenceException: target is null', link: 'Hero.cs:42' },
     { t: '12:04:42', level: 'warn', msg: 'TargetBoard：忽略无 Health 实体', count: 12 },
     { t: '12:04:45', level: 'info', msg: 'TilePalette 装载 arena.tileset（47 类规则）' },
     { t: '12:04:48', level: 'info', msg: '编辑器布局已保存（默认布局）' },
@@ -655,14 +763,14 @@ export function consoleBody(w, h, o = {}) {
         y += 26;
         continue;
       }
-      logRow(w, y, r);
+      logRow(w, y, r, o.query);
       y += RH;
     }
     if (o.emptyAt != null) {
       y = o.emptyAt;
       const label = o.emptyLabel ?? '当前过滤下没有日志';
       text(w / 2, y + 12, label, { size: 16, fill: T.text, anchor: 'middle' });
-      text(w / 2, y + 36, o.emptyHint ?? '调整级别筛选或搜索关键字；清空后重新产生日志', { size: 13, fill: T.textDim, anchor: 'middle' });
+      text(w / 2, y + 36, o.emptyHint ?? '调整级别筛选或搜索关键字', { size: 13, fill: T.textDim, anchor: 'middle' });
     }
   });
   if (o.hint) text(w - 8, h - 9, o.hint, { size: 13, fill: T.textDim, anchor: 'end' });
@@ -689,13 +797,8 @@ export function profilerBody(w, h, o = {}) {
   kpi(8, 8, 0, '帧率', '62', 'FPS', T.ok);
   kpi(190, 8, 0, 'GPU', '4.2', 'ms');
   kpi(340, 8, 0, '托管分配', '0', 'B/帧', T.ok);
-  kpi(516, 8, 0, '热重载', '3', '次 · 泄漏 0');
-  if (o.play) {
-    const label = 'Play World';
-    const cw = tw(label, 13) + 16;
-    rect(w - 8 - cw, 12, cw, 18, { fill: T.accentDim, r: 9 });
-    text(w - 8 - cw / 2, 25, label, { size: 13, fill: T.textBright, anchor: 'middle' });
-  }
+  kpi(516, 8, 0, '热重载', '3', '次 · 未回收 0');
+  // Play 态来源不再画「Play World」徽——Play 提示只在工具栏 / 状态栏 / 检查器横幅
   line(0, 50.5, w, 50.5);
   // 帧时间曲线
   const px = 8, py = 82, pw = 250, ph = o.tall ? 140 : 92;
@@ -734,12 +837,12 @@ export function profilerBody(w, h, o = {}) {
     text(tx + tw0 - 10, sy + 17, r[3], { size: 13, fill: T.textDim, anchor: 'end' });
     sy += 24;
   });
-  // 底部状态
+  // 底部状态：GC / 热重载的具体数值只在 KPI 行出现（评审 P2：与状态行重复只留一处），
+  // 达标定性 = 引擎 prof.gc_zero 逐字（zh「（零分配 ✔）」/ en " (zero alloc ✔)"）
   const by = h - 28;
   line(8, by - 2, w - 8, by - 2, { stroke: T.border, op: 0.6 });
   circle(14, by + 12, 3, { fill: T.ok });
-  text(24, by + 17, 'GC 0 B/帧 · 达标', { size: 13, fill: T.ok });
-  text(170, by + 17, '热重载 3 · 泄漏 0', { size: 13, fill: T.textDim });
+  text(24, by + 17, '（零分配 ✔）', { size: 13, fill: T.ok });
   button(w - 8 - 78, by + 3, '重置峰值', { right: w - 8, h: 22, size: 13, padX: 8, w: 78 });
   check(w - 230, by + 5, 'GPU 时间戳', false, { size: 13, color: T.textDim });
 }

@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="3260" viewBox="0 0 1400 3260" font-family="-apple-system,'PingFang SC','Helvetica Neue','Microsoft YaHei',sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="3492" viewBox="0 0 1400 3492" font-family="-apple-system,'PingFang SC','Helvetica Neue','Microsoft YaHei',sans-serif">
 <title>Lemon 场景/游戏视图重设计原型</title>
-<rect width="1400" height="3260" fill="#0F0F11"/>
+<rect width="1400" height="3492" fill="#0F0F11"/>
 <text x="40" y="52" font-size="30" fill="#F2F4F6" font-weight="700">场景 / 游戏视图 · 重设计原型</text>
 <text x="40" y="82" font-size="14" fill="#7E858E">SceneView + GameView · 792×566（中心停靠 1:1）· 悬浮件只用圆角 + 1px 边，不用阴影/模糊</text>
 <rect x="1260.59" y="34" width="99.41" height="21" rx="10.5" fill="#354D66"/>
@@ -19,8 +19,8 @@
 <rect x="0" y="0" width="792" height="30" fill="#161618"/>
 <path d="M0 30V6q0-4 4-4h88q4 0 4 4v24z" fill="#2C2C2F"/>
 <text x="16" y="20" font-size="16" fill="#F2F4F6">场景</text>
-<g transform="translate(70 7) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
-<text x="112" y="20" font-size="16" fill="#838588">游戏</text>
+<g transform="translate(70 7) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
+<text x="112" y="20" font-size="16" fill="#9EA0A4">游戏</text>
 <line x1="0" y1="29.5" x2="792" y2="29.5" stroke="#0D0D0F" stroke-width="1"/>
 <rect x="176" y="0" width="616" height="30" fill="#161618"/>
 <rect x="0" y="30" width="792" height="536" fill="#1D1D1F"/>
@@ -1169,12 +1169,12 @@
 <polygon points="458,278 450,273.5 450,282.5" fill="#D96C6C"/>
 <line x1="404" y1="278" x2="404" y2="232" stroke="#6FBF4A" stroke-width="2"/>
 <polygon points="404,224 399.5,232 408.5,232" fill="#6FBF4A"/>
-<rect x="399" y="273" width="10" height="10" rx="1" fill="#F2F4F6" stroke="#0F1114" stroke-width="1"/>
+<rect x="400" y="274" width="8" height="8" rx="1" fill="none" stroke="#F2F4F6" stroke-width="1.2"/>
 <rect x="8" y="8" width="233.89" height="24" rx="3" fill="#161618" stroke="#39393D" stroke-width="1" opacity="0.94"/>
 <text x="16" y="24" font-size="13" fill="#D7DADD">缩放 1.00</text>
-<text x="74.55" y="24" font-size="13" fill="#838588">·</text>
+<text x="74.55" y="24" font-size="13" fill="#9EA0A4">·</text>
 <text x="86.55" y="24" font-size="13" fill="#D7DADD">x −128  y 64</text>
-<text x="162.78" y="24" font-size="13" fill="#838588">·</text>
+<text x="162.78" y="24" font-size="13" fill="#9EA0A4">·</text>
 <text x="174.78" y="24" font-size="13" fill="#D7DADD">可见 37</text>
 <rect x="586" y="8" width="198" height="30" rx="15" fill="#29292C" stroke="#39393D" stroke-width="1" opacity="0.96"/>
 <g transform="translate(593 15) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2l8 7-4.2.6 2.4 4.4-1.8 1-2.4-4.5L3.5 13z" fill="currentColor" stroke="none"/></g></g>
@@ -1190,7 +1190,7 @@
 <polygon points="24,466 20,474 28,474" fill="#6FBF4A"/>
 <line x1="24" y1="502" x2="52" y2="502" stroke="#D96C6C" stroke-width="2"/>
 <polygon points="60,502 52,498 52,506" fill="#D96C6C"/>
-<text x="30" y="518" font-size="13" fill="#838588">世界</text>
+<text x="30" y="518" font-size="13" fill="#9EA0A4">世界</text>
 </g>
 </g>
 </g>
@@ -1202,7 +1202,7 @@
 <text x="864" y="340" font-size="14" fill="#C9CED4">· 左上角纯文本 → 状态胶囊（缩放 / 坐标 / 可见数分段）</text>
 <text x="864" y="366" font-size="14" fill="#C9CED4">· 左下角新增 24px 迷你轴向（X 红 / Y 绿）</text>
 <text x="864" y="392" font-size="14" fill="#C9CED4">· 选中框四角手柄统一 6×6；主选中 1.5px accent 边</text>
-<text x="864" y="418" font-size="14" fill="#C9CED4">· Play 中状态胶囊首段 = Play World，顶部提示编辑运行世界</text>
+<text x="864" y="418" font-size="14" fill="#C9CED4">· Play 中场景画布不加自拟提示条——指示只在工具栏 / 状态栏 / 检查器横幅</text>
 <text x="40" y="772" font-size="22" fill="#F2F4F6" font-weight="700">2 · 场景视图（瓦片笔刷态）</text>
 <text x="40" y="798" font-size="14" fill="#7E858E">瓦片模式不新增面板；SceneView 内笔刷态 + 底部提示条</text>
 <text x="40" y="826" font-size="15" fill="#C9CED4">② 3×3 笔刷：悬停格 + 幽灵预览 + 提示条</text>
@@ -1211,8 +1211,8 @@
 <rect x="0" y="0" width="792" height="30" fill="#161618"/>
 <path d="M0 30V6q0-4 4-4h88q4 0 4 4v24z" fill="#2C2C2F"/>
 <text x="16" y="20" font-size="16" fill="#F2F4F6">场景</text>
-<g transform="translate(70 7) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
-<text x="112" y="20" font-size="16" fill="#838588">游戏</text>
+<g transform="translate(70 7) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
+<text x="112" y="20" font-size="16" fill="#9EA0A4">游戏</text>
 <line x1="0" y1="29.5" x2="792" y2="29.5" stroke="#0D0D0F" stroke-width="1"/>
 <rect x="176" y="0" width="616" height="30" fill="#161618"/>
 <rect x="0" y="30" width="792" height="536" fill="#1D1D1F"/>
@@ -2361,17 +2361,18 @@
 <polygon points="458,278 450,273.5 450,282.5" fill="#D96C6C"/>
 <line x1="404" y1="278" x2="404" y2="232" stroke="#6FBF4A" stroke-width="2"/>
 <polygon points="404,224 399.5,232 408.5,232" fill="#6FBF4A"/>
-<rect x="399" y="273" width="10" height="10" rx="1" fill="#F2F4F6" stroke="#0F1114" stroke-width="1"/>
+<rect x="400" y="274" width="8" height="8" rx="1" fill="none" stroke="#F2F4F6" stroke-width="1.2"/>
 <rect x="8" y="8" width="233.89" height="24" rx="3" fill="#161618" stroke="#39393D" stroke-width="1" opacity="0.94"/>
 <text x="16" y="24" font-size="13" fill="#D7DADD">缩放 1.00</text>
-<text x="74.55" y="24" font-size="13" fill="#838588">·</text>
+<text x="74.55" y="24" font-size="13" fill="#9EA0A4">·</text>
 <text x="86.55" y="24" font-size="13" fill="#D7DADD">x −128  y 64</text>
-<text x="162.78" y="24" font-size="13" fill="#838588">·</text>
+<text x="162.78" y="24" font-size="13" fill="#9EA0A4">·</text>
 <text x="174.78" y="24" font-size="13" fill="#D7DADD">可见 37</text>
-<rect x="586" y="8" width="198" height="30" rx="15" fill="#29292C" stroke="#39393D" stroke-width="1" opacity="0.96"/>
-<g transform="translate(593 15) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2l8 7-4.2.6 2.4 4.4-1.8 1-2.4-4.5L3.5 13z" fill="currentColor" stroke="none"/></g></g>
-<rect x="621" y="11" width="24" height="24" rx="3" fill="#354D66"/>
-<g transform="translate(625 15) scale(1)" color="#F2F4F6" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="2.5" x2="8" y2="13.5"/><line x1="2.5" y1="8" x2="13.5" y2="8"/><polyline points="6,4.5 8,2.5 10,4.5"/><polyline points="6,11.5 8,13.5 10,11.5"/><polyline points="4.5,6 2.5,8 4.5,10"/><polyline points="11.5,6 13.5,8 11.5,10"/></g></g>
+<rect x="554" y="8" width="230" height="30" rx="15" fill="#29292C" stroke="#39393D" stroke-width="1" opacity="0.96"/>
+<g transform="translate(561 15) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2l8 7-4.2.6 2.4 4.4-1.8 1-2.4-4.5L3.5 13z" fill="currentColor" stroke="none"/></g></g>
+<rect x="589" y="11" width="24" height="24" rx="3" fill="#354D66"/>
+<g transform="translate(593 15) scale(1)" color="#F2F4F6" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 7.5l5-5c.6-.6 1.6-.6 2.2 0s.6 1.6 0 2.2l-5 5z"/><path d="M8.5 7.5c-2.2 0-3.8 1.4-4 3.5-.1 1-.6 1.6-1.5 2 1.2.9 2.6 1.3 4 1 2-.4 3-2 3-4.5z"/></g></g>
+<g transform="translate(625 15) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="2.5" x2="8" y2="13.5"/><line x1="2.5" y1="8" x2="13.5" y2="8"/><polyline points="6,4.5 8,2.5 10,4.5"/><polyline points="6,11.5 8,13.5 10,11.5"/><polyline points="4.5,6 2.5,8 4.5,10"/><polyline points="11.5,6 13.5,8 11.5,10"/></g></g>
 <g transform="translate(657 15) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12.6 6.2A5 5 0 1 0 13 8.6"/><polyline points="12.4,2.6 12.7,6.3 9,6.2"/></g></g>
 <g transform="translate(689 15) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="9" width="4.5" height="4.5" rx="0.8"/><polyline points="8.5,2.5 13.5,2.5 13.5,7.5"/><line x1="13" y1="3" x2="8.4" y2="7.6"/></g></g>
 <line x1="713.5" y1="16" x2="713.5" y2="30" stroke="#39393D" stroke-width="1"/>
@@ -2382,14 +2383,14 @@
 <polygon points="24,466 20,474 28,474" fill="#6FBF4A"/>
 <line x1="24" y1="502" x2="52" y2="502" stroke="#D96C6C" stroke-width="2"/>
 <polygon points="60,502 52,498 52,506" fill="#D96C6C"/>
-<text x="30" y="518" font-size="13" fill="#838588">世界</text>
+<text x="30" y="518" font-size="13" fill="#9EA0A4">世界</text>
 <rect x="464" y="200" width="96" height="96" fill="#4C92D9" opacity="0.1"/>
 <rect x="464" y="200" width="96" height="96" fill="none" stroke="#4C92D9" stroke-width="1.5"/>
 <rect x="496" y="232" width="32" height="32" fill="#4E8C4A" opacity="0.45"/>
 <rect x="496" y="232" width="32" height="32" fill="none" stroke="#F2F4F6" stroke-width="1"/>
-<g transform="translate(506 240) scale(1.13)" color="#F2F4F6" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.33" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2l8 7-4.2.6 2.4 4.4-1.8 1-2.4-4.5L3.5 13z" fill="currentColor" stroke="none"/></g></g>
-<rect x="252.72" y="488" width="286.55" height="26" rx="4" fill="#161618" stroke="#39393D" stroke-width="1" opacity="0.95"/>
-<text x="396" y="506" font-size="13" fill="#D7DADD" text-anchor="middle">笔刷 3×3 · 左键绘制 · 右键擦除 · Shift 直线</text>
+<g transform="translate(506 240) scale(1.13)" color="#F2F4F6" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.33" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 7.5l5-5c.6-.6 1.6-.6 2.2 0s.6 1.6 0 2.2l-5 5z"/><path d="M8.5 7.5c-2.2 0-3.8 1.4-4 3.5-.1 1-.6 1.6-1.5 2 1.2.9 2.6 1.3 4 1 2-.4 3-2 3-4.5z"/></g></g>
+<rect x="325.98" y="488" width="140.04" height="26" rx="4" fill="#161618" stroke="#39393D" stroke-width="1" opacity="0.95"/>
+<text x="396" y="506" font-size="13" fill="#D7DADD" text-anchor="middle">左键绘制 · 右键平移</text>
 </g>
 </g>
 </g>
@@ -2398,19 +2399,21 @@
 <text x="864" y="930" font-size="14" fill="#C9CED4">· 笔画区域快照 + 连续拖拽合并的 Undo</text>
 <text x="864" y="956" font-size="14" fill="#C9CED4">· 碰撞标志编辑与流场 overlay 的既有入口</text>
 <text x="864" y="982" font-size="15" fill="#F2F4F6">变化</text>
-<text x="864" y="1008" font-size="14" fill="#C9CED4">· 笔刷态在画布底部给一条 26px 提示（可砍）</text>
-<text x="864" y="1034" font-size="14" fill="#C9CED4">· 幽灵与 hover 格共用 accent；非法落笔沿用红/黄语义</text>
-<text x="864" y="1060" font-size="14" fill="#C9CED4">· 笔刷尺寸/变体仍在瓦片面板，不在画布弹新窗</text>
+<text x="864" y="1008" font-size="14" fill="#C9CED4">· 画布底部 26px 提示条（可砍）；文案 = tilemap.paint_hint 逐字</text>
+<text x="864" y="1034" font-size="14" fill="#C9CED4">· paint_hint 键在语言包但引擎 C++ 无调用点 = 设计新增（可砍）</text>
+<text x="864" y="1060" font-size="14" fill="#C9CED4">· 工具胶囊加「笔刷」激活位（brush 图标），「移动」不再保持激活</text>
+<text x="864" y="1086" font-size="14" fill="#C9CED4">· 幽灵与 hover 格共用 accent；非法落笔沿用红/黄语义</text>
+<text x="864" y="1112" font-size="14" fill="#C9CED4">· 笔刷尺寸/变体仍在瓦片面板，不在画布弹新窗</text>
 <text x="40" y="1440" font-size="22" fill="#F2F4F6" font-weight="700">3 · 游戏视图（Play · 16:9）</text>
 <text x="40" y="1466" font-size="14" fill="#7E858E">工具栏 = 比例 + Ui 预览；画布 letterbox 居中，角标给分辨率</text>
 <text x="40" y="1494" font-size="15" fill="#C9CED4">③ Play 16:9：游戏画面 + HUD</text>
 <text x="40" y="1514" font-size="13" fill="#7E858E">Play 中 Ui 预览开关挂起（既有语义）；画面即实机</text>
 <g transform="translate(40 1526)">
 <rect x="0" y="0" width="792" height="30" fill="#161618"/>
-<text x="16" y="20" font-size="16" fill="#838588">场景</text>
+<text x="16" y="20" font-size="16" fill="#9EA0A4">场景</text>
 <path d="M80 30V6q0-4 4-4h88q4 0 4 4v24z" fill="#2C2C2F"/>
 <text x="96" y="20" font-size="16" fill="#F2F4F6">游戏</text>
-<g transform="translate(150 7) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
+<g transform="translate(150 7) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
 <line x1="0" y1="29.5" x2="792" y2="29.5" stroke="#0D0D0F" stroke-width="1"/>
 <rect x="176" y="0" width="616" height="30" fill="#161618"/>
 <rect x="0" y="30" width="792" height="536" fill="#1D1D1F"/>
@@ -2419,13 +2422,13 @@
 <rect x="0" y="0" width="792" height="536" fill="#1D1D1F"/>
 <rect x="8" y="6" width="96" height="26" rx="3" fill="#29292C"/>
 <text x="16" y="24.76" font-size="16" fill="#D7DADD">16:9</text>
-<path d="M88 16.5h8l-4 5z" fill="#838588"/>
-<text x="112" y="23" font-size="13" fill="#838588">显示比例</text>
-<text x="184" y="23" font-size="13" fill="#838588">1280×720</text>
+<path d="M88 16.5h8l-4 5z" fill="#9EA0A4"/>
+<text x="112" y="23" font-size="13" fill="#9EA0A4">显示比例</text>
+<text x="184" y="23" font-size="13" fill="#9EA0A4">1280×720</text>
 <rect x="708.63" y="7" width="75.37" height="24" rx="3" fill="#29292C"/>
-<circle cx="718.63" cy="19" r="3.5" fill="#838588"/>
+<circle cx="718.63" cy="19" r="3.5" fill="#9EA0A4"/>
 <text x="726.63" y="23" font-size="13" fill="#D7DADD">Ui 预览</text>
-<text x="694.63" y="23" font-size="13" fill="#838588" text-anchor="end">Play 时即游戏画面</text>
+<text x="694.63" y="23" font-size="13" fill="#9EA0A4" text-anchor="end">Play 时即游戏画面</text>
 <line x1="0" y1="36.5" x2="792" y2="36.5" stroke="#39393D" stroke-width="1"/>
 <rect x="0" y="37" width="792" height="499" fill="#0C0C0E"/>
 <clipPath id="clip4"><rect x="0" y="63.75" width="792" height="445.5"/></clipPath><g clip-path="url(#clip4)">
@@ -3222,9 +3225,9 @@
 <rect x="0" y="0" width="792" height="445.5" fill="#0A1622" opacity="0.28"/>
 <defs><radialGradient id="vig5" cx="50%" cy="50%" r="72%"><stop offset="0.55" stop-color="#000000" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity="0.45"/></radialGradient></defs>
 <rect x="0" y="0" width="792" height="445.5" fill="url(#vig5)"/>
-<rect x="16" y="14" width="156" height="12" rx="6" fill="#0E0F12" stroke="#000000" stroke-width="1"/>
-<rect x="17" y="15" width="132" height="10" rx="5" fill="#C94A3F"/>
-<text x="180" y="25" font-size="13" fill="#F2F4F6">84 / 100</text>
+<rect x="16" y="30" width="156" height="12" rx="6" fill="#0E0F12" stroke="#000000" stroke-width="1"/>
+<rect x="17" y="31" width="132" height="10" rx="5" fill="#C94A3F"/>
+<text x="180" y="41" font-size="13" fill="#F2F4F6">84 / 100</text>
 <text x="396" y="26" font-size="16" fill="#F2F4F6" text-anchor="middle">WAVE 3</text>
 <rect x="354" y="34" width="84" height="4" rx="2" fill="#0E0F12"/>
 <rect x="354" y="34" width="52" height="4" rx="2" fill="#4C92D9"/>
@@ -3232,10 +3235,8 @@
 <rect x="0" y="437.5" width="491.04" height="8" fill="#4C92D9"/>
 </g>
 </g>
-<rect x="681.06" y="71.75" width="102.94" height="24" rx="3" fill="#161618" stroke="#39393D" stroke-width="1" opacity="0.9"/>
-<circle cx="691.06" cy="83.75" r="3" fill="#4C92D9"/>
-<text x="699.06" y="87.75" font-size="13" fill="#F2F4F6">Play · 运行中</text>
-<text x="784" y="499.25" font-size="13" fill="#838588" text-anchor="end">1280×720 · 16:9</text>
+<text x="10" y="83.75" font-size="13" fill="#9EA0A4">键鼠输入已进入游戏（WASD / 空格）</text>
+<text x="784" y="499.25" font-size="13" fill="#9EA0A4" text-anchor="end">1280×720 · 16:9</text>
 </g>
 </g>
 </g>
@@ -3246,17 +3247,17 @@
 <text x="864" y="1650" font-size="15" fill="#F2F4F6">变化</text>
 <text x="864" y="1676" font-size="14" fill="#C9CED4">· 工具条左 = 比例下拉 + 当前分辨率；右 = Ui 预览开关</text>
 <text x="864" y="1702" font-size="14" fill="#C9CED4">· 画布右下角给 “分辨率 · 比例” 角标</text>
-<text x="864" y="1728" font-size="14" fill="#C9CED4">· Play 提示用蓝点 + 文案，不用整条横幅抢画面</text>
+<text x="864" y="1728" font-size="14" fill="#C9CED4">· Play 提示 = 画布左上 13px 灰字（vp.json 逐字；见 6 · 状态提示）</text>
 <text x="40" y="2108" font-size="22" fill="#F2F4F6" font-weight="700">4 · 游戏视图（4:3 + Ui 预览 · 编辑态）</text>
 <text x="40" y="2134" font-size="14" fill="#7E858E">两个状态可独立组合：比例只改 letterbox；Ui 预览只加文档叠层</text>
 <text x="40" y="2162" font-size="15" fill="#C9CED4">④ 4:3 letterbox + Ui 预览文档</text>
 <text x="40" y="2182" font-size="13" fill="#7E858E">编辑器特权视图；不改 Play 语义，退出 Play 即恢复</text>
 <g transform="translate(40 2194)">
 <rect x="0" y="0" width="792" height="30" fill="#161618"/>
-<text x="16" y="20" font-size="16" fill="#838588">场景</text>
+<text x="16" y="20" font-size="16" fill="#9EA0A4">场景</text>
 <path d="M80 30V6q0-4 4-4h88q4 0 4 4v24z" fill="#2C2C2F"/>
 <text x="96" y="20" font-size="16" fill="#F2F4F6">游戏</text>
-<g transform="translate(150 7) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
+<g transform="translate(150 7) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
 <line x1="0" y1="29.5" x2="792" y2="29.5" stroke="#0D0D0F" stroke-width="1"/>
 <rect x="176" y="0" width="616" height="30" fill="#161618"/>
 <rect x="0" y="30" width="792" height="536" fill="#1D1D1F"/>
@@ -3265,13 +3266,13 @@
 <rect x="0" y="0" width="792" height="536" fill="#1D1D1F"/>
 <rect x="8" y="6" width="96" height="26" rx="3" fill="#29292C"/>
 <text x="16" y="24.76" font-size="16" fill="#D7DADD">4:3</text>
-<path d="M88 16.5h8l-4 5z" fill="#838588"/>
-<text x="112" y="23" font-size="13" fill="#838588">显示比例</text>
-<text x="184" y="23" font-size="13" fill="#838588">1280×720</text>
+<path d="M88 16.5h8l-4 5z" fill="#9EA0A4"/>
+<text x="112" y="23" font-size="13" fill="#9EA0A4">显示比例</text>
+<text x="184" y="23" font-size="13" fill="#9EA0A4">1280×720</text>
 <rect x="708.63" y="7" width="75.37" height="24" rx="3" fill="#354D66" stroke="#4C92D9" stroke-width="1"/>
 <circle cx="718.63" cy="19" r="3.5" fill="#4C92D9"/>
 <text x="726.63" y="23" font-size="13" fill="#F2F4F6">Ui 预览</text>
-<text x="694.63" y="23" font-size="13" fill="#838588" text-anchor="end">Play 时即游戏画面</text>
+<text x="694.63" y="23" font-size="13" fill="#9EA0A4" text-anchor="end">Play 时即游戏画面</text>
 <line x1="0" y1="36.5" x2="792" y2="36.5" stroke="#39393D" stroke-width="1"/>
 <rect x="0" y="37" width="792" height="499" fill="#0C0C0E"/>
 <clipPath id="clip6"><rect x="63.33" y="37" width="665.33" height="499"/></clipPath><g clip-path="url(#clip6)">
@@ -3964,9 +3965,9 @@
 <rect x="0" y="0" width="665.33" height="499" fill="#0A1622" opacity="0.28"/>
 <defs><radialGradient id="vig7" cx="50%" cy="50%" r="72%"><stop offset="0.55" stop-color="#000000" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity="0.45"/></radialGradient></defs>
 <rect x="0" y="0" width="665.33" height="499" fill="url(#vig7)"/>
-<rect x="16" y="14" width="156" height="12" rx="6" fill="#0E0F12" stroke="#000000" stroke-width="1"/>
-<rect x="17" y="15" width="132" height="10" rx="5" fill="#C94A3F"/>
-<text x="180" y="25" font-size="13" fill="#F2F4F6">84 / 100</text>
+<rect x="16" y="30" width="156" height="12" rx="6" fill="#0E0F12" stroke="#000000" stroke-width="1"/>
+<rect x="17" y="31" width="132" height="10" rx="5" fill="#C94A3F"/>
+<text x="180" y="41" font-size="13" fill="#F2F4F6">84 / 100</text>
 <text x="332.67" y="26" font-size="16" fill="#F2F4F6" text-anchor="middle">WAVE 3</text>
 <rect x="290.67" y="34" width="84" height="4" rx="2" fill="#0E0F12"/>
 <rect x="290.67" y="34" width="52" height="4" rx="2" fill="#4C92D9"/>
@@ -3985,11 +3986,11 @@
 <rect x="216.67" y="288.5" width="232" height="30" rx="4" fill="#232A36" stroke="#3C4350" stroke-width="1"/>
 <text x="332.67" y="308.5" font-size="16" fill="#D7DADD" text-anchor="middle">退出到主菜单</text>
 </g>
-<rect x="589.26" y="45" width="131.41" height="24" rx="3" fill="#161618" stroke="#4C92D9" stroke-width="1" opacity="0.95"/>
-<text x="599.26" y="61" font-size="13" fill="#4C92D9">Ui 预览 · 编辑文档</text>
-<text x="720.67" y="526" font-size="13" fill="#838588" text-anchor="end">1280×720 · 4:3</text>
-<text x="31.67" y="286.5" font-size="13" fill="#838588" text-anchor="middle">letterbox</text>
-<text x="760.33" y="286.5" font-size="13" fill="#838588" text-anchor="middle">letterbox</text>
+<rect x="587.96" y="45" width="132.71" height="24" rx="3" fill="#161618" stroke="#4C92D9" stroke-width="1" opacity="0.95"/>
+<text x="597.96" y="61" font-size="13" fill="#4C92D9">UI 预览 · 编辑文档</text>
+<text x="720.67" y="526" font-size="13" fill="#9EA0A4" text-anchor="end">1280×720 · 4:3</text>
+<text x="31.67" y="286.5" font-size="13" fill="#9EA0A4" text-anchor="middle">letterbox</text>
+<text x="760.33" y="286.5" font-size="13" fill="#9EA0A4" text-anchor="middle">letterbox</text>
 </g>
 </g>
 </g>
@@ -4019,9 +4020,9 @@
 <g transform="translate(500 2900)">
 <rect x="0" y="0" width="360" height="48" rx="6" fill="#161618" stroke="#39393D" stroke-width="1"/>
 <text x="14" y="32" font-size="26" fill="#D7DADD">缩放 1.00</text>
-<text x="135.1" y="32" font-size="26" fill="#838588">·</text>
+<text x="135.1" y="32" font-size="26" fill="#9EA0A4">·</text>
 <text x="155.1" y="32" font-size="26" fill="#D7DADD">x −128  y 64</text>
-<text x="311.56" y="32" font-size="26" fill="#838588">·</text>
+<text x="311.56" y="32" font-size="26" fill="#9EA0A4">·</text>
 <text x="331.56" y="32" font-size="26" fill="#D7DADD">可见 37</text>
 </g>
 <text x="500" y="2998" font-size="13" fill="#7E858E">13px 文字 · 半透明底 + 1px 边</text>
@@ -4030,11 +4031,11 @@
 <polygon points="168,60 152,51 152,69" fill="#D96C6C"/>
 <line x1="60" y1="60" x2="60" y2="12" stroke="#6FBF4A" stroke-width="3"/>
 <polygon points="60,0 51,12 69,12" fill="#6FBF4A"/>
-<rect x="50" y="50" width="20" height="20" rx="2" fill="#F2F4F6" stroke="#0F1114" stroke-width="1"/>
+<rect x="52" y="52" width="16" height="16" rx="2" fill="none" stroke="#F2F4F6" stroke-width="2.4"/>
 <text x="176" y="56" font-size="26" fill="#D96C6C">X</text>
 <text x="44" y="8" font-size="26" fill="#6FBF4A">Y</text>
 </g>
-<text x="900" y="2998" font-size="13" fill="#7E858E">X 红 / Y 绿 · 中心 10px 方块</text>
+<text x="900" y="2998" font-size="13" fill="#7E858E">X 红 / Y 绿 · 中心 8px 空心方块</text>
 <text x="40" y="3056" font-size="13" fill="#7E858E">比例与 letterbox：只改黑边，不重建 RT 内容</text>
 <g transform="translate(40 3076)">
 <rect x="0" y="0" width="160" height="120" fill="#0C0C0E" stroke="#39393D" stroke-width="1"/>
@@ -4047,4 +4048,20 @@
 <rect x="388" y="0" width="120" height="120" rx="2" fill="#22301F"/>
 <text x="448" y="146" font-size="13" fill="#7E858E" text-anchor="middle">1:1 · letterbox</text>
 </g>
+<text x="40" y="3252" font-size="22" fill="#F2F4F6" font-weight="700">6 · 状态提示（viewport.json 逐字）</text>
+<text x="40" y="3278" font-size="14" fill="#7E858E">出视野 / 输入路由 / 点击聚焦——引擎画在视口内文本行（TextDisabled），不加胶囊</text>
+<g transform="translate(40 3304)">
+<rect x="0" y="0" width="420" height="96" rx="3" fill="#19191B" stroke="#39393D" stroke-width="1"/>
+<text x="10" y="24" font-size="13" fill="#9EA0A4">缩放 1.00x  中心 (−128, 64)  可见 0</text>
+<text x="10" y="48" font-size="13" fill="#9EA0A4">选中对象在视野外 —— 按 F 聚焦</text>
+</g>
+<g transform="translate(480 3304)">
+<rect x="0" y="0" width="420" height="96" rx="3" fill="#0C0C0E" stroke="#39393D" stroke-width="1"/>
+<text x="10" y="24" font-size="13" fill="#9EA0A4">键鼠输入已进入游戏（WASD / 空格）</text>
+</g>
+<g transform="translate(920 3304)">
+<rect x="0" y="0" width="420" height="96" rx="3" fill="#0C0C0E" stroke="#39393D" stroke-width="1"/>
+<text x="10" y="24" font-size="13" fill="#9EA0A4">点击聚焦后键鼠进游戏</text>
+</g>
+<text x="40" y="3422" font-size="13" fill="#7E858E">左：场景视图（vp.status_fmt + vp.offscreen_hint，可见 0 时出现）；中/右：游戏视图 Play 态聚焦与未聚焦两态（画布左上）。</text>
 </svg>

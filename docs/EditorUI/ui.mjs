@@ -1,17 +1,27 @@
 // Lemon 编辑器 · 统一 UI 重设计 —— 设计稿绘制库（零依赖，仅设计稿用）
-// 配色 = Editor/Tooling/Theme.h 令牌换算；字号 = 16px 主 / 13px 次级（M11 拟新增）
+// 配色 = Editor/Tooling/Theme.h 令牌换算（换算审计 + 「令牌变更」登记在 build-prototypes.mjs 的 auditTokens / 对比度表）；
+// 字号 = 16px 主 / 13px 次级（M11 已落地）。尺寸口径 = 语义尺寸表 S + 偶数栅格（D-③：尺寸照图，不强行落 4px）。
 export const FONT = "-apple-system,'PingFang SC','Helvetica Neue','Microsoft YaHei',sans-serif";
 
+// 令牌变更（相对 2026-11-29 入库稿；shell 页令牌区有标记）：
+//   bgHover #35363A → #353639（换算修正）｜selRow #263D56 → #253D56（kSelectRow α0.60 叠 bgDeep 的换算修正）
+//   textDim #838588 → #9EA0A4（D-② 对比度提亮二档：一档 #8E9093 在 bgHover 上仍只有 3.77:1，
+//     提到 #9EA0A4 后五个底色全部 ≥4.5:1（最低 bgHover 4.61）；Theme.h 仍为 #838588，批③ 回填引擎）
+//   link（新增，D-② 派生）：accent 链接落在选中 / 悬停行上时的可读版，Theme.h 无此 token（批① 登记）
 export const T = {
-  bgDeep: '#1D1D1F', bgMid: '#29292C', bgHover: '#35363A', bgActive: '#414145',
+  bgDeep: '#1D1D1F', bgMid: '#29292C', bgHover: '#353639', bgActive: '#414145',
   popup: '#1C1C1E', border: '#39393D', accent: '#4C92D9', accentDim: '#354D66',
-  selRow: '#263D56', text: '#D7DADD', textDim: '#838588', textBright: '#F2F4F6',
-  error: '#EF5858', warn: '#EFC858', ok: '#8AD591', stop: '#AD3D36',
+  selRow: '#253D56', text: '#D7DADD', textDim: '#9EA0A4', textBright: '#F2F4F6',
+  error: '#EF5858', warn: '#EFC858', ok: '#8AD591', stop: '#AD3D36', link: '#6BACEC',
   titleBg: '#161618', menuBg: '#212124', tabOn: '#2C2C2F', tabOff: '#18191B',
   tableHead: '#242427', canvas: '#19191B', grid: '#232326', gridMajor: '#2A2A2E',
   // 原型页专用（非主题）
   page: '#0F0F11', pageText: '#C9CED4', pageDim: '#7E858E',
 };
+// 强调色上的文字墨色（勾选标记 / 编号徽标同用；白字压 accent 只有 3.27:1，D-②）
+export const INK = '#0F1114';
+// Play 态提示条底色（M4.7 D3：Play 走蓝；黄只给「想编辑但被锁」的禁用告警）
+export const PLAY_BANNER_BG = '#243444';
 
 export const S = { menu: 28, toolbar: 38, tabs: 30, status: 26, pad: 8, row: 24, ctrl: 24, gap: 8 };
 
@@ -133,6 +143,15 @@ export const ICONS = {
   clock: '<circle cx="8" cy="8" r="5.6"/><polyline points="8,4.8 8,8 10.4,9.4"/>',
   dot: '<circle cx="8" cy="8" r="3" fill="currentColor" stroke="none"/>',
   filter: '<polygon points="2,3.5 14,3.5 9.3,8.6 9.3,13 6.7,11.5 6.7,8.6"/>',
+  // ---- 批⓪b 原型修订新增（16 栅格 / 1.5 描边）----
+  merge: '<path d="M2.5 4.5h3.2l3.6 7h4.2"/><path d="M2.5 11.5h11"/>',                       // 控制台「折叠」= 连续重复行合并
+  brush: '<path d="M8.5 7.5l5-5c.6-.6 1.6-.6 2.2 0s.6 1.6 0 2.2l-5 5z"/><path d="M8.5 7.5c-2.2 0-3.8 1.4-4 3.5-.1 1-.6 1.6-1.5 2 1.2.9 2.6 1.3 4 1 2-.4 3-2 3-4.5z"/>', // 场景工具胶囊「笔刷」位
+  reset: '<path d="M10.3 4A4.6 4.6 0 1 0 12.3 9.6"/><polyline points="11.8,2.2 9.6,4.1 11.8,6"/>',   // 字段级重置 ↺（InspectorPanel ResetIconButton）
+  eyeOff: '<path d="M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z"/><line x1="2.5" y1="13.5" x2="13.5" y2="2.5"/>', // 图层停用（DrawEyeIcon off = 斜线）
+  lock: '<rect x="3.5" y="7" width="9" height="6.5" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/>',            // 图层锁定
+  lockOpen: '<rect x="3.5" y="7" width="9" height="6.5" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.6-1.4"/>',     // 图层未锁（DrawLockIcon 开口）
+  chevU: '<polyline points="3.5,10 8,5.5 12.5,10"/>',
+  detach: '<rect x="2.5" y="2.5" width="4" height="4" rx="0.8"/><rect x="9.5" y="9.5" width="4" height="4" rx="0.8"/><path d="M4.5 6.5v2.2"/><path d="M4.5 12.7V11a1 1 0 0 1 1-1h1.4"/><line x1="9.4" y1="6.6" x2="6.6" y2="9.4"/>', // 脱离父级（tree 图标断链版）
   // ---- 按需窗口面板（动画状态机 / 打包）----
   state: '<rect x="2.5" y="4.5" width="11" height="7" rx="2"/><line x1="5.5" y1="8" x2="10.5" y2="8"/>',
   transition: '<path d="M2.5 11.5c1.5-5.5 7-7.5 10-4.5"/><polyline points="9.5,5 12.5,7 11,10"/>',
@@ -191,18 +210,18 @@ export function field(x, y, w, label, o = {}) {
   if (o.caret) caret(x + w - 16, y + h / 2, T.textDim);
   if (o.focused && !o.clip && !o.alignRight) line(tx + tw(label, size) + 2, y + 5, tx + tw(label, size) + 2, y + h - 5, { stroke: T.textBright, sw: 1.2 });
 }
-// 右对齐数值输入（Inspector 用）：值与单位靠右
+// 右对齐数值输入（Inspector 用）：值与单位靠右；o.disabled = 运行时字段 / 禁用态灰显
 export function numField(x, y, w, value, o = {}) {
-  const h = o.h ?? 24;
-  rect(x, y, w, h, { fill: o.fill ?? T.bgMid, r: 3, stroke: o.stroke, sw: o.sw ?? 1 });
+  const h = o.h ?? 24, dis = !!o.disabled;
+  rect(x, y, w, h, { fill: o.fill ?? (dis ? T.bgDeep : T.bgMid), r: 3, stroke: o.stroke, sw: o.sw ?? 1 });
   if (o.prefix) text(x + 7, y + h / 2 + 13 * 0.36, o.prefix, { size: 13, fill: T.textDim });
-  text(x + w - (o.suffix ? 16 : 7), y + h / 2 + 16 * 0.36, String(value), { size: o.size ?? 16, fill: o.color ?? T.text, anchor: 'end' });
+  text(x + w - (o.suffix ? 16 : 7), y + h / 2 + 16 * 0.36, String(value), { size: o.size ?? 16, fill: o.color ?? (dis ? T.textDim : T.text), anchor: 'end' });
   if (o.suffix) text(x + w - 6, y + h / 2 + 13 * 0.36, o.suffix, { size: 13, fill: T.textDim, anchor: 'end' });
 }
 export function check(x, y, label, on, o = {}) {
   const off = !!o.disabled;
   rect(x, y, 16, 16, { fill: on && !off ? T.accent : T.bgMid, r: 3, stroke: on && !off ? T.accent : T.border, sw: 1 });
-  if (on) icon('check', x + 0.5, y + 0.5, 15, off ? T.textDim : '#0F1114', 2.2);
+  if (on) icon('check', x + 0.5, y + 0.5, 15, off ? T.textDim : INK, 2.2);
   if (label) text(x + 24, y + 13, label, { size: o.size ?? 16, fill: o.color ?? T.text });
 }
 export function chip(x, y, label, o = {}) {
@@ -220,11 +239,19 @@ export function tag(x, y, label, fill = T.accentDim, col = T.textBright) {
 }
 export function badge(x, y, num) {
   circle(x, y, 11, { fill: T.accent });
-  text(x, y + 5, String(num), { anchor: 'middle', size: 13, fill: '#FFFFFF', weight: 700 });
+  text(x, y + 5, String(num), { anchor: 'middle', size: 13, fill: INK, weight: 700 });
 }
 export function callout(bx, by, num, tx, ty) {
   line(bx + (tx > bx ? 10 : -10), by + (ty > by ? 8 : -8), tx, ty, { stroke: T.accent, sw: 1, op: 0.7 });
   badge(bx, by, num);
+}
+// Play 态提示条：蓝底 + accent 点 + 亮字（检查器 Play 横幅 / 动画面板只读横幅共用；M4.7 D3）
+export function playBanner(w, label, o = {}) {
+  const h = o.h ?? 30;
+  rect(0, 0, w, h, { fill: PLAY_BANNER_BG });
+  circle(14, h / 2, 3, { fill: T.accent });
+  text(26, h / 2 + 13 * 0.36, label, { size: 13, fill: T.textBright });
+  if (o.right) text(w - 10, h / 2 + 13 * 0.36, o.right, { size: 13, fill: T.link, anchor: 'end' });
 }
 export function menu(x, y, items, w = 200) {
   const RH = 26;
@@ -265,7 +292,7 @@ export function emptyState(cx, cy, iconName, title, hint, o = {}) {
 export function menuBar(w, o = {}) {
   rect(0, 0, w, S.menu, { fill: T.titleBg });
   let x = 12;
-  for (const label of ['文件', '编辑', '资源', '游戏对象', '窗口', '帮助']) {
+  for (const label of ['文件', '编辑', '资源', '实体', '窗口', '帮助']) {
     text(x, 19, label, { size: 16, fill: T.text });
     x += tw(label, 16) + 20;
   }
@@ -318,24 +345,26 @@ export function statusBar(w, o = {}) {
     x += tw(o.project ?? '', 13) + 16;
     text(x, 18, '未打开项目', { size: 13, fill: T.error });
   }
+  // 右段：自右向左排；分隔点只画在相邻两段之间（原 seg() 给最左一段也补了个点 = 多一个前导点）
   let rx = w - 12;
   const seg = (label, color = T.textDim, size = 13) => {
     const wd = tw(label, size);
     text(rx - wd, 18, label, { size, fill: color });
     rx -= wd + 16;
-    text(rx + 8, 18, '·', { size: 13, fill: T.textDim });
-    rx -= 12;
   };
-  seg('62 FPS');
-  seg('1440×900');
+  const segDot = () => { text(rx + 8, 18, '·', { size: 13, fill: T.textDim }); rx -= 12; };
+  seg('62 FPS'); segDot();
+  seg('1440×900'); segDot();
   seg('1.0×');
-  if (o.lastBuild != null) seg(`构建 ${o.lastBuild}s`);
+  if (o.lastBuild != null) { segDot(); seg(`编译 ${o.lastBuild}s`); }
   if (o.compiling) {
+    segDot();
     const label = '编译中…';
     text(rx - tw(label, 13), 18, label, { size: 13, fill: T.warn });
     rx -= tw(label, 13) + 16;
   }
   if (o.playing) {
+    segDot();
     const label = 'Play 中';
     const cw = tw(label, 13) + 16;
     rx -= cw;

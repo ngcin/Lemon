@@ -5,15 +5,17 @@
 //       prototype-viewport.svg · prototype-diagnostics.svg · prototype-animation.svg
 //       prototype-animcontroller.svg · prototype-package.svg
 // 模块：ui.mjs（设计系统）· panels.mjs（核心面板）· animation.mjs（动画面板）· ondemand.mjs（按需窗口：动画状态机 / 打包）
-// 配色 = Editor/Tooling/Theme.h 令牌换算；字号 = 现行 16px + 拟新增 13px 次级。
+// 配色 = Editor/Tooling/Theme.h / Theme.cpp 令牌换算（auditTokens 逐项审计）+ WCAG 对比度
+// 门禁（必需配对 < 4.5:1 → 非零退出）；字号 = 16px 主 / 13px 次级（M11 已落地）。
 // 本脚本只产出设计稿，不参与引擎构建、不改任何 Editor/ 代码。
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  T, G, raw, rect, circle, line, text, tw, fit, icon, button, chip, tag, badge,
+  T, INK, G, raw, rect, circle, line, text, tw, fit, icon, button, chip, tag, badge,
   callout, menu, reset, out, sheet, pageTitle, heading, panelBox, menuBar,
   toolBar, statusBar, field, check, numField, emptyState, iconBtn, pixel, PIX,
+  playBanner,
 } from './ui.mjs';
 import {
   hierarchyBody, inspectorBody, sceneBody, gameBody, consoleBody, profilerBody,
@@ -27,6 +29,119 @@ import {
 const here = dirname(fileURLToPath(import.meta.url));
 const PAGE = 1400, M = 40, CW = PAGE - M * 2;
 const SHELL_W = 1520;
+
+// ============================================================ 令牌审计（⓪b #13）====
+// 读 Editor/Tooling/Theme.h（+ Theme.cpp 现用匿名色）浮点色 → hex，与 ui.mjs T 表逐项比对。
+// 允许的差异只有 ui.mjs 头注登记的四条：bgHover / selRow（换算修正，现已与 Theme.h 一致）、
+// textDim（D-② 提亮，Theme.h 仍 #838588 待批③回填）、link（新增 token，Theme.h 无此键）。
+// 其余任一项与换算值不符 → 生成器非零退出。
+function f2c(v) { return Math.round(v * 255); }
+function rgba2hex(r, g, b) {
+  const h = (v) => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0').toUpperCase();
+  return `#${h(r)}${h(g)}${h(b)}`;
+}
+function composite(fg, alpha, bg) { // [r,g,b] 0..1 浮点叠底
+  return [0, 1, 2].map((i) => fg[i] * alpha + bg[i] * (1 - alpha));
+}
+function parseFList(s) { return s.split(',').map((x) => parseFloat(x.trim())); }
+function auditTokens() {
+  const thPath = join(here, '../../Editor/Tooling/Theme.h');
+  const tcPath = join(here, '../../Editor/Tooling/Theme.cpp');
+  let th, tc;
+  try {
+    th = readFileSync(thPath, 'utf8');
+    tc = readFileSync(tcPath, 'utf8');
+  } catch (e) {
+    return { ok: false, lines: [`✗ 读不到 Theme 源文件（${e.message}）——审计无法进行`] };
+  }
+  const k = {};
+  for (const m of th.matchAll(/k(\w+)\{\s*([\d.eE+-]+)f?\s*,\s*([\d.eE+-]+)f?\s*,\s*([\d.eE+-]+)f?\s*(?:,\s*([\d.eE+-]+)f?\s*)?\}/g)) {
+    k[m[1]] = [parseFloat(m[2]), parseFloat(m[3]), parseFloat(m[4]), m[5] != null ? parseFloat(m[5]) : 1];
+  }
+  const cpp = {};
+  for (const m of tc.matchAll(/ImGuiCol_(\w+)\]\s*=\s*ImVec4\(([^)]+)\)/g)) cpp[m[1]] = parseFList(m[2]);
+  const need = ['BgDeep', 'BgMid', 'BgHover', 'BgActive', 'PopupBg', 'Border', 'Accent', 'AccentDim',
+    'SelectRow', 'PlayStop', 'Text', 'TextDim', 'TextBright', 'TextError', 'TextWarn', 'TextOk'];
+  const missing = need.filter((n) => !k[n]);
+  if (missing.length) return { ok: false, lines: [`✗ Theme.h 缺 token：${missing.join(', ')}`] };
+  const bgDeep = k.BgDeep;
+  const conv = {
+    bgDeep: k.BgDeep, bgMid: k.BgMid, bgHover: k.BgHover, bgActive: k.BgActive,
+    popup: composite(k.PopupBg, k.PopupBg[3], bgDeep), border: k.Border,
+    accent: k.Accent, accentDim: k.AccentDim, stop: k.PlayStop,
+    text: k.Text, textDim: k.TextDim, textBright: k.TextBright,
+    error: k.TextError, warn: k.TextWarn, ok: k.TextOk,
+    selRow: composite(k.SelectRow, k.SelectRow[3], bgDeep), // α0.60 叠 bgDeep
+  };
+  for (const [token, src] of [['titleBg', 'TitleBg'], ['menuBg', 'MenuBarBg'], ['tabOn', 'TabSelected'], ['tabOff', 'Tab'], ['tableHead', 'TableHeaderBg']]) {
+    if (!cpp[src]) return { ok: false, lines: [`✗ Theme.cpp 缺 ImGuiCol_${src}（${token}）`] };
+    conv[token] = cpp[src];
+  }
+  const allowed = {
+    bgHover: '换算修正（现应与 Theme.h 一致）',
+    selRow: '换算修正（现应与 Theme.h 一致）',
+    textDim: 'D-② 提亮，Theme.h 仍 #838588（批③回填）',
+    link: '新增 token，Theme.h 无此键（批①登记）',
+  };
+  const lines = [];
+  let bad = 0;
+  const tmap = {
+    bgDeep: T.bgDeep, bgMid: T.bgMid, bgHover: T.bgHover, bgActive: T.bgActive, popup: T.popup,
+    border: T.border, accent: T.accent, accentDim: T.accentDim, selRow: T.selRow, stop: T.stop,
+    text: T.text, textDim: T.textDim, textBright: T.textBright, error: T.error, warn: T.warn, ok: T.ok,
+    titleBg: T.titleBg, menuBg: T.menuBg, tabOn: T.tabOn, tabOff: T.tabOff, tableHead: T.tableHead,
+  };
+  for (const [name, want] of Object.entries(tmap)) {
+    const got = rgba2hex(...conv[name].map(f2c));
+    const same = got.toLowerCase() === want.toLowerCase();
+    const tag = same ? '✓' : (allowed[name] ? '≈' : '✗');
+    if (!same && !allowed[name]) bad++;
+    lines.push(`${tag} ${name.padEnd(11)} T=${want}  Theme=${got}${same ? '' : allowed[name] ? `  （登记差异：${allowed[name]}）` : '  （未登记，审计不过）'}`);
+  }
+  // link / canvas / grid / page 族：非 Theme 令牌（登记即可，不比对）
+  lines.push(`- link = ${T.link}（新增，不比对）；canvas/grid/gridMajor、page 族 = 原型页专用色，不在 Theme 审计范围`);
+  return { ok: bad === 0, lines };
+}
+
+// ============================================================ 对比度门禁（⓪b #14）====
+function srgbLin(v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+function lum(hex) {
+  const r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
+  return 0.2126 * srgbLin(r) + 0.7152 * srgbLin(g) + 0.0722 * srgbLin(b);
+}
+function contrastRatio(a, b) {
+  const l1 = Math.max(lum(a), lum(b)), l2 = Math.min(lum(a), lum(b));
+  return (l1 + 0.05) / (l2 + 0.05);
+}
+const CONTRAST_PAIRS = [
+  ['text', 'bgDeep'], ['text', 'bgMid'], ['text', 'menuBg'], ['text', 'tableHead'], ['text', 'bgHover'],
+  ['textDim', 'bgDeep'], ['textDim', 'bgMid'], ['textDim', 'menuBg'], ['textDim', 'tableHead'], ['textDim', 'bgHover'],
+  ['INK', 'accent'], ['link', 'selRow'], ['link', 'bgHover'],
+];
+const AUDIT_COLORS = { ...T, INK, link: T.link };
+function contrastAudit() {
+  const rows = [];
+  let bad = 0;
+  for (const [fg, bg] of CONTRAST_PAIRS) {
+    const r = contrastRatio(AUDIT_COLORS[fg], AUDIT_COLORS[bg]);
+    const ok = r >= 4.5;
+    if (!ok) bad++;
+    rows.push({ fg, bg, ratio: r, ok });
+  }
+  return { ok: bad === 0, rows };
+}
+const AUDIT = auditTokens();
+const CONTRAST = contrastAudit();
+console.log('== auditTokens：T 表 vs Editor/Tooling/Theme.h(+Theme.cpp) 换算 ==');
+console.log(AUDIT.lines.join('\n'));
+console.log('== WCAG 对比度（必需配对，AA ≥ 4.5:1）==');
+for (const r of CONTRAST.rows) {
+  console.log(`${r.ok ? '✓' : '✗'} ${r.fg.padEnd(8)} × ${r.bg.padEnd(10)} ${r.ratio.toFixed(2)}:1${r.ok ? '' : '  < 4.5 —— 生成器非零退出'}`);
+}
+if (!AUDIT.ok || !CONTRAST.ok) {
+  console.error('FAIL: 令牌审计 / 对比度门禁未通过');
+  process.exit(1);
+}
 
 function panelLabel(x, y, title, desc) {
   text(x, y, title, { size: 15, fill: T.pageText });
@@ -50,7 +165,7 @@ function shellSheet() {
   reset();
   const W = SHELL_W;
   pageTitle(M, 52, '编辑器整体框架 · 重设计原型',
-    'Lemon Editor UI v3 · 2026-11-27 · 状态：待确认，未编码 · 1440×900 实际尺寸 · 配色 = Theme.h 令牌（零换肤）',
+    'Lemon Editor UI v3 · 2026-11-27 定稿 · 2026-11-29 ⓪b 修订（可实现版） · 1440×900 实际尺寸 · 配色 = Theme.h 令牌（零换肤）',
     ['范围：框架 + 核心 6 面板', '配色：深灰 + 蓝', '布局：小幅增补', '落地：ImGui 优先'], 1480);
   heading(M, 128, '1 · 整体框架（1440×900 · 默认停靠比例不变）', '①–⑦ 为本稿标注；资源面板 v2 / 文件对话框沿用既有定稿，不在本次范围');
   const SY = 186;
@@ -62,8 +177,8 @@ function shellSheet() {
       G(1080, 0, () => panelBox(360, 808, [{ label: '检查器' }, { label: '瓦片面板' }], 0, () => inspectorBody(360, 778, { prefab: true })));
       G(288, 0, () => panelBox(792, 566, [{ label: '场景' }, { label: '游戏' }], 0, () => sceneBody(792, 536, {})));
       G(288, 566, () => panelBox(792, 242, [
-        { label: '控制台', badge: 1 }, { label: '资源' }, { label: '动画' }, { label: '性能分析器' },
-      ], 0, () => consoleBody(792, 212, {})));
+        { label: '性能分析器' }, { label: '控制台', badge: 1 }, { label: '资源' }, { label: '动画' },
+      ], 1, () => consoleBody(792, 212, {})));
       line(287.5, 0, 287.5, 808, { stroke: '#0D0D0F' });
       line(1080.5, 0, 1080.5, 808, { stroke: '#0D0D0F' });
       line(288, 565.5, 1080, 565.5, { stroke: '#0D0D0F' });
@@ -88,7 +203,7 @@ function shellSheet() {
     ['③', '层级 288px（20%）：场景根行 + 实体树 + 底部快捷键提示'],
     ['④', '场景/游戏 792px：页签切换；工具胶囊悬浮在画布右上角'],
     ['⑤', '检查器 360px（25%）：选中头 + 组件 + 底部常驻「添加组件」'],
-    ['⑥', '底部 242px：控制台 / 资源 / 动画 / 性能分析器（页签）'],
+    ['⑥', '底部 242px：性能分析器 / 控制台 / 资源 / 动画（页签顺序 = 默认停靠序）'],
     ['⑦', '状态栏 26px：场景脏点 · 项目 · 选中/实体/精灵 · 缩放/分辨率/FPS/编译/Play'],
   ];
   let ly = LY;
@@ -103,34 +218,60 @@ function shellSheet() {
 
   // Play 态
   const PY = ly + 4 * 28 + 92;
-  heading(M, PY, '2 · Play 态：同一框架，只换状态色与横幅', 'Stop 转红、暂停可用、Play 胶囊出现；检查器/场景的 Play 提示为蓝色系（非警告黄），见面板稿');
+  heading(M, PY, '2 · Play 态：同一框架，只换状态色与横幅', 'Stop 转红、暂停可用、Play 胶囊出现；状态栏 Play 徽与检查器横幅为蓝色系（非警告黄），见面板稿');
+  // 引擎 Play 态在工具栏行尾追画 banner.play_mode 文本（EditorAppChrome.cpp:656-661，
+  // accent 着色）——原型照键值画成工具栏下的蓝横幅行（playBanner 共用件）
   G(M, PY + 48, () => {
     menuBar(1440, { project: 'svr-test' });
     G(0, 28, () => toolBar(1440, { playing: true, paused: true, layout: '默认布局' }));
-    G(0, 78, () => statusBar(1440, { playing: true, dirty: false, project: 'svr-test', selection: 2, entities: 41, sprites: 37 }));
+    G(0, 66, () => playBanner(1440, 'PLAY MODE — 改动在 Stop 后丢弃；游戏视图聚焦时键鼠进入游戏'));
+    G(0, 96, () => statusBar(1440, { playing: true, dirty: false, project: 'svr-test', selection: 2, entities: 41, sprites: 37 }));
   });
-  text(M, PY + 48 + 104 + 24, 'Play 中布局不重排：Play/Pause/Step 永远在屏幕正中，肌肉记忆不随状态变化。', { size: 13, fill: T.pageDim });
+  text(M, PY + 48 + 122 + 24, '引擎工具栏 Play 横幅照画（chrome.json banner.play_mode）；工具栏「Play 中」胶囊 = 设计新增（D2）。', { size: 13, fill: T.pageDim });
+  text(M, PY + 48 + 122 + 46, 'Play 中布局不重排：Play/Pause/Step 永远在屏幕正中，肌肉记忆不随状态变化。', { size: 13, fill: T.pageDim });
 
   // 令牌
-  const TY = PY + 48 + 104 + 76;
-  heading(M, TY, '3 · 主题令牌（沿用 Theme.h，不换肤）', '深灰三级 + 蓝强调；本次只规定用法，不新增品牌色');
+  const TY = PY + 48 + 122 + 76;
+  heading(M, TY, '3 · 主题令牌（沿用 Theme.h，不换肤）', '深灰三级 + 蓝强调；换算逐项审计见生成器 auditTokens 输出（登记差异外全部 = Theme.h/Theme.cpp 换算值）');
   const TOKENS = [
-    ['bgDeep', '#1D1D1F', '窗口 / 面板底'], ['bgMid', '#29292C', '控件 / 输入框'], ['bgHover', '#35363A', '悬停'], ['bgActive', '#414145', '按下'], ['border', '#39393D', '分隔 / 边框'],
-    ['titleBg', '#161618', '页签条 / 状态栏'], ['menuBg', '#212124', '工具栏 / 菜单'], ['tabOn', '#2C2C2F', '激活页签'], ['tableHead', '#242427', '表头 / 分组行'], ['popup', '#1C1C1E', '提示 / 浮标'],
-    ['accent', '#4C92D9', '选中 / 链接 / Play'], ['accentDim', '#354D66', '选中底 / Play 键'], ['selRow', '#263D56', '列表选中行'], ['stop', '#AD3D36', 'Stop / 危险'], ['textBright', '#F2F4F6', '强调文本'],
-    ['text', '#D7DADD', '正文'], ['textDim', '#838588', '标签 / 次级'], ['error', '#EF5858', '错误'], ['warn', '#EFC858', '警告 / 脏点'], ['ok', '#8AD591', '成功 / 达标'],
+    ['bgDeep', T.bgDeep, '窗口 / 面板底', null], ['bgMid', T.bgMid, '控件 / 输入框', null], ['bgHover', T.bgHover, '悬停', '变更'], ['bgActive', T.bgActive, '按下', null], ['border', T.border, '分隔 / 边框', null],
+    ['titleBg', T.titleBg, '页签条 / 状态栏', null], ['menuBg', T.menuBg, '工具栏 / 菜单', null], ['tabOn', T.tabOn, '激活页签', null], ['tableHead', T.tableHead, '表头 / 分组行', null], ['popup', T.popup, '提示 / 浮标', null],
+    ['accent', T.accent, '选中 / 链接 / Play', null], ['accentDim', T.accentDim, '选中底 / Play 键', null], ['selRow', T.selRow, '列表选中行', '变更'], ['stop', T.stop, 'Stop / 危险', null], ['textBright', T.textBright, '强调文本', null],
+    ['text', T.text, '正文', null], ['textDim', T.textDim, '标签 / 次级', '变更'], ['error', T.error, '错误', null], ['warn', T.warn, '警告 / 脏点', null], ['ok', T.ok, '成功 / 达标', null],
+    ['link', T.link, 'accent 链接（选中/悬停行）', '新增'],
   ];
-  TOKENS.forEach(([name, hex, use], i) => {
+  TOKENS.forEach(([name, hex, use, mark], i) => {
     const x = M + (i % 5) * 288, y = TY + 44 + Math.floor(i / 5) * 60;
     rect(x, y, 280, 52, { fill: T.bgDeep, r: 3, stroke: T.border, sw: 0.6 });
     rect(x + 8, y + 6, 40, 40, { fill: hex, r: 3, stroke: '#000000', sw: 0.4 });
     text(x + 58, y + 22, name, { size: 13, fill: T.text });
     text(x + 58, y + 40, `${hex} · ${use}`, { size: 13, fill: T.textDim });
+    if (mark) {
+      const mw = tw(mark, 13) + 12;
+      rect(x + 280 - mw - 8, y + 8, mw, 17, { fill: mark === '新增' ? T.accentDim : '#3A3320', r: 8.5 });
+      text(x + 280 - mw - 8 + mw / 2, y + 20, mark, { size: 13, fill: mark === '新增' ? T.textBright : T.warn, anchor: 'middle' });
+    }
   });
+  text(M, TY + 44 + 5 * 60 + 20, '「变更」：bgHover #35363A→#353639、selRow #263D56→#253D56（换算修正，已与 Theme.h 一致）、textDim #838588→#9EA0A4（D-② 提亮，Theme.h 待批③回填）；「新增」：link。', { size: 13, fill: T.pageDim });
+
+  // 对比度表（⓪b #14：WCAG AA 必需配对；任一 < 4.5:1 → 生成器非零退出）
+  const CTY = TY + 44 + 5 * 60 + 52;
+  heading(M, CTY, '3b · 文字 × 底色对比度（AA ≥ 4.5:1 门禁）', '字号 13px 不变，靠 textDim 提亮达标（#8E9093 在 bgHover 上仍 3.77:1 → 提至 #9EA0A4）；计算在生成器内，逐次运行校验');
+  CONTRAST.rows.forEach((r, i) => {
+    const col = i < 7 ? 0 : 1;
+    const x = M + col * 700, y = CTY + 44 + (col === 0 ? i : i - 7) * 24;
+    rect(x, y, 660, 22, { fill: i % 2 ? T.bgMid : T.bgDeep, r: 3, op: 0.6 });
+    rect(x + 8, y + 3, 16, 16, { fill: AUDIT_COLORS[r.fg], r: 3, stroke: T.border, sw: 0.6 });
+    rect(x + 30, y + 3, 16, 16, { fill: AUDIT_COLORS[r.bg], r: 3, stroke: T.border, sw: 0.6 });
+    text(x + 56, y + 16, `${r.fg} × ${r.bg}`, { size: 13, fill: T.text });
+    text(x + 300, y + 16, `${r.ratio.toFixed(2)} : 1`, { size: 13, fill: r.ok ? T.ok : T.error });
+    text(x + 648, y + 16, r.ok ? '✓ AA' : '✗ 不过', { size: 13, fill: r.ok ? T.ok : T.error, anchor: 'end' });
+  });
+  text(M, CTY + 44 + 7 * 24 + 16, '色块 = 配对双方实际色（前 = 文字，后 = 底色）；INK / link 为 ui.mjs 派生常量，其余取 T 表。', { size: 13, fill: T.pageDim });
 
   // 字号 / 间距 / 状态
-  const SY2 = TY + 44 + 4 * 60 + 52;
-  heading(M, SY2, '4 · 字号 / 间距 / 控件状态', '两级字号、4px 栅格；控件高度统一，避免面板之间“各长各的”');
+  const SY2 = CTY + 44 + 7 * 24 + 52;
+  heading(M, SY2, '4 · 字号 / 间距 / 控件状态', '两级字号；尺寸口径 = 语义尺寸表 S + 偶数栅格（D-③，尺寸照图），控件高度统一，避免面板之间“各长各的”');
   const c1 = M, c2 = M + 470, c3 = M + 900;
   text(c1, SY2 + 42, '字号', { size: 13, fill: T.textDim });
   text(c1, SY2 + 74, 'Player · SpriteRenderer · 资源扫描完成', { size: 16, fill: T.text });
@@ -153,17 +294,17 @@ function shellSheet() {
   ];
   states.forEach(([label, fill, col, bar], i) => {
     const x = c3, y = SY2 + 58 + i * 30;
-    rect(x, y, 260, 24, { fill, r: 3, stroke: label === '焦点' ? T.accent : undefined, sw: 1.2 });
+    rect(x, y, 330, 24, { fill, r: 3, stroke: label === '焦点' ? T.accent : undefined, sw: 1.2 });
     if (bar) rect(x, y, 2, 24, { fill: T.accent, r: 1 });
     text(x + 10, y + 17, `列表行 · ${label}`, { size: 16, fill: col });
-    text(x + 190, y + 17, label === '焦点' ? '1.2px 蓝边' : label === '选中' ? '60% 蓝 + 左条' : '', { size: 13, fill: T.textDim, anchor: 'end' });
+    text(x + 320, y + 17, label === '焦点' ? '1.2px 蓝边' : label === '选中' ? '60% 蓝 + 左条' : '', { size: 13, fill: T.textDim, anchor: 'end' });
   });
 
   // 改动清单
   const CH = SY2 + 260;
   heading(M, CH, '5 · 改动清单（本稿决策点）', 'D1–D12 是实现期的检查表；标「新增」的控件都可单独砍掉而不破坏骨架');
   const D = [
-    ['D1', '框架尺寸：菜单 28 / 工具栏 38 / 页签 30 / 状态栏 26；4px 栅格'],
+    ['D1', '框架尺寸：菜单 28 / 工具栏 38 / 页签 30 / 状态栏 26；尺寸照图（语义尺寸表 + 偶数栅格，D-③）'],
     ['D2', '工具栏左段新增 撤销/重做/保存（接线既有命令，保存键带脏点）'],
     ['D3', '页签统一：激活连通面板 + 关闭 ×；控制台错误数进标题'],
     ['D4', '层级：场景根行 + 类型图标 + 悬停行操作 + 搜索结果计数'],
@@ -195,7 +336,7 @@ function hierarchySheet() {
   const PY = 190, PW = 288, PH = 808;
   panelLabel(M, 158, '① 常态', '选中 Player + Mob_03；悬停 Mob_02 露出行操作');
   G(M, PY, () => panelBox(PW, PH, [{ label: '层级' }], 0, () => hierarchyBody(PW, PH - 30, {})));
-  panelLabel(M + 312, 158, '② Play 态', '场景组 + 跨场常驻徽；编辑态行为不变');
+  panelLabel(M + 312, 158, '② Play 态', 'DDOL 置顶 → 场景组（活动 accent）→ 未分组');
   G(M + 312, PY, () => panelBox(PW, PH, [{ label: '层级' }], 0, () => hierarchyBody(PW, PH - 30, { play: true })));
   panelLabel(M + 624, 158, '③ 搜索', '祖先保形变暗；命中段 accent；结果计数');
   const searchRows = [
@@ -239,35 +380,75 @@ function hierarchySheet() {
     icon('chevD', 48, 40, 32, T.textDim, 1.5);
     icon('image', 90, 40, 32, T.accent, 1.4);
     text(138, 58, 'Player', { size: 32, fill: T.textBright });
-    icon('prefab', 258, 48, 26, T.accent, 1.2, 0.9);
     icon('plus', 504, 40, 32, T.textDim, 1.5);
     icon('more', 552, 40, 32, T.text, 1.5);
     rect(24, 84, 576, 48, { fill: T.selRow, r: 6 });
     rect(24, 84, 4, 48, { fill: T.accent, r: 2 });
     icon('chevD', 48, 100, 32, T.textDim, 1.5);
-    icon('image', 90, 100, 32, T.accent, 1.4);
+    icon('prefab', 90, 100, 32, T.accent, 1.4);
     text(138, 118, 'Player', { size: 32, fill: T.textBright });
-    icon('prefab', 258, 108, 26, T.accent, 1.2, 0.9);
     text(24, 168, '常态行', { size: 13, fill: T.pageDim });
     text(24, 188, '悬停 = bgHover；主选中 = selRow + 2px 左条；次选中 = selRow', { size: 13, fill: T.pageDim });
     text(24, 238, '缩进 12 + 14×级 · chevron 16 · 类型图标 16 · 名称 16 · 操作 16', { size: 13, fill: T.pageText });
     text(24, 264, '类型图标：精灵 / 灯光 / 相机 / 瓦片 / UI / 脚本 / Prefab', { size: 13, fill: T.pageText });
-    text(24, 290, 'Prefab 实例在名称后带 13px 链标（不占行尾操作位）', { size: 13, fill: T.pageText });
+    text(24, 290, 'Prefab 实例 = 行首 prefab 图标 accent 着色（单一标识；名称后不再加第二个链标）', { size: 13, fill: T.pageText });
     text(24, 336, '悬停操作：＋ 添加子实体 · ⋯ 菜单（创建/重命名/复制/Prefab 化/删除）', { size: 13, fill: T.pageText });
     text(24, 362, '快捷键提示行可砍：F2 / Del / Ctrl+D', { size: 13, fill: T.pageText });
     text(24, 400, '不改：拖拽父子、空区摘根、右键菜单数据、Play 场景组数据源', { size: 13, fill: T.pageDim });
   });
 
+  // 右键菜单全集（hierarchy.json 现状；图标 = 设计稿新增，文案逐字）
+  const MY = TY + 430 + 56;
+  heading(M, MY, '3 · 右键菜单全集', '引擎 hierarchy.json 现有项逐字收录，不得漏项；创建族只在「+ 创建」与空区右键');
+  const menuCard = (x, w, title, items, menuW) => {
+    G(x, MY + 52, () => {
+      rect(0, 0, w, 272, { fill: T.bgDeep, r: 3, stroke: T.border, sw: 0.6 });
+      text(16, 26, title, { size: 13, fill: T.pageDim });
+      menu(16, 40, items, menuW);
+    });
+  };
+  menuCard(M, 300, '实体行右键（node_ctx）', [
+    { label: '重命名', icon: 'pencil', hint: 'F2' }, { label: '复制', icon: 'copy', hint: 'Ctrl+D' },
+    { label: '脱离父级', icon: 'detach' }, '-',
+    { label: '创建 Prefab', icon: 'prefab' }, '-',
+    { label: '删除', icon: 'trash', danger: true, hint: 'Del' },
+  ], 232);
+  // 卡 2：创建族拆两组——「+ 创建」下拉（hier.create_*）与 空区右键
+  //（hier.ctx_create_empty / hier.ctx_create_sprite / hier.ctx_create_ui_doc 逐字）
+  G(M + 324, MY + 52, () => {
+    rect(0, 0, 300, 272, { fill: T.bgDeep, r: 3, stroke: T.border, sw: 0.6 });
+    text(16, 26, '＋ 创建（下拉）', { size: 13, fill: T.pageDim });
+    menu(16, 40, [
+      { label: '空实体', icon: 'box' }, { label: '精灵', icon: 'image' },
+      { label: 'UI 文档', icon: 'ui' },
+    ], 232);
+    text(16, 158, '空区右键', { size: 13, fill: T.pageDim });
+    menu(16, 170, [
+      { label: '创建空实体', icon: 'box' }, { label: '创建精灵', icon: 'image' },
+      { label: '创建 UI 文档', icon: 'ui' },
+    ], 232);
+  });
+  menuCard(M + 648, 300, '图层行右键（layer_ctx）', [
+    { label: '重命名', icon: 'pencil', hint: 'F2' }, { label: '复制', icon: 'copy', hint: 'Ctrl+D' },
+    { label: '移到实体之上', icon: 'chevU' }, { label: '移到实体之下', icon: 'chevD' }, '-',
+    { label: '删除', icon: 'trash', danger: true, hint: 'Del' },
+  ], 218);
+  menuCard(M + 972, 300, '瓦片地图组右键（group_ctx）', [
+    { label: '新建图层…', icon: 'plus' }, { label: '全部显示', icon: 'eye' }, { label: '全部解锁', icon: 'lockOpen' },
+  ], 190);
+
   // 说明
-  const NY = TY + 430 + 56;
-  heading(M, NY, '3 · 与当前实现的差异', '全部为视觉/入口层，不动 ECS 与拖放语义');
+  const NY = MY + 52 + 272 + 56;
+  heading(M, NY, '4 · 与当前实现的差异', '全部为视觉/入口层，不动 ECS 与拖放语义');
   bullets(M, NY + 40, [
     '· 场景根行（Grass.scene）：给树一个场景锚点；数量/脏点复用既有数据。',
     '· 类型图标按组件推导；颜色只落在图标，不染整行。',
     '· 搜索命中段 accent，祖先保形变暗；Esc 清除；计数含子级。',
-    '· Play 沿用场景组与 DDOL 合成组，只做组头 + 跨场徽。',
-    '· 行操作从“先右键”变为悬停露出 ＋/⋯；菜单与快捷键不变。',
+    '· Play 组序 = DDOL → 已装载场景 → 未分组（引擎现状）；Play 组头去图标并左移（引擎为纯文本 + 分隔线）；组头框为设计稿画法。',
+    '· 瓦片地图组 + 层行（眼睛 / 锁 / 活动徽）画进编辑态 = M12 批⑤ 现状补画。',
+    '· 行操作从“先右键”变为悬停露出 ＋/⋯；右键菜单项与快捷键不变（图标为新增）。',
     '· 空状态给两个下一步（创建 / 拖入 Prefab）。',
+    '· 场景页① 主卡不画出视野提示（其语义 = 可见 0 时才出现），以视口页「6 · 状态提示」专区呈现。',
   ], { gap: 26 });
   bullets(M + 700, NY + 40, [
     { h: '保留' },
@@ -277,7 +458,7 @@ function hierarchySheet() {
     '· 万级平铺层的 ImGuiListClipper 路径',
     '· Play 数据源 = 场景组视图（不新造数据）',
   ], { gap: 26 });
-  return sheet(PAGE, NY + 40 + 6 * 26 + 56, out(), 'Lemon 层级面板重设计原型');
+  return sheet(PAGE, NY + 40 + 9 * 26 + 56, out(), 'Lemon 层级面板重设计原型');
 }
 
 // ============================================================ 3 · Inspector ====
@@ -301,10 +482,10 @@ function inspectorSheet() {
   // 细节
   const DY = PY + 808 + 62;
   heading(M, DY, '2 · 细节状态', '脚本段、添加组件搜索、Prefab 缺失、组件悬浮菜单');
-  const TY = DY + 72, TH = 500;
-  panelLabel(M, TY - 28, '④ 脚本段展开', '槽位 = combo + ×；同类型已挂置灰');
+  const TY = DY + 72, TH = 532; // 500 时④「添加脚本」按钮半截字（评审复算 +32）
+  panelLabel(M, TY - 28, '④ 脚本段展开', '槽位 = combo + ×；(默认) 标记在字段行尾');
   G(M, TY, () => panelBox(PW, TH, [{ label: '检查器' }], 0, () => inspectorBody(PW, TH - 30, {
-    scriptsOpen: true, prefab: true, compact: true, lean: true,
+    scriptsOpen: true, scriptMenu: true, prefab: true, compact: true, lean: true,
   })));
   panelLabel(M + 384, TY - 28, '⑤ 添加组件搜索', '底部常驻按钮打开；输入即过滤');
   G(M + 384, TY, () => panelBox(PW, TH, [{ label: '检查器' }], 0, () => inspectorBody(PW, TH - 30, { prefab: true, addCompPopup: true })));
@@ -317,14 +498,14 @@ function inspectorSheet() {
   const AY = TY + TH + 62;
   heading(M, AY, '3 · 结构细则', '字段行与组件头的尺寸；全部可在 ImGui 用既有控件 + 1px 边框实现');
   G(M, AY + 40, () => {
-    rect(0, 0, 560, 300, { fill: T.bgDeep, r: 3, stroke: T.border, sw: 0.6 });
+    rect(0, 0, 560, 330, { fill: T.bgDeep, r: 3, stroke: T.border, sw: 0.6 });
     text(16, 26, '字段行（1×）', { size: 13, fill: T.pageDim });
     text(16, 58, '位置', { size: 13, fill: T.textDim });
     numField(76, 42, 128, '128', { prefix: 'X' });
     numField(212, 42, 128, '−32', { prefix: 'Y' });
     text(16, 96, '旋转', { size: 13, fill: T.textDim });
+    rect(16, 99.5, 26, 1.5, { fill: T.accent }); // label-scrub 悬停态（DragFloat 字段）
     numField(76, 80, 96, '0', { suffix: '°' });
-    check(188, 84, '像素对齐', true);
     text(16, 134, '缩放', { size: 13, fill: T.textDim });
     numField(76, 118, 128, '1.00', { prefix: 'X' });
     numField(212, 118, 128, '1.00', { prefix: 'Y' });
@@ -334,6 +515,7 @@ function inspectorSheet() {
     text(16, 234, '· 行距 6px；字段组之间 8px 分隔', { size: 13, fill: T.pageText });
     text(16, 260, '· 所有输入统一 3px 圆角 / 1px 边框 / bgMid 底', { size: 13, fill: T.pageText });
     text(16, 286, '· 焦点 = 1.2px accent 边，不改变填充色', { size: 13, fill: T.pageText });
+    text(16, 312, '· 数值标签可拖擦（label-scrub）：悬停/拖动 = 名字下 accent 下划线（图中「旋转」）', { size: 13, fill: T.pageText });
   });
   G(M + 600, AY + 40, () => {
     rect(0, 0, 720, 300, { fill: T.bgDeep, r: 3, stroke: T.border, sw: 0.6 });
@@ -359,15 +541,105 @@ function inspectorSheet() {
     text(16, 288, '选择头：类型图标 24 + 名称 16（可点改）+ id/guid 13 灰', { size: 13, fill: T.pageText });
   });
 
-  const NY = AY + 40 + 300 + 52;
+  // 控件类型全族（⓪b #4：InspectorPanel 反射控件族，每类画一个真实例子）
+  const KY = AY + 40 + 330 + 24;
+  heading(M, KY - 8, '3b · 字段控件类型', 'InspectorPanel 现有控件族各一个真实例子（组件名 / 字段名照 ComponentCatalog 注册面）');
+  G(M, KY + 36, () => {
+    rect(0, 0, 1320, 522, { fill: T.bgDeep, r: 3, stroke: T.border, sw: 0.6 }); // 15 行控件
+    const row = (i, type, note, fn, noteX = 560) => {
+      const y = 20 + i * 32;
+      text(16, y + 17, type, { size: 13, fill: T.textDim });
+      fn(y);
+      text(noteX, y + 17, note, { size: 13, fill: T.pageDim });
+    };
+    row(0, '数值 · Float（拖擦）', 'Shooter.interval · DragFloat；标签悬停/拖动 = accent 下划线', (y) => {
+      text(150, y + 16, '间隔', { size: 13, fill: T.textDim });
+      rect(150, y + 19.5, 26, 1.5, { fill: T.accent });
+      numField(230, y + 1, 96, '1.5');
+    });
+    row(1, '数值 · Int', 'Spawner.burst · DragInt', (y) => {
+      text(150, y + 16, '突发数量', { size: 13, fill: T.textDim });
+      numField(230, y + 1, 96, '13');
+    });
+    row(2, 'Bool 复选', 'Trigger2D.once · Checkbox', (y) => check(150, y + 4, '仅触发一次', false));
+    row(3, '枚举下拉', 'Light2D.type · BeginCombo（kLightTypeNames，引擎存原始名）', (y) => {
+      text(150, y + 16, '光源类型', { size: 13, fill: T.textDim });
+      field(230, y, 120, 'Point', { h: 24, caret: true });
+    });
+    row(4, '颜色', 'Light2D.color · ColorEdit4（NoInputs + AlphaBar）', (y) => {
+      text(150, y + 16, '颜色', { size: 13, fill: T.textDim });
+      rect(230, y + 1, 24, 22, { fill: '#A9CBEA', r: 3, stroke: T.border });
+      rect(262, y + 7, 80, 10, { fill: T.bgDeep, r: 2, stroke: T.border });
+      rect(262, y + 7, 62, 10, { fill: '#A9CBEA', r: 2, op: 0.85 });
+    });
+    row(5, '资产槽', 'Animator2D.clipId · ClipRef 槽（下拉 / 拖入 / 清空）', (y) => {
+      text(150, y + 16, '动画剪辑', { size: 13, fill: T.textDim });
+      rect(230, y, 220, 26, { fill: T.bgMid, r: 3, stroke: T.border });
+      icon('clip', 238, y + 5, 16, T.accent, 1.4);
+      text(262, y + 18, 'run.clip', { size: 16, fill: T.text });
+      icon('folder', 414, y + 5, 16, T.textDim, 1.5);
+      icon('close', 436, y + 5, 16, T.textDim, 1.5);
+    });
+    row(6, '实体引用', 'Chase.target · EntityRef = 只读文本 + 右键「选中该实体」（不做下拉）', (y) => {
+      text(150, y + 16, '目标', { size: 13, fill: T.textDim });
+      text(230, y + 17, 'Mob_02', { size: 16, fill: T.text });
+      text(302, y + 17, '右键：选中该实体', { size: 13, fill: T.textDim });
+    });
+    row(7, '只读（内部）', 'Meta.guid / SpriteRenderer.spriteGuid · FieldHint::Hide → TextDisabled', (y) => {
+      text(150, y + 16, 'Guid', { size: 13, fill: T.textDim });
+      text(238, y + 17, '（内部）', { size: 16, fill: T.textDim });
+    });
+    row(8, '脚本字段 默认/已覆盖', '未覆盖 =(默认) 标记（引擎 "(%s)" 半角）；编辑写档后消失 = 已覆盖', (y) => {
+      text(150, y + 16, 'moveSpeed', { size: 13, fill: T.textDim });
+      numField(230, y + 1, 96, '3.0');
+      text(334, y + 17, '(默认)', { size: 13, fill: T.textDim });
+      text(420, y + 16, 'dashSpeed', { size: 13, fill: T.textDim });
+      numField(500, y + 1, 96, '8.5');
+    }, 620);
+    row(9, 'TeamRef 下拉', 'Chase.targetTeam · BeginCombo（预览/项 =「序号 TeamName」，8 档）', (y) => {
+      text(150, y + 16, '目标队伍', { size: 13, fill: T.textDim });
+      field(230, y, 120, '1 monsters', { h: 24, caret: true });
+    });
+    row(10, '文本 · Blob24', 'Meta.tag · InputText（24 字节，超出截断 23）', (y) => {
+      text(150, y + 16, '标签', { size: 13, fill: T.textDim });
+      field(230, y, 120, 'Player', { h: 24 });
+    });
+    row(11, 'Vec2 双分量', 'Patrol.a · DragFloat2（X/Y 分量同框）', (y) => {
+      text(150, y + 16, '点 A', { size: 13, fill: T.textDim });
+      numField(230, y + 1, 96, '128', { prefix: 'X' });
+      numField(336, y + 1, 96, '−32', { prefix: 'Y' });
+    });
+    row(12, 'Double', 'IncrementalState.rate · DragScalar（%.3f）', (y) => {
+      text(150, y + 16, '速率', { size: 13, fill: T.textDim });
+      numField(230, y + 1, 96, '1.250');
+    });
+    row(13, 'Float · 度数后缀', 'Transform2D.rot · ED_DEG（弧度存储按角度编辑；后缀 TextDisabled deg）', (y) => {
+      text(150, y + 16, '旋转', { size: 13, fill: T.textDim });
+      numField(230, y + 1, 96, '30');
+      text(332, y + 17, 'deg', { size: 13, fill: T.textDim });
+    });
+    row(14, '字段级重置', 'Transform2D.pos · FieldHint::Reset（↺ 在名称列尾紧贴值框；tip = insp.reset_field_tip_fmt）', (y) => {
+      text(150, y + 16, '位置', { size: 13, fill: T.textDim });
+      icon('reset', 206, y + 5, 16, T.textDim, 1.5);
+      numField(230, y + 1, 96, '128', { prefix: 'X' });
+      numField(336, y + 1, 96, '−32', { prefix: 'Y' });
+    });
+  });
+
+  const NY = KY + 36 + 522 + 52;
   heading(M, NY, '4 · 与当前实现的差异', '零结构改动；全部落在 InspectorPanel 内部');
   bullets(M, NY + 40, [
     '· 字段标签 13px / 值 16px：表单从文本列变成键值栅格。',
     '· 组件头悬停 ⋯：把既有右键菜单显性化，不新增命令。',
-    '· 脚本段沿用 8 槽 + 同类型唯一，只统一行高与间距。',
-    '· 底部「添加组件」改搜索式列表（能力升级，不加数据）。',
+    '· SpriteRenderer.flags 按位拆具名复选框（K6，数据不动）；「按 Y 排序」勾选后图层顺序灰显。',
+    '· 「像素对齐」引擎无此字段（现状 = 网格显示 / 吸附，EditorApp.h）——D-⑤：不进 Inspector；Health 补 无敌帧 / 无敌窗口 = 现状补画。',
+    '· 脚本段沿用 8 槽 + 同类型唯一；补画 manifest 字段表与「新建脚本…」弹层（现状已有）。',
+    '· 底部「添加组件」改搜索式列表（能力升级）；列表排除已挂载与受保护组件 = 引擎现状。',
     '· 选择头增加可点改名称与 id/guid 行。',
     '· 多选只可视化“编辑主选中”，不做差异比较。',
+    '· 示例数据取舍：Health 两行双列排（引擎纵向单列）；折叠样本组件 6→5（换成真实注册面）；层级页实体树 / Play 组样本行各裁 2–3 行。',
+    '· 3b 实体引用行的行内提示「右键：选中该实体」= 设计新增（insp.select_entity 是引擎右键菜单项文案，无行内提示键）。',
+    '· 灰显态禁用框底 bgDeep 与面板同色致控件框不可见；引擎为 BeginDisabled 整控件灰显，实现批可再敲定。',
   ], { gap: 26 });
   bullets(M + 700, NY + 40, [
     { h: '保留' },
@@ -377,7 +649,7 @@ function inspectorSheet() {
     '· 动画/Clip/Prefab 资产槽的拖入与清空',
     '· 组件默认折叠记忆（按类型粘滞）',
   ], { gap: 26 });
-  return sheet(PAGE, NY + 40 + 6 * 26 + 56, out(), 'Lemon 检查器面板重设计原型');
+  return sheet(PAGE, NY + 40 + 11 * 26 + 56, out(), 'Lemon 检查器面板重设计原型');
 }
 
 // ============================================================ 4 · Viewport ====
@@ -414,7 +686,7 @@ function viewportSheet() {
     '· 左上角纯文本 → 状态胶囊（缩放 / 坐标 / 可见数分段）',
     '· 左下角新增 24px 迷你轴向（X 红 / Y 绿）',
     '· 选中框四角手柄统一 6×6；主选中 1.5px accent 边',
-    '· Play 中状态胶囊首段 = Play World，顶部提示编辑运行世界',
+    '· Play 中场景画布不加自拟提示条——指示只在工具栏 / 状态栏 / 检查器横幅',
   ], { gap: 26 });
 
   // 场景笔刷
@@ -428,7 +700,9 @@ function viewportSheet() {
     '· 笔画区域快照 + 连续拖拽合并的 Undo',
     '· 碰撞标志编辑与流场 overlay 的既有入口',
     { h: '变化' },
-    '· 笔刷态在画布底部给一条 26px 提示（可砍）',
+    '· 画布底部 26px 提示条（可砍）；文案 = tilemap.paint_hint 逐字',
+    '· paint_hint 键在语言包但引擎 C++ 无调用点 = 设计新增（可砍）',
+    '· 工具胶囊加「笔刷」激活位（brush 图标），「移动」不再保持激活',
     '· 幽灵与 hover 格共用 accent；非法落笔沿用红/黄语义',
     '· 笔刷尺寸/变体仍在瓦片面板，不在画布弹新窗',
   ], { gap: 26 });
@@ -446,7 +720,7 @@ function viewportSheet() {
     { h: '变化' },
     '· 工具条左 = 比例下拉 + 当前分辨率；右 = Ui 预览开关',
     '· 画布右下角给 “分辨率 · 比例” 角标',
-    '· Play 提示用蓝点 + 文案，不用整条横幅抢画面',
+    '· Play 提示 = 画布左上 13px 灰字（vp.json 逐字；见 6 · 状态提示）',
   ], { gap: 26 });
 
   // 游戏 4:3 + Ui 预览
@@ -485,11 +759,11 @@ function viewportSheet() {
     raw('<polygon points="168,60 152,51 152,69" fill="#D96C6C"/>');
     line(60, 60, 60, 12, { stroke: '#6FBF4A', sw: 3 });
     raw('<polygon points="60,0 51,12 69,12" fill="#6FBF4A"/>');
-    rect(50, 50, 20, 20, { fill: T.textBright, r: 2, stroke: '#0F1114', sw: 1 });
+    rect(52, 52, 16, 16, { r: 2, stroke: T.textBright, sw: 2.4 }); // 空心（不遮挡被选精灵）
     text(176, 56, 'X', { size: 26, fill: '#D96C6C' });
     text(44, 8, 'Y', { size: 26, fill: '#6FBF4A' });
   });
-  text(M + 860, DY + 138, 'X 红 / Y 绿 · 中心 10px 方块', { size: 13, fill: T.pageDim });
+  text(M + 860, DY + 138, 'X 红 / Y 绿 · 中心 8px 空心方块', { size: 13, fill: T.pageDim });
   // 比例行
   text(M, DY + 196, '比例与 letterbox：只改黑边，不重建 RT 内容', { size: 13, fill: T.pageDim });
   G(M, DY + 216, () => {
@@ -502,7 +776,24 @@ function viewportSheet() {
       x += 184;
     });
   });
-  return sheet(PAGE, DY + 400, out(), 'Lemon 场景/游戏视图重设计原型');
+
+  // 状态提示（vp.json 逐字；⓪b #9）
+  const EY = DY + 216 + 176;
+  heading(M, EY, '6 · 状态提示（viewport.json 逐字）', '出视野 / 输入路由 / 点击聚焦——引擎画在视口内文本行（TextDisabled），不加胶囊');
+  const vpHint = (x, bg, lines) => {
+    G(x, EY + 52, () => {
+      rect(0, 0, 420, 96, { fill: bg, r: 3, stroke: T.border });
+      lines.forEach(([s, dy]) => text(10, dy, s, { size: 13, fill: T.textDim }));
+    });
+  };
+  vpHint(M, T.canvas, [
+    ['缩放 1.00x  中心 (−128, 64)  可见 0', 24],
+    ['选中对象在视野外 —— 按 F 聚焦', 48],
+  ]);
+  vpHint(M + 440, '#0C0C0E', [['键鼠输入已进入游戏（WASD / 空格）', 24]]);
+  vpHint(M + 880, '#0C0C0E', [['点击聚焦后键鼠进游戏', 24]]);
+  text(M, EY + 52 + 96 + 22, '左：场景视图（vp.status_fmt + vp.offscreen_hint，可见 0 时出现）；中/右：游戏视图 Play 态聚焦与未聚焦两态（画布左上）。', { size: 13, fill: T.pageDim });
+  return sheet(PAGE, EY + 240, out(), 'Lemon 场景/游戏视图重设计原型');
 }
 
 // ============================================================ 5 · Diagnostics ====
@@ -513,7 +804,7 @@ function diagnosticsSheet() {
     ['级别 chip', '搜索（可砍）', '跳转链接', 'KPI 行'], 1360);
   const X = M, PW = 792;
   heading(M, 120, '1 · 控制台（常态）', '工具栏 36px：级别 chip 带计数 + 搜索 + 折叠/自动滚动/清空');
-  G(X, 170, () => panelBox(PW, 242, [{ label: '控制台', badge: 1 }, { label: '资源' }, { label: '动画' }, { label: '性能分析器' }], 0, () => consoleBody(PW, 212, { collapse: true })));
+  G(X, 170, () => panelBox(PW, 242, [{ label: '性能分析器' }, { label: '控制台', badge: 1 }, { label: '资源' }, { label: '动画' }], 1, () => consoleBody(PW, 212, { collapse: true })));
   bullets(X + PW + 32, 190, [
     { h: '保留' },
     '· 级别过滤 / 清空 / 自动滚动 / 连续重复折叠',
@@ -521,16 +812,17 @@ function diagnosticsSheet() {
     '· 右键复制全部 / 最近一条',
     { h: '变化' },
     '· 勾选框 → 级别 chip（计数着色：Warn 黄 / Error 红）',
-    '· 新增搜索框（可砍）；命中行内高亮',
-    '· 跳动点做成 accent 链接 + 行尾跳转图标',
+    '· 新增搜索框（可砍）；命中段高亮 + 页脚命中计数',
+    '· 折叠开关图标 = merge（连续重复行合并语义，原漏斗）',
+    '· 跳转入口唯一：行内 accent 链接（删行尾跳转图标与「跳转」字样）',
   ], { gap: 26 });
 
   heading(M, 452, '2 · 控制台（搜索 + Play 分隔）', 'Play 进入点用一条分隔行标出；搜索态显示匹配计数');
-  G(X, 502, () => panelBox(PW, 242, [{ label: '控制台', badge: 1 }, { label: '资源' }, { label: '动画' }, { label: '性能分析器' }], 0, () => consoleBody(PW, 212, {
+  G(X, 502, () => panelBox(PW, 242, [{ label: '性能分析器' }, { label: '控制台', badge: 1 }, { label: '资源' }, { label: '动画' }], 1, () => consoleBody(PW, 212, {
     query: 'Null', focused: true, playDivider: true, hint: '1 个匹配 · Enter 跳转 · Esc 清除',
     rows: [
       { t: '12:04:31', level: 'info', msg: '资源扫描完成：25 个资产，体检红字 0' },
-      { t: '12:04:41', level: 'err', msg: 'HeroController.cs:42 — NullReferenceException: target is null', link: 'Hero.cs:42', source: '跳转', sourceColor: T.accent, hover: true },
+      { t: '12:04:41', level: 'err', msg: 'HeroController.cs:42 — NullReferenceException: target is null', link: 'Hero.cs:42', hover: true },
       { t: '12:04:45', level: 'info', msg: 'TilePalette 装载 arena.tileset（47 类规则）' },
     ],
   })));
@@ -544,26 +836,26 @@ function diagnosticsSheet() {
   ], { gap: 26 });
 
   heading(M, 784, '3 · 控制台（过滤后为空）', '空态说明“为什么空 + 怎么恢复”，不显示空白列表');
-  G(X, 834, () => panelBox(PW, 242, [{ label: '控制台', badge: 1 }, { label: '资源' }, { label: '动画' }, { label: '性能分析器' }], 0, () => consoleBody(PW, 212, {
+  G(X, 834, () => panelBox(PW, 242, [{ label: '性能分析器' }, { label: '控制台', badge: 1 }, { label: '资源' }, { label: '动画' }], 1, () => consoleBody(PW, 212, {
     query: 'Null', focused: true, rows: [], emptyAt: 54,
-    emptyLabel: '当前过滤下没有日志', emptyHint: '调整级别筛选或清空搜索关键字；清空后重新产生日志',
+    emptyLabel: '当前过滤下没有日志', emptyHint: '调整级别筛选或搜索关键字',
   })));
   text(X + PW + 32, 854, '空态同时是“过滤说明”：保留搜索框与级别 chip，用户能立刻改条件。', { size: 14, fill: T.pageText });
   text(X + PW + 32, 880, '若只做最小版：砍搜索，空态仍保留。', { size: 13, fill: T.pageDim });
 
   heading(M, 1132, '4 · 性能分析器（底部停靠 242）', 'KPI 行 + 帧时间曲线 + 系统表；GC 纪律常显');
-  G(X, 1182, () => panelBox(PW, 242, [{ label: '控制台', badge: 1 }, { label: '资源' }, { label: '动画' }, { label: '性能分析器' }], 3, () => profilerBody(PW, 212, {})));
+  G(X, 1182, () => panelBox(PW, 242, [{ label: '性能分析器' }, { label: '控制台', badge: 1 }, { label: '资源' }, { label: '动画' }], 0, () => profilerBody(PW, 212, {})));
   bullets(X + PW + 32, 1202, [
     { h: 'KPI' },
     '· 帧率 / GPU / 托管分配 / 热重载（全部既有数据）',
-    '· 最右固定 Play World 徽（Play 中）',
+    '· GC / 热重载具体数值只在此行（与底部状态行去重，评审 P2）',
     { h: '表' },
     '· 系统名 / 最近 / 峰值 / 次数 + 最近列内联条',
     '· 内联条 = 同一数值的视觉辅助，不新增统计',
   ], { gap: 26 });
 
   heading(M, 1490, '5 · 性能分析器（悬浮拉高 420）', '拉高只增加曲线高度与系统行数；布局不变');
-  G(X, 1540, () => panelBox(PW, 420, [{ label: '控制台', badge: 1 }, { label: '资源' }, { label: '动画' }, { label: '性能分析器' }], 3, () => profilerBody(PW, 390, { tall: true, play: true })));
+  G(X, 1540, () => panelBox(PW, 420, [{ label: '性能分析器' }, { label: '控制台', badge: 1 }, { label: '资源' }, { label: '动画' }], 0, () => profilerBody(PW, 390, { tall: true, play: true })));
   bullets(X + PW + 32, 1560, [
     { h: '保留' },
     '· PlotLines 曲线 + avg/max 叠加文案',
@@ -573,7 +865,7 @@ function diagnosticsSheet() {
     { h: '变化' },
     '· KPI 行承担“先看什么”的角色',
     '· 系统表加内联条，扫读更快',
-    '· Play World 徽让数据源可辨',
+    '· 底部达标定性 = prof.gc_zero 逐字「（零分配 ✔）」；数值只在 KPI 行',
   ], { gap: 26 });
 
   // 细节
@@ -595,10 +887,14 @@ function diagnosticsSheet() {
     rect(0, 0, 640, 48, { fill: T.bgHover, r: 6 });
     text(12, 32, '12:04:41', { size: 26, fill: T.textDim });
     icon('err', 128, 8, 32, T.error, 1.4);
-    text(176, 32, 'NullReferenceException', { size: 26, fill: T.error });
-    icon('jump', 600, 8, 32, T.accent, 1.5);
+    // 正文起点 176→168、与链接间距 24→8：修 2× 日志行链接溢出卡右缘 ~16px（O4）
+    text(168, 32, 'NullReference', { size: 26, fill: T.link });
+    text(168 + tw('NullReference', 26), 32, 'Exception', { size: 26, fill: T.error });
+    const lx = 168 + tw('NullReferenceException', 26) + 8;
+    text(lx, 32, 'Hero.cs:42', { size: 26, fill: T.accent });
+    line(lx, 42, lx + tw('Hero.cs:42', 26), 42, { stroke: T.accent, sw: 2, op: 0.6 });
   });
-  text(M + 640, DY + 116, '日志行：时间 13 / 图标 16 / 正文 16；链接 accent + 行尾跳转', { size: 13, fill: T.pageDim });
+  text(M + 640, DY + 116, '日志行：时间 13 / 图标 16 / 正文 16；命中段高亮；跳转入口 = 行内 accent 链接（单一）', { size: 13, fill: T.pageDim });
   return sheet(PAGE, DY + 190, out(), 'Lemon 控制台与性能分析器重设计原型');
 }
 

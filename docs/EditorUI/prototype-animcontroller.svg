@@ -21,55 +21,55 @@
 <text x="32" y="22" font-size="16" fill="#F2F4F6">动画状态机</text>
 <g transform="translate(1008 9) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
 <g transform="translate(0 34)">
-<text x="8" y="23.68" font-size="13" fill="#838588">名称</text>
+<text x="8" y="23.68" font-size="13" fill="#9EA0A4">名称</text>
 <rect x="44" y="6" width="202" height="26" rx="3" fill="#29292C"/>
 <text x="52" y="24.76" font-size="16" fill="#D7DADD">hero</text>
 <rect x="966" y="6" width="66" height="26" rx="3" fill="#354D66" stroke="#4C92D9" stroke-width="1"/>
 <g transform="translate(974 11) scale(1)" color="#F2F4F6" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2.5h8.7L14 4.8v8.7H3z"/><rect x="5.3" y="2.5" width="4.7" height="3.6"/><path d="M4.8 13.5V9.2h6.4v4.3"/></g></g>
 <text x="994" y="24" font-size="16" fill="#F2F4F6">保存</text>
 <circle cx="1026" cy="11" r="3" fill="#EFC858"/>
-<text x="254" y="23.68" font-size="13" fill="#838588">entry</text>
+<text x="254" y="23.68" font-size="13" fill="#9EA0A4">entry</text>
 <rect x="290" y="6" width="140" height="26" rx="3" fill="#29292C"/>
 <text x="298" y="24.76" font-size="16" fill="#D7DADD">idle</text>
-<path d="M414 16.5h8l-4 5z" fill="#838588"/>
+<path d="M414 16.5h8l-4 5z" fill="#9EA0A4"/>
 <text x="954" y="23.68" font-size="13" fill="#EFC858" text-anchor="end">有未保存改动</text>
 <g transform="translate(10 45) scale(1)" color="#EFC858" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.6 14.4 13.4H1.6z"/><line x1="8" y1="6.2" x2="8" y2="9.6"/><circle cx="8" cy="11.6" r="0.8" fill="currentColor" stroke="none"/></g></g>
 <text x="32" y="58" font-size="13" fill="#EFC858">jump：从 entry 不可达（无入边可达——死状态）</text>
 <g transform="translate(10 67) scale(1)" color="#EFC858" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.6 14.4 13.4H1.6z"/><line x1="8" y1="6.2" x2="8" y2="9.6"/><circle cx="8" cy="11.6" r="0.8" fill="currentColor" stroke="none"/></g></g>
-<text x="32" y="80" font-size="13" fill="#EFC858">attack 的段末（exitTime）出边：集「hero.ani」绑定的 clip 为 Loop 模式——段末边沿永不触发（该 clip 改单次，或改用条件过渡）</text>
+<text x="32" y="80" font-size="13" fill="#EFC858">attack 的 Has Exit Time 过渡不会触发：集「hero.ani」绑定的 clip 为 Loop 模式（改为单次，或改用条件过渡）</text>
 <g transform="translate(8 86)">
 <rect x="0" y="0" width="594" height="552" fill="#19191B"/>
 <path d="M16 16h0.01M48 16h0.01M80 16h0.01M112 16h0.01M144 16h0.01M176 16h0.01M208 16h0.01M240 16h0.01M272 16h0.01M304 16h0.01M336 16h0.01M368 16h0.01M400 16h0.01M432 16h0.01M464 16h0.01M496 16h0.01M528 16h0.01M560 16h0.01M592 16h0.01M16 48h0.01M48 48h0.01M80 48h0.01M112 48h0.01M144 48h0.01M176 48h0.01M208 48h0.01M240 48h0.01M272 48h0.01M304 48h0.01M336 48h0.01M368 48h0.01M400 48h0.01M432 48h0.01M464 48h0.01M496 48h0.01M528 48h0.01M560 48h0.01M592 48h0.01M16 80h0.01M48 80h0.01M80 80h0.01M112 80h0.01M144 80h0.01M176 80h0.01M208 80h0.01M240 80h0.01M272 80h0.01M304 80h0.01M336 80h0.01M368 80h0.01M400 80h0.01M432 80h0.01M464 80h0.01M496 80h0.01M528 80h0.01M560 80h0.01M592 80h0.01M16 112h0.01M48 112h0.01M80 112h0.01M112 112h0.01M144 112h0.01M176 112h0.01M208 112h0.01M240 112h0.01M272 112h0.01M304 112h0.01M336 112h0.01M368 112h0.01M400 112h0.01M432 112h0.01M464 112h0.01M496 112h0.01M528 112h0.01M560 112h0.01M592 112h0.01M16 144h0.01M48 144h0.01M80 144h0.01M112 144h0.01M144 144h0.01M176 144h0.01M208 144h0.01M240 144h0.01M272 144h0.01M304 144h0.01M336 144h0.01M368 144h0.01M400 144h0.01M432 144h0.01M464 144h0.01M496 144h0.01M528 144h0.01M560 144h0.01M592 144h0.01M16 176h0.01M48 176h0.01M80 176h0.01M112 176h0.01M144 176h0.01M176 176h0.01M208 176h0.01M240 176h0.01M272 176h0.01M304 176h0.01M336 176h0.01M368 176h0.01M400 176h0.01M432 176h0.01M464 176h0.01M496 176h0.01M528 176h0.01M560 176h0.01M592 176h0.01M16 208h0.01M48 208h0.01M80 208h0.01M112 208h0.01M144 208h0.01M176 208h0.01M208 208h0.01M240 208h0.01M272 208h0.01M304 208h0.01M336 208h0.01M368 208h0.01M400 208h0.01M432 208h0.01M464 208h0.01M496 208h0.01M528 208h0.01M560 208h0.01M592 208h0.01M16 240h0.01M48 240h0.01M80 240h0.01M112 240h0.01M144 240h0.01M176 240h0.01M208 240h0.01M240 240h0.01M272 240h0.01M304 240h0.01M336 240h0.01M368 240h0.01M400 240h0.01M432 240h0.01M464 240h0.01M496 240h0.01M528 240h0.01M560 240h0.01M592 240h0.01M16 272h0.01M48 272h0.01M80 272h0.01M112 272h0.01M144 272h0.01M176 272h0.01M208 272h0.01M240 272h0.01M272 272h0.01M304 272h0.01M336 272h0.01M368 272h0.01M400 272h0.01M432 272h0.01M464 272h0.01M496 272h0.01M528 272h0.01M560 272h0.01M592 272h0.01M16 304h0.01M48 304h0.01M80 304h0.01M112 304h0.01M144 304h0.01M176 304h0.01M208 304h0.01M240 304h0.01M272 304h0.01M304 304h0.01M336 304h0.01M368 304h0.01M400 304h0.01M432 304h0.01M464 304h0.01M496 304h0.01M528 304h0.01M560 304h0.01M592 304h0.01M16 336h0.01M48 336h0.01M80 336h0.01M112 336h0.01M144 336h0.01M176 336h0.01M208 336h0.01M240 336h0.01M272 336h0.01M304 336h0.01M336 336h0.01M368 336h0.01M400 336h0.01M432 336h0.01M464 336h0.01M496 336h0.01M528 336h0.01M560 336h0.01M592 336h0.01M16 368h0.01M48 368h0.01M80 368h0.01M112 368h0.01M144 368h0.01M176 368h0.01M208 368h0.01M240 368h0.01M272 368h0.01M304 368h0.01M336 368h0.01M368 368h0.01M400 368h0.01M432 368h0.01M464 368h0.01M496 368h0.01M528 368h0.01M560 368h0.01M592 368h0.01M16 400h0.01M48 400h0.01M80 400h0.01M112 400h0.01M144 400h0.01M176 400h0.01M208 400h0.01M240 400h0.01M272 400h0.01M304 400h0.01M336 400h0.01M368 400h0.01M400 400h0.01M432 400h0.01M464 400h0.01M496 400h0.01M528 400h0.01M560 400h0.01M592 400h0.01M16 432h0.01M48 432h0.01M80 432h0.01M112 432h0.01M144 432h0.01M176 432h0.01M208 432h0.01M240 432h0.01M272 432h0.01M304 432h0.01M336 432h0.01M368 432h0.01M400 432h0.01M432 432h0.01M464 432h0.01M496 432h0.01M528 432h0.01M560 432h0.01M592 432h0.01M16 464h0.01M48 464h0.01M80 464h0.01M112 464h0.01M144 464h0.01M176 464h0.01M208 464h0.01M240 464h0.01M272 464h0.01M304 464h0.01M336 464h0.01M368 464h0.01M400 464h0.01M432 464h0.01M464 464h0.01M496 464h0.01M528 464h0.01M560 464h0.01M592 464h0.01M16 496h0.01M48 496h0.01M80 496h0.01M112 496h0.01M144 496h0.01M176 496h0.01M208 496h0.01M240 496h0.01M272 496h0.01M304 496h0.01M336 496h0.01M368 496h0.01M400 496h0.01M432 496h0.01M464 496h0.01M496 496h0.01M528 496h0.01M560 496h0.01M592 496h0.01M16 528h0.01M48 528h0.01M80 528h0.01M112 528h0.01M144 528h0.01M176 528h0.01M208 528h0.01M240 528h0.01M272 528h0.01M304 528h0.01M336 528h0.01M368 528h0.01M400 528h0.01M432 528h0.01M464 528h0.01M496 528h0.01M528 528h0.01M560 528h0.01M592 528h0.01" fill="none" stroke="#2A2A2E" stroke-width="2" stroke-linecap="round"/>
 <clipPath id="clip1"><rect x="0" y="0" width="594" height="552"/></clipPath><g clip-path="url(#clip1)">
 <g transform="translate(0 0)">
-<line x1="280" y1="84" x2="280" y2="170" stroke="#838588" stroke-width="1.5"/>
-<path d="M280 131.95L275.5 122.95L284.5 122.95z" fill="#838588"/>
+<line x1="280" y1="84" x2="280" y2="170" stroke="#9EA0A4" stroke-width="1.5"/>
+<path d="M280 131.95L275.5 122.95L284.5 122.95z" fill="#9EA0A4"/>
 <rect x="198.64" y="105" width="75.36" height="18" rx="3" fill="#19191B" stroke="#39393D" stroke-width="1"/>
 <text x="205.64" y="118" font-size="13" fill="#D7DADD">speed&gt;0.1</text>
-<line x1="300" y1="170" x2="300" y2="84" stroke="#838588" stroke-width="1.5"/>
-<path d="M300 122.05L304.5 131.05L295.5 131.05z" fill="#838588"/>
+<line x1="300" y1="170" x2="300" y2="84" stroke="#9EA0A4" stroke-width="1.5"/>
+<path d="M300 122.05L304.5 131.05L295.5 131.05z" fill="#9EA0A4"/>
 <rect x="306" y="105" width="75.36" height="18" rx="3" fill="#19191B" stroke="#39393D" stroke-width="1"/>
 <text x="313" y="118" font-size="13" fill="#D7DADD">speed&lt;0.1</text>
-<line x1="373.2" y1="180.43" x2="423.2" y2="163.52" stroke="#838588" stroke-width="1.5"/>
-<path d="M402.89 170.39L395.81 177.53L392.92 169.01z" fill="#838588"/>
+<line x1="373.2" y1="180.43" x2="423.2" y2="163.52" stroke="#9EA0A4" stroke-width="1.5"/>
+<path d="M402.89 170.39L395.81 177.53L392.92 169.01z" fill="#9EA0A4"/>
 <rect x="404.2" y="185.97" width="56.9" height="18" rx="3" fill="#19191B" stroke="#39393D" stroke-width="1"/>
 <text x="411.2" y="198.97" font-size="13" fill="#D7DADD">attack</text>
-<line x1="416.8" y1="144.57" x2="366.8" y2="161.48" stroke="#838588" stroke-width="1.5"/>
-<path d="M387.11 154.61L394.19 147.47L397.08 155.99z" fill="#838588"/>
-<rect x="327.8" y="131.03" width="40" height="18" rx="3" fill="#19191B" stroke="#39393D" stroke-width="1"/>
-<text x="334.8" y="144.03" font-size="13" fill="#D7DADD">段末</text>
-<line x1="104.53" y1="210" x2="250.05" y2="312" stroke="#838588" stroke-width="1.5"/>
-<path d="M181.35 263.84L171.39 262.36L176.56 254.99z" fill="#838588"/>
+<line x1="416.8" y1="144.57" x2="366.8" y2="161.48" stroke="#9EA0A4" stroke-width="1.5"/>
+<path d="M387.11 154.61L394.19 147.47L397.08 155.99z" fill="#9EA0A4"/>
+<rect x="327.8" y="131.03" width="104.09" height="18" rx="3" fill="#19191B" stroke="#39393D" stroke-width="1"/>
+<text x="334.8" y="144.03" font-size="13" fill="#D7DADD">Has Exit Time</text>
+<line x1="104.53" y1="210" x2="250.05" y2="312" stroke="#9EA0A4" stroke-width="1.5"/>
+<path d="M181.35 263.84L171.39 262.36L176.56 254.99z" fill="#9EA0A4"/>
 <rect x="183.29" y="239" width="42.6" height="18" rx="3" fill="#19191B" stroke="#39393D" stroke-width="1"/>
 <text x="190.29" y="252" font-size="13" fill="#D7DADD">hurt</text>
-<line x1="132.53" y1="210" x2="420.85" y2="312" stroke="#838588" stroke-width="1.5"/>
-<path d="M281.36 262.65L271.37 263.89L274.38 255.41z" fill="#838588"/>
+<line x1="132.53" y1="210" x2="420.85" y2="312" stroke="#9EA0A4" stroke-width="1.5"/>
+<path d="M281.36 262.65L271.37 263.89L274.38 255.41z" fill="#9EA0A4"/>
 <rect x="152.69" y="205" width="48.97" height="18" rx="3" fill="#19191B" stroke="#39393D" stroke-width="1"/>
 <text x="159.69" y="218" font-size="13" fill="#D7DADD">hp&lt;=0</text>
-<line x1="290" y1="312" x2="290" y2="226" stroke="#838588" stroke-width="1.5"/>
-<path d="M290 264.05L294.5 273.05L285.5 273.05z" fill="#838588"/>
-<rect x="296" y="247" width="40" height="18" rx="3" fill="#19191B" stroke="#39393D" stroke-width="1"/>
-<text x="303" y="260" font-size="13" fill="#D7DADD">段末</text>
+<line x1="290" y1="312" x2="290" y2="226" stroke="#9EA0A4" stroke-width="1.5"/>
+<path d="M290 264.05L294.5 273.05L285.5 273.05z" fill="#9EA0A4"/>
+<rect x="296" y="247" width="104.09" height="18" rx="3" fill="#19191B" stroke="#39393D" stroke-width="1"/>
+<text x="303" y="260" font-size="13" fill="#D7DADD">Has Exit Time</text>
 <rect x="210" y="28" width="160" height="56" rx="6" fill="#29292C" stroke="#39393D" stroke-width="1" opacity="1"/>
 <text x="220" y="61.76" font-size="16" fill="#D7DADD" opacity="1">idle</text>
 <g transform="translate(308 34) scale(0.88)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.71" stroke-linecap="round" stroke-linejoin="round"><line x1="2.5" y1="8" x2="9" y2="8"/><polyline points="6,4.5 9.5,8 6,11.5"/><line x1="13" y1="3" x2="13" y2="13"/></g></g>
@@ -89,15 +89,15 @@
 <text x="430" y="345.76" font-size="16" fill="#D7DADD" opacity="1">dead</text>
 <text x="428" y="362" font-size="13" fill="#EFC858" opacity="1">终</text>
 <rect x="420" y="440" width="160" height="56" rx="6" fill="#29292C" stroke="#39393D" stroke-width="1" opacity="0.55"/>
-<text x="430" y="473.76" font-size="16" fill="#838588" opacity="0.85">jump</text>
+<text x="430" y="473.76" font-size="16" fill="#9EA0A4" opacity="0.85">jump</text>
 <rect x="16" y="170" width="120" height="40" rx="6" fill="#242427" stroke="#39393D" stroke-width="1" stroke-dasharray="4 3"/>
 <g transform="translate(26 182) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h4"/><path d="M7 8c2.5 0 2.5-4 5.5-4"/><path d="M7 8c2.5 0 2.5 4 5.5 4"/><polyline points="10,1.5 12.5,4 10,6.5"/><polyline points="10,9.5 12.5,12 10,14.5"/></g></g>
 <text x="48" y="195.76" font-size="16" fill="#D7DADD">任意</text>
 </g>
 </g>
 <rect x="540.49" y="522" width="45.51" height="22" rx="3" fill="#161618" stroke="#39393D" stroke-width="1" opacity="0.94"/>
-<text x="578" y="538" font-size="13" fill="#838588" text-anchor="end">100%</text>
-<text x="8" y="538" font-size="13" fill="#838588">中键拖动平移 · 滚轮缩放 · F 适配视图 · 右键菜单</text>
+<text x="578" y="538" font-size="13" fill="#9EA0A4" text-anchor="end">100%</text>
+<text x="8" y="538" font-size="13" fill="#9EA0A4">中键拖动平移 · 滚轮缩放 · F 适配视图 · 右键菜单</text>
 </g>
 <g transform="translate(610 86)">
 <rect x="0" y="0" width="422" height="552" fill="#1D1D1F"/>
@@ -113,15 +113,15 @@
 <rect x="8" y="108" width="16" height="16" rx="3" fill="#29292C" stroke="#39393D" stroke-width="1"/>
 <text x="32" y="121" font-size="16" fill="#D7DADD">终态</text>
 <line x1="8" y1="134.5" x2="414" y2="134.5" stroke="#39393D" stroke-width="1" opacity="0.7"/>
-<text x="8" y="156" font-size="13" fill="#838588">过渡</text>
-<text x="414" y="156" font-size="13" fill="#838588" text-anchor="end">2</text>
-<rect x="4" y="164" width="414" height="24" fill="#35363A"/>
-<g transform="translate(8 168) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 11.5c1.5-5.5 7-7.5 10-4.5"/><polyline points="9.5,5 12.5,7 11,10"/></g></g>
+<text x="8" y="156" font-size="13" fill="#9EA0A4">过渡</text>
+<text x="414" y="156" font-size="13" fill="#9EA0A4" text-anchor="end">2</text>
+<rect x="4" y="164" width="414" height="24" fill="#353639"/>
+<g transform="translate(8 168) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 11.5c1.5-5.5 7-7.5 10-4.5"/><polyline points="9.5,5 12.5,7 11,10"/></g></g>
 <text x="30" y="181" font-size="16" fill="#D7DADD">idle</text>
-<text x="414" y="180" font-size="13" fill="#838588" text-anchor="end">speed&lt;0.1</text>
-<g transform="translate(8 192) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 11.5c1.5-5.5 7-7.5 10-4.5"/><polyline points="9.5,5 12.5,7 11,10"/></g></g>
+<text x="414" y="180" font-size="13" fill="#9EA0A4" text-anchor="end">speed&lt;0.1</text>
+<g transform="translate(8 192) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 11.5c1.5-5.5 7-7.5 10-4.5"/><polyline points="9.5,5 12.5,7 11,10"/></g></g>
 <text x="30" y="205" font-size="16" fill="#D7DADD">attack</text>
-<text x="414" y="204" font-size="13" fill="#838588" text-anchor="end">attack</text>
+<text x="414" y="204" font-size="13" fill="#9EA0A4" text-anchor="end">attack</text>
 <rect x="8" y="216" width="74.27" height="24" rx="3" fill="#29292C"/>
 <g transform="translate(16 220) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></g></g>
 <text x="38" y="232.68" font-size="13" fill="#D7DADD">+ 过渡</text>
@@ -155,34 +155,34 @@
 <path d="M16 16h0.01M48 16h0.01M80 16h0.01M112 16h0.01M144 16h0.01M176 16h0.01M208 16h0.01M240 16h0.01M272 16h0.01M304 16h0.01M336 16h0.01M368 16h0.01M16 48h0.01M48 48h0.01M80 48h0.01M112 48h0.01M144 48h0.01M176 48h0.01M208 48h0.01M240 48h0.01M272 48h0.01M304 48h0.01M336 48h0.01M368 48h0.01M16 80h0.01M48 80h0.01M80 80h0.01M112 80h0.01M144 80h0.01M176 80h0.01M208 80h0.01M240 80h0.01M272 80h0.01M304 80h0.01M336 80h0.01M368 80h0.01M16 112h0.01M48 112h0.01M80 112h0.01M112 112h0.01M144 112h0.01M176 112h0.01M208 112h0.01M240 112h0.01M272 112h0.01M304 112h0.01M336 112h0.01M368 112h0.01M16 144h0.01M48 144h0.01M80 144h0.01M112 144h0.01M144 144h0.01M176 144h0.01M208 144h0.01M240 144h0.01M272 144h0.01M304 144h0.01M336 144h0.01M368 144h0.01M16 176h0.01M48 176h0.01M80 176h0.01M112 176h0.01M144 176h0.01M176 176h0.01M208 176h0.01M240 176h0.01M272 176h0.01M304 176h0.01M336 176h0.01M368 176h0.01M16 208h0.01M48 208h0.01M80 208h0.01M112 208h0.01M144 208h0.01M176 208h0.01M208 208h0.01M240 208h0.01M272 208h0.01M304 208h0.01M336 208h0.01M368 208h0.01M16 240h0.01M48 240h0.01M80 240h0.01M112 240h0.01M144 240h0.01M176 240h0.01M208 240h0.01M240 240h0.01M272 240h0.01M304 240h0.01M336 240h0.01M368 240h0.01M16 272h0.01M48 272h0.01M80 272h0.01M112 272h0.01M144 272h0.01M176 272h0.01M208 272h0.01M240 272h0.01M272 272h0.01M304 272h0.01M336 272h0.01M368 272h0.01M16 304h0.01M48 304h0.01M80 304h0.01M112 304h0.01M144 304h0.01M176 304h0.01M208 304h0.01M240 304h0.01M272 304h0.01M304 304h0.01M336 304h0.01M368 304h0.01M16 336h0.01M48 336h0.01M80 336h0.01M112 336h0.01M144 336h0.01M176 336h0.01M208 336h0.01M240 336h0.01M272 336h0.01M304 336h0.01M336 336h0.01M368 336h0.01M16 368h0.01M48 368h0.01M80 368h0.01M112 368h0.01M144 368h0.01M176 368h0.01M208 368h0.01M240 368h0.01M272 368h0.01M304 368h0.01M336 368h0.01M368 368h0.01M16 400h0.01M48 400h0.01M80 400h0.01M112 400h0.01M144 400h0.01M176 400h0.01M208 400h0.01M240 400h0.01M272 400h0.01M304 400h0.01M336 400h0.01M368 400h0.01M16 432h0.01M48 432h0.01M80 432h0.01M112 432h0.01M144 432h0.01M176 432h0.01M208 432h0.01M240 432h0.01M272 432h0.01M304 432h0.01M336 432h0.01M368 432h0.01" fill="none" stroke="#2A2A2E" stroke-width="2" stroke-linecap="round"/>
 <clipPath id="clip3"><rect x="0" y="0" width="384" height="440"/></clipPath><g clip-path="url(#clip3)">
 <g transform="translate(-200 0)">
-<line x1="280" y1="84" x2="280" y2="170" stroke="#838588" stroke-width="1.5"/>
-<path d="M280 131.95L275.5 122.95L284.5 122.95z" fill="#838588"/>
+<line x1="280" y1="84" x2="280" y2="170" stroke="#9EA0A4" stroke-width="1.5"/>
+<path d="M280 131.95L275.5 122.95L284.5 122.95z" fill="#9EA0A4"/>
 <rect x="198.64" y="105" width="75.36" height="18" rx="3" fill="#19191B" stroke="#39393D" stroke-width="1"/>
 <text x="205.64" y="118" font-size="13" fill="#D7DADD">speed&gt;0.1</text>
-<line x1="300" y1="170" x2="300" y2="84" stroke="#838588" stroke-width="1.5"/>
-<path d="M300 122.05L304.5 131.05L295.5 131.05z" fill="#838588"/>
+<line x1="300" y1="170" x2="300" y2="84" stroke="#9EA0A4" stroke-width="1.5"/>
+<path d="M300 122.05L304.5 131.05L295.5 131.05z" fill="#9EA0A4"/>
 <rect x="306" y="105" width="75.36" height="18" rx="3" fill="#19191B" stroke="#39393D" stroke-width="1"/>
 <text x="313" y="118" font-size="13" fill="#D7DADD">speed&lt;0.1</text>
 <line x1="373.2" y1="180.43" x2="423.2" y2="163.52" stroke="#4C92D9" stroke-width="2.5"/>
 <path d="M403.93 170.04L395.28 178.77L391.75 168.35z" fill="#4C92D9"/>
 <rect x="404.2" y="185.97" width="56.9" height="18" rx="3" fill="#19191B" stroke="#4C92D9" stroke-width="1"/>
 <text x="411.2" y="198.97" font-size="13" fill="#F2F4F6">attack</text>
-<line x1="416.8" y1="144.57" x2="366.8" y2="161.48" stroke="#838588" stroke-width="1.5"/>
-<path d="M387.11 154.61L394.19 147.47L397.08 155.99z" fill="#838588"/>
-<rect x="327.8" y="131.03" width="40" height="18" rx="3" fill="#19191B" stroke="#39393D" stroke-width="1"/>
-<text x="334.8" y="144.03" font-size="13" fill="#D7DADD">段末</text>
-<line x1="104.53" y1="210" x2="250.05" y2="312" stroke="#838588" stroke-width="1.5"/>
-<path d="M181.35 263.84L171.39 262.36L176.56 254.99z" fill="#838588"/>
+<line x1="416.8" y1="144.57" x2="366.8" y2="161.48" stroke="#9EA0A4" stroke-width="1.5"/>
+<path d="M387.11 154.61L394.19 147.47L397.08 155.99z" fill="#9EA0A4"/>
+<rect x="327.8" y="131.03" width="104.09" height="18" rx="3" fill="#19191B" stroke="#39393D" stroke-width="1"/>
+<text x="334.8" y="144.03" font-size="13" fill="#D7DADD">Has Exit Time</text>
+<line x1="104.53" y1="210" x2="250.05" y2="312" stroke="#9EA0A4" stroke-width="1.5"/>
+<path d="M181.35 263.84L171.39 262.36L176.56 254.99z" fill="#9EA0A4"/>
 <rect x="183.29" y="239" width="42.6" height="18" rx="3" fill="#19191B" stroke="#39393D" stroke-width="1"/>
 <text x="190.29" y="252" font-size="13" fill="#D7DADD">hurt</text>
-<line x1="132.53" y1="210" x2="420.85" y2="312" stroke="#838588" stroke-width="1.5"/>
-<path d="M281.36 262.65L271.37 263.89L274.38 255.41z" fill="#838588"/>
+<line x1="132.53" y1="210" x2="420.85" y2="312" stroke="#9EA0A4" stroke-width="1.5"/>
+<path d="M281.36 262.65L271.37 263.89L274.38 255.41z" fill="#9EA0A4"/>
 <rect x="152.69" y="205" width="48.97" height="18" rx="3" fill="#19191B" stroke="#39393D" stroke-width="1"/>
 <text x="159.69" y="218" font-size="13" fill="#D7DADD">hp&lt;=0</text>
-<line x1="290" y1="312" x2="290" y2="226" stroke="#838588" stroke-width="1.5"/>
-<path d="M290 264.05L294.5 273.05L285.5 273.05z" fill="#838588"/>
-<rect x="296" y="247" width="40" height="18" rx="3" fill="#19191B" stroke="#39393D" stroke-width="1"/>
-<text x="303" y="260" font-size="13" fill="#D7DADD">段末</text>
+<line x1="290" y1="312" x2="290" y2="226" stroke="#9EA0A4" stroke-width="1.5"/>
+<path d="M290 264.05L294.5 273.05L285.5 273.05z" fill="#9EA0A4"/>
+<rect x="296" y="247" width="104.09" height="18" rx="3" fill="#19191B" stroke="#39393D" stroke-width="1"/>
+<text x="303" y="260" font-size="13" fill="#D7DADD">Has Exit Time</text>
 <rect x="210" y="28" width="160" height="56" rx="6" fill="#29292C" stroke="#39393D" stroke-width="1" opacity="1"/>
 <text x="220" y="61.76" font-size="16" fill="#D7DADD" opacity="1">idle</text>
 <g transform="translate(308 34) scale(0.88)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.71" stroke-linecap="round" stroke-linejoin="round"><line x1="2.5" y1="8" x2="9" y2="8"/><polyline points="6,4.5 9.5,8 6,11.5"/><line x1="13" y1="3" x2="13" y2="13"/></g></g>
@@ -198,37 +198,37 @@
 <text x="430" y="345.76" font-size="16" fill="#D7DADD" opacity="1">dead</text>
 <text x="428" y="362" font-size="13" fill="#EFC858" opacity="1">终</text>
 <rect x="420" y="440" width="160" height="56" rx="6" fill="#29292C" stroke="#39393D" stroke-width="1" opacity="0.55"/>
-<text x="430" y="473.76" font-size="16" fill="#838588" opacity="0.85">jump</text>
+<text x="430" y="473.76" font-size="16" fill="#9EA0A4" opacity="0.85">jump</text>
 <rect x="16" y="170" width="120" height="40" rx="6" fill="#242427" stroke="#39393D" stroke-width="1" stroke-dasharray="4 3"/>
 <g transform="translate(26 182) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h4"/><path d="M7 8c2.5 0 2.5-4 5.5-4"/><path d="M7 8c2.5 0 2.5 4 5.5 4"/><polyline points="10,1.5 12.5,4 10,6.5"/><polyline points="10,9.5 12.5,12 10,14.5"/></g></g>
 <text x="48" y="195.76" font-size="16" fill="#D7DADD">任意</text>
 </g>
 </g>
 <rect x="330.49" y="410" width="45.51" height="22" rx="3" fill="#161618" stroke="#39393D" stroke-width="1" opacity="0.94"/>
-<text x="368" y="426" font-size="13" fill="#838588" text-anchor="end">100%</text>
+<text x="368" y="426" font-size="13" fill="#9EA0A4" text-anchor="end">100%</text>
 <g transform="translate(392 0)">
 <rect x="0" y="0" width="422" height="440" fill="#1D1D1F"/>
 <line x1="0.5" y1="0" x2="0.5" y2="440" stroke="#39393D" stroke-width="1"/>
 <clipPath id="clip4"><rect x="0" y="0" width="422" height="440"/></clipPath><g clip-path="url(#clip4)">
 <text x="8" y="25" font-size="16" fill="#D7DADD">run</text>
-<g transform="translate(42.4 12) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 11.5c1.5-5.5 7-7.5 10-4.5"/><polyline points="9.5,5 12.5,7 11,10"/></g></g>
+<g transform="translate(42.4 12) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 11.5c1.5-5.5 7-7.5 10-4.5"/><polyline points="9.5,5 12.5,7 11,10"/></g></g>
 <text x="64.4" y="25" font-size="16" fill="#F2F4F6">attack</text>
-<text x="8" y="49" font-size="13" fill="#838588">求值序 2/2</text>
-<text x="8" y="79" font-size="13" fill="#838588">目标</text>
+<text x="8" y="49" font-size="13" fill="#9EA0A4">求值序 2/2</text>
+<text x="8" y="79" font-size="13" fill="#9EA0A4">目标</text>
 <rect x="52" y="62" width="196" height="24" rx="3" fill="#29292C"/>
 <text x="60" y="79.76" font-size="16" fill="#D7DADD">attack</text>
-<path d="M232 71.5h8l-4 5z" fill="#838588"/>
+<path d="M232 71.5h8l-4 5z" fill="#9EA0A4"/>
 <rect x="258" y="66" width="16" height="16" rx="3" fill="#29292C" stroke="#39393D" stroke-width="1"/>
-<text x="282" y="79" font-size="16" fill="#D7DADD">段末</text>
+<text x="282" y="79" font-size="16" fill="#D7DADD">Has Exit Time</text>
 <line x1="8" y1="96.5" x2="414" y2="96.5" stroke="#39393D" stroke-width="1" opacity="0.7"/>
-<text x="8" y="118" font-size="13" fill="#838588">条件</text>
-<text x="414" y="118" font-size="13" fill="#838588" text-anchor="end">1</text>
+<text x="8" y="118" font-size="13" fill="#9EA0A4">条件</text>
+<text x="414" y="118" font-size="13" fill="#9EA0A4" text-anchor="end">1</text>
 <rect x="20" y="126" width="116" height="24" rx="3" fill="#29292C"/>
 <text x="28" y="143.76" font-size="16" fill="#D7DADD">attack</text>
-<path d="M120 135.5h8l-4 5z" fill="#838588"/>
+<path d="M120 135.5h8l-4 5z" fill="#9EA0A4"/>
 <rect x="142" y="126" width="84" height="24" rx="3" fill="#1D1D1F"/>
-<text x="150" y="143" font-size="13" fill="#838588">trigger</text>
-<g transform="translate(392 130) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
+<text x="150" y="143" font-size="13" fill="#9EA0A4">trigger</text>
+<g transform="translate(392 130) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
 <rect x="20" y="156" width="74.27" height="24" rx="3" fill="#29292C"/>
 <g transform="translate(28 160) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></g></g>
 <text x="50" y="172.68" font-size="13" fill="#D7DADD">+ 条件</text>
@@ -246,40 +246,40 @@
 <rect x="0" y="0" width="422" height="440" fill="#1D1D1F"/>
 <line x1="0.5" y1="0" x2="0.5" y2="440" stroke="#39393D" stroke-width="1"/>
 <clipPath id="clip5"><rect x="0" y="0" width="422" height="440"/></clipPath><g clip-path="url(#clip5)">
-<g transform="translate(8 14) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
+<g transform="translate(8 14) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
 <g transform="translate(28 12) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><line x1="2.5" y1="4.5" x2="13.5" y2="4.5"/><line x1="2.5" y1="11.5" x2="13.5" y2="11.5"/><circle cx="6" cy="4.5" r="1.6" fill="currentColor" stroke="none"/><circle cx="10" cy="11.5" r="1.6" fill="currentColor" stroke="none"/></g></g>
 <text x="50" y="25" font-size="16" fill="#F2F4F6">参数</text>
-<text x="414" y="25" font-size="13" fill="#838588" text-anchor="end">3/8</text>
-<text x="8" y="49" font-size="13" fill="#838588">float / bool / trigger</text>
+<text x="414" y="25" font-size="13" fill="#9EA0A4" text-anchor="end">3/8</text>
+<text x="8" y="49" font-size="13" fill="#9EA0A4">float / bool / trigger</text>
 <rect x="8" y="60" width="150" height="24" rx="3" fill="#29292C"/>
 <text x="16" y="77.76" font-size="16" fill="#D7DADD">speed</text>
 <rect x="164" y="60" width="100" height="24" rx="3" fill="#29292C"/>
 <text x="172" y="76.68" font-size="13" fill="#D7DADD">float</text>
-<path d="M248 69.5h8l-4 5z" fill="#838588"/>
+<path d="M248 69.5h8l-4 5z" fill="#9EA0A4"/>
 <rect x="270" y="60" width="84" height="24" rx="3" fill="#29292C"/>
 <text x="347" y="77.76" font-size="16" fill="#D7DADD" text-anchor="end">0.00</text>
-<g transform="translate(392 64) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
+<g transform="translate(392 64) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
 <rect x="8" y="90" width="150" height="24" rx="3" fill="#29292C"/>
 <text x="16" y="107.76" font-size="16" fill="#D7DADD">onGround</text>
 <rect x="164" y="90" width="100" height="24" rx="3" fill="#29292C"/>
 <text x="172" y="106.68" font-size="13" fill="#D7DADD">bool</text>
-<path d="M248 99.5h8l-4 5z" fill="#838588"/>
-<text x="270" y="107" font-size="13" fill="#838588">（无默认值）</text>
-<g transform="translate(392 94) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
+<path d="M248 99.5h8l-4 5z" fill="#9EA0A4"/>
+<text x="270" y="107" font-size="13" fill="#9EA0A4">（无默认值）</text>
+<g transform="translate(392 94) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
 <rect x="8" y="120" width="150" height="24" rx="3" fill="#29292C"/>
 <text x="16" y="137.76" font-size="16" fill="#D7DADD">attack</text>
 <rect x="164" y="120" width="100" height="24" rx="3" fill="#29292C"/>
 <text x="172" y="136.68" font-size="13" fill="#D7DADD">trigger</text>
-<path d="M248 129.5h8l-4 5z" fill="#838588"/>
-<text x="270" y="137" font-size="13" fill="#838588">（无默认值）</text>
-<g transform="translate(392 124) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
+<path d="M248 129.5h8l-4 5z" fill="#9EA0A4"/>
+<text x="270" y="137" font-size="13" fill="#9EA0A4">（无默认值）</text>
+<g transform="translate(392 124) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
 <rect x="8" y="150" width="74.27" height="24" rx="3" fill="#29292C"/>
 <g transform="translate(16 154) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></g></g>
 <text x="38" y="166.68" font-size="13" fill="#D7DADD">+ 参数</text>
 <line x1="8" y1="188.5" x2="414" y2="188.5" stroke="#39393D" stroke-width="1" opacity="0.7"/>
-<text x="8" y="213" font-size="13" fill="#838588">点选状态 → 名称与过渡</text>
-<text x="8" y="233" font-size="13" fill="#838588">点选过渡 → 条件与求值序</text>
-<text x="8" y="253" font-size="13" fill="#838588">点空白 → 参数表</text>
+<text x="8" y="213" font-size="13" fill="#9EA0A4">点选状态 → 名称与过渡</text>
+<text x="8" y="233" font-size="13" fill="#9EA0A4">点选过渡 → 条件与求值序</text>
+<text x="8" y="253" font-size="13" fill="#9EA0A4">点空白 → 参数表</text>
 </g>
 <rect x="0" y="0" width="422" height="440" rx="4" fill="none" stroke="#39393D" stroke-width="1"/>
 </g>
@@ -301,7 +301,7 @@
 <g transform="translate(58 84) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="2.5" y1="8" x2="9" y2="8"/><polyline points="6,4.5 9.5,8 6,11.5"/><line x1="13" y1="3" x2="13" y2="13"/></g></g>
 <text x="82" y="97" font-size="16" fill="#D7DADD">设为入口</text>
 <g transform="translate(58 110) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="8" height="8" rx="1" fill="currentColor" stroke="none"/></g></g>
-<text x="82" y="123" font-size="16" fill="#D7DADD">终态（任意过渡不命中）</text>
+<text x="82" y="123" font-size="16" fill="#D7DADD">终态（任意过渡不触发）</text>
 <g transform="translate(282 110) scale(1)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,8.5 6.5,11.5 12.5,4.5"/></g></g>
 <g transform="translate(58 136) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 11.5c1.5-5.5 7-7.5 10-4.5"/><polyline points="9.5,5 12.5,7 11,10"/></g></g>
 <text x="82" y="149" font-size="16" fill="#D7DADD">新建过渡</text>
@@ -354,34 +354,34 @@
 <path d="M12 12h0.01M36 12h0.01M60 12h0.01M84 12h0.01M108 12h0.01M132 12h0.01M156 12h0.01M180 12h0.01M204 12h0.01M228 12h0.01M252 12h0.01M276 12h0.01M300 12h0.01M12 36h0.01M36 36h0.01M60 36h0.01M84 36h0.01M108 36h0.01M132 36h0.01M156 36h0.01M180 36h0.01M204 36h0.01M228 36h0.01M252 36h0.01M276 36h0.01M300 36h0.01M12 60h0.01M36 60h0.01M60 60h0.01M84 60h0.01M108 60h0.01M132 60h0.01M156 60h0.01M180 60h0.01M204 60h0.01M228 60h0.01M252 60h0.01M276 60h0.01M300 60h0.01M12 84h0.01M36 84h0.01M60 84h0.01M84 84h0.01M108 84h0.01M132 84h0.01M156 84h0.01M180 84h0.01M204 84h0.01M228 84h0.01M252 84h0.01M276 84h0.01M300 84h0.01M12 108h0.01M36 108h0.01M60 108h0.01M84 108h0.01M108 108h0.01M132 108h0.01M156 108h0.01M180 108h0.01M204 108h0.01M228 108h0.01M252 108h0.01M276 108h0.01M300 108h0.01M12 132h0.01M36 132h0.01M60 132h0.01M84 132h0.01M108 132h0.01M132 132h0.01M156 132h0.01M180 132h0.01M204 132h0.01M228 132h0.01M252 132h0.01M276 132h0.01M300 132h0.01M12 156h0.01M36 156h0.01M60 156h0.01M84 156h0.01M108 156h0.01M132 156h0.01M156 156h0.01M180 156h0.01M204 156h0.01M228 156h0.01M252 156h0.01M276 156h0.01M300 156h0.01M12 180h0.01M36 180h0.01M60 180h0.01M84 180h0.01M108 180h0.01M132 180h0.01M156 180h0.01M180 180h0.01M204 180h0.01M228 180h0.01M252 180h0.01M276 180h0.01M300 180h0.01M12 204h0.01M36 204h0.01M60 204h0.01M84 204h0.01M108 204h0.01M132 204h0.01M156 204h0.01M180 204h0.01M204 204h0.01M228 204h0.01M252 204h0.01M276 204h0.01M300 204h0.01M12 228h0.01M36 228h0.01M60 228h0.01M84 228h0.01M108 228h0.01M132 228h0.01M156 228h0.01M180 228h0.01M204 228h0.01M228 228h0.01M252 228h0.01M276 228h0.01M300 228h0.01" fill="none" stroke="#2A2A2E" stroke-width="1.5" stroke-linecap="round"/>
 <clipPath id="clip6"><rect x="0" y="0" width="312" height="250"/></clipPath><g clip-path="url(#clip6)">
 <g transform="translate(-130 -20)">
-<line x1="210" y1="63" x2="210" y2="127.5" stroke="#838588" stroke-width="1.125"/>
-<path d="M210 98.96L206.63 92.21L213.38 92.21z" fill="#838588"/>
+<line x1="210" y1="63" x2="210" y2="127.5" stroke="#9EA0A4" stroke-width="1.125"/>
+<path d="M210 98.96L206.63 92.21L213.38 92.21z" fill="#9EA0A4"/>
 <rect x="148.98" y="78.75" width="56.52" height="13.5" rx="2.25" fill="#19191B" stroke="#39393D" stroke-width="0.75"/>
 <text x="154.23" y="88.5" font-size="9.75" fill="#D7DADD">speed&gt;0.1</text>
-<line x1="225" y1="127.5" x2="225" y2="63" stroke="#838588" stroke-width="1.125"/>
-<path d="M225 91.54L228.38 98.29L221.63 98.29z" fill="#838588"/>
+<line x1="225" y1="127.5" x2="225" y2="63" stroke="#9EA0A4" stroke-width="1.125"/>
+<path d="M225 91.54L228.38 98.29L221.63 98.29z" fill="#9EA0A4"/>
 <rect x="229.5" y="78.75" width="56.52" height="13.5" rx="2.25" fill="#19191B" stroke="#39393D" stroke-width="0.75"/>
 <text x="234.75" y="88.5" font-size="9.75" fill="#D7DADD">speed&lt;0.1</text>
-<line x1="279.9" y1="135.32" x2="317.4" y2="122.64" stroke="#838588" stroke-width="1.125"/>
-<path d="M302.17 127.79L296.86 133.15L294.69 126.76z" fill="#838588"/>
+<line x1="279.9" y1="135.32" x2="317.4" y2="122.64" stroke="#9EA0A4" stroke-width="1.125"/>
+<path d="M302.17 127.79L296.86 133.15L294.69 126.76z" fill="#9EA0A4"/>
 <rect x="303.15" y="139.48" width="42.68" height="13.5" rx="2.25" fill="#19191B" stroke="#39393D" stroke-width="0.75"/>
 <text x="308.4" y="149.23" font-size="9.75" fill="#D7DADD">attack</text>
-<line x1="312.6" y1="108.43" x2="275.1" y2="121.11" stroke="#838588" stroke-width="1.125"/>
-<path d="M290.33 115.96L295.64 110.6L297.81 116.99z" fill="#838588"/>
-<rect x="245.85" y="98.27" width="30" height="13.5" rx="2.25" fill="#19191B" stroke="#39393D" stroke-width="0.75"/>
-<text x="251.1" y="108.02" font-size="9.75" fill="#D7DADD">段末</text>
-<line x1="78.4" y1="157.5" x2="187.54" y2="234" stroke="#838588" stroke-width="1.125"/>
-<path d="M136.01 197.88L128.55 196.77L132.42 191.24z" fill="#838588"/>
+<line x1="312.6" y1="108.43" x2="275.1" y2="121.11" stroke="#9EA0A4" stroke-width="1.125"/>
+<path d="M290.33 115.96L295.64 110.6L297.81 116.99z" fill="#9EA0A4"/>
+<rect x="245.85" y="98.27" width="78.07" height="13.5" rx="2.25" fill="#19191B" stroke="#39393D" stroke-width="0.75"/>
+<text x="251.1" y="108.02" font-size="9.75" fill="#D7DADD">Has Exit Time</text>
+<line x1="78.4" y1="157.5" x2="187.54" y2="234" stroke="#9EA0A4" stroke-width="1.125"/>
+<path d="M136.01 197.88L128.55 196.77L132.42 191.24z" fill="#9EA0A4"/>
 <rect x="137.47" y="179.25" width="31.95" height="13.5" rx="2.25" fill="#19191B" stroke="#39393D" stroke-width="0.75"/>
 <text x="142.72" y="189" font-size="9.75" fill="#D7DADD">hurt</text>
-<line x1="99.4" y1="157.5" x2="315.64" y2="234" stroke="#838588" stroke-width="1.125"/>
-<path d="M211.02 196.99L203.53 197.92L205.78 191.56z" fill="#838588"/>
+<line x1="99.4" y1="157.5" x2="315.64" y2="234" stroke="#9EA0A4" stroke-width="1.125"/>
+<path d="M211.02 196.99L203.53 197.92L205.78 191.56z" fill="#9EA0A4"/>
 <rect x="114.52" y="153.75" width="36.73" height="13.5" rx="2.25" fill="#19191B" stroke="#39393D" stroke-width="0.75"/>
 <text x="119.77" y="163.5" font-size="9.75" fill="#D7DADD">hp&lt;=0</text>
-<line x1="217.5" y1="234" x2="217.5" y2="169.5" stroke="#838588" stroke-width="1.125"/>
-<path d="M217.5 198.04L220.88 204.79L214.13 204.79z" fill="#838588"/>
-<rect x="222" y="185.25" width="30" height="13.5" rx="2.25" fill="#19191B" stroke="#39393D" stroke-width="0.75"/>
-<text x="227.25" y="195" font-size="9.75" fill="#D7DADD">段末</text>
+<line x1="217.5" y1="234" x2="217.5" y2="169.5" stroke="#9EA0A4" stroke-width="1.125"/>
+<path d="M217.5 198.04L220.88 204.79L214.13 204.79z" fill="#9EA0A4"/>
+<rect x="222" y="185.25" width="78.07" height="13.5" rx="2.25" fill="#19191B" stroke="#39393D" stroke-width="0.75"/>
+<text x="227.25" y="195" font-size="9.75" fill="#D7DADD">Has Exit Time</text>
 <rect x="157.5" y="21" width="120" height="42" rx="4.5" fill="#29292C" stroke="#39393D" stroke-width="0.75" opacity="1"/>
 <text x="165" y="46.32" font-size="12" fill="#D7DADD" opacity="1">idle</text>
 <g transform="translate(231 25.5) scale(0.66)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="2.29" stroke-linecap="round" stroke-linejoin="round"><line x1="2.5" y1="8" x2="9" y2="8"/><polyline points="6,4.5 9.5,8 6,11.5"/><line x1="13" y1="3" x2="13" y2="13"/></g></g>
@@ -397,7 +397,7 @@
 <text x="322.5" y="259.32" font-size="12" fill="#D7DADD" opacity="1">dead</text>
 <text x="321" y="271.5" font-size="9.75" fill="#EFC858" opacity="1">终</text>
 <rect x="315" y="330" width="120" height="42" rx="4.5" fill="#29292C" stroke="#39393D" stroke-width="0.75" opacity="0.55"/>
-<text x="322.5" y="355.32" font-size="12" fill="#838588" opacity="0.85">jump</text>
+<text x="322.5" y="355.32" font-size="12" fill="#9EA0A4" opacity="0.85">jump</text>
 <rect x="12" y="127.5" width="90" height="30" rx="4.5" fill="#242427" stroke="#39393D" stroke-width="0.75" stroke-dasharray="3 2.25"/>
 <g transform="translate(19.5 136.5) scale(0.75)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h4"/><path d="M7 8c2.5 0 2.5-4 5.5-4"/><path d="M7 8c2.5 0 2.5 4 5.5 4"/><polyline points="10,1.5 12.5,4 10,6.5"/><polyline points="10,9.5 12.5,12 10,14.5"/></g></g>
 <text x="36" y="146.82" font-size="12" fill="#D7DADD">任意</text>
@@ -429,16 +429,16 @@
 <text x="32" y="22" font-size="16" fill="#F2F4F6">动画状态机</text>
 <g transform="translate(1008 9) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
 <g transform="translate(0 34)">
-<text x="8" y="23.68" font-size="13" fill="#838588">名称</text>
+<text x="8" y="23.68" font-size="13" fill="#9EA0A4">名称</text>
 <rect x="44" y="6" width="202" height="26" rx="3" fill="#29292C"/>
-<text x="52" y="24.76" font-size="16" fill="#838588">hero</text>
+<text x="52" y="24.76" font-size="16" fill="#9EA0A4">hero</text>
 <rect x="966" y="6" width="66" height="26" rx="3" fill="#29292C" stroke="#39393D" stroke-width="1"/>
-<g transform="translate(974 11) scale(1)" color="#838588" opacity="0.4"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2.5h8.7L14 4.8v8.7H3z"/><rect x="5.3" y="2.5" width="4.7" height="3.6"/><path d="M4.8 13.5V9.2h6.4v4.3"/></g></g>
-<text x="994" y="24" font-size="16" fill="#838588">保存</text>
-<text x="254" y="23.68" font-size="13" fill="#838588">entry</text>
+<g transform="translate(974 11) scale(1)" color="#9EA0A4" opacity="0.4"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2.5h8.7L14 4.8v8.7H3z"/><rect x="5.3" y="2.5" width="4.7" height="3.6"/><path d="M4.8 13.5V9.2h6.4v4.3"/></g></g>
+<text x="994" y="24" font-size="16" fill="#9EA0A4">保存</text>
+<text x="254" y="23.68" font-size="13" fill="#9EA0A4">entry</text>
 <rect x="290" y="6" width="140" height="26" rx="3" fill="#29292C"/>
-<text x="298" y="24.76" font-size="16" fill="#838588">idle</text>
-<path d="M414 16.5h8l-4 5z" fill="#838588"/>
+<text x="298" y="24.76" font-size="16" fill="#9EA0A4">idle</text>
+<path d="M414 16.5h8l-4 5z" fill="#9EA0A4"/>
 <g transform="translate(0 42)">
 <rect x="0" y="0" width="1040" height="26" fill="#243444"/>
 <circle cx="14" cy="13" r="3" fill="#4C92D9"/>
@@ -449,34 +449,34 @@
 <path d="M12.8 12.8h0.01M38.400000000000006 12.8h0.01M64 12.8h0.01M89.6 12.8h0.01M115.19999999999999 12.8h0.01M140.79999999999998 12.8h0.01M166.39999999999998 12.8h0.01M191.99999999999997 12.8h0.01M217.59999999999997 12.8h0.01M243.19999999999996 12.8h0.01M268.79999999999995 12.8h0.01M294.4 12.8h0.01M320 12.8h0.01M345.6 12.8h0.01M371.20000000000005 12.8h0.01M396.80000000000007 12.8h0.01M422.4000000000001 12.8h0.01M448.0000000000001 12.8h0.01M473.60000000000014 12.8h0.01M499.20000000000016 12.8h0.01M524.8000000000002 12.8h0.01M550.4000000000002 12.8h0.01M576.0000000000002 12.8h0.01M12.8 38.400000000000006h0.01M38.400000000000006 38.400000000000006h0.01M64 38.400000000000006h0.01M89.6 38.400000000000006h0.01M115.19999999999999 38.400000000000006h0.01M140.79999999999998 38.400000000000006h0.01M166.39999999999998 38.400000000000006h0.01M191.99999999999997 38.400000000000006h0.01M217.59999999999997 38.400000000000006h0.01M243.19999999999996 38.400000000000006h0.01M268.79999999999995 38.400000000000006h0.01M294.4 38.400000000000006h0.01M320 38.400000000000006h0.01M345.6 38.400000000000006h0.01M371.20000000000005 38.400000000000006h0.01M396.80000000000007 38.400000000000006h0.01M422.4000000000001 38.400000000000006h0.01M448.0000000000001 38.400000000000006h0.01M473.60000000000014 38.400000000000006h0.01M499.20000000000016 38.400000000000006h0.01M524.8000000000002 38.400000000000006h0.01M550.4000000000002 38.400000000000006h0.01M576.0000000000002 38.400000000000006h0.01M12.8 64h0.01M38.400000000000006 64h0.01M64 64h0.01M89.6 64h0.01M115.19999999999999 64h0.01M140.79999999999998 64h0.01M166.39999999999998 64h0.01M191.99999999999997 64h0.01M217.59999999999997 64h0.01M243.19999999999996 64h0.01M268.79999999999995 64h0.01M294.4 64h0.01M320 64h0.01M345.6 64h0.01M371.20000000000005 64h0.01M396.80000000000007 64h0.01M422.4000000000001 64h0.01M448.0000000000001 64h0.01M473.60000000000014 64h0.01M499.20000000000016 64h0.01M524.8000000000002 64h0.01M550.4000000000002 64h0.01M576.0000000000002 64h0.01M12.8 89.6h0.01M38.400000000000006 89.6h0.01M64 89.6h0.01M89.6 89.6h0.01M115.19999999999999 89.6h0.01M140.79999999999998 89.6h0.01M166.39999999999998 89.6h0.01M191.99999999999997 89.6h0.01M217.59999999999997 89.6h0.01M243.19999999999996 89.6h0.01M268.79999999999995 89.6h0.01M294.4 89.6h0.01M320 89.6h0.01M345.6 89.6h0.01M371.20000000000005 89.6h0.01M396.80000000000007 89.6h0.01M422.4000000000001 89.6h0.01M448.0000000000001 89.6h0.01M473.60000000000014 89.6h0.01M499.20000000000016 89.6h0.01M524.8000000000002 89.6h0.01M550.4000000000002 89.6h0.01M576.0000000000002 89.6h0.01M12.8 115.19999999999999h0.01M38.400000000000006 115.19999999999999h0.01M64 115.19999999999999h0.01M89.6 115.19999999999999h0.01M115.19999999999999 115.19999999999999h0.01M140.79999999999998 115.19999999999999h0.01M166.39999999999998 115.19999999999999h0.01M191.99999999999997 115.19999999999999h0.01M217.59999999999997 115.19999999999999h0.01M243.19999999999996 115.19999999999999h0.01M268.79999999999995 115.19999999999999h0.01M294.4 115.19999999999999h0.01M320 115.19999999999999h0.01M345.6 115.19999999999999h0.01M371.20000000000005 115.19999999999999h0.01M396.80000000000007 115.19999999999999h0.01M422.4000000000001 115.19999999999999h0.01M448.0000000000001 115.19999999999999h0.01M473.60000000000014 115.19999999999999h0.01M499.20000000000016 115.19999999999999h0.01M524.8000000000002 115.19999999999999h0.01M550.4000000000002 115.19999999999999h0.01M576.0000000000002 115.19999999999999h0.01M12.8 140.79999999999998h0.01M38.400000000000006 140.79999999999998h0.01M64 140.79999999999998h0.01M89.6 140.79999999999998h0.01M115.19999999999999 140.79999999999998h0.01M140.79999999999998 140.79999999999998h0.01M166.39999999999998 140.79999999999998h0.01M191.99999999999997 140.79999999999998h0.01M217.59999999999997 140.79999999999998h0.01M243.19999999999996 140.79999999999998h0.01M268.79999999999995 140.79999999999998h0.01M294.4 140.79999999999998h0.01M320 140.79999999999998h0.01M345.6 140.79999999999998h0.01M371.20000000000005 140.79999999999998h0.01M396.80000000000007 140.79999999999998h0.01M422.4000000000001 140.79999999999998h0.01M448.0000000000001 140.79999999999998h0.01M473.60000000000014 140.79999999999998h0.01M499.20000000000016 140.79999999999998h0.01M524.8000000000002 140.79999999999998h0.01M550.4000000000002 140.79999999999998h0.01M576.0000000000002 140.79999999999998h0.01M12.8 166.39999999999998h0.01M38.400000000000006 166.39999999999998h0.01M64 166.39999999999998h0.01M89.6 166.39999999999998h0.01M115.19999999999999 166.39999999999998h0.01M140.79999999999998 166.39999999999998h0.01M166.39999999999998 166.39999999999998h0.01M191.99999999999997 166.39999999999998h0.01M217.59999999999997 166.39999999999998h0.01M243.19999999999996 166.39999999999998h0.01M268.79999999999995 166.39999999999998h0.01M294.4 166.39999999999998h0.01M320 166.39999999999998h0.01M345.6 166.39999999999998h0.01M371.20000000000005 166.39999999999998h0.01M396.80000000000007 166.39999999999998h0.01M422.4000000000001 166.39999999999998h0.01M448.0000000000001 166.39999999999998h0.01M473.60000000000014 166.39999999999998h0.01M499.20000000000016 166.39999999999998h0.01M524.8000000000002 166.39999999999998h0.01M550.4000000000002 166.39999999999998h0.01M576.0000000000002 166.39999999999998h0.01M12.8 191.99999999999997h0.01M38.400000000000006 191.99999999999997h0.01M64 191.99999999999997h0.01M89.6 191.99999999999997h0.01M115.19999999999999 191.99999999999997h0.01M140.79999999999998 191.99999999999997h0.01M166.39999999999998 191.99999999999997h0.01M191.99999999999997 191.99999999999997h0.01M217.59999999999997 191.99999999999997h0.01M243.19999999999996 191.99999999999997h0.01M268.79999999999995 191.99999999999997h0.01M294.4 191.99999999999997h0.01M320 191.99999999999997h0.01M345.6 191.99999999999997h0.01M371.20000000000005 191.99999999999997h0.01M396.80000000000007 191.99999999999997h0.01M422.4000000000001 191.99999999999997h0.01M448.0000000000001 191.99999999999997h0.01M473.60000000000014 191.99999999999997h0.01M499.20000000000016 191.99999999999997h0.01M524.8000000000002 191.99999999999997h0.01M550.4000000000002 191.99999999999997h0.01M576.0000000000002 191.99999999999997h0.01M12.8 217.59999999999997h0.01M38.400000000000006 217.59999999999997h0.01M64 217.59999999999997h0.01M89.6 217.59999999999997h0.01M115.19999999999999 217.59999999999997h0.01M140.79999999999998 217.59999999999997h0.01M166.39999999999998 217.59999999999997h0.01M191.99999999999997 217.59999999999997h0.01M217.59999999999997 217.59999999999997h0.01M243.19999999999996 217.59999999999997h0.01M268.79999999999995 217.59999999999997h0.01M294.4 217.59999999999997h0.01M320 217.59999999999997h0.01M345.6 217.59999999999997h0.01M371.20000000000005 217.59999999999997h0.01M396.80000000000007 217.59999999999997h0.01M422.4000000000001 217.59999999999997h0.01M448.0000000000001 217.59999999999997h0.01M473.60000000000014 217.59999999999997h0.01M499.20000000000016 217.59999999999997h0.01M524.8000000000002 217.59999999999997h0.01M550.4000000000002 217.59999999999997h0.01M576.0000000000002 217.59999999999997h0.01M12.8 243.19999999999996h0.01M38.400000000000006 243.19999999999996h0.01M64 243.19999999999996h0.01M89.6 243.19999999999996h0.01M115.19999999999999 243.19999999999996h0.01M140.79999999999998 243.19999999999996h0.01M166.39999999999998 243.19999999999996h0.01M191.99999999999997 243.19999999999996h0.01M217.59999999999997 243.19999999999996h0.01M243.19999999999996 243.19999999999996h0.01M268.79999999999995 243.19999999999996h0.01M294.4 243.19999999999996h0.01M320 243.19999999999996h0.01M345.6 243.19999999999996h0.01M371.20000000000005 243.19999999999996h0.01M396.80000000000007 243.19999999999996h0.01M422.4000000000001 243.19999999999996h0.01M448.0000000000001 243.19999999999996h0.01M473.60000000000014 243.19999999999996h0.01M499.20000000000016 243.19999999999996h0.01M524.8000000000002 243.19999999999996h0.01M550.4000000000002 243.19999999999996h0.01M576.0000000000002 243.19999999999996h0.01M12.8 268.79999999999995h0.01M38.400000000000006 268.79999999999995h0.01M64 268.79999999999995h0.01M89.6 268.79999999999995h0.01M115.19999999999999 268.79999999999995h0.01M140.79999999999998 268.79999999999995h0.01M166.39999999999998 268.79999999999995h0.01M191.99999999999997 268.79999999999995h0.01M217.59999999999997 268.79999999999995h0.01M243.19999999999996 268.79999999999995h0.01M268.79999999999995 268.79999999999995h0.01M294.4 268.79999999999995h0.01M320 268.79999999999995h0.01M345.6 268.79999999999995h0.01M371.20000000000005 268.79999999999995h0.01M396.80000000000007 268.79999999999995h0.01M422.4000000000001 268.79999999999995h0.01M448.0000000000001 268.79999999999995h0.01M473.60000000000014 268.79999999999995h0.01M499.20000000000016 268.79999999999995h0.01M524.8000000000002 268.79999999999995h0.01M550.4000000000002 268.79999999999995h0.01M576.0000000000002 268.79999999999995h0.01M12.8 294.4h0.01M38.400000000000006 294.4h0.01M64 294.4h0.01M89.6 294.4h0.01M115.19999999999999 294.4h0.01M140.79999999999998 294.4h0.01M166.39999999999998 294.4h0.01M191.99999999999997 294.4h0.01M217.59999999999997 294.4h0.01M243.19999999999996 294.4h0.01M268.79999999999995 294.4h0.01M294.4 294.4h0.01M320 294.4h0.01M345.6 294.4h0.01M371.20000000000005 294.4h0.01M396.80000000000007 294.4h0.01M422.4000000000001 294.4h0.01M448.0000000000001 294.4h0.01M473.60000000000014 294.4h0.01M499.20000000000016 294.4h0.01M524.8000000000002 294.4h0.01M550.4000000000002 294.4h0.01M576.0000000000002 294.4h0.01M12.8 320h0.01M38.400000000000006 320h0.01M64 320h0.01M89.6 320h0.01M115.19999999999999 320h0.01M140.79999999999998 320h0.01M166.39999999999998 320h0.01M191.99999999999997 320h0.01M217.59999999999997 320h0.01M243.19999999999996 320h0.01M268.79999999999995 320h0.01M294.4 320h0.01M320 320h0.01M345.6 320h0.01M371.20000000000005 320h0.01M396.80000000000007 320h0.01M422.4000000000001 320h0.01M448.0000000000001 320h0.01M473.60000000000014 320h0.01M499.20000000000016 320h0.01M524.8000000000002 320h0.01M550.4000000000002 320h0.01M576.0000000000002 320h0.01M12.8 345.6h0.01M38.400000000000006 345.6h0.01M64 345.6h0.01M89.6 345.6h0.01M115.19999999999999 345.6h0.01M140.79999999999998 345.6h0.01M166.39999999999998 345.6h0.01M191.99999999999997 345.6h0.01M217.59999999999997 345.6h0.01M243.19999999999996 345.6h0.01M268.79999999999995 345.6h0.01M294.4 345.6h0.01M320 345.6h0.01M345.6 345.6h0.01M371.20000000000005 345.6h0.01M396.80000000000007 345.6h0.01M422.4000000000001 345.6h0.01M448.0000000000001 345.6h0.01M473.60000000000014 345.6h0.01M499.20000000000016 345.6h0.01M524.8000000000002 345.6h0.01M550.4000000000002 345.6h0.01M576.0000000000002 345.6h0.01M12.8 371.20000000000005h0.01M38.400000000000006 371.20000000000005h0.01M64 371.20000000000005h0.01M89.6 371.20000000000005h0.01M115.19999999999999 371.20000000000005h0.01M140.79999999999998 371.20000000000005h0.01M166.39999999999998 371.20000000000005h0.01M191.99999999999997 371.20000000000005h0.01M217.59999999999997 371.20000000000005h0.01M243.19999999999996 371.20000000000005h0.01M268.79999999999995 371.20000000000005h0.01M294.4 371.20000000000005h0.01M320 371.20000000000005h0.01M345.6 371.20000000000005h0.01M371.20000000000005 371.20000000000005h0.01M396.80000000000007 371.20000000000005h0.01M422.4000000000001 371.20000000000005h0.01M448.0000000000001 371.20000000000005h0.01M473.60000000000014 371.20000000000005h0.01M499.20000000000016 371.20000000000005h0.01M524.8000000000002 371.20000000000005h0.01M550.4000000000002 371.20000000000005h0.01M576.0000000000002 371.20000000000005h0.01M12.8 396.80000000000007h0.01M38.400000000000006 396.80000000000007h0.01M64 396.80000000000007h0.01M89.6 396.80000000000007h0.01M115.19999999999999 396.80000000000007h0.01M140.79999999999998 396.80000000000007h0.01M166.39999999999998 396.80000000000007h0.01M191.99999999999997 396.80000000000007h0.01M217.59999999999997 396.80000000000007h0.01M243.19999999999996 396.80000000000007h0.01M268.79999999999995 396.80000000000007h0.01M294.4 396.80000000000007h0.01M320 396.80000000000007h0.01M345.6 396.80000000000007h0.01M371.20000000000005 396.80000000000007h0.01M396.80000000000007 396.80000000000007h0.01M422.4000000000001 396.80000000000007h0.01M448.0000000000001 396.80000000000007h0.01M473.60000000000014 396.80000000000007h0.01M499.20000000000016 396.80000000000007h0.01M524.8000000000002 396.80000000000007h0.01M550.4000000000002 396.80000000000007h0.01M576.0000000000002 396.80000000000007h0.01" fill="none" stroke="#2A2A2E" stroke-width="1.6" stroke-linecap="round"/>
 <clipPath id="clip7"><rect x="0" y="0" width="594" height="406"/></clipPath><g clip-path="url(#clip7)">
 <g transform="translate(58 4)">
-<line x1="224" y1="67.2" x2="224" y2="136" stroke="#838588" stroke-width="1.2000000000000002"/>
-<path d="M224 105.56L220.4 98.36L227.6 98.36z" fill="#838588"/>
+<line x1="224" y1="67.2" x2="224" y2="136" stroke="#9EA0A4" stroke-width="1.2000000000000002"/>
+<path d="M224 105.56L220.4 98.36L227.6 98.36z" fill="#9EA0A4"/>
 <rect x="158.91" y="84" width="60.29" height="14.4" rx="2.4000000000000004" fill="#19191B" stroke="#39393D" stroke-width="0.8"/>
 <text x="164.51" y="94.4" font-size="10.4" fill="#D7DADD">speed&gt;0.1</text>
-<line x1="240" y1="136" x2="240" y2="67.2" stroke="#838588" stroke-width="1.2000000000000002"/>
-<path d="M240 97.64L243.6 104.84L236.4 104.84z" fill="#838588"/>
+<line x1="240" y1="136" x2="240" y2="67.2" stroke="#9EA0A4" stroke-width="1.2000000000000002"/>
+<path d="M240 97.64L243.6 104.84L236.4 104.84z" fill="#9EA0A4"/>
 <rect x="244.8" y="84" width="60.29" height="14.4" rx="2.4000000000000004" fill="#19191B" stroke="#39393D" stroke-width="0.8"/>
 <text x="250.4" y="94.4" font-size="10.4" fill="#D7DADD">speed&lt;0.1</text>
-<line x1="298.56" y1="144.34" x2="338.56" y2="130.82" stroke="#838588" stroke-width="1.2000000000000002"/>
-<path d="M322.31 136.31L316.65 142.03L314.34 135.21z" fill="#838588"/>
+<line x1="298.56" y1="144.34" x2="338.56" y2="130.82" stroke="#9EA0A4" stroke-width="1.2000000000000002"/>
+<path d="M322.31 136.31L316.65 142.03L314.34 135.21z" fill="#9EA0A4"/>
 <rect x="323.36" y="148.78" width="45.52" height="14.4" rx="2.4000000000000004" fill="#19191B" stroke="#39393D" stroke-width="0.8"/>
 <text x="328.96" y="159.18" font-size="10.4" fill="#D7DADD">attack</text>
-<line x1="333.44" y1="115.66" x2="293.44" y2="129.18" stroke="#838588" stroke-width="1.2000000000000002"/>
-<path d="M309.69 123.69L315.35 117.97L317.66 124.79z" fill="#838588"/>
-<rect x="262.24" y="104.82" width="32" height="14.4" rx="2.4000000000000004" fill="#19191B" stroke="#39393D" stroke-width="0.8"/>
-<text x="267.84" y="115.22" font-size="10.4" fill="#D7DADD">段末</text>
-<line x1="83.63" y1="168" x2="200.04" y2="249.6" stroke="#838588" stroke-width="1.2000000000000002"/>
-<path d="M145.08 211.07L137.12 209.89L141.25 203.99z" fill="#838588"/>
+<line x1="333.44" y1="115.66" x2="293.44" y2="129.18" stroke="#9EA0A4" stroke-width="1.2000000000000002"/>
+<path d="M309.69 123.69L315.35 117.97L317.66 124.79z" fill="#9EA0A4"/>
+<rect x="262.24" y="104.82" width="83.27" height="14.4" rx="2.4000000000000004" fill="#19191B" stroke="#39393D" stroke-width="0.8"/>
+<text x="267.84" y="115.22" font-size="10.4" fill="#D7DADD">Has Exit Time</text>
+<line x1="83.63" y1="168" x2="200.04" y2="249.6" stroke="#9EA0A4" stroke-width="1.2000000000000002"/>
+<path d="M145.08 211.07L137.12 209.89L141.25 203.99z" fill="#9EA0A4"/>
 <rect x="146.63" y="191.2" width="34.08" height="14.4" rx="2.4000000000000004" fill="#19191B" stroke="#39393D" stroke-width="0.8"/>
 <text x="152.23" y="201.6" font-size="10.4" fill="#D7DADD">hurt</text>
-<line x1="106.03" y1="168" x2="336.68" y2="249.6" stroke="#838588" stroke-width="1.2000000000000002"/>
-<path d="M225.09 210.12L217.1 211.11L219.5 204.33z" fill="#838588"/>
+<line x1="106.03" y1="168" x2="336.68" y2="249.6" stroke="#9EA0A4" stroke-width="1.2000000000000002"/>
+<path d="M225.09 210.12L217.1 211.11L219.5 204.33z" fill="#9EA0A4"/>
 <rect x="122.15" y="164" width="39.18" height="14.4" rx="2.4000000000000004" fill="#19191B" stroke="#39393D" stroke-width="0.8"/>
 <text x="127.75" y="174.4" font-size="10.4" fill="#D7DADD">hp&lt;=0</text>
-<line x1="232" y1="249.6" x2="232" y2="180.8" stroke="#838588" stroke-width="1.2000000000000002"/>
-<path d="M232 211.24L235.6 218.44L228.4 218.44z" fill="#838588"/>
-<rect x="236.8" y="197.6" width="32" height="14.4" rx="2.4000000000000004" fill="#19191B" stroke="#39393D" stroke-width="0.8"/>
-<text x="242.4" y="208" font-size="10.4" fill="#D7DADD">段末</text>
+<line x1="232" y1="249.6" x2="232" y2="180.8" stroke="#9EA0A4" stroke-width="1.2000000000000002"/>
+<path d="M232 211.24L235.6 218.44L228.4 218.44z" fill="#9EA0A4"/>
+<rect x="236.8" y="197.6" width="83.27" height="14.4" rx="2.4000000000000004" fill="#19191B" stroke="#39393D" stroke-width="0.8"/>
+<text x="242.4" y="208" font-size="10.4" fill="#D7DADD">Has Exit Time</text>
 <rect x="168" y="22.4" width="128" height="44.8" rx="4.800000000000001" fill="#29292C" stroke="#39393D" stroke-width="0.8" opacity="1"/>
 <text x="176" y="49.41" font-size="12.8" fill="#D7DADD" opacity="1">idle</text>
 <g transform="translate(246.4 27.2) scale(0.7)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="2.14" stroke-linecap="round" stroke-linejoin="round"><line x1="2.5" y1="8" x2="9" y2="8"/><polyline points="6,4.5 9.5,8 6,11.5"/><line x1="13" y1="3" x2="13" y2="13"/></g></g>
@@ -493,54 +493,54 @@
 <text x="344" y="276.61" font-size="12.8" fill="#D7DADD" opacity="1">dead</text>
 <text x="342.4" y="289.6" font-size="10.4" fill="#EFC858" opacity="1">终</text>
 <rect x="336" y="352" width="128" height="44.8" rx="4.800000000000001" fill="#29292C" stroke="#39393D" stroke-width="0.8" opacity="0.55"/>
-<text x="344" y="379.01" font-size="12.8" fill="#838588" opacity="0.85">jump</text>
+<text x="344" y="379.01" font-size="12.8" fill="#9EA0A4" opacity="0.85">jump</text>
 <rect x="12.8" y="136" width="96" height="32" rx="4.800000000000001" fill="#242427" stroke="#39393D" stroke-width="0.8" stroke-dasharray="3.2 2.4000000000000004"/>
 <g transform="translate(20.8 145.6) scale(0.8)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.88" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h4"/><path d="M7 8c2.5 0 2.5-4 5.5-4"/><path d="M7 8c2.5 0 2.5 4 5.5 4"/><polyline points="10,1.5 12.5,4 10,6.5"/><polyline points="10,9.5 12.5,12 10,14.5"/></g></g>
 <text x="38.4" y="156.61" font-size="12.8" fill="#D7DADD">任意</text>
 </g>
 </g>
 <rect x="548.16" y="376" width="37.84" height="22" rx="3" fill="#161618" stroke="#39393D" stroke-width="1" opacity="0.94"/>
-<text x="578" y="392" font-size="13" fill="#838588" text-anchor="end">80%</text>
-<text x="8" y="392" font-size="13" fill="#838588">Play 只读 · 中键拖动平移 · 滚轮缩放 · F 适配视图</text>
+<text x="578" y="392" font-size="13" fill="#9EA0A4" text-anchor="end">80%</text>
+<text x="8" y="392" font-size="13" fill="#9EA0A4">Play 只读 · 中键拖动平移 · 滚轮缩放 · F 适配视图</text>
 </g>
 <g transform="translate(610 72)">
 <rect x="0" y="0" width="422" height="406" fill="#1D1D1F"/>
 <line x1="0.5" y1="0" x2="0.5" y2="406" stroke="#39393D" stroke-width="1"/>
 <clipPath id="clip8"><rect x="0" y="0" width="422" height="406"/></clipPath><g clip-path="url(#clip8)">
-<g transform="translate(8 14) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
-<g transform="translate(28 12) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><line x1="2.5" y1="4.5" x2="13.5" y2="4.5"/><line x1="2.5" y1="11.5" x2="13.5" y2="11.5"/><circle cx="6" cy="4.5" r="1.6" fill="currentColor" stroke="none"/><circle cx="10" cy="11.5" r="1.6" fill="currentColor" stroke="none"/></g></g>
-<text x="50" y="25" font-size="16" fill="#838588">参数</text>
-<text x="414" y="25" font-size="13" fill="#838588" text-anchor="end">3/8</text>
-<text x="8" y="49" font-size="13" fill="#838588">float / bool / trigger</text>
+<g transform="translate(8 14) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5,6 8,10.5 12.5,6"/></g></g>
+<g transform="translate(28 12) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><line x1="2.5" y1="4.5" x2="13.5" y2="4.5"/><line x1="2.5" y1="11.5" x2="13.5" y2="11.5"/><circle cx="6" cy="4.5" r="1.6" fill="currentColor" stroke="none"/><circle cx="10" cy="11.5" r="1.6" fill="currentColor" stroke="none"/></g></g>
+<text x="50" y="25" font-size="16" fill="#9EA0A4">参数</text>
+<text x="414" y="25" font-size="13" fill="#9EA0A4" text-anchor="end">3/8</text>
+<text x="8" y="49" font-size="13" fill="#9EA0A4">float / bool / trigger</text>
 <rect x="8" y="60" width="150" height="24" rx="3" fill="#29292C"/>
-<text x="16" y="77.76" font-size="16" fill="#838588">speed</text>
+<text x="16" y="77.76" font-size="16" fill="#9EA0A4">speed</text>
 <rect x="164" y="60" width="100" height="24" rx="3" fill="#29292C"/>
-<text x="172" y="76.68" font-size="13" fill="#838588">float</text>
-<path d="M248 69.5h8l-4 5z" fill="#838588"/>
+<text x="172" y="76.68" font-size="13" fill="#9EA0A4">float</text>
+<path d="M248 69.5h8l-4 5z" fill="#9EA0A4"/>
 <rect x="270" y="60" width="84" height="24" rx="3" fill="#29292C"/>
-<text x="347" y="77.76" font-size="16" fill="#838588" text-anchor="end">0.00</text>
-<g transform="translate(392 64) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
+<text x="347" y="77.76" font-size="16" fill="#9EA0A4" text-anchor="end">0.00</text>
+<g transform="translate(392 64) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
 <rect x="8" y="90" width="150" height="24" rx="3" fill="#29292C"/>
-<text x="16" y="107.76" font-size="16" fill="#838588">onGround</text>
+<text x="16" y="107.76" font-size="16" fill="#9EA0A4">onGround</text>
 <rect x="164" y="90" width="100" height="24" rx="3" fill="#29292C"/>
-<text x="172" y="106.68" font-size="13" fill="#838588">bool</text>
-<path d="M248 99.5h8l-4 5z" fill="#838588"/>
-<text x="270" y="107" font-size="13" fill="#838588">（无默认值）</text>
-<g transform="translate(392 94) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
+<text x="172" y="106.68" font-size="13" fill="#9EA0A4">bool</text>
+<path d="M248 99.5h8l-4 5z" fill="#9EA0A4"/>
+<text x="270" y="107" font-size="13" fill="#9EA0A4">（无默认值）</text>
+<g transform="translate(392 94) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
 <rect x="8" y="120" width="150" height="24" rx="3" fill="#29292C"/>
-<text x="16" y="137.76" font-size="16" fill="#838588">attack</text>
+<text x="16" y="137.76" font-size="16" fill="#9EA0A4">attack</text>
 <rect x="164" y="120" width="100" height="24" rx="3" fill="#29292C"/>
-<text x="172" y="136.68" font-size="13" fill="#838588">trigger</text>
-<path d="M248 129.5h8l-4 5z" fill="#838588"/>
-<text x="270" y="137" font-size="13" fill="#838588">（无默认值）</text>
-<g transform="translate(392 124) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
+<text x="172" y="136.68" font-size="13" fill="#9EA0A4">trigger</text>
+<path d="M248 129.5h8l-4 5z" fill="#9EA0A4"/>
+<text x="270" y="137" font-size="13" fill="#9EA0A4">（无默认值）</text>
+<g transform="translate(392 124) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
 <rect x="8" y="150" width="74.27" height="24" rx="3" fill="#29292C"/>
-<g transform="translate(16 154) scale(1)" color="#838588" opacity="0.45"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></g></g>
-<text x="38" y="166.68" font-size="13" fill="#838588" opacity="0.8">+ 参数</text>
+<g transform="translate(16 154) scale(1)" color="#9EA0A4" opacity="0.45"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></g></g>
+<text x="38" y="166.68" font-size="13" fill="#9EA0A4" opacity="0.8">+ 参数</text>
 <line x1="8" y1="188.5" x2="414" y2="188.5" stroke="#39393D" stroke-width="1" opacity="0.7"/>
-<text x="8" y="213" font-size="13" fill="#838588">点选状态 → 名称与过渡</text>
-<text x="8" y="233" font-size="13" fill="#838588">点选过渡 → 条件与求值序</text>
-<text x="8" y="253" font-size="13" fill="#838588">点空白 → 参数表</text>
+<text x="8" y="213" font-size="13" fill="#9EA0A4">点选状态 → 名称与过渡</text>
+<text x="8" y="233" font-size="13" fill="#9EA0A4">点选过渡 → 条件与求值序</text>
+<text x="8" y="253" font-size="13" fill="#9EA0A4">点空白 → 参数表</text>
 </g>
 </g>
 </g>
@@ -556,7 +556,7 @@
 <g transform="translate(40 2430)">
 <rect x="0" y="0" width="560" height="26" fill="#3A3320"/>
 <g transform="translate(8 5) scale(1)" color="#EF5858" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.6"/><line x1="5.8" y1="5.8" x2="10.2" y2="10.2"/><line x1="10.2" y1="5.8" x2="5.8" y2="10.2"/></g></g>
-<text x="32" y="18" font-size="13" fill="#EF5858">Play 中动画资产在磁盘上被修改，退 Play 后重新进入才生效</text>
+<text x="32" y="18" font-size="13" fill="#EF5858">Play 中动画资产被修改，退出 Play 后重新进入才生效</text>
 </g>
 <text x="40" y="2470" font-size="15" fill="#C9CED4">Play 中磁盘改档：横幅下方追加一条红色提示</text>
 <text x="40" y="2518" font-size="22" fill="#F2F4F6" font-weight="700">5 · 非编辑态与窄窗</text>
@@ -569,9 +569,9 @@
 <text x="32" y="22" font-size="16" fill="#F2F4F6">动画状态机</text>
 <g transform="translate(280 9) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
 <g transform="translate(0 34)">
-<g transform="translate(140 79) scale(2)" color="#838588" opacity="0.9"><g fill="none" stroke="currentColor" stroke-width="0.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h4"/><path d="M7 8c2.5 0 2.5-4 5.5-4"/><path d="M7 8c2.5 0 2.5 4 5.5 4"/><polyline points="10,1.5 12.5,4 10,6.5"/><polyline points="10,9.5 12.5,12 10,14.5"/></g></g>
+<g transform="translate(140 79) scale(2)" color="#9EA0A4" opacity="0.9"><g fill="none" stroke="currentColor" stroke-width="0.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h4"/><path d="M7 8c2.5 0 2.5-4 5.5-4"/><path d="M7 8c2.5 0 2.5 4 5.5 4"/><polyline points="10,1.5 12.5,4 10,6.5"/><polyline points="10,9.5 12.5,12 10,14.5"/></g></g>
 <text x="156" y="127" font-size="16" fill="#D7DADD" text-anchor="middle">未打开状态机</text>
-<text x="156" y="151" font-size="13" fill="#838588" text-anchor="middle">双击 Assets 中的状态机（.controller），或新建</text>
+<text x="156" y="151" font-size="13" fill="#9EA0A4" text-anchor="middle">双击 Assets 中的状态机（.controller）打开，或新建</text>
 <rect x="100" y="167" width="112" height="26" rx="3" fill="#354D66"/>
 <text x="110" y="185.76" font-size="16" fill="#F2F4F6">新建状态机…</text>
 </g>
@@ -585,7 +585,7 @@
 <g transform="translate(280 9) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
 <g transform="translate(0 34)">
 <text x="16" y="24" font-size="16" fill="#F2F4F6">新建动画状态机（.controller）</text>
-<text x="16" y="46" font-size="13" fill="#838588">Assets/Controllers</text>
+<text x="16" y="46" font-size="13" fill="#9EA0A4">Assets/Controllers</text>
 <rect x="16" y="58" width="208" height="26" rx="3" fill="#29292C"/>
 <text x="24" y="76.76" font-size="16" fill="#D7DADD">new-controller</text>
 <rect x="232" y="58" width="64" height="26" rx="3" fill="#354D66"/>
@@ -604,8 +604,8 @@
 <g transform="translate(0 34)">
 <g transform="translate(16 20) scale(1)" color="#EF5858" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.6"/><line x1="5.8" y1="5.8" x2="10.2" y2="10.2"/><line x1="10.2" y1="5.8" x2="5.8" y2="10.2"/></g></g>
 <text x="38" y="33" font-size="16" fill="#EF5858">状态机解析失败：invalid token</text>
-<text x="16" y="57" font-size="13" fill="#838588">外部修复 JSON 后点 Assets「重扫」</text>
-<text x="16" y="77" font-size="13" fill="#838588">或重新选择目标</text>
+<text x="16" y="57" font-size="13" fill="#9EA0A4">在外部修复文件后，点击资源面板的「重扫」</text>
+<text x="16" y="77" font-size="13" fill="#9EA0A4">或重新选择目标</text>
 </g>
 </g>
 <g transform="translate(1048 2566)">
@@ -616,49 +616,49 @@
 <text x="32" y="22" font-size="16" fill="#F2F4F6">动画状态机</text>
 <g transform="translate(280 9) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></g></g>
 <g transform="translate(0 34)">
-<text x="8" y="23.68" font-size="13" fill="#838588">名称</text>
+<text x="8" y="23.68" font-size="13" fill="#9EA0A4">名称</text>
 <rect x="44" y="6" width="182" height="26" rx="3" fill="#29292C"/>
 <text x="52" y="24.76" font-size="16" fill="#D7DADD">hero</text>
 <rect x="238" y="6" width="66" height="26" rx="3" fill="#29292C" stroke="#39393D" stroke-width="1"/>
 <g transform="translate(246 11) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2.5h8.7L14 4.8v8.7H3z"/><rect x="5.3" y="2.5" width="4.7" height="3.6"/><path d="M4.8 13.5V9.2h6.4v4.3"/></g></g>
 <text x="266" y="24" font-size="16" fill="#D7DADD">保存</text>
-<text x="8" y="55.68" font-size="13" fill="#838588">entry</text>
+<text x="8" y="55.68" font-size="13" fill="#9EA0A4">entry</text>
 <rect x="44" y="38" width="140" height="26" rx="3" fill="#29292C"/>
 <text x="52" y="56.76" font-size="16" fill="#D7DADD">idle</text>
-<path d="M168 48.5h8l-4 5z" fill="#838588"/>
+<path d="M168 48.5h8l-4 5z" fill="#9EA0A4"/>
 <g transform="translate(8 74)">
 <rect x="0" y="0" width="296" height="101" fill="#19191B"/>
 <path d="M6.4 6.4h0.01M19.200000000000003 6.4h0.01M32 6.4h0.01M44.8 6.4h0.01M57.599999999999994 6.4h0.01M70.39999999999999 6.4h0.01M83.19999999999999 6.4h0.01M95.99999999999999 6.4h0.01M108.79999999999998 6.4h0.01M121.59999999999998 6.4h0.01M134.39999999999998 6.4h0.01M147.2 6.4h0.01M160 6.4h0.01M172.8 6.4h0.01M185.60000000000002 6.4h0.01M198.40000000000003 6.4h0.01M211.20000000000005 6.4h0.01M224.00000000000006 6.4h0.01M236.80000000000007 6.4h0.01M249.60000000000008 6.4h0.01M262.4000000000001 6.4h0.01M275.2000000000001 6.4h0.01M288.0000000000001 6.4h0.01M6.4 19.200000000000003h0.01M19.200000000000003 19.200000000000003h0.01M32 19.200000000000003h0.01M44.8 19.200000000000003h0.01M57.599999999999994 19.200000000000003h0.01M70.39999999999999 19.200000000000003h0.01M83.19999999999999 19.200000000000003h0.01M95.99999999999999 19.200000000000003h0.01M108.79999999999998 19.200000000000003h0.01M121.59999999999998 19.200000000000003h0.01M134.39999999999998 19.200000000000003h0.01M147.2 19.200000000000003h0.01M160 19.200000000000003h0.01M172.8 19.200000000000003h0.01M185.60000000000002 19.200000000000003h0.01M198.40000000000003 19.200000000000003h0.01M211.20000000000005 19.200000000000003h0.01M224.00000000000006 19.200000000000003h0.01M236.80000000000007 19.200000000000003h0.01M249.60000000000008 19.200000000000003h0.01M262.4000000000001 19.200000000000003h0.01M275.2000000000001 19.200000000000003h0.01M288.0000000000001 19.200000000000003h0.01M6.4 32h0.01M19.200000000000003 32h0.01M32 32h0.01M44.8 32h0.01M57.599999999999994 32h0.01M70.39999999999999 32h0.01M83.19999999999999 32h0.01M95.99999999999999 32h0.01M108.79999999999998 32h0.01M121.59999999999998 32h0.01M134.39999999999998 32h0.01M147.2 32h0.01M160 32h0.01M172.8 32h0.01M185.60000000000002 32h0.01M198.40000000000003 32h0.01M211.20000000000005 32h0.01M224.00000000000006 32h0.01M236.80000000000007 32h0.01M249.60000000000008 32h0.01M262.4000000000001 32h0.01M275.2000000000001 32h0.01M288.0000000000001 32h0.01M6.4 44.8h0.01M19.200000000000003 44.8h0.01M32 44.8h0.01M44.8 44.8h0.01M57.599999999999994 44.8h0.01M70.39999999999999 44.8h0.01M83.19999999999999 44.8h0.01M95.99999999999999 44.8h0.01M108.79999999999998 44.8h0.01M121.59999999999998 44.8h0.01M134.39999999999998 44.8h0.01M147.2 44.8h0.01M160 44.8h0.01M172.8 44.8h0.01M185.60000000000002 44.8h0.01M198.40000000000003 44.8h0.01M211.20000000000005 44.8h0.01M224.00000000000006 44.8h0.01M236.80000000000007 44.8h0.01M249.60000000000008 44.8h0.01M262.4000000000001 44.8h0.01M275.2000000000001 44.8h0.01M288.0000000000001 44.8h0.01M6.4 57.599999999999994h0.01M19.200000000000003 57.599999999999994h0.01M32 57.599999999999994h0.01M44.8 57.599999999999994h0.01M57.599999999999994 57.599999999999994h0.01M70.39999999999999 57.599999999999994h0.01M83.19999999999999 57.599999999999994h0.01M95.99999999999999 57.599999999999994h0.01M108.79999999999998 57.599999999999994h0.01M121.59999999999998 57.599999999999994h0.01M134.39999999999998 57.599999999999994h0.01M147.2 57.599999999999994h0.01M160 57.599999999999994h0.01M172.8 57.599999999999994h0.01M185.60000000000002 57.599999999999994h0.01M198.40000000000003 57.599999999999994h0.01M211.20000000000005 57.599999999999994h0.01M224.00000000000006 57.599999999999994h0.01M236.80000000000007 57.599999999999994h0.01M249.60000000000008 57.599999999999994h0.01M262.4000000000001 57.599999999999994h0.01M275.2000000000001 57.599999999999994h0.01M288.0000000000001 57.599999999999994h0.01M6.4 70.39999999999999h0.01M19.200000000000003 70.39999999999999h0.01M32 70.39999999999999h0.01M44.8 70.39999999999999h0.01M57.599999999999994 70.39999999999999h0.01M70.39999999999999 70.39999999999999h0.01M83.19999999999999 70.39999999999999h0.01M95.99999999999999 70.39999999999999h0.01M108.79999999999998 70.39999999999999h0.01M121.59999999999998 70.39999999999999h0.01M134.39999999999998 70.39999999999999h0.01M147.2 70.39999999999999h0.01M160 70.39999999999999h0.01M172.8 70.39999999999999h0.01M185.60000000000002 70.39999999999999h0.01M198.40000000000003 70.39999999999999h0.01M211.20000000000005 70.39999999999999h0.01M224.00000000000006 70.39999999999999h0.01M236.80000000000007 70.39999999999999h0.01M249.60000000000008 70.39999999999999h0.01M262.4000000000001 70.39999999999999h0.01M275.2000000000001 70.39999999999999h0.01M288.0000000000001 70.39999999999999h0.01M6.4 83.19999999999999h0.01M19.200000000000003 83.19999999999999h0.01M32 83.19999999999999h0.01M44.8 83.19999999999999h0.01M57.599999999999994 83.19999999999999h0.01M70.39999999999999 83.19999999999999h0.01M83.19999999999999 83.19999999999999h0.01M95.99999999999999 83.19999999999999h0.01M108.79999999999998 83.19999999999999h0.01M121.59999999999998 83.19999999999999h0.01M134.39999999999998 83.19999999999999h0.01M147.2 83.19999999999999h0.01M160 83.19999999999999h0.01M172.8 83.19999999999999h0.01M185.60000000000002 83.19999999999999h0.01M198.40000000000003 83.19999999999999h0.01M211.20000000000005 83.19999999999999h0.01M224.00000000000006 83.19999999999999h0.01M236.80000000000007 83.19999999999999h0.01M249.60000000000008 83.19999999999999h0.01M262.4000000000001 83.19999999999999h0.01M275.2000000000001 83.19999999999999h0.01M288.0000000000001 83.19999999999999h0.01M6.4 95.99999999999999h0.01M19.200000000000003 95.99999999999999h0.01M32 95.99999999999999h0.01M44.8 95.99999999999999h0.01M57.599999999999994 95.99999999999999h0.01M70.39999999999999 95.99999999999999h0.01M83.19999999999999 95.99999999999999h0.01M95.99999999999999 95.99999999999999h0.01M108.79999999999998 95.99999999999999h0.01M121.59999999999998 95.99999999999999h0.01M134.39999999999998 95.99999999999999h0.01M147.2 95.99999999999999h0.01M160 95.99999999999999h0.01M172.8 95.99999999999999h0.01M185.60000000000002 95.99999999999999h0.01M198.40000000000003 95.99999999999999h0.01M211.20000000000005 95.99999999999999h0.01M224.00000000000006 95.99999999999999h0.01M236.80000000000007 95.99999999999999h0.01M249.60000000000008 95.99999999999999h0.01M262.4000000000001 95.99999999999999h0.01M275.2000000000001 95.99999999999999h0.01M288.0000000000001 95.99999999999999h0.01" fill="none" stroke="#2A2A2E" stroke-width="0.8" stroke-linecap="round"/>
 <clipPath id="clip9"><rect x="0" y="0" width="296" height="101"/></clipPath><g clip-path="url(#clip9)">
 <g transform="translate(26 8)">
-<line x1="112" y1="33.6" x2="112" y2="68" stroke="#838588" stroke-width="0.6000000000000001"/>
-<path d="M112 52.78L110.2 49.18L113.8 49.18z" fill="#838588"/>
+<line x1="112" y1="33.6" x2="112" y2="68" stroke="#9EA0A4" stroke-width="0.6000000000000001"/>
+<path d="M112 52.78L110.2 49.18L113.8 49.18z" fill="#9EA0A4"/>
 <rect x="79.46" y="42" width="30.14" height="7.2" rx="1.2000000000000002" fill="#19191B" stroke="#39393D" stroke-width="0.4"/>
 <text x="82.26" y="47.2" font-size="5.2" fill="#D7DADD">speed&gt;0.1</text>
-<line x1="120" y1="68" x2="120" y2="33.6" stroke="#838588" stroke-width="0.6000000000000001"/>
-<path d="M120 48.82L121.8 52.42L118.2 52.42z" fill="#838588"/>
+<line x1="120" y1="68" x2="120" y2="33.6" stroke="#9EA0A4" stroke-width="0.6000000000000001"/>
+<path d="M120 48.82L121.8 52.42L118.2 52.42z" fill="#9EA0A4"/>
 <rect x="122.4" y="42" width="30.14" height="7.2" rx="1.2000000000000002" fill="#19191B" stroke="#39393D" stroke-width="0.4"/>
 <text x="125.2" y="47.2" font-size="5.2" fill="#D7DADD">speed&lt;0.1</text>
-<line x1="149.28" y1="72.17" x2="169.28" y2="65.41" stroke="#838588" stroke-width="0.6000000000000001"/>
-<path d="M161.16 68.16L158.32 71.01L157.17 67.6z" fill="#838588"/>
+<line x1="149.28" y1="72.17" x2="169.28" y2="65.41" stroke="#9EA0A4" stroke-width="0.6000000000000001"/>
+<path d="M161.16 68.16L158.32 71.01L157.17 67.6z" fill="#9EA0A4"/>
 <rect x="161.68" y="74.39" width="22.76" height="7.2" rx="1.2000000000000002" fill="#19191B" stroke="#39393D" stroke-width="0.4"/>
 <text x="164.48" y="79.59" font-size="5.2" fill="#D7DADD">attack</text>
-<line x1="166.72" y1="57.83" x2="146.72" y2="64.59" stroke="#838588" stroke-width="0.6000000000000001"/>
-<path d="M154.84 61.84L157.68 58.99L158.83 62.4z" fill="#838588"/>
-<rect x="131.12" y="52.41" width="16" height="7.2" rx="1.2000000000000002" fill="#19191B" stroke="#39393D" stroke-width="0.4"/>
-<text x="133.92" y="57.61" font-size="5.2" fill="#D7DADD">段末</text>
-<line x1="41.81" y1="84" x2="100.02" y2="124.8" stroke="#838588" stroke-width="0.6000000000000001"/>
-<path d="M72.54 105.54L68.56 104.94L70.62 102z" fill="#838588"/>
+<line x1="166.72" y1="57.83" x2="146.72" y2="64.59" stroke="#9EA0A4" stroke-width="0.6000000000000001"/>
+<path d="M154.84 61.84L157.68 58.99L158.83 62.4z" fill="#9EA0A4"/>
+<rect x="131.12" y="52.41" width="41.64" height="7.2" rx="1.2000000000000002" fill="#19191B" stroke="#39393D" stroke-width="0.4"/>
+<text x="133.92" y="57.61" font-size="5.2" fill="#D7DADD">Has Exit Time</text>
+<line x1="41.81" y1="84" x2="100.02" y2="124.8" stroke="#9EA0A4" stroke-width="0.6000000000000001"/>
+<path d="M72.54 105.54L68.56 104.94L70.62 102z" fill="#9EA0A4"/>
 <rect x="73.32" y="95.6" width="17.04" height="7.2" rx="1.2000000000000002" fill="#19191B" stroke="#39393D" stroke-width="0.4"/>
 <text x="76.12" y="100.8" font-size="5.2" fill="#D7DADD">hurt</text>
-<line x1="53.01" y1="84" x2="168.34" y2="124.8" stroke="#838588" stroke-width="0.6000000000000001"/>
-<path d="M112.54 105.06L108.55 105.56L109.75 102.16z" fill="#838588"/>
+<line x1="53.01" y1="84" x2="168.34" y2="124.8" stroke="#9EA0A4" stroke-width="0.6000000000000001"/>
+<path d="M112.54 105.06L108.55 105.56L109.75 102.16z" fill="#9EA0A4"/>
 <rect x="61.08" y="82" width="19.59" height="7.2" rx="1.2000000000000002" fill="#19191B" stroke="#39393D" stroke-width="0.4"/>
 <text x="63.88" y="87.2" font-size="5.2" fill="#D7DADD">hp&lt;=0</text>
-<line x1="116" y1="124.8" x2="116" y2="90.4" stroke="#838588" stroke-width="0.6000000000000001"/>
-<path d="M116 105.62L117.8 109.22L114.2 109.22z" fill="#838588"/>
-<rect x="118.4" y="98.8" width="16" height="7.2" rx="1.2000000000000002" fill="#19191B" stroke="#39393D" stroke-width="0.4"/>
-<text x="121.2" y="104" font-size="5.2" fill="#D7DADD">段末</text>
+<line x1="116" y1="124.8" x2="116" y2="90.4" stroke="#9EA0A4" stroke-width="0.6000000000000001"/>
+<path d="M116 105.62L117.8 109.22L114.2 109.22z" fill="#9EA0A4"/>
+<rect x="118.4" y="98.8" width="41.64" height="7.2" rx="1.2000000000000002" fill="#19191B" stroke="#39393D" stroke-width="0.4"/>
+<text x="121.2" y="104" font-size="5.2" fill="#D7DADD">Has Exit Time</text>
 <rect x="84" y="11.2" width="64" height="22.4" rx="2.4000000000000004" fill="#29292C" stroke="#39393D" stroke-width="0.4" opacity="1"/>
 <text x="88" y="24.7" font-size="6.4" fill="#D7DADD" opacity="1">idle</text>
 <g transform="translate(123.2 13.6) scale(0.35)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="4.29" stroke-linecap="round" stroke-linejoin="round"><line x1="2.5" y1="8" x2="9" y2="8"/><polyline points="6,4.5 9.5,8 6,11.5"/><line x1="13" y1="3" x2="13" y2="13"/></g></g>
@@ -674,16 +674,16 @@
 <text x="172" y="138.3" font-size="6.4" fill="#D7DADD" opacity="1">dead</text>
 <text x="171.2" y="144.8" font-size="5.2" fill="#EFC858" opacity="1">终</text>
 <rect x="168" y="176" width="64" height="22.4" rx="2.4000000000000004" fill="#29292C" stroke="#39393D" stroke-width="0.4" opacity="0.55"/>
-<text x="172" y="189.5" font-size="6.4" fill="#838588" opacity="0.85">jump</text>
+<text x="172" y="189.5" font-size="6.4" fill="#9EA0A4" opacity="0.85">jump</text>
 <rect x="6.4" y="68" width="48" height="16" rx="2.4000000000000004" fill="#242427" stroke="#39393D" stroke-width="0.4" stroke-dasharray="1.6 1.2000000000000002"/>
 <g transform="translate(10.4 72.8) scale(0.4)" color="#4C92D9" opacity="1"><g fill="none" stroke="currentColor" stroke-width="3.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h4"/><path d="M7 8c2.5 0 2.5-4 5.5-4"/><path d="M7 8c2.5 0 2.5 4 5.5 4"/><polyline points="10,1.5 12.5,4 10,6.5"/><polyline points="10,9.5 12.5,12 10,14.5"/></g></g>
 <text x="19.2" y="78.3" font-size="6.4" fill="#D7DADD">任意</text>
 </g>
 </g>
 <rect x="250.16" y="71" width="37.84" height="22" rx="3" fill="#161618" stroke="#39393D" stroke-width="1" opacity="0.94"/>
-<text x="280" y="87" font-size="13" fill="#838588" text-anchor="end">40%</text>
+<text x="280" y="87" font-size="13" fill="#9EA0A4" text-anchor="end">40%</text>
 <rect x="4" y="74" width="182.3" height="20" rx="3" fill="#19191B" opacity="0.92"/>
-<text x="8" y="87" font-size="13" fill="#838588">中键平移 · 滚轮缩放 · F 适配</text>
+<text x="8" y="87" font-size="13" fill="#9EA0A4">中键平移 · 滚轮缩放 · F 适配</text>
 </g>
 <g transform="translate(8 175)">
 <rect x="0" y="0" width="296" height="83" fill="#1D1D1F"/>
@@ -699,12 +699,12 @@
 <rect x="8" y="108" width="16" height="16" rx="3" fill="#29292C" stroke="#39393D" stroke-width="1"/>
 <text x="32" y="121" font-size="16" fill="#D7DADD">终态</text>
 <line x1="8" y1="134.5" x2="288" y2="134.5" stroke="#39393D" stroke-width="1" opacity="0.7"/>
-<text x="8" y="156" font-size="13" fill="#838588">过渡</text>
-<text x="288" y="156" font-size="13" fill="#838588" text-anchor="end">1</text>
-<rect x="4" y="164" width="288" height="24" fill="#35363A"/>
-<g transform="translate(8 168) scale(1)" color="#838588" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 11.5c1.5-5.5 7-7.5 10-4.5"/><polyline points="9.5,5 12.5,7 11,10"/></g></g>
+<text x="8" y="156" font-size="13" fill="#9EA0A4">过渡</text>
+<text x="288" y="156" font-size="13" fill="#9EA0A4" text-anchor="end">1</text>
+<rect x="4" y="164" width="288" height="24" fill="#353639"/>
+<g transform="translate(8 168) scale(1)" color="#9EA0A4" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 11.5c1.5-5.5 7-7.5 10-4.5"/><polyline points="9.5,5 12.5,7 11,10"/></g></g>
 <text x="30" y="181" font-size="16" fill="#D7DADD">idle</text>
-<text x="288" y="180" font-size="13" fill="#838588" text-anchor="end">speed&lt;0.1</text>
+<text x="288" y="180" font-size="13" fill="#9EA0A4" text-anchor="end">speed&lt;0.1</text>
 <rect x="8" y="192" width="74.27" height="24" rx="3" fill="#29292C"/>
 <g transform="translate(16 196) scale(1)" color="#D7DADD" opacity="1"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></g></g>
 <text x="38" y="208.68" font-size="13" fill="#D7DADD">+ 过渡</text>
@@ -748,7 +748,7 @@
 <text x="356" y="275" font-size="19.5" fill="#EFC858" opacity="1">终</text>
 <text x="464" y="310" font-size="13" fill="#7E858E" text-anchor="middle">终态</text>
 <rect x="56" y="346" width="240" height="84" rx="9" fill="#29292C" stroke="#39393D" stroke-width="1.5" opacity="0.55"/>
-<text x="71" y="396.64" font-size="24" fill="#838588" opacity="0.85">jump</text>
+<text x="71" y="396.64" font-size="24" fill="#9EA0A4" opacity="0.85">jump</text>
 <text x="176" y="456" font-size="13" fill="#7E858E" text-anchor="middle">不可达（灰化）</text>
 <rect x="339.5" y="341.5" width="249" height="93" rx="13.5" fill="none" stroke="#4C92D9" stroke-width="3.75"/>
 <rect x="344" y="346" width="240" height="84" rx="9" fill="#29292C" stroke="#39393D" stroke-width="1.5" opacity="1"/>
@@ -776,8 +776,8 @@
 <circle cx="104" cy="100" r="5" fill="#4C92D9" stroke="#19191B" stroke-width="1.5"/>
 <circle cx="104" cy="156" r="5" fill="#4C92D9" stroke="#19191B" stroke-width="1.5"/>
 <text x="160" y="96" font-size="13" fill="#7E858E">把手 = 各边中点，半径 5；悬停时出现，拖出即建过渡</text>
-<line x1="184" y1="218" x2="456" y2="218" stroke="#838588" stroke-width="1.5"/>
-<path d="M324.95 218L315.95 222.5L315.95 213.5z" fill="#838588"/>
+<line x1="184" y1="218" x2="456" y2="218" stroke="#9EA0A4" stroke-width="1.5"/>
+<path d="M324.95 218L315.95 222.5L315.95 213.5z" fill="#9EA0A4"/>
 <rect x="326" y="196" width="75.36" height="18" rx="3" fill="#19191B" stroke="#39393D" stroke-width="1"/>
 <text x="333" y="209" font-size="13" fill="#D7DADD">speed&gt;0.1</text>
 <text x="200" y="262" font-size="13" fill="#7E858E">常态：灰 1.5px · 箭头 9px 在线段中点 · 标签在中点右上</text>
@@ -786,12 +786,12 @@
 <rect x="326" y="274" width="56.9" height="18" rx="3" fill="#19191B" stroke="#4C92D9" stroke-width="1"/>
 <text x="333" y="287" font-size="13" fill="#F2F4F6">attack</text>
 <text x="200" y="340" font-size="13" fill="#7E858E">选中：强调色 2.5px · 箭头 11px</text>
-<line x1="184" y1="404" x2="456" y2="404" stroke="#838588" stroke-width="1.5"/>
-<path d="M324.95 404L315.95 408.5L315.95 399.5z" fill="#838588"/>
+<line x1="184" y1="404" x2="456" y2="404" stroke="#9EA0A4" stroke-width="1.5"/>
+<path d="M324.95 404L315.95 408.5L315.95 399.5z" fill="#9EA0A4"/>
 <rect x="326" y="418" width="75.36" height="18" rx="3" fill="#19191B" stroke="#39393D" stroke-width="1"/>
 <text x="333" y="431" font-size="13" fill="#D7DADD">speed&gt;0.1</text>
-<line x1="456" y1="384" x2="184" y2="384" stroke="#838588" stroke-width="1.5"/>
-<path d="M315.05 384L324.05 379.5L324.05 388.5z" fill="#838588"/>
+<line x1="456" y1="384" x2="184" y2="384" stroke="#9EA0A4" stroke-width="1.5"/>
+<path d="M315.05 384L324.05 379.5L324.05 388.5z" fill="#9EA0A4"/>
 <rect x="326" y="362" width="75.36" height="18" rx="3" fill="#19191B" stroke="#39393D" stroke-width="1"/>
 <text x="333" y="375" font-size="13" fill="#D7DADD">speed&lt;0.1</text>
 <text x="200" y="462" font-size="13" fill="#7E858E">双向过渡：平行双线各偏一侧 10px · 标签上下错开（现为重叠）</text>
@@ -813,9 +813,9 @@
 <text x="350" y="3708" font-size="14" fill="#C9CED4">· 告警与提示行 13px</text>
 <text x="350" y="3734" font-size="14" fill="#C9CED4">· 窗口标题栏沿用统一样式</text>
 <rect x="660" y="3590" width="680" height="24" rx="3" fill="#242427"/>
-<text x="670" y="3607" font-size="13" fill="#838588">现有</text>
-<text x="870" y="3607" font-size="13" fill="#838588">新</text>
-<text x="1130" y="3607" font-size="13" fill="#838588">依据</text>
+<text x="670" y="3607" font-size="13" fill="#9EA0A4">现有</text>
+<text x="870" y="3607" font-size="13" fill="#9EA0A4">新</text>
+<text x="1130" y="3607" font-size="13" fill="#9EA0A4">依据</text>
 <text x="670" y="3632" font-size="13" fill="#C9CED4">节点（检查器标题）</text>
 <text x="870" y="3632" font-size="13" fill="#F2F4F6">状态</text>
 <text x="1130" y="3632" font-size="13" fill="#7E858E">Unity 手册：State = 状态</text>
