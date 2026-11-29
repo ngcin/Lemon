@@ -52,6 +52,10 @@ v1 面板清单：
 
 > **2026-11-26 修订（[ADR-024](../ADR/ADR-024-AssetBrowser-And-FilePicker-Redesign.md)，M11 追认）**：上表 AssetBrowser 行的"项目资产树"此前只有网格里的文件夹卡片（向上靠面包屑）——M11 兑现为 **左目录树 + 顶部一行导航条 + 底部操作栏 + 右键菜单**；类型过滤由 11 个小按钮收为下拉；选择由单选扩为多选 + 键盘，面板经 `CapturesGlobalKeys` 接管 Delete（此前焦点在资源面板时 Delete 删的是场景实体）；重命名由模态（预填整条相对路径，有"只改文件名被挪到项目根"陷阱）改就地改文件名。**面板集冻结不破**——变化全部发生在 AssetBrowser 面板内部与既有 `FilePicker` 类内部，不新增面板；默认停靠布局不动。内置文件对话框（`FilePicker`，9 个入口共用）同步由"控件全叠顶部"改五区结构（导航条 / 工具条 / 侧栏 / 内容 / 底部条），仍为自绘模态（不用系统原生对话框的决策不变）。规格与决策见 ADR-024 D1–D19。
 
+> **2026-11-29 修订（[ADR-030](../ADR/ADR-030-EditorUI-v3-Design-Baseline.md)，M15，待实施；落地 = 批⑧ / ⑨）**：上表 Hierarchy / Inspector 两行的呈现按 EditorUI v3 原型（[`docs/EditorUI/`](../EditorUI/)）重做——**层级行自绘**（行高 24、缩进 12 + 14×级、类型图标、圆角选中底 + 2px 左条、场景根行、搜索命中着色与结果计数）与**组件头自绘**（悬停 ⋯、字段标签 13px / 值 16px、底部「添加组件」常驻）。**交互语义不动**：`TreeNodeEx` 的开合状态与命中、`ImGuiListClipper`、拖放父子、键盘导航、重命名、`CollapsingHeader` 的折叠记忆与右键菜单全部保留——自绘只在渲染层，与交互语义分离、可单独回退；M12 批⑤ 的瓦片地图组 / 层行随迁（§7 注）。`SpriteRenderer.flags` 按位拆具名复选框（翻转 X / 翻转 Y / 启用 / 按 Y 排序），**数据不动**。M4.7 §4「不追像素级复刻」自此修订为「层级行 / 组件头按原型自绘，其余套皮」。
+
+> **图标管线（同 ADR-030 K3，落地 = 批④）**：图标源改为原型 SVG 路径（`ui.mjs` `ICONS`，16 栅格 / 1.5 描边）+ 自写光栅化器，不引新库；贴图槽 32 → 64px；`IconKind` 52 枚 = 重画 40 + 补画 12（[icon-map.md](../EditorUI/icon-map.md)）；三套封装（`Icons.h` `DrawIcon` / `AssetView` `DrawIconAt` / 直接取纹理）合一。M4.7 D1 的「16 枚最小集」口径自此退役，「自绘 + 零新库」不变；质量不够换 lunasvg 时登记 THIRD_PARTY / 07。
+
 > M4 决议（2026-09-19）：**面板集冻结为核心 7**（Hierarchy/Inspector/SceneView/GameView/AssetBrowser/Console/Profiler），上表 TilePalette/AnimationEditor/ParticleEditor/TeamEditor/DirectorEditor 后移 M5/M6；**窗口形态 = 单 OS 窗口 docking**（multi-viewport 与 GameView 分屏推 M5+）。见 M4.md §1/§8。
 > M4.7c 修订（2026-09-21）：GameView **Aspect 下拉**（Free/16:9/4:3/1:1 letterbox）已交付；分屏与 multi-viewport 维持 M5+。
 > M13 修订（2026-11-28，[ADR-028](../ADR/ADR-028-Viewport-And-Design-Resolution.md)，待实施）：Aspect 下拉增 **`Project (W×H)`**——有配置默认选它，无配置默认 Free；`Project` 相机半高 = 设计高/2，其余比例项沿用设计高只改宽高比。SceneView 的 1:1 参考半高跟随项目设计高（无配置仍 360）；Play/Ui 预览的 gameUi dp 参考高 = 设计高（无配置 720）。GameRT 仍按面板内显示矩形尺寸建——设计分辨率是参考不是强制渲染像素。
@@ -206,6 +210,7 @@ struct Chase { LEMON_FIELD(speed, Range{0,500}); LEMON_FIELD(aggroRange); LEMON_
     叠放子窗口的悬停裁决是第二层（撤闸自证时单独去掉显式扣除，滚轮子断言仍成立）。
   - 机器证 = `--smoke-ui` L 段（[09 测试分册](09-Testing.md) §8）；条目见
     [DevLog](../DevLog/2026-11-25-editor-scene-tool-pill.md)。
+  - **2026-11-29 修订（[ADR-030](../ADR/ADR-030-EditorUI-v3-Design-Baseline.md) D-⑥，M15 批⑤，待实施）**：全局工具栏改三段——**左段 = 撤销 / 重做 / 保存**（接线既有命令，保存键带场景脏点）‖ 中段 Play / Pause / Step（居中公式不变）‖ 右端 Layout 下拉不变。上条「全局工具栏自此 = 居中 Play 组 + 右端 Layout 下拉」的两段式自此退役；六键仍留在场景工具胶囊、不回迁，胶囊矩形与交互门控（上两条）不变。
 - **Gizmo**：移动（箭头/方块）、旋转、四角缩放手柄（MoteurJV 手柄 + Looper `editor/gizmo` 对照）；网格吸附（可关）；Ctrl 拖 = 复制放置。
 - **拾取**：点击 → 查询层 PointQuery → 最近可选中实体（SpriteRenderer/碰撞盒命中均可）。
 - **2D 专用**：像素对齐开关（像素风）、透明网格、Y 轴方向翻转预览选项、F 框选聚焦、以鼠标为中心缩放（Prowl2D S8-S11 已验证的交互清单）。
@@ -312,6 +317,8 @@ struct Chase { LEMON_FIELD(speed, Range{0,500}); LEMON_FIELD(aggroRange); LEMON_
 - 高 DPI：SDL3 scale factor + ImGui `style.ScaleAllDimensions`，视口渲染分辨率独立配置（像素风整数缩放）。
 - 中文输入：ImGui 输入路径 + 系统 IME（SDL3 文本输入事件，候选窗跟随光标）——编辑器/对话调试通用。
 - 编辑器 UI 本地化：字符串表（zh-CN 首发，en 随后；yami 5 语言方案的子集，架构预留）。
+
+> **2026-11-29 修订（[ADR-030](../ADR/ADR-030-EditorUI-v3-Design-Baseline.md) K2，M15 批③，待实施）**：编辑器字体栈向设计图看齐——macOS = 系统 UI 字体（拉丁 / 数字）+ PingFang SC（中文），Windows = 微软雅黑（候选表首位已是 `msyh.ttc`，变化在 macOS：华文黑体 → PingFang）；找不到时回退现有系统 CJK 候选表，再退 `AddFontDefault`。**字号 token 改按行高定义**（ImGui 以行高定字号；换 PingFang 后同标 16px 字面小约 29%；系数以批③ 探针夹具实测为准）：主 16px、次级 13px 两级，`FramePadding.y` 联动把控件高度拉回 24。**不内嵌字体**——M4 规划 §2.3「中文字体内嵌 OFL 子集」自此关闭；运行时 RmlUi 的 Noto Sans SC（`Engine/Ui/Fonts/`）不动。冷启动 < 2 s 红线照测（§9）。
 
 ## 11. 移植对照速查（本册）
 

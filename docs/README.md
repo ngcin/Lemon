@@ -12,6 +12,7 @@
 | `DevLog/` | **事后事件流水**：开发日志（bench 数字 / 事故 / 手测轮 / P0 发现），一条目一文件 | 只增不改；写完即终稿 |
 | `ADR/` | **推翻既定设计的决策记录**，`ADR-NNN` 延续编号 | 只增不改 |
 | `Reports/` | **一次性快照**：评审 / 测试报告 / 走查 / 复核清单 | 产出后不更新 |
+| `EditorUI/`（同类设计稿目录：`AssetBrowser/`、`TilemapLayers/`） | **设计稿与原型**：SVG 原型 + 零依赖生成器（各目录 `build-prototypes.mjs`）；`EditorUI/` 另含文案对照表（939 键）、术语查证、图标映射与校验脚本（`text-parity.check.mjs`） | 随所属里程碑的批次修订（`EditorUI/` = M15 / ADR-030；`AssetBrowser/` = M11 / ADR-024；`TilemapLayers/` = M12 / ADR-026·027） |
 | `Agents/` | **AI 冷启动状态区**（2026-11-29 立）：跨里程碑状态流水 / 基线演进 / 待用户行动项；AGENTS.md 只留摘要与指针 | `user-windows.md` 随行动项开关原地更新；`milestone-status.md` 为迁出快照，不再更新 |
 | `Baselines/` | 基线截图等静态资产 | — |
 | `Archive/` | **冻结历史**（如 Prowl2D 路线）：不再编辑、不作现行依据、其内部断链豁免修复 | 迁入时加归档注记，此后冻结 |
