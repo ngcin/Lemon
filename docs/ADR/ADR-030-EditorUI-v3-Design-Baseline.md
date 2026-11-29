@@ -141,6 +141,7 @@ K1 / K4 / K6 / K7 / K8 = 用户明示；K2 的方向 = 用户明示，字体栈�
 
 ## 实施注记
 
+- **批③ 字体栈（2026-11-30）**：行高系数实测 PingFang SC Regular **1.400** / SFNS **1.178** / STHeiti 1.000（运行时 stb_truetype 同源度量，Windows 雅黑系数随真机自动实测）；主 16 / 次 13 字面 → FontSize **22 / 18**（1.92 整数取整，实际字面 15.71 / 12.86）；控件高回 24；`textDim` 回填 **#9EA0A4**；冷启动 **717–736 ms**（< 2 s）。差异清单 **P1 消解**（字体栈落地）、**P3 维持 13px + 提亮**（五底色 ≥4.5:1）、P13 的规则页交付 = [layout-en-narrow.md](../EditorUI/layout-en-narrow.md)。详见 [批③](../Plans/M15/2026-11-30-b3-font-stack.md)。
 - 待批①–⑬ 落地后按批补：令牌 / 字体 / 图标的实测数字（行高系数、冷启动、截帧对照），以及差异清单逐条的实际情况。
 - **批①（2026-11-29 机器面；2026-11-30 评审补记）**。出处：[批文件](../Plans/M15/2026-11-29-b1-design-tokens.md) · [DevLog](../DevLog/2026-11-29-m15-b1-design-tokens.md)。
   - S3 令牌：现有 16 色零改动；新增 12 色（5 枚匿名色收编 / `link` / `ink` / 5 枚面板局部等色；评审后再收编 3 枚资产类型 tint）+ 透明 / 尺寸 / 字号占位 / 样式接线 token；`Theme.cpp` 仅剩 4 处匿名派生色（`DockingEmptyBg` / `TableBorderLight` / `TableRowBgAlt` / `ModalWindowDimBg`）。

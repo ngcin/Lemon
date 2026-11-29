@@ -318,7 +318,7 @@ struct Chase { LEMON_FIELD(speed, Range{0,500}); LEMON_FIELD(aggroRange); LEMON_
 - 中文输入：ImGui 输入路径 + 系统 IME（SDL3 文本输入事件，候选窗跟随光标）——编辑器/对话调试通用。
 - 编辑器 UI 本地化：字符串表（zh-CN 首发，en 随后；yami 5 语言方案的子集，架构预留）。
 
-> **2026-11-29 修订（[ADR-030](../ADR/ADR-030-EditorUI-v3-Design-Baseline.md) K2，M15 批③，待实施）**：编辑器字体栈向设计图看齐——macOS = 系统 UI 字体（拉丁 / 数字）+ PingFang SC（中文），Windows = 微软雅黑（候选表首位已是 `msyh.ttc`，变化在 macOS：华文黑体 → PingFang）；找不到时回退现有系统 CJK 候选表，再退 `AddFontDefault`。**字号 token 改按行高定义**（ImGui 以行高定字号；换 PingFang 后同标 16px 字面小约 29%；系数以批③ 探针夹具实测为准）：主 16px、次级 13px 两级，`FramePadding.y` 联动把控件高度拉回 24。**不内嵌字体**——M4 规划 §2.3「中文字体内嵌 OFL 子集」自此关闭；运行时 RmlUi 的 Noto Sans SC（`Engine/Ui/Fonts/`）不动。冷启动 < 2 s 红线照测（§9）。
+> **2026-11-29 修订（[ADR-030](../ADR/ADR-030-EditorUI-v3-Design-Baseline.md) K2，M15 批③，2026-11-30 已实施）**：编辑器字体栈向设计图看齐——macOS = 系统 UI 字体（SFNS，拉丁 / 数字）+ PingFang SC（中文，AssetsV2 按名定位），Windows = 微软雅黑；找不到时回退现有系统 CJK 候选表，再退 `AddFontDefault`。**字号按行高换算**（ImGui 以行高定字号）：行高系数运行时用 stb_truetype 同源度量（实测 PingFang SC Regular **1.400** / SFNS **1.178** / STHeiti 1.000），主 16 / 次 13 字面 → FontSize **22 / 18**（1.92 整数取整；实际字面 15.71 / 12.86，偏差 ≤1.8%），`FramePadding.y` 由行高推导把控件高度拉回 24。**不内嵌字体**——M4 规划 §2.3「中文字体内嵌 OFL 子集」自此关闭；运行时 RmlUi 的 Noto Sans SC（`Engine/Ui/Fonts/`）不动。冷启动实测 **717–736 ms**（< 2 s 红线，§9；[批③](../Plans/M15/2026-11-30-b3-font-stack.md)）。
 
 ## 11. 移植对照速查（本册）
 
