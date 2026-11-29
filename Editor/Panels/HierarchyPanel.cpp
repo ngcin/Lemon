@@ -495,9 +495,9 @@ bool HierarchyPanel::DrawNodeRow(EditorApp& app, ecs::Entity e) {
     const bool nodeOpen =
         ImGui::TreeNodeEx((void*)(uintptr_t)e.id, flags, "  %s", DisplayName(scene, e));
     // --smoke-ui 定位：行矩形（键 "hier.<tag>"；未命名实体不登记）
-    if (meta && meta->tag[0])
+    if (testhooks::Enabled() && meta && meta->tag[0])
         testhooks::Stash((std::string("hier.") + meta->tag).c_str(), ImGui::GetItemRectMin(),
-                         ImGui::GetItemRectMax());
+                         ImGui::GetItemRectMax(), ImGui::IsItemHovered());
     { // 图标叠画在行首箭头右侧（白形状染 prefab 蓝 / 其余主题文本色）
         void* tex = app.Viewport().IconTex();
         if (tex) {

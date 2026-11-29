@@ -814,6 +814,8 @@ struct UiSmokeState {
     int pillPress0 = 0;     // 段首拾取分支计数（SceneViewPanel::dbgPress_）
     float pillZoom0 = 0.0f; // 段首缩放靶
     ecs::Entity pillPlayer{}, pillGate{}; // L 段现找句柄（预选对照 / 胶囊下诱饵）
+    // 批② 命中重锚：D/G 段按下帧号（0 = 未按下）——断言按 press 相对偏移驱动
+    int scrubPress = 0, renamePress = 0;
 };
 UiSmokeState g_uiSmoke;
 } // namespace
@@ -954,6 +956,81 @@ void EditorApp::SmokeUiFrame(uint64_t frame) {
         };
         auto hold = [&](Vec2 pt) { ui_->SetInputOverride(pt.x, pt.y, 1); };
         auto release = [&](Vec2 pt) { ui_->SetInputOverride(pt.x, pt.y, 0); };
+        // 批② 命中通路（D/G 段重锚）：hoverOk = 上一登记帧目标控件被悬停（位置帧
+        // 生效的证明）；hitMiss = 重试耗尽点名红字——rect/hovered 分列供排查分流：
+        // rect 无 = 控件没画/没滚到；rect 有 hovered=0 = 被遮挡/窗口未 hover
+        auto hoverOk = [&](const char* key) {
+            ImVec2 mn, mx;
+            return testhooks::Find(key, mn, mx) && testhooks::Hovered(key);
+        };
+        auto hitMiss = [&](const char* key) {
+            ImVec2 mn, mx;
+            const bool hasRect = testhooks::Find(key, mn, mx);
+            LEMON_ERROR("smoke-ui: 注入未命中 %s（rect=%s hovered=%d）——重试耗尽，按名排查",
+                        key, hasRect ? "有" : "无", (int)testhooks::Hovered(key));
+        };
+        // 诊断 dump（LEMON_SMOKE_UI_DEBUG=1）：关键帧登记表与 dock 态。原为集中
+        // 帧表分支；批② f45/55/57 观察点被 D 段新分支截胡，改为段内调用本 lambda。
+        auto dumpUiDebug = [&](uint64_t f) {
+            ImVec2 mn, mx;
+            const bool hasRot = testhooks::Find("Transform2D.rot", mn, mx);
+            ImGuiContext* gctx = ImGui::GetCurrentContext();
+            const char* colOpen = "?";
+            for (auto& pe : panels_.Entries())
+                if (std::strcmp(pe.panel->Name(), "Console") == 0) colOpen = pe.open ? "1" : "0";
+            const ImGuiWindow* cw = ImGui::FindWindowByName("Console");
+            std::printf(
+                "[smoke-ui dbg] f=%d folder.sub=%s rot.label=%s count=%u undoRec=%d "
+                "undo=%d redo=%d dnd=%d primary=%lld target=%lld rot=%.4f "
+                "mouse=(%.0f,%.0f) down=%d dir='%s' collapse=%s con.open=%s "
+                "con.active=%d con.skip=%d con.tabVis=%d\n",
+                (int)f, testhooks::Find("assets.folder.sub", mn, mx) ? "Y" : "N",
+                hasRot ? "Y" : "N", ctx_.ActiveScene().AliveCount(),
+                (int)ctx_.Undo().Records().size(), ctx_.Undo().CanUndo(),
+                ctx_.Undo().CanRedo(), gctx->DragDropActive ? 1 : 0,
+                (long long)(ctx_.Primary().id & 0xFFFFFFFF),
+                (long long)(g_uiSmoke.uiTarget.id & 0xFFFFFFFF),
+                !ctx_.ActiveScene().Has<ecs::Transform2D>(g_uiSmoke.uiTarget)
+                    ? -99.0f
+                    : ctx_.ActiveScene().Get<ecs::Transform2D>(g_uiSmoke.uiTarget).rot,
+                ImGui::GetIO().MousePos.x, ImGui::GetIO().MousePos.y,
+                ImGui::GetIO().MouseDown[0] ? 1 : 0,
+                assetPanel_ ? assetPanel_->CurrentDir().c_str() : "?",
+                testhooks::Find("console.collapse", mn, mx) ? "Y" : "N", colOpen,
+                cw ? (cw->Active ? 1 : 0) : -1, cw ? (cw->SkipItems ? 1 : 0) : -1,
+                cw ? (cw->DockTabIsVisible ? 1 : 0) : -1);
+            if (f == 107 || f == 145) {
+                ctx_.ActiveScene().Each([&](ecs::Entity e) {
+                    const ecs::Meta* m = ctx_.ActiveScene().TryGet<ecs::Meta>(e);
+                    std::printf("[smoke-ui dbg]   ent=%lld tag='%s'\n",
+                                (long long)(e.id & 0xFFFFFFFF), m ? m->tag : "(none)");
+                });
+            }
+            if (f == 107 || f == 145) {
+                if (ImGuiWindow* w = ImGui::FindWindowByName("Console")) {
+                    std::printf("[smoke-ui dbg]   Console pos=(%.0f,%.0f) "
+                                "tabVisible=%d node=%d\n",
+                                w->Pos.x, w->Pos.y, w->DockTabIsVisible ? 1 : 0,
+                                w->DockNode ? 1 : 0);
+                    if (w->DockNode && w->DockNode->TabBar) {
+                        ImGuiTabBar* tb = w->DockNode->TabBar;
+                        for (int i = 0; i < tb->Tabs.size(); ++i) {
+                            ImGuiTabItem& tab = tb->Tabs[i];
+                            std::printf("[smoke-ui dbg]   tab[%d]='%s' id=%llx off=%.1f w=%.1f\n",
+                                        i, ImGui::TabBarGetTabName(tb, &tab),
+                                        (unsigned long long)tab.ID, tab.Offset, tab.Width);
+                        }
+                        ImGuiContext* gc = ImGui::GetCurrentContext();
+                        std::printf("[smoke-ui dbg]   tabId=%llx nextSel=%llx sel=%llx "
+                                    "hoveredWin='%s'\n",
+                                    (unsigned long long)w->TabId,
+                                    (unsigned long long)tb->NextSelectedTabId,
+                                    (unsigned long long)tb->SelectedTabId,
+                                    gc->HoveredWindow ? gc->HoveredWindow->Name : "(null)");
+                    }
+                }
+            }
+        };
         if (frame == 2) {
             forceDefaultLayout_ = true; // 注入不吃 ini 漂移账（同 smoke-drag）
         } else if (frame == 4) {
@@ -1049,27 +1126,51 @@ void EditorApp::SmokeUiFrame(uint64_t frame) {
                 if (m && std::strcmp(m->tag, "Player") == 0) g_uiSmoke.uiTarget = e;
             });
         }
-        // ---- D. label-scrub：拖 Transform2D.rot 名字 +28px（0.5°/px = +14°）→
-        //         断言值与 Undo 往返（属性轨 = 本轮修好的提交顺序）----
+        // ---- D. label-scrub（批② 命中重锚）：f45 位置帧 → f46/47 命中-按下（miss
+        //         重试 1 帧）→ press+1..+7 每帧 +4px（7×4=28px = +14°）→ +8 抬起 →
+        //         +10 值断言 / +12 Undo / +14 回退断言（press=46 时与旧锚 56/58/60
+        //         逐帧一致；属性轨 = 本轮修好的提交顺序）----
         else if (frame == 44) {
             ctx_.Select(g_uiSmoke.uiTarget, false);
-        } else if (frame == 46) {
+        } else if (frame == 45) {
             g_uiSmoke.uiPt0 = rectCenter("Transform2D.rot");
-            if (g_uiSmoke.uiPt0.x > -1.0e8f) hold(g_uiSmoke.uiPt0);
-        } else if (frame >= 47 && frame <= 53) {
-            g_uiSmoke.uiPt1 = Vec2{g_uiSmoke.uiPt0.x + (float)(frame - 46) * 4.0f, g_uiSmoke.uiPt0.y};
-            hold(g_uiSmoke.uiPt1);
-        } else if (frame == 54) {
-            release(g_uiSmoke.uiPt1);
-        } else if (frame == 56) {
-            g_uiSmoke.uiRot1 = ctx_.ActiveScene().Get<ecs::Transform2D>(g_uiSmoke.uiTarget).rot;
-            const float deltaDeg = (g_uiSmoke.uiRot1 - g_uiSmoke.uiRot0) * 57.29577951f;
-            g_uiSmoke.scrubOk = std::fabs(deltaDeg - 14.0f) < 3.0f;
-        } else if (frame == 58)
-            ui_->SetKeyChordOverride((int)ImGuiMod_Ctrl, (int)ImGuiKey_Z);
-        else if (frame == 60) {
-            const float back = ctx_.ActiveScene().Get<ecs::Transform2D>(g_uiSmoke.uiTarget).rot;
-            g_uiSmoke.scrubUndoOk = std::fabs(back - g_uiSmoke.uiRot0) < 1.0e-4f;
+            if (g_uiSmoke.uiPt0.x > -1.0e8f)
+                ui_->SetInputOverride(g_uiSmoke.uiPt0.x, g_uiSmoke.uiPt0.y, -1); // 只动位置
+            if (std::getenv("LEMON_SMOKE_UI_DEBUG")) dumpUiDebug(frame);
+        } else if ((frame == 46 || frame == 47) && g_uiSmoke.scrubPress == 0) {
+            g_uiSmoke.uiPt0 = rectCenter("Transform2D.rot");
+            if (hoverOk("Transform2D.rot")) {
+                g_uiSmoke.scrubPress = (int)frame; // hover 来自上一帧 = 位置注入已生效
+                hold(g_uiSmoke.uiPt0);
+            } else if (frame == 46) {
+                if (g_uiSmoke.uiPt0.x > -1.0e8f) // 重试位置帧（布局可能晚一帧就位）
+                    ui_->SetInputOverride(g_uiSmoke.uiPt0.x, g_uiSmoke.uiPt0.y, -1);
+            } else {
+                hitMiss("Transform2D.rot"); // 重试耗尽：断言面照旧判红，红字点名
+            }
+        } else if (g_uiSmoke.scrubPress > 0 && frame > (uint64_t)g_uiSmoke.scrubPress &&
+                   frame <= (uint64_t)g_uiSmoke.scrubPress + 14) {
+            const int k = (int)frame - g_uiSmoke.scrubPress;
+            if (k >= 1 && k <= 7) {
+                // 逐帧重取中心（行不位移，防滚动 / DPI 漂移），偏移 = 步数×4px
+                g_uiSmoke.uiPt1 = rectCenter("Transform2D.rot");
+                if (g_uiSmoke.uiPt1.x < -1.0e8f) g_uiSmoke.uiPt1 = g_uiSmoke.uiPt0;
+                g_uiSmoke.uiPt1.x += (float)k * 4.0f;
+                hold(g_uiSmoke.uiPt1);
+            } else if (k == 8) {
+                release(g_uiSmoke.uiPt1); // 末步位置抬起（同点，不新增位移）
+            } else if (k == 10) {
+                g_uiSmoke.uiRot1 = ctx_.ActiveScene().Get<ecs::Transform2D>(g_uiSmoke.uiTarget).rot;
+                const float deltaDeg = (g_uiSmoke.uiRot1 - g_uiSmoke.uiRot0) * 57.29577951f;
+                g_uiSmoke.scrubOk = std::fabs(deltaDeg - 14.0f) < 3.0f;
+            } else if (k == 12) {
+                ui_->SetKeyChordOverride((int)ImGuiMod_Ctrl, (int)ImGuiKey_Z);
+            } else if (k == 14) {
+                const float back = ctx_.ActiveScene().Get<ecs::Transform2D>(g_uiSmoke.uiTarget).rot;
+                g_uiSmoke.scrubUndoOk = std::fabs(back - g_uiSmoke.uiRot0) < 1.0e-4f;
+            } else if ((k == 9 || k == 11) && std::getenv("LEMON_SMOKE_UI_DEBUG")) {
+                dumpUiDebug(frame); // 原 f55/f57 观察点随段迁移
+            }
         }
         // ---- E. Ctrl+S（路径已在帧 4 落定 → 直存不弹窗）----
         else if (frame == 62) {
@@ -1100,29 +1201,53 @@ void EditorApp::SmokeUiFrame(uint64_t frame) {
                 if (std::strcmp(m->tag, "Gate") == 0) g_uiSmoke.uiGate = e;
             });
         }
-        // ---- G. Hierarchy 点击选中 + F2 重命名（打字 + Enter）----
-        else if (frame == 76) {
+        // ---- G. Hierarchy 点击选中 + F2 重命名（批② 命中重锚）：f75 位置帧 →
+        //         f76/77 命中-按下（miss 重试 1 帧）→ 按键链按 press 相对偏移
+        //         （+2 抬起 / +3 选中 / +4 F2 / +6 文本 / +8 Enter / +10 命名 /
+        //         +12 Undo / +14 回退）。press=76 时与旧锚 79/80/82/84/86/88/90
+        //         逐帧一致；重试止于 91（H 段 f92 前）----
+        else if (frame == 75) {
             g_uiSmoke.uiPt0 = rectCenter("hier.Gate");
-            if (g_uiSmoke.uiPt0.x > -1.0e8f) hold(g_uiSmoke.uiPt0);
-        } else if (frame == 77) {
-            release(g_uiSmoke.uiPt0);
-        } else if (frame == 79) {
-            g_uiSmoke.gselOk = ctx_.Primary() == g_uiSmoke.uiGate;
-        } else if (frame == 80) {
-            ui_->SetKeyTapOverride(ImGuiKey_F2);
-        } else if (frame == 82) {
-            ui_->SetTextOverride("Gate2");
-        } else if (frame == 84) {
-            ui_->SetKeyTapOverride(ImGuiKey_Enter);
-        } else if (frame == 86) {
-            g_uiSmoke.renameOk = !g_uiSmoke.uiGate.IsNull() &&
-                       std::strcmp(ctx_.ActiveScene().Get<ecs::Meta>(g_uiSmoke.uiGate).tag,
-                                   "Gate2") == 0;
-        } else if (frame == 88)
-            ui_->SetKeyChordOverride((int)ImGuiMod_Ctrl, (int)ImGuiKey_Z);
-        else if (frame == 90)
-            g_uiSmoke.renameUndoOk = std::strcmp(ctx_.ActiveScene().Get<ecs::Meta>(g_uiSmoke.uiGate).tag,
-                                       "Gate") == 0;
+            if (g_uiSmoke.uiPt0.x > -1.0e8f)
+                ui_->SetInputOverride(g_uiSmoke.uiPt0.x, g_uiSmoke.uiPt0.y, -1); // 只动位置
+        } else if ((frame == 76 || frame == 77) && g_uiSmoke.renamePress == 0) {
+            g_uiSmoke.uiPt0 = rectCenter("hier.Gate");
+            if (hoverOk("hier.Gate")) {
+                g_uiSmoke.renamePress = (int)frame; // hover 来自上一帧 = 位置注入已生效
+                hold(g_uiSmoke.uiPt0);
+            } else if (frame == 76) {
+                if (g_uiSmoke.uiPt0.x > -1.0e8f) // 重试位置帧
+                    ui_->SetInputOverride(g_uiSmoke.uiPt0.x, g_uiSmoke.uiPt0.y, -1);
+            } else {
+                hitMiss("hier.Gate"); // 重试耗尽：选中/命名断言照旧判红，红字点名
+            }
+        } else if (g_uiSmoke.renamePress > 0 && frame > (uint64_t)g_uiSmoke.renamePress &&
+                   frame <= (uint64_t)g_uiSmoke.renamePress + 14) {
+            const int k = (int)frame - g_uiSmoke.renamePress;
+            if (k == 1) {
+                ui_->SetInputOverride(g_uiSmoke.uiPt0.x, g_uiSmoke.uiPt0.y, -1); // 按住不放手
+            } else if (k == 2) {
+                release(g_uiSmoke.uiPt0);
+            } else if (k == 3) {
+                g_uiSmoke.gselOk = ctx_.Primary() == g_uiSmoke.uiGate;
+            } else if (k == 4) {
+                ui_->SetKeyTapOverride(ImGuiKey_F2);
+            } else if (k == 6) {
+                ui_->SetTextOverride("Gate2");
+            } else if (k == 8) {
+                ui_->SetKeyTapOverride(ImGuiKey_Enter);
+            } else if (k == 10) {
+                g_uiSmoke.renameOk = !g_uiSmoke.uiGate.IsNull() &&
+                           std::strcmp(ctx_.ActiveScene().Get<ecs::Meta>(g_uiSmoke.uiGate).tag,
+                                       "Gate2") == 0;
+            } else if (k == 12) {
+                ui_->SetKeyChordOverride((int)ImGuiMod_Ctrl, (int)ImGuiKey_Z);
+            } else if (k == 14) {
+                g_uiSmoke.renameUndoOk =
+                    std::strcmp(ctx_.ActiveScene().Get<ecs::Meta>(g_uiSmoke.uiGate).tag,
+                                "Gate") == 0;
+            }
+        }
         // ---- H. 行拖拽挂父子（Gate 拖到 Player 上 → Undo 摘回）----
         // 压 8 帧动程 + 目标处停 1 帧（DnD 激活 = 阈值 + 移动帧；过短偶发不激活）
         else if (frame == 92) {
@@ -1168,76 +1293,11 @@ void EditorApp::SmokeUiFrame(uint64_t frame) {
         }
         // ---- 诊断（LEMON_SMOKE_UI_DEBUG=1）：关键帧 dump 登记表与 dock 态 ----
         //（f114 曾在表内 = 双击第二按下帧（§I）会被本分支无条件吞掉 → hold 死
-        // 代码、双击不成立——review 轮修 2026-10-13；旧表值是单击流观察点）
-        else if (frame == 45 || frame == 55 || frame == 57 || frame == 65 ||
-                 frame == 71 || frame == 97 || frame == 107 || frame == 109 ||
-                 frame == 145 || frame == 150) {
-            if (std::getenv("LEMON_SMOKE_UI_DEBUG")) {
-                ImVec2 mn, mx;
-                const bool hasRot = testhooks::Find("Transform2D.rot", mn, mx);
-                ImGuiContext* gctx = ImGui::GetCurrentContext();
-                const char* colOpen = "?";
-                for (auto& pe : panels_.Entries())
-                    if (std::strcmp(pe.panel->Name(), "Console") == 0)
-                        colOpen = pe.open ? "1" : "0";
-                const ImGuiWindow* cw = ImGui::FindWindowByName("Console");
-                std::printf(
-                    "[smoke-ui dbg] f=%d folder.sub=%s rot.label=%s count=%u undoRec=%d "
-                    "undo=%d redo=%d dnd=%d primary=%lld target=%lld rot=%.4f "
-                    "mouse=(%.0f,%.0f) down=%d dir='%s' collapse=%s con.open=%s "
-                    "con.active=%d con.skip=%d con.tabVis=%d\n",
-                    (int)frame,
-                    testhooks::Find("assets.folder.sub", mn, mx) ? "Y" : "N",
-                    hasRot ? "Y" : "N", ctx_.ActiveScene().AliveCount(),
-                    (int)ctx_.Undo().Records().size(), ctx_.Undo().CanUndo(),
-                    ctx_.Undo().CanRedo(), gctx->DragDropActive ? 1 : 0,
-                    (long long)(ctx_.Primary().id & 0xFFFFFFFF),
-                    (long long)(g_uiSmoke.uiTarget.id & 0xFFFFFFFF),
-                    !ctx_.ActiveScene().Has<ecs::Transform2D>(g_uiSmoke.uiTarget)
-                        ? -99.0f
-                        : ctx_.ActiveScene().Get<ecs::Transform2D>(g_uiSmoke.uiTarget).rot,
-                    ImGui::GetIO().MousePos.x, ImGui::GetIO().MousePos.y,
-                    ImGui::GetIO().MouseDown[0] ? 1 : 0,
-                    assetPanel_ ? assetPanel_->CurrentDir().c_str() : "?",
-                    testhooks::Find("console.collapse", mn, mx) ? "Y" : "N", colOpen,
-                    cw ? (cw->Active ? 1 : 0) : -1, cw ? (cw->SkipItems ? 1 : 0) : -1,
-                    cw ? (cw->DockTabIsVisible ? 1 : 0) : -1);
-                if (frame == 107 || frame == 145) {
-                    ctx_.ActiveScene().Each([&](ecs::Entity e) {
-                        const ecs::Meta* m = ctx_.ActiveScene().TryGet<ecs::Meta>(e);
-                        std::printf("[smoke-ui dbg]   ent=%lld tag='%s'\n",
-                                    (long long)(e.id & 0xFFFFFFFF),
-                                    m ? m->tag : "(none)");
-                    });
-                }
-                if (frame == 107 || frame == 145) {
-                    if (ImGuiWindow* w = ImGui::FindWindowByName("Console")) {
-                        std::printf("[smoke-ui dbg]   Console pos=(%.0f,%.0f) "
-                                    "tabVisible=%d node=%d\n",
-                                    w->Pos.x, w->Pos.y, w->DockTabIsVisible ? 1 : 0,
-                                    w->DockNode ? 1 : 0);
-                        if (w->DockNode && w->DockNode->TabBar) {
-                            ImGuiTabBar* tb = w->DockNode->TabBar;
-                            for (int i = 0; i < tb->Tabs.size(); ++i) {
-                                ImGuiTabItem& tab = tb->Tabs[i];
-                                std::printf("[smoke-ui dbg]   tab[%d]='%s' id=%llx "
-                                            "off=%.1f w=%.1f\n",
-                                            i, ImGui::TabBarGetTabName(tb, &tab),
-                                            (unsigned long long)tab.ID, tab.Offset,
-                                            tab.Width);
-                            }
-                            ImGuiContext* gc = ImGui::GetCurrentContext();
-                            std::printf("[smoke-ui dbg]   tabId=%llx nextSel=%llx "
-                                        "sel=%llx hoveredWin='%s'\n",
-                                        (unsigned long long)w->TabId,
-                                        (unsigned long long)tb->NextSelectedTabId,
-                                        (unsigned long long)tb->SelectedTabId,
-                                        gc->HoveredWindow ? gc->HoveredWindow->Name
-                                                          : "(null)");
-                        }
-                    }
-                }
-            }
+        // 代码、双击不成立——review 轮修 2026-10-13；旧表值是单击流观察点。
+        // 批②：f45/55/57 观察点随 D 段新分支迁移（段内调 dumpUiDebug），本表只留段外帧）
+        else if (frame == 65 || frame == 71 || frame == 97 || frame == 107 ||
+                 frame == 109 || frame == 145 || frame == 150) {
+            if (std::getenv("LEMON_SMOKE_UI_DEBUG")) dumpUiDebug(frame);
         }
         // ---- I. 子目录文件夹进入 + 面包屑返回 ----
         // Assets 是 dock 标签页之一：非活动标签的面板体不绘制（登记点不存在），

@@ -607,12 +607,13 @@ FieldResult DrawField(EditorApp& app, const ecs::ComponentMeta& meta, ecs::Entit
           !ecs::HasHint(ed.hints, FieldHint::Bool8)));
     float scrubDx = 0.0f;
     if (scrubbable) {
-        // --smoke-ui 定位：登记 label 矩形（键 "组件.字段"，如 Transform2D.rot）
-        testhooks::Stash((std::string(compName) + "." + f.name).c_str(),
-                         ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
+        const bool hover = ImGui::IsItemHovered();
+        // --smoke-ui 定位：登记 label 矩形（键 "组件.字段"，如 Transform2D.rot）+ 悬停态
+        if (testhooks::Enabled())
+            testhooks::Stash((std::string(compName) + "." + f.name).c_str(),
+                             ImGui::GetItemRectMin(), ImGui::GetItemRectMax(), hover);
         const ImGuiID sid = ImGui::GetID("##scrub");
         const bool active = scrub_.id == sid;
-        const bool hover = ImGui::IsItemHovered();
         scrubDx = LabelScrubDelta(sid);
         if (active || hover) { // 可拖提示：名字下加主题色下划线
             const ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
