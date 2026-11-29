@@ -15,7 +15,7 @@ void ApplyTheme(float displayScale) {
     s.TabRounding = kTabRounding * k;
     s.ScrollbarRounding = kScrollbarRounding * k;
     s.WindowBorderSize = kBorderSize * k;
-    s.FrameBorderSize = 0.0f;
+    s.FrameBorderSize = kBorderSize * k;
     s.WindowPadding = ImVec2(kPad * k, kPad * k);
     s.FramePadding = ImVec2(kPad * k, kFramePadY * k);
     s.ItemSpacing = ImVec2(kGap * k, kItemGapY * k);
