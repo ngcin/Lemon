@@ -175,3 +175,10 @@ struct NavField {              // 派生，不序列化
 - **S2 段形状**：场景 schemaVersion 2 → 3，单层段包成 `layers[0]`（ADR-027 S2）；v2 档迁移后画面与碰撞不变。
 - **S3 结构 / S4 SDK 面**：以 ADR-027 S1 / S4 为准（`tilemapInfo` 增 `layerCount` 出参、`tilemapGetTile` 增 `layerId` 参数、新增 `tilemapLayerId`；vtable 61 → 62）。
 - 两份 ADR 均为**已采纳、待实施**；实施进度以 [M12.md](../Plans/M12/M12.md) 为准。
+
+### 2026-11-28 修订注记（[ADR-029](./ADR-029-Dual-Grid-Terrain-Layers-And-Sheet-Tilesets.md) 双网格地形层 + 整图瓦片集，用户拍板 D1–D5「按推荐」）
+
+- **「瓦片为真值、单 tileset 单 autotile 组」的模型（S1/S2/D5）由 ADR-029 增补「地形层」**：场景 tilemap 段新增地形层种类（每格存地形 id 真值 + 双网格 16 瓦显示派生）；瓦片层（存具体瓦下标）语义保留用于手摆装饰（ADR-029 D1/D3/D8）。
+- **47 类自动瓦冻结**：不删、不扩展、不投入 UI；触发复评条件 = 出现硬边直角的自动地形需求（ADR-029 D1）。
+- 实施进度以 [M14.md](../Plans/M14/M14.md) 为准。
+- **Non-goals 的「逐格碰撞覆写 / 运行时改图 API」的阻挡部分由 ADR-029 D11 放开（2026-11-29）**；运行时写地形 / 瓦片与分块加载仍不做（触发登记）。

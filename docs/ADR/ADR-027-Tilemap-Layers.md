@@ -173,3 +173,8 @@ struct TilemapData {
 - 被推翻 / 修订：[ADR-021](./ADR-021-Tilemap-Data-Rendering-Navigation.md) D1 排序句、D5、D6 擦除落点、S1–S4
 - 设计稿：[总览](../TilemapLayers/prototype-overview.svg) · [层级](../TilemapLayers/prototype-hierarchy.svg) · [瓦片面板](../TilemapLayers/prototype-tile-palette.svg) · [检查器](../TilemapLayers/prototype-inspector-layer.svg) · [生成器](../TilemapLayers/build-prototypes.mjs)
 - 现行实现：`Engine/ECS/Tilemap.h` · `Engine/Assets/PlayCaches.cpp`（`ResolveTilemap`）· `Engine/Serialization/SceneArchive.cpp` · `Engine/Renderer/SceneExtractor.cpp` · `Editor/Interaction/TileBrush.cpp` · `Editor/Panels/TilePalettePanel.cpp` · `tests/engine/TilemapTests.cpp`
+
+### 2026-11-28 修订注记（[ADR-029](./ADR-029-Dual-Grid-Terrain-Layers-And-Sheet-Tilesets.md) 双网格地形层 + 整图瓦片集，用户拍板 D1–D5「按推荐」）
+
+- **`layers[]` 增补「地形层」种类**：每格存地形 id，显示瓦按双网格派生、不入档；用增量键、场景 schema 维持 3，旧档逐位零漂移（ADR-029 D2/D3）。
+- **D12 / D13 口径不变**：ADR-029 D6 沿用 D12 的 chunk 预算与触发口径；Non-goals 沿用 D13（运行时改图的**阻挡部分**由 ADR-029 D11 放开（2026-11-29），其余——运行时写地形 / 瓦片、按 Y 混排、sortingLayer 等——仍不做）。

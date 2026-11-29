@@ -1,0 +1,655 @@
+diff --git a/tools/spike-dual-grid.mjs b/tools/spike-dual-grid.mjs
+new file mode 100644
+index 0000000..03aef84
+--- /dev/null
++++ b/tools/spike-dual-grid.mjs
+@@ -0,0 +1,649 @@
++// 双网格（dual-grid）地形观感 spike —— 一次性脚本，不进引擎（零第三方依赖，Node 自带 zlib 写 PNG）。
++// 用法：node tools/spike-dual-grid.mjs
++// 产出：docs/Reports/assets/2026-11-28-dual-grid-spike/*.png
++// 算法规格见 docs/Reports/2026-11-28-dual-grid-spike.md「方法」节。
++import { deflateSync, inflateSync } from "node:zlib";
++import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
++
++const OUT_DIR = new URL("../docs/Reports/assets/2026-11-28-dual-grid-spike/", import.meta.url);
++mkdirSync(OUT_DIR, { recursive: true });
++
++// ---- 地形真值（48×32，{0=水, 1=土, 2=草}，栈等级 = id） ----
++const W = 48, H = 32;
++const T_WATER = 0, T_DIRT = 1, T_GRASS = 2;
++
++// 从地图边界对「非水格」做 4 邻洪水填充，返回可达标记位图；不可达的非水格 = 被水包围的陆块
++function landReach(t) {
++  const reach = new Uint8Array(W * H);
++  const stack = [];
++  const push = (x, y) => {
++    if (x < 0 || x >= W || y < 0 || y >= H) return;
++    const i = y * W + x;
++    if (reach[i] || t[i] === T_WATER) return;
++    reach[i] = 1;
++    stack.push(x, y);
++  };
++  for (let x = 0; x < W; x++) { push(x, 0); push(x, H - 1); }
++  for (let y = 0; y < H; y++) { push(0, y); push(W - 1, y); }
++  while (stack.length) {
++    const y = stack.pop(), x = stack.pop();
++    push(x + 1, y); push(x - 1, y); push(x, y + 1); push(x, y - 1);
++  }
++  return reach;
++}
++
++function buildTerrain() {
++  const t = new Int8Array(W * H).fill(T_GRASS); // 全图底 = 草
++  const set = (x, y, v) => {
++    if (x >= 0 && x < W && y >= 0 && y < H) t[y * W + x] = v;
++  };
++  // 湖 = 几个圆盘叠加（约 x∈[4,20]、y∈[4,14]；末位小盘把水下缘拉到 y=14 使岸环与路相接）
++  const lakes = [
++    [9, 8, 3.4], [14, 9, 3.0], [11, 12, 2.6], [6, 10, 2.4],
++    [18, 7, 2.2], [19, 12, 2.2], [19, 14, 1.8],
++  ];
++  for (const [cx, cy, r] of lakes) {
++    for (let y = Math.floor(cy - r); y <= Math.ceil(cy + r); y++)
++      for (let x = Math.floor(cx - r); x <= Math.ceil(cx + r); x++)
++        if ((x - cx) * (x - cx) + (y - cy) * (y - cy) <= r * r) set(x, y, T_WATER);
++  }
++  // 填湖内缝与孤岛：圆盘叠加可能留缝甚至多格陆块（非水但被水包围），会被岸规则误判成「湖中孤岸」；
++  // 「8 邻全水才填」对多格缝隙无效（缝隙可与外岸对角相连），改为从地图边界洪水填充：
++  // 凡不能从图外到达的非水格（被水包围的陆块）一律填成水；岸环判定放在这之后
++  const reach = landReach(t);
++  for (let i = 0; i < W * H; i++)
++    if (!reach[i] && t[i] !== T_WATER) t[i] = T_WATER;
++  // 岸 = 湖外一圈 1 格宽土：与水 4 邻（上下左右）相接的非水格
++  // （4 邻而非 8 邻：8 邻岸会隔断水草对角接触，三地形交点就不存在了）
++  const water = t.slice();
++  for (let y = 0; y < H; y++)
++    for (let x = 0; x < W; x++) {
++      if (water[y * W + x] !== T_WATER) continue;
++      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
++        const nx = x + dx, ny = y + dy;
++        if (nx >= 0 && nx < W && ny >= 0 && ny < H && water[ny * W + nx] !== T_WATER)
++          set(nx, ny, T_DIRT);
++      }
++    }
++  // 1 格宽土路：(24,4)→(24,14)→(44,14)，x=34 向上分叉到 y=6；左端 (22,14) 接湖岸土环
++  for (let y = 4; y <= 14; y++) set(24, y, T_DIRT);
++  for (let x = 22; x <= 44; x++) set(x, 14, T_DIRT);
++  for (let y = 6; y <= 14; y++) set(34, y, T_DIRT);
++  // 2 格宽土路：y∈[18,19] x∈[4,28]，右端向下拐 x∈[27,28] y∈[18,28]
++  for (let y = 18; y <= 19; y++) for (let x = 4; x <= 28; x++) set(x, y, T_DIRT);
++  for (let y = 18; y <= 28; y++) for (let x = 27; x <= 28; x++) set(x, y, T_DIRT);
++  // 1 格宽草带：x=10、y∈[16,22]（竖向切断 2 格宽土路 y∈[18,19]，草带在草地背景上不可见、截路可见）
++  for (let y = 16; y <= 22; y++) set(10, y, T_GRASS);
++  // 右下特征区
++  set(34, 20, T_DIRT); // 孤立单格土
++  set(38, 20, T_DIRT); set(39, 20, T_DIRT); set(38, 21, T_DIRT); set(39, 21, T_DIRT); // 2×2 土块
++  for (let y = 20; y <= 22; y++) set(42, y, T_DIRT); // 1×3 竖土条
++  for (let y = 24; y <= 29; y++) for (let x = 34; x <= 39; x++) set(x, y, T_DIRT); // 6×6 土矩形
++  for (let y = 26; y <= 27; y++) for (let x = 36; x <= 37; x++) set(x, y, T_GRASS); // 挖 2×2 草洞
++  for (let i = 0; i < 6; i++) set(41 + i, 24 + i, T_DIRT); // 阶梯单格土（+1,+1 六步）
++  // 2×2 棋盘（草/土交替）在 (44..45, 3..4)：底已草，只需补对角土
++  set(45, 3, T_DIRT); set(44, 4, T_DIRT);
++  return t;
++}
++const terrain = buildTerrain();
++
++// ---- 四角掩码 ----
++// 显示格 (vx,vy)：bit0=(vx-1,vy-1) 左上、bit1=(vx,vy-1) 右上、bit2=(vx-1,vy) 左下、bit3=(vx,vy) 右下。
++// 等级 0 的位 = 角格在图内；等级 L≥1 的位 = terrain ≥ L（图外 = 无地形 = false）。
++function levelCode(vx, vy, level) {
++  const cs = [[vx - 1, vy - 1], [vx, vy - 1], [vx - 1, vy], [vx, vy]];
++  let bits = 0;
++  for (let i = 0; i < 4; i++) {
++    const cx = cs[i][0], cy = cs[i][1];
++    const inside = cx >= 0 && cx < W && cy >= 0 && cy < H;
++    if (level === 0 ? inside : inside && terrain[cy * W + cx] >= level) bits |= 1 << i;
++  }
++  return bits;
++}
++
++// ---- code(0–15) → 四象限形态 ----
++// 象限序与位序一致：q0=左上、q1=右上、q2=左下、q3=右下。
++// 模式：0=不成员、1=全成员、2=切割形态（外角/对角）、3=补角形态（内角的未置位象限）。
++function quadrantModes(code) {
++  const on = [code & 1, (code >> 1) & 1, (code >> 2) & 1, (code >> 3) & 1];
++  const cnt = on[0] + on[1] + on[2] + on[3];
++  const modes = [0, 0, 0, 0];
++  if (code === 15) return [1, 1, 1, 1];
++  if (code === 0) return modes;
++  const diag = code === 6 || code === 9;
++  for (let q = 0; q < 4; q++) {
++    if (on[q]) modes[q] = cnt === 1 || diag ? 2 : 1; // 边(3/5/10/12)与内角置位象限 = 满
++    else if (cnt === 3) modes[q] = 3; // 内角未置位象限 = 补角
++  }
++  return modes;
++}
++const MODES = [];
++for (let code = 0; code < 16; code++) MODES.push(quadrantModes(code));
++
++// ---- 象限内切割判定 ----
++// (u,v)：原点 = 瓦中心，沿象限向外，整数像素坐标 0..T/2-1（像素左上角）。
++// 像素斜切：去掉 u+v < T/2 的直角三角形（弦连瓦边中点）。对角线像素取半（锯齿），
++// 使孤立单格恰为 T²/2：u+v ≥ T/2 全留、u+v = T/2-1 的对角像素留一半（u 偶）。
++function cutPixel(u, v, h) {
++  const s = u + v;
++  if (s >= h) return true;
++  return s === h - 1 && (u & 1) === 0;
++}
++// 圆角：切割边界 = 以象限外侧角 (h,h) 为圆心、半径 h 的圆弧，去掉圆外部分；4×4 超采样取覆盖率。
++function cutRounded(u, v, h) {
++  let inside = 0;
++  for (let j = 0; j < 4; j++)
++    for (let i = 0; i < 4; i++) {
++      const su = u + (i + 0.5) / 4, sv = v + (j + 0.5) / 4;
++      const dx = h - su, dy = h - sv;
++      if (dx * dx + dy * dy <= h * h) inside++;
++    }
++  return inside / 16;
++}
++
++// ---- 每等级成员 alpha 位图（全画布） ----
++function computeAlpha(style, level, T) {
++  const CW = W * T, CH = H * T, h = T / 2;
++  const codeMap = new Int8Array((W + 1) * (H + 1));
++  let nonEmpty = 0;
++  for (let vy = 0; vy <= H; vy++)
++    for (let vx = 0; vx <= W; vx++) {
++      const code = levelCode(vx, vy, level);
++      codeMap[vy * (W + 1) + vx] = code;
++      if (code !== 0) nonEmpty++;
++    }
++  const alpha = new Float32Array(CW * CH);
++  for (let py = 0; py < CH; py++) {
++    const vy = Math.floor(py / T + 0.5);
++    const v0 = py - vy * T; // ∈ [-T/2, T/2)
++    for (let px = 0; px < CW; px++) {
++      const vx = Math.floor(px / T + 0.5);
++      const u0 = px - vx * T;
++      const q = (u0 < 0 ? 0 : 1) + (v0 < 0 ? 0 : 2);
++      const mode = MODES[codeMap[vy * (W + 1) + vx]][q];
++      if (mode === 0) continue;
++      // 象限局部坐标：负方向取 -u0-1（而非 |u0|），使四象限 u,v 统一 ∈ [0, T/2) 且中心对称
++      const u = u0 < 0 ? -u0 - 1 : u0, v = v0 < 0 ? -v0 - 1 : v0;
++      let a;
++      if (mode === 1) a = 1;
++      else if (style === "block") a = mode === 2 ? 1 : 0; // 直角方块：不切
++      else if (style === "pixel") a = (mode === 2 ? cutPixel(u, v, h) : !cutPixel(u, v, h)) ? 1 : 0;
++      else a = mode === 2 ? cutRounded(u, v, h) : 1 - cutRounded(u, v, h); // rounded
++      alpha[py * CW + px] = a;
++    }
++  }
++  return { alpha, codeMap, nonEmpty, CW, CH };
++}
++
++// ---- 纹理与描边（全部确定性，坐标哈希；无 Math.random） ----
++function hash2(x, y) {
++  let h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263)) | 0;
++  h = Math.imul(h ^ (h >>> 13), 1274126177);
++  return (h ^ (h >>> 16)) >>> 0;
++}
++const PAL = [
++  { base: [58, 110, 190], edge: [36, 70, 140] },   // 水：基色 + 横向波纹
++  { base: [134, 96, 67], edge: [92, 62, 42] },     // 土：基色 + 散点
++  { base: [86, 152, 71], edge: [52, 105, 45] },    // 草：基色 + 短竖线/散点
++];
++const BG = [40, 44, 52]; // 画布底色 = 深灰「空」
++
++function texel(level, x, y) {
++  const hs = hash2(x, y);
++  if (level === 0) {
++    if ((y + (hash2(x >> 3, y >> 3) & 7)) % 16 < 3) return [108, 150, 220]; // 亮波纹带
++    return PAL[0].base;
++  }
++  if (level === 1) {
++    if (hs % 13 === 0) return [108, 74, 50];
++    if (hs % 17 === 0) return [152, 114, 82];
++    return PAL[1].base;
++  }
++  if (hs % 11 === 0) return [60, 120, 50];
++  if (hash2(x, y - (y % 3)) % 9 === 0) return [70, 135, 58]; // 3px 短竖线
++  return PAL[2].base;
++}
++
++// 成员像素：四邻有非成员 → 该地形边缘色；其余填纹理。方块风格不描边。
++function shadeLevel(style, level, alpha, CW, CH) {
++  const rgba = Buffer.alloc(CW * CH * 4);
++  const isM = (x, y) => x >= 0 && x < CW && y >= 0 && y < CH && alpha[y * CW + x] > 0;
++  for (let y = 0; y < CH; y++)
++    for (let x = 0; x < CW; x++) {
++      const a = alpha[y * CW + x];
++      if (a <= 0) continue;
++      const edge = style !== "block" &&
++        (!isM(x - 1, y) || !isM(x + 1, y) || !isM(x, y - 1) || !isM(x, y + 1));
++      const c = edge ? PAL[level].edge : texel(level, x, y);
++      const o = (y * CW + x) * 4;
++      rgba[o] = c[0]; rgba[o + 1] = c[1]; rgba[o + 2] = c[2];
++      rgba[o + 3] = Math.round(a * 255);
++    }
++  return rgba;
++}
++
++// ---- 按级 alpha-over 合成（水→土→草，后画覆盖先画） ----
++function compose(levels, CW, CH) {
++  const out = Buffer.alloc(CW * CH * 4);
++  for (let i = 0; i < CW * CH; i++) {
++    let r = BG[0], g = BG[1], b = BG[2];
++    for (const L of levels) {
++      const a = L[i * 4 + 3] / 255;
++      if (a <= 0) continue;
++      r = L[i * 4] * a + r * (1 - a);
++      g = L[i * 4 + 1] * a + g * (1 - a);
++      b = L[i * 4 + 2] * a + b * (1 - a);
++    }
++    out[i * 4] = Math.round(r); out[i * 4 + 1] = Math.round(g);
++    out[i * 4 + 2] = Math.round(b); out[i * 4 + 3] = 255;
++  }
++  return out;
++}
++
++function renderDisplay(style, T) {
++  const CW = W * T, CH = H * T;
++  const levels = [];
++  for (let level = 0; level < 3; level++) {
++    const { alpha } = computeAlpha(style, level, T);
++    levels.push(shadeLevel(style, level, alpha, CW, CH));
++  }
++  return compose(levels, CW, CH);
++}
++
++// ---- PNG（RGBA8，filter 0；写法照抄 tools/gen-autotile-assets.mjs） ----
++const CRC_TABLE = (() => {
++  const t = new Uint32Array(256);
++  for (let n = 0; n < 256; n++) {
++    let c = n;
++    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
++    t[n] = c >>> 0;
++  }
++  return t;
++})();
++function crc32(buf) {
++  let c = 0xffffffff;
++  for (const b of buf) c = CRC_TABLE[(c ^ b) & 0xff] ^ (c >>> 8);
++  return (c ^ 0xffffffff) >>> 0;
++}
++function chunk(type, data) {
++  const typeBuf = Buffer.from(type, "ascii");
++  const out = Buffer.alloc(12 + data.length);
++  out.writeUInt32BE(data.length, 0);
++  typeBuf.copy(out, 4);
++  data.copy(out, 8);
++  out.writeUInt32BE(crc32(Buffer.concat([typeBuf, data])), 8 + data.length);
++  return out;
++}
++function encodePng(width, height, rgba) {
++  const ihdr = Buffer.alloc(13);
++  ihdr.writeUInt32BE(width, 0);
++  ihdr.writeUInt32BE(height, 4);
++  ihdr[8] = 8; // bit depth
++  ihdr[9] = 6; // RGBA
++  const stride = width * 4;
++  const raw = Buffer.alloc((stride + 1) * height);
++  for (let y = 0; y < height; y++) {
++    raw[y * (stride + 1)] = 0;
++    rgba.copy(raw, y * (stride + 1) + 1, y * stride, (y + 1) * stride);
++  }
++  return Buffer.concat([
++    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
++    chunk("IHDR", ihdr),
++    chunk("IDAT", deflateSync(raw, { level: 9 })),
++    chunk("IEND", Buffer.alloc(0)),
++  ]);
++}
++function savePng(name, w, h, rgba) {
++  writeFileSync(new URL(name, OUT_DIR), encodePng(w, h, rgba));
++  console.log(`写出 ${name}  ${w}x${h}`);
++}
++// 读回本脚本写出的 PNG（只支持 encodePng 的口径：8bit RGBA、filter 0、单 IDAT），供自检复核产物
++function decodePng(name) {
++  const buf = readFileSync(new URL(name, OUT_DIR));
++  let off = 8, w = 0, h = 0;
++  const idat = [];
++  while (off < buf.length) {
++    const len = buf.readUInt32BE(off), type = buf.toString("ascii", off + 4, off + 8);
++    const data = buf.subarray(off + 8, off + 8 + len);
++    if (type === "IHDR") { w = data.readUInt32BE(0); h = data.readUInt32BE(4); }
++    else if (type === "IDAT") idat.push(data);
++    off += 12 + len;
++  }
++  const raw = inflateSync(Buffer.concat(idat));
++  const stride = w * 4;
++  const img = Buffer.alloc(w * h * 4);
++  for (let y = 0; y < h; y++) {
++    if (raw[y * (stride + 1)] !== 0) throw new Error(`非 filter 0 行 y=${y}`);
++    raw.copy(img, y * stride, y * (stride + 1) + 1, (y + 1) * (stride + 1));
++  }
++  return { w, h, img };
++}
++
++// ---- 最近邻整数倍放大 ----
++function upscale(img, w, h, n) {
++  const out = Buffer.alloc(w * n * h * n * 4);
++  for (let y = 0; y < h * n; y++) {
++    const sy = ((y / n) | 0) * w * 4;
++    for (let x = 0; x < w * n; x++) {
++      const s = sy + ((x / n) | 0) * 4, d = (y * w * n + x) * 4;
++      out[d] = img[s]; out[d + 1] = img[s + 1];
++      out[d + 2] = img[s + 2]; out[d + 3] = img[s + 3];
++    }
++  }
++  return out;
++}
++
++// ---- 真值图：每格 16px 纯色，1px 半透明深色网格线，每 8 格加粗 ----
++const TRUTH_COLOR = [
++  [70, 130, 210], [150, 105, 75], [110, 180, 95],
++];
++function truthImage(n) {
++  const w = W * n, h = H * n;
++  const img = Buffer.alloc(w * h * 4);
++  const put = (x, y, c) => {
++    if (x < 0 || x >= w || y < 0 || y >= h) return;
++    const o = (y * w + x) * 4;
++    img[o] = c[0]; img[o + 1] = c[1]; img[o + 2] = c[2]; img[o + 3] = 255;
++  };
++  for (let y = 0; y < H; y++)
++    for (let x = 0; x < W; x++)
++      for (let dy = 0; dy < n; dy++)
++        for (let dx = 0; dx < n; dx++)
++          put(x * n + dx, y * n + dy, TRUTH_COLOR[terrain[y * W + x]]);
++  // 网格线 = 深灰按 alpha 叠在格色上（半透明）；每 8 格加粗（2px、更不透明）
++  const LINE = [42, 46, 54], A_LINE = 0.35, A_LINE8 = 0.6;
++  const blend = (x, y, c, a) => {
++    if (x < 0 || x >= w || y < 0 || y >= h) return;
++    const o = (y * w + x) * 4;
++    img[o] = Math.round(c[0] * a + img[o] * (1 - a));
++    img[o + 1] = Math.round(c[1] * a + img[o + 1] * (1 - a));
++    img[o + 2] = Math.round(c[2] * a + img[o + 2] * (1 - a));
++    img[o + 3] = 255;
++  };
++  for (let k = 0; k <= W; k++) {
++    const a = k % 8 === 0 ? A_LINE8 : A_LINE, x0 = Math.min(k * n, w - 1);
++    const wdt = k % 8 === 0 ? 2 : 1;
++    for (let y = 0; y < h; y++)
++      for (let i = 0; i < wdt; i++) blend(x0 - i, y, LINE, a);
++  }
++  for (let k = 0; k <= H; k++) {
++    const a = k % 8 === 0 ? A_LINE8 : A_LINE, y0 = Math.min(k * n, h - 1);
++    const wdt = k % 8 === 0 ? 2 : 1;
++    for (let x = 0; x < w; x++)
++      for (let i = 0; i < wdt; i++) blend(x, y0 - i, LINE, a);
++  }
++  return { img, w, h };
++}
++
++// ---- 草 16 瓦图集（4×4，瓦 16px；底色用土色便于观看） ----
++// code→坐标（任务书定表）：列 = 第一项，行 = 第二项
++const ATLAS_POS = new Map([
++  [0, [0, 3]], [1, [3, 3]], [2, [0, 2]], [3, [1, 2]], [4, [0, 0]], [5, [3, 2]],
++  [6, [2, 3]], [7, [3, 1]], [8, [1, 3]], [9, [0, 1]], [10, [1, 0]], [11, [2, 2]],
++  [12, [3, 0]], [13, [2, 0]], [14, [1, 1]], [15, [2, 1]],
++]);
++const LEVEL_GRASS = 2;
++// 瓦内成员 alpha（与主画布同一套 code 形态/切割公式）；自检也用它比较 pixel/block 逐瓦成员集合
++function atlasTileAlpha(style, code, T) {
++  const h = T / 2;
++  const modes = MODES[code];
++  const alpha = new Float32Array(T * T);
++  for (let py = 0; py < T; py++)
++    for (let px = 0; px < T; px++) {
++      const q = (px < h ? 0 : 1) + (py < h ? 0 : 2);
++      const mode = modes[q];
++      if (mode === 0) continue;
++      // 与主画布同一映射：左/上象限 u = h-1-px，使切角弦相位一致、中心对称
++      const u = px < h ? h - 1 - px : px - h, v = py < h ? h - 1 - py : py - h;
++      let a;
++      if (mode === 1) a = 1;
++      else if (style === "block") a = mode === 2 ? 1 : 0;
++      else if (style === "pixel") a = (mode === 2 ? cutPixel(u, v, h) : !cutPixel(u, v, h)) ? 1 : 0;
++      else a = mode === 2 ? cutRounded(u, v, h) : 1 - cutRounded(u, v, h);
++      alpha[py * T + px] = a;
++    }
++  return alpha;
++}
++function renderAtlasTile(style, code, T) {
++  const alpha = atlasTileAlpha(style, code, T);
++  // 瓦内描边：出瓦界视为非成员
++  const isM = (x, y) => x >= 0 && x < T && y >= 0 && y < T && alpha[y * T + x] > 0;
++  const img = Buffer.alloc(T * T * 4);
++  for (let y = 0; y < T; y++)
++    for (let x = 0; x < T; x++) {
++      const a = alpha[y * T + x];
++      const o = (y * T + x) * 4;
++      if (a <= 0) { // 非成员 → 土色底
++        img[o] = PAL[1].base[0]; img[o + 1] = PAL[1].base[1]; img[o + 2] = PAL[1].base[2];
++        img[o + 3] = 255;
++        continue;
++      }
++      const edge = style !== "block" &&
++        (!isM(x - 1, y) || !isM(x + 1, y) || !isM(x, y - 1) || !isM(x, y + 1));
++      const c = edge ? PAL[LEVEL_GRASS].edge : texel(LEVEL_GRASS, x, y);
++      img[o] = Math.round(c[0] * a + PAL[1].base[0] * (1 - a));
++      img[o + 1] = Math.round(c[1] * a + PAL[1].base[1] * (1 - a));
++      img[o + 2] = Math.round(c[2] * a + PAL[1].base[2] * (1 - a));
++      img[o + 3] = 255;
++    }
++  return img;
++}
++function renderAtlas(style, T, scale) {
++  // 瓦间留隙：每瓦周围 2px 底色 + 1px 分隔线（4×4 网格线），保证 16 瓦各自独立可辨
++  const GAP = 2, LINE = 1;
++  const pitch = T + GAP * 2 + LINE;
++  const S = 4 * pitch + LINE;
++  const img = Buffer.alloc(S * S * 4);
++  const SEP = [58, 60, 68]; // 分隔线深灰
++  const put = (x, y, c) => {
++    const o = (y * S + x) * 4;
++    img[o] = c[0]; img[o + 1] = c[1]; img[o + 2] = c[2]; img[o + 3] = 255;
++  };
++  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) put(x, y, SEP); // 全图先铺线色
++  for (let j = 0; j < 4; j++)
++    for (let i = 0; i < 4; i++)
++      for (let y = 0; y < T + GAP * 2; y++)
++        for (let x = 0; x < T + GAP * 2; x++)
++          put(i * pitch + LINE + x, j * pitch + LINE + y, PAL[1].base); // cell 内容区 = 土色底
++  for (const [code, [cx, cy]] of ATLAS_POS) {
++    const tile = renderAtlasTile(style, code, T);
++    for (let y = 0; y < T; y++)
++      for (let x = 0; x < T; x++) {
++        const s = (y * T + x) * 4;
++        const d = (cy * pitch + LINE + GAP + y) * S + (cx * pitch + LINE + GAP + x);
++        for (let k = 0; k < 4; k++) img[d * 4 + k] = tile[s + k];
++      }
++  }
++  return upscale(img, S, S, scale);
++}
++
++// ---- 局部特写对比（三风格并排，行 = 特征） ----
++// 三地形交点：动态找第一个四角格同时含水/土/草的格点
++function findTriplePoint() {
++  for (let gy = 1; gy < H; gy++)
++    for (let gx = 1; gx < W; gx++) {
++      const vs = new Set();
++      for (const [dx, dy] of [[-1, -1], [0, -1], [-1, 0], [0, 0]])
++        vs.add(terrain[(gy + dy) * W + (gx + dx)]);
++      if (vs.has(T_WATER) && vs.has(T_DIRT) && vs.has(T_GRASS)) return [gx, gy];
++    }
++  return null;
++}
++function crop(img, CW, CH, x0, y0, w, h) {
++  const out = Buffer.alloc(w * h * 4);
++  for (let y = 0; y < h; y++)
++    for (let x = 0; x < w; x++) {
++      const sx = x0 + x, sy = y0 + y, d = (y * w + x) * 4;
++      if (sx < 0 || sx >= CW || sy < 0 || sy >= CH) {
++        out[d] = BG[0]; out[d + 1] = BG[1]; out[d + 2] = BG[2]; out[d + 3] = 255;
++        continue;
++      }
++      const s = (sy * CW + sx) * 4;
++      for (let k = 0; k < 4; k++) out[d + k] = img[s + k];
++    }
++  return out;
++}
++
++// ---- 自检：孤立单格 (34,20) 的可见量（土级成员在 2T×2T 窗口内；草级内角补角与其同象限互补，不遮土） ----
++let SELF_CHECK_FAILED = 0;
++function assertEq(name, got, want) {
++  const ok = got === want;
++  if (!ok) SELF_CHECK_FAILED++;
++  console.log(`${ok ? "PASS" : "FAIL"} ${name}: got=${got} 期望=${want}`);
++}
++function assertClose(name, got, want, tol) {
++  const ok = Math.abs(got - want) <= tol;
++  if (!ok) SELF_CHECK_FAILED++;
++  console.log(`${ok ? "PASS" : "FAIL"} ${name}: got=${got.toFixed(2)} 期望=${want.toFixed(2)} ±${tol.toFixed(2)}`);
++}
++function selfCheck() {
++  // 湖内无陆块哨兵：不存在被水包围的非水格（与 buildTerrain 同一洪水判定；
++  // 「8 邻全水」判定对多格缝隙无效，缝隙可与外岸对角相连）
++  const reach = landReach(terrain);
++  let holes = 0;
++  for (let i = 0; i < W * H; i++)
++    if (terrain[i] !== T_WATER && !reach[i]) holes++;
++  assertEq("被水包围的非水格（湖中孤岛/缝隙）", holes, 0);
++  // 图集自查：pixel 与 block 逐瓦比较成员像素集合——空(0)/满(15)/边(3/5/10/12) 必须完全一致（不切）；
++  // 差异只允许出现在切角三类瓦：外角(1/2/4/8)与对角(6/9) pixel 只减不增（被切）、内角(7/11/13/14) 只增不减（补角）
++  {
++    const bad = [];
++    for (let code = 0; code < 16; code++) {
++      const pa = atlasTileAlpha("pixel", code, 16), ba = atlasTileAlpha("block", code, 16);
++      let ok = true;
++      for (let i = 0; i < 16 * 16 && ok; i++) {
++        const p = pa[i] > 0, b = ba[i] > 0;
++        if (p === b) continue;
++        const outerOrDiag = code === 1 || code === 2 || code === 4 || code === 8 || code === 6 || code === 9;
++        const inner = code === 7 || code === 11 || code === 13 || code === 14;
++        if (outerOrDiag && b && !p) continue;
++        if (inner && p && !b) continue;
++        ok = false;
++      }
++      if (!ok) bad.push(code);
++    }
++    assertEq("图集 16 瓦 pixel/block 成员集合一致（差异仅限外角/内角/对角切角处）", bad.length, 0);
++    if (bad.length) console.log(`  违例 code：${bad.join(",")}`);
++  }
++  // 圆角孤立单格 = 实心圆复核（读回写出的 display-rounded-T16-x4.png）：
++  // 实心内切圆的圆心 = 孤立格 (34,20) 的格中心像素 ((34.5)T, (20.5)T)（四个象限四分之一圆在此拼合；
++  // 注意不是格点 (35,21)——那是格角点，在圆外的草区），×4 图上圆心半径 3px（=12px）内不应有任何草色像素
++  {
++    const { w, img } = decodePng("display-rounded-T16-x4.png");
++    const grassCols = [PAL[2].base, PAL[2].edge, [60, 120, 50], [70, 135, 58]];
++    const cx = 34.5 * 16 * 4, cy = 20.5 * 16 * 4, R = 3 * 4;
++    let grass = 0;
++    for (let y = cy - R; y <= cy + R; y++)
++      for (let x = cx - R; x <= cx + R; x++) {
++        if ((x - cx) * (x - cx) + (y - cy) * (y - cy) > R * R) continue;
++        const o = (y * w + x) * 4;
++        if (grassCols.some((c) => img[o] === c[0] && img[o + 1] === c[1] && img[o + 2] === c[2])) grass++;
++      }
++    assertEq("圆角孤立单格圆心 3px 内草色像素（实心圆无中心腔）", grass, 0);
++  }
++  for (const T of [16, 32]) {
++    // 孤立格 (34,20)（形状中心 = 格中心 (34.5T,20.5T)）；窗口 [34T,36T)² 完整含形状及其右/下半格邻域
++    const x0 = 34 * T, y0 = 20 * T, w = 2 * T;
++    for (const style of ["block", "pixel", "rounded"]) {
++      const { alpha, CW } = computeAlpha(style, 1, T);
++      const grass = computeAlpha(style, 2, T).alpha;
++      // 土可见口径：孤立单格处土级在草下层满铺（mode 1，alpha=1），
++      // 土露出量 = max(0, 土覆盖 − 草覆盖)；block/pixel 二值互补下即未草盖像素数，
++      // rounded 下 Σ(1−草覆盖率) = Σ 圆内覆盖率 = 精确圆面积。
++      let count = 0, sum = 0, covered = 0;
++      for (let y = y0; y < y0 + w; y++)
++        for (let x = x0; x < x0 + w; x++) {
++          const i = y * CW + x;
++          const vis = Math.max(0, alpha[i] - grass[i]);
++          if (vis > 0) { count++; sum += vis; if (grass[i] > 0) covered++; }
++        }
++      if (style === "block") {
++        assertEq(`孤立单格可见像素 block T${T}`, count, T * T);
++        assertEq(`孤立单格可见处被草盖 block T${T}`, covered, 0);
++      } else if (style === "pixel") {
++        assertEq(`孤立单格可见像素 pixel T${T}`, count, (T * T) / 2);
++        assertEq(`孤立单格可见处被草盖 pixel T${T}`, covered, 0);
++      } else {
++        assertClose(`孤立单格可见 alpha 和 rounded T${T}`, sum, 0.785 * T * T, 0.03 * 0.785 * T * T);
++      }
++      console.log(`  （T${T} ${style}：可见像素 ${count}，可见 alpha 和 ${sum.toFixed(2)}，可见处被草盖 ${covered}）`);
++    }
++  }
++}
++
++// ---- 主流程（第 1 步：真值 + 直角方块 + 像素斜切） ----
++const truth = truthImage(16); // 16px/格：768×512，格内纯色可读
++savePng("truth-T16.png", truth.w, truth.h, truth.img);
++
++for (const [style, T, scale, names, rawName] of [
++  ["pixel", 16, 4, ["display-pixel-T16-x4.png"], "display-pixel-T16.png"],
++  ["block", 16, 4, ["display-block-T16-x4.png"], null],
++  ["rounded", 16, 4, ["display-rounded-T16-x4.png"], null],
++  ["rounded", 32, 2, ["display-rounded-T32-x2.png"], null],
++]) {
++  const img = renderDisplay(style, T);
++  if (rawName) savePng(rawName, W * T, H * T, img);
++  for (const name of names) savePng(name, W * T * scale, H * T * scale, upscale(img, W * T, H * T, scale));
++}
++
++for (const style of ["pixel", "rounded", "block"]) {
++  const S = 4 * (16 + 4 + 1) + 1; // pitch = T+2·GAP+LINE = 21，4×4 网格 + 收尾线 → 85
++  savePng(`atlas-${style}-grass-x4.png`, S * 4, S * 4, renderAtlas(style, 16, 4));
++}
++
++// 特写：五处特征（行），三风格（列：pixel | rounded | block），窗口 3T×3T、放大 x8
++{
++  const T = 16, WIN = 3 * T, SCALE = 8;
++  const triple = findTriplePoint();
++  const features = [
++    ["孤立单格 (34,20)，窗口中心格点 (35,21)（形状中心 = 格中心）", 35 * T, 21 * T],
++    ["2×2 土块 (38..39,20..21)，中心格点 (39,21)", 39 * T, 21 * T],
++    ["1 格宽路转弯 (24,14) 拐角", 24.5 * T, 14.5 * T],
++    ["草-土-水三地形交点，格点 " + triple.join(","), triple[0] * T, triple[1] * T],
++    ["6×6 土矩形挖 2×2 草洞的内角，格点 (38,28)", 38 * T, 28 * T],
++  ];
++  const cols = ["pixel", "rounded", "block"];
++  const imgs = {};
++  for (const style of cols) imgs[style] = renderDisplay(style, T);
++  const SEP = 8;
++  const cw = WIN * SCALE, gw = cols.length * cw + (cols.length - 1) * SEP + SEP * 2;
++  const gh = features.length * cw + (features.length - 1) * SEP + SEP * 2;
++  const out = Buffer.alloc(gw * gh * 4);
++  const put = (x, y, c) => {
++    const o = (y * gw + x) * 4;
++    out[o] = c[0]; out[o + 1] = c[1]; out[o + 2] = c[2]; out[o + 3] = 255;
++  };
++  out.fill(255); // 白底分隔
++  features.forEach(([label, px, py], row) => {
++    const x0 = Math.round(px - WIN / 2), y0 = Math.round(py - WIN / 2);
++    cols.forEach((style, col) => {
++      const cell = upscale(crop(imgs[style], W * T, H * T, x0, y0, WIN, WIN), WIN, WIN, SCALE);
++      const bx = SEP + col * (cw + SEP), by = SEP + row * (cw + SEP);
++      for (let y = 0; y < cw; y++)
++        for (let x = 0; x < cw; x++) {
++          const s = (y * cw + x) * 4;
++          put(bx + x, by + y, [cell[s], cell[s + 1], cell[s + 2]]);
++        }
++    });
++    console.log(`特写行 ${row + 1}：${label}  窗口像素 x∈[${x0},${x0 + WIN}) y∈[${y0},${y0 + WIN})`);
++  });
++  savePng("compare-detail-x8.png", gw, gh, out);
++}
++
++// ---- 自检与统计 ----
++selfCheck();
++if (SELF_CHECK_FAILED > 0) {
++  console.error(`自检失败 ${SELF_CHECK_FAILED} 项`);
++  process.exit(1);
++}
++{
++  const triple = findTriplePoint();
++  console.log(`统计：W×H=${W}×${H}  显示格=(W+1)×(H+1)=${W + 1}×${H + 1}`);
++  for (const [level, name] of [[0, "水(等级0)"], [1, "土(等级1)"], [2, "草(等级2)"]]) {
++    const { nonEmpty } = computeAlpha("pixel", level, 16);
++    console.log(`每等级非空掩码显示格数 ${name}：${nonEmpty}`);
++  }
++  console.log(`草-土-水三地形交点（动态搜索第一个）：格点 (${triple[0]},${triple[1]})`);
++}
++
++console.log("完成");
