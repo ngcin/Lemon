@@ -34,6 +34,8 @@
 #include "EditorContext.h"
 #include "Localization/Localization.h"
 #include "Panels/BuiltInPanels.h"
+#include "Tooling/AssetView.h" // av::SecondaryFontScope（13px 计数 / 缩放牌）
+#include "Tooling/Icons.h"     // ui::DrawIconAt（节点/检查器图标，M15 批⑪）
 #include "Tooling/TestHooks.h"
 #include "Tooling/Theme.h"
 #include "imgui.h"
@@ -650,8 +652,25 @@ void AnimControllerPanel::DrawCreateForm(EditorApp& app, bool ro) {
 
 void AnimControllerPanel::DrawParamsTable(EditorApp& app) {
     using lemon::editor::loc::tr;
-    (void)app;
-    if (!ImGui::CollapsingHeader(tr("animctrl.params.header"))) return; // 默认折叠（批⑩b）
+    const ImVec2 hdrPos = ImGui::GetCursorScreenPos();
+    const bool open = ImGui::CollapsingHeader(tr("animctrl.params.header"));
+    {
+        // M15 批⑪ D7：表头 Grid 图标（sliders 无图标）+ 右端 {n}/8 计数；
+        // 图标落在折叠箭头与标题之间的空隙，不动 CollapsingHeader 的标签/ID
+        const ImVec2 hmin = ImGui::GetItemRectMin(), hmax = ImGui::GetItemRectMax();
+        const float fs = ImGui::GetFontSize();
+        const float fp = ImGui::GetStyle().FramePadding.x;
+        ui::DrawIconAt(app, IconKind::Grid,
+                       ImVec2(hdrPos.x + 2.0f * fp + 0.9f * fs, (hmin.y + hmax.y) * 0.5f), 16.0f,
+                       ImGui::GetColorU32(theme::kTextDim));
+        const std::string count = std::to_string(edit_.params.size()) + "/8"; // 8 = 解析器上限
+        av::SecondaryFontScope sec;
+        const ImVec2 csz = ImGui::CalcTextSize(count.c_str());
+        ImGui::GetWindowDrawList()->AddText(
+            ImVec2(hmax.x - 8.0f - csz.x, (hmin.y + hmax.y - csz.y) * 0.5f),
+            ImGui::GetColorU32(theme::kTextDim), count.c_str());
+    }
+    if (!open) return; // 默认折叠（批⑩b）
     ImGui::TextDisabled("%s", tr("animctrl.params.hint"));
     for (size_t i = 0; i < edit_.params.size(); ++i) {
         assets::ControllerParamEdit& p = edit_.params[i];
@@ -725,10 +744,18 @@ void AnimControllerPanel::DrawParamsTable(EditorApp& app) {
 
 void AnimControllerPanel::DrawNodeInspector(EditorApp& app) {
     using lemon::editor::loc::tr;
-    (void)app;
     const std::string& name = edit_.states[(size_t)selState_];
+    // M15 批⑪ D7：标题前 state 图标（16px）；钩子仍紧随标题 item、矩形取标题 item
+    const ImVec2 iconSlot = ImGui::GetCursorScreenPos();
+    const float lineH = ImGui::GetTextLineHeight();
+    ImGui::Dummy(ImVec2(24.0f, lineH));
+    ImGui::SameLine(0.0f, 0.0f);
+    ImGui::PushStyleColor(ImGuiCol_Text, theme::kTextBright);
     ImGui::TextUnformatted(tr("animctrl.node.header"));
+    ImGui::PopStyleColor();
     testhooks::Stash("animctrl.insp.node", ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
+    ui::DrawIconAt(app, IconKind::State, ImVec2(iconSlot.x + 8.0f, iconSlot.y + lineH * 0.5f),
+                   16.0f, ImGui::GetColorU32(theme::kTextBright));
     ImGui::SetNextItemWidth(-1);
     ImGui::InputText("##nodename", &renameBuf_); // 改名缓冲（SelectState 时同步）
     if (ImGui::IsItemDeactivatedAfterEdit()) {
@@ -799,12 +826,19 @@ void AnimControllerPanel::DrawNodeInspector(EditorApp& app) {
 void AnimControllerPanel::DrawEdgeInspector(EditorApp& app) {
     using lemon::editor::loc::tr;
     using lemon::editor::loc::trFmt;
-    (void)app;
     assets::ControllerTransitionEdit& t = edit_.transitions[(size_t)selEdge_];
+    // M15 批⑪ D7：头行前 transition 图标；钩子仍紧随头行 item、矩形不变
+    const ImVec2 iconSlot = ImGui::GetCursorScreenPos();
+    const float lineH = ImGui::GetTextLineHeight();
+    ImGui::Dummy(ImVec2(24.0f, lineH));
+    ImGui::SameLine(0.0f, 0.0f);
     ImGui::Text("%s → %s",
                 t.from == assets::kControllerAnyFrom ? tr("animctrl.any.label") : t.from.c_str(),
                 t.to.c_str());
     testhooks::Stash("animctrl.insp.edge", ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
+    ui::DrawIconAt(app, IconKind::Transition,
+                   ImVec2(iconSlot.x + 8.0f, iconSlot.y + lineH * 0.5f), 16.0f,
+                   ImGui::GetColorU32(theme::kTextDim));
     int order = 0, total = 0; // 同 from 文件序 = 运行时评估序（any 边组内同理，批⑪）
     for (size_t i = 0; i < edit_.transitions.size(); ++i)
         if (edit_.transitions[i].from == t.from) {
@@ -996,6 +1030,38 @@ void AnimControllerPanel::DrawCanvas(EditorApp& app, bool ro) {
     auto toGraph = [&](const ImVec2& sp) {
         return ImVec2((sp.x - p0.x - canvasPanX_) / canvasZoom_,
                       (sp.y - p0.y - canvasPanY_) / canvasZoom_);
+    };
+    // ---- M15 批⑪ D1：画布点阵（图空间 32px 网格，随相机平移缩放；过密不画）----
+    if (32.0f * canvasZoom_ >= 8.0f) {
+        const ImU32 dotCol = ImGui::GetColorU32(
+            ImVec4(theme::kBorder.x, theme::kBorder.y, theme::kBorder.z, 0.35f));
+        const float dot = 32.0f * canvasZoom_ >= 16.0f ? 2.0f : 1.0f; // 疏 = 2×2、密 = 1×1
+        const ImVec2 g0 = toGraph(p0);
+        const ImVec2 g1 = toGraph(ImVec2(p0.x + avail.x, p0.y + avail.y));
+        const int gx0 = (int)std::floor(g0.x / 32.0f), gy0 = (int)std::floor(g0.y / 32.0f);
+        const int gx1 = (int)std::ceil(g1.x / 32.0f), gy1 = (int)std::ceil(g1.y / 32.0f);
+        for (int gy = gy0; gy <= gy1; ++gy)
+            for (int gx = gx0; gx <= gx1; ++gx) {
+                const ImVec2 s = toScreen((float)gx * 32.0f, (float)gy * 32.0f);
+                // 只画落在画布裁剪内的格（首末格半溢出画布的跳过）
+                if (s.x < p0.x || s.y < p0.y || s.x + dot > p0.x + avail.x ||
+                    s.y + dot > p0.y + avail.y)
+                    continue;
+                dl->AddRectFilled(s, ImVec2(s.x + dot, s.y + dot), dotCol);
+            }
+    }
+    // ---- M15 批⑪ D4/D5：虚线（any 节点框 4/3、ghost 拖线 5/4）----
+    auto dashedLine = [&](const ImVec2& a, const ImVec2& b, ImU32 col, float thick, float dash,
+                          float gap) {
+        const float dx = b.x - a.x, dy = b.y - a.y;
+        const float len = std::sqrt(dx * dx + dy * dy);
+        if (len < 1.0e-3f) return;
+        const float ux = dx / len, uy = dy / len;
+        for (float t = 0.0f; t < len; t += dash + gap) {
+            const float t1 = std::min(t + dash, len);
+            dl->AddLine(ImVec2(a.x + ux * t, a.y + uy * t),
+                        ImVec2(a.x + ux * t1, a.y + uy * t1), col, thick);
+        }
     };
     auto nodeRectGraph = [&](int li) {
         const assets::ControllerNodePos& np = edit_.layout[(size_t)li];
@@ -1413,7 +1479,9 @@ void AnimControllerPanel::DrawCanvas(EditorApp& app, bool ro) {
             const std::string fromName =
                 anyDrag ? std::string(assets::kControllerAnyFrom)
                         : edit_.states[(size_t)edgeDragFrom_];
-            dl->AddLine(h, io.MousePos, ImGui::GetColorU32(ImGuiCol_ButtonActive), 2.0f);
+            // M15 批⑪ D5：ghost 拖线虚线（5/4 分段），端点 4px 圆保留
+            dashedLine(h, io.MousePos, ImGui::GetColorU32(ImGuiCol_ButtonActive), 2.0f, 5.0f,
+                       4.0f);
             dl->AddCircleFilled(io.MousePos, 4.0f, ImGui::GetColorU32(ImGuiCol_ButtonActive));
             if (edgeDragHeld_) {
                 if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
@@ -1466,7 +1534,18 @@ void AnimControllerPanel::DrawCanvas(EditorApp& app, bool ro) {
                        ep.mid.y - u.y * as * 0.5f - nrm.y * as * 0.45f),
                 col);
         }
-        dl->AddText(ImGui::GetFont(), fs, ImVec2(ep.mid.x + 6.0f, ep.mid.y - fs - 2.0f), col,
+        // M15 批⑪ D5：标签底框（先框后字，内距 4/2；底框不参与命中——点选仍按
+        // 点到线段距离）
+        const ImVec2 lpos(ep.mid.x + 6.0f, ep.mid.y - fs - 2.0f);
+        const ImVec2 lsz = ImGui::GetFont()->CalcTextSizeA(fs, FLT_MAX, 0.0f, summary.c_str());
+        dl->AddRectFilled(ImVec2(lpos.x - 4.0f, lpos.y - 2.0f),
+                          ImVec2(lpos.x + lsz.x + 4.0f, lpos.y + fs + 2.0f),
+                          ImGui::GetColorU32(theme::kTitleBg), 3.0f);
+        dl->AddRect(ImVec2(lpos.x - 4.0f, lpos.y - 2.0f),
+                    ImVec2(lpos.x + lsz.x + 4.0f, lpos.y + fs + 2.0f),
+                    ImGui::GetColorU32(theme::kBorder), 3.0f);
+        dl->AddText(ImGui::GetFont(), fs, lpos,
+                    ImGui::GetColorU32(selE ? theme::kTextBright : theme::kTextDim),
                     summary.c_str());
     }
     // Play 态当前状态高亮（数据面：AnimGraph.controllerGuid + Animator2D.clipId
@@ -1492,26 +1571,44 @@ void AnimControllerPanel::DrawCanvas(EditorApp& app, bool ro) {
         const ImVec2 a = toScreen(r.x, r.y), b = toScreen(r.z, r.w);
         const bool sel = si == selState_;
         const bool reachable = (size_t)si < reach.size() && reach[(size_t)si];
-        dl->AddRectFilled(a, b, ImGui::GetColorU32(ImGuiCol_FrameBg, sel ? 1.0f : 0.7f),
-                          kNodeRad * canvasZoom_);
+        // M15 批⑪ D3 节点六态：普通 kBgMid/1px 边、选中 accent 2px、不可达整卡 α0.55
+        const float dimA = reachable ? 1.0f : 0.55f;
+        const ImVec4 edgeCol4 = sel ? theme::kAccent : theme::kBorder;
+        dl->AddRectFilled(
+            a, b,
+            ImGui::GetColorU32(ImVec4(theme::kBgMid.x, theme::kBgMid.y, theme::kBgMid.z, dimA)),
+            kNodeRad * canvasZoom_);
         dl->AddRect(a, b,
-                    sel ? edgeSelCol : ImGui::GetColorU32(ImGuiCol_Border), kNodeRad * canvasZoom_,
-                    0, (sel ? 2.0f : 1.0f) * canvasZoom_);
+                    ImGui::GetColorU32(ImVec4(edgeCol4.x, edgeCol4.y, edgeCol4.z, dimA)),
+                    kNodeRad * canvasZoom_, 0, (sel ? 2.0f : 1.0f) * canvasZoom_);
         dl->AddText(ImGui::GetFont(), fs,
                     ImVec2(a.x + 10.0f * canvasZoom_, (a.y + b.y) * 0.5f - fs * 0.5f),
-                    reachable ? ImGui::GetColorU32(ImGuiCol_Text)
-                              : ImGui::GetColorU32(ImGuiCol_TextDisabled),
+                    ImGui::GetColorU32(!reachable ? theme::kTextDim
+                                        : sel      ? theme::kTextBright
+                                                   : theme::kText),
                     edit_.layout[li].state.c_str());
-        if (edit_.layout[li].state == entryName)
-            dl->AddText(ImGui::GetFont(), fs * 0.8f,
-                        ImVec2(b.x - 40.0f * canvasZoom_, a.y + 5.0f * canvasZoom_),
-                        ImGui::GetColorU32(ImGuiCol_TextDisabled), tr("animctrl.states.entry"));
+        if (edit_.layout[li].state == entryName) {
+            // Entry 角标：右上 entry 图标 + 右侧标签（放不下只画图标）
+            const float iconSz = std::max(16.0f * canvasZoom_, 8.0f);
+            const float right = b.x - 8.0f * canvasZoom_;
+            const char* entryLabel = tr("animctrl.states.entry");
+            const ImVec2 esz = ImGui::GetFont()->CalcTextSizeA(fs, FLT_MAX, 0.0f, entryLabel);
+            const bool showText =
+                right - esz.x - 4.0f * canvasZoom_ - iconSz >= a.x + 8.0f * canvasZoom_;
+            const float iconRight = showText ? right - esz.x - 4.0f * canvasZoom_ : right;
+            const float iconCy = a.y + 6.0f * canvasZoom_ + iconSz * 0.5f;
+            ui::DrawIconAt(app, IconKind::Entry, ImVec2(iconRight - iconSz * 0.5f, iconCy),
+                           iconSz, ImGui::GetColorU32(theme::kAccent));
+            if (showText)
+                dl->AddText(ImGui::GetFont(), fs, ImVec2(right - esz.x, iconCy - fs * 0.5f),
+                            ImGui::GetColorU32(theme::kAccent), entryLabel);
+        }
         if (std::find(edit_.terminal.begin(), edit_.terminal.end(),
                       edit_.layout[li].state) != edit_.terminal.end()) {
-            // 终态徽记（⑮a）：双圈 + 角标字（any 边不命中——画布一眼可辨）
+            // 终态徽记（⑮a）：内缩 3px 框 + 角标字（M15 批⑪：框改 kTextWarn）
             dl->AddRect(ImVec2(a.x + 3.0f * canvasZoom_, a.y + 3.0f * canvasZoom_),
                         ImVec2(b.x - 3.0f * canvasZoom_, b.y - 3.0f * canvasZoom_),
-                        ImGui::GetColorU32(ImGuiCol_Border), kNodeRad * canvasZoom_, 0,
+                        ImGui::GetColorU32(theme::kTextWarn), kNodeRad * canvasZoom_, 0,
                         1.0f * canvasZoom_);
             dl->AddText(ImGui::GetFont(), fs * 0.8f,
                         ImVec2(a.x + 6.0f * canvasZoom_, b.y - fs * 0.8f - 4.0f * canvasZoom_),
@@ -1519,9 +1616,10 @@ void AnimControllerPanel::DrawCanvas(EditorApp& app, bool ro) {
                         tr("animctrl.node.terminal_badge"));
         }
         if (!playState.empty() && edit_.layout[li].state == playState) // Play 当前态高亮
-            dl->AddRect(ImVec2(a.x - 2.0f, a.y - 2.0f), ImVec2(b.x + 2.0f, b.y + 2.0f),
-                        ImGui::GetColorU32(theme::kTextWarn), kNodeRad * canvasZoom_ + 2.0f, 0,
-                        3.0f * canvasZoom_);
+            dl->AddRect(ImVec2(a.x - 3.0f * canvasZoom_, a.y - 3.0f * canvasZoom_),
+                        ImVec2(b.x + 3.0f * canvasZoom_, b.y + 3.0f * canvasZoom_),
+                        ImGui::GetColorU32(theme::kAccent), kNodeRad * canvasZoom_ + 3.0f, 0,
+                        2.5f * canvasZoom_);
         if (!ro && (int)li == hoveredLi) { // 四向拖线把手（hover 显现）
             const ImVec4 r = nodeRectScreen((int)li);
             for (int side = 0; side < 4; ++side)
@@ -1533,11 +1631,20 @@ void AnimControllerPanel::DrawCanvas(EditorApp& app, bool ro) {
     {
         const ImVec4 ar = anyRect();
         const ImVec2 a{ar.x, ar.y}, b{ar.z, ar.w};
-        dl->AddRectFilled(a, b, ImGui::GetColorU32(ImGuiCol_FrameBg, 0.9f), kNodeRad);
-        dl->AddRect(a, b, ImGui::GetColorU32(ImGuiCol_Border), kNodeRad, 0, 1.0f);
-        dl->AddText(ImGui::GetFont(), 13.0f,
-                    ImVec2(a.x + 10.0f, (a.y + b.y) * 0.5f - 6.5f),
-                    ImGui::GetColorU32(ImGuiCol_Text), tr("animctrl.any.label"));
+        // M15 批⑪ D4：kTableHead 底 + 4/3 虚线框（选中 = 当前选中的是 any 边）
+        bool anySel = false;
+        if (selEdge_ >= 0 && selEdge_ < (int)edit_.transitions.size())
+            anySel = edit_.transitions[(size_t)selEdge_].from == assets::kControllerAnyFrom;
+        dl->AddRectFilled(a, b, ImGui::GetColorU32(theme::kTableHead), kNodeRad);
+        const ImU32 anyCol = ImGui::GetColorU32(anySel ? theme::kAccent : theme::kBorder);
+        dashedLine(a, ImVec2(b.x, a.y), anyCol, 1.0f, 4.0f, 3.0f);
+        dashedLine(ImVec2(b.x, a.y), b, anyCol, 1.0f, 4.0f, 3.0f);
+        dashedLine(b, ImVec2(a.x, b.y), anyCol, 1.0f, 4.0f, 3.0f);
+        dashedLine(ImVec2(a.x, b.y), a, anyCol, 1.0f, 4.0f, 3.0f);
+        ui::DrawIconAt(app, IconKind::Branch, ImVec2(a.x + 18.0f, (a.y + b.y) * 0.5f), 16.0f,
+                       ImGui::GetColorU32(theme::kTextDim));
+        dl->AddText(ImGui::GetFont(), 13.0f, ImVec2(a.x + 32.0f, (a.y + b.y) * 0.5f - 6.5f),
+                    ImGui::GetColorU32(theme::kText), tr("animctrl.any.label"));
         if (!ro && hovered && hitAny(io.MousePos)) {
             for (int side = 0; side < 4; ++side)
                 dl->AddCircleFilled(sideHandlePos(anyRect(), side), 5.0f, edgeSelCol);
@@ -1550,6 +1657,19 @@ void AnimControllerPanel::DrawCanvas(EditorApp& app, bool ro) {
     dl->AddText(ImVec2(p0.x + 8.0f, p0.y + avail.y - 20.0f),
                 ImGui::GetColorU32(ImGuiCol_TextDisabled),
                 tr(ro ? "animctrl.canvas.hint_play" : "animctrl.canvas.hint")); // review B15
+    { // M15 批⑪ D2：右下缩放牌（22 高 kTitleBg r3、13px kTextDim；不占布局）
+        char zbuf[32];
+        std::snprintf(zbuf, sizeof(zbuf), "%.0f%%", canvasZoom_ * 100.0f);
+        const float zfs = theme::FontSecondaryPx();
+        const ImVec2 zts = ImGui::GetFont()->CalcTextSizeA(zfs, FLT_MAX, 0.0f, zbuf);
+        const ImVec2 zmax(p0.x + avail.x - 8.0f, p0.y + avail.y - 6.0f);
+        const ImVec2 zmin(zmax.x - zts.x - 16.0f, zmax.y - 22.0f);
+        dl->AddRectFilled(zmin, zmax, ImGui::GetColorU32(theme::kTitleBg), 3.0f);
+        dl->AddRect(zmin, zmax, ImGui::GetColorU32(theme::kBorder), 3.0f);
+        dl->AddText(ImGui::GetFont(), zfs,
+                    ImVec2(zmax.x - 8.0f - zts.x, zmin.y + (22.0f - zts.y) * 0.5f),
+                    ImGui::GetColorU32(theme::kTextDim), zbuf);
+    }
     dl->PopClipRect();
 }
 
@@ -1559,6 +1679,8 @@ void AnimControllerPanel::OnGui(EditorApp& app) {
     using lemon::editor::loc::tr;
     using lemon::editor::loc::trFmt;
     keysFocused_ = false; // 先清（Begin 失败/窗口不绘制时不吃键——防陈旧 true 卡全局）
+    // M15 批⑪：浮动工作台首用尺寸（原型 1040×680）；用户停靠/改尺寸后 ini 记忆优先
+    ImGui::SetNextWindowSize(ImVec2(1040.0f, 680.0f), ImGuiCond_FirstUseEver);
     if (!BeginPanelWindow(app, Name(), ImGuiWindowFlags_NoCollapse)) {
         // 冒烟探针（animpanel.skip 同款）：Begin 失败 = 窗口被停靠标签页遮住/
         // 折叠——OnGui 仍被拉起（渲染链活着），探针两键都认
@@ -1619,18 +1741,41 @@ void AnimControllerPanel::OnGui(EditorApp& app) {
         ImGui::BeginDisabled();
     }
 
-    // ---- 顶栏：名字 / entry / 保存 ----
-    ImGui::SetNextItemWidth(180);
-    ImGui::InputText(tr("anim.name_label"), &edit_.name);
+    // ---- 顶栏：名字 / entry / 保存（M15 批⑪ D6：窄窗 < 520 entry 折第二行）----
+    const float barW = ImGui::GetContentRegionAvail().x;
+    const ImVec2 barPos = ImGui::GetCursorPos();
+    const float saveW = 66.0f, saveH = 26.0f;
+    const float gapX = ImGui::GetStyle().ItemSpacing.x;
+    const char* nameLabel = tr("anim.name_label");
+    const char* entryLabel = tr("animctrl.entry");
+    const char* dirtyLabel = tr("anim.status.unsaved"); // 脏点保留现有文案（不加新键）
+    const float nameLabelW = ImGui::CalcTextSize(nameLabel).x;
+    const float entryLabelW = ImGui::CalcTextSize(entryLabel).x;
+    const float dirtyTextW =
+        dirty_ ? ImGui::GetFont()
+                         ->CalcTextSizeA(theme::FontSecondaryPx(), FLT_MAX, 0.0f, dirtyLabel)
+                         .x
+               : 0.0f;
+    // 520 = 设计折叠阈值；脏点在场时按行内实宽抬阈值（名称标签 + entry 标签 + 脏点
+    // 都要排在一行，防右对齐脏点压住 entry 下拉）
+    const float wideNeed = 180.0f + 140.0f + nameLabelW + entryLabelW + dirtyTextW + saveW +
+                           6.0f * gapX;
+    const bool barNarrow = barW < std::max(520.0f, wideNeed);
+    const float saveX = barPos.x + barW - saveW;
+    // 名称列让出同名标签、脏点与保存键（窄窗折行后标签仍在 field 右侧）
+    float nameW = saveX - barPos.x - nameLabelW - (dirty_ ? 3.0f * gapX + dirtyTextW : 2.0f * gapX);
+    if (!barNarrow) nameW = std::min(180.0f, nameW);
+    nameW = std::max(nameW, 60.0f);
+    ImGui::SetNextItemWidth(nameW);
+    ImGui::InputText(nameLabel, &edit_.name);
     if (ImGui::IsItemActivated()) PushUndo(); // 编辑会话起拍快照
     if (ImGui::IsItemDeactivatedAfterEdit()) MarkDirty();
-    ImGui::SameLine();
-    ImGui::SetNextItemWidth(140);
-    {
+    auto drawEntryCombo = [&]() {
+        ImGui::SetNextItemWidth(140);
         const std::string cur = edit_.entry.empty()
                                     ? (edit_.states.empty() ? std::string() : edit_.states[0])
                                     : edit_.entry;
-        if (ImGui::BeginCombo(tr("animctrl.entry"), cur.c_str())) {
+        if (ImGui::BeginCombo(entryLabel, cur.c_str())) {
             for (const std::string& s : edit_.states)
                 if (ImGui::Selectable(s.c_str(), s == cur) && s != cur) {
                     PushUndo();
@@ -1639,15 +1784,28 @@ void AnimControllerPanel::OnGui(EditorApp& app) {
                 }
             ImGui::EndCombo();
         }
+    };
+    if (!barNarrow) {
+        ImGui::SameLine();
+        drawEntryCombo();
+    }
+    if (dirty_) {
+        // 13px 脏点贴保存键左侧（原型同款；名称列已按它让宽）
+        ImGui::SameLine();
+        av::SecondaryFontScope sec;
+        ImGui::SetCursorPosX(saveX - gapX - dirtyTextW);
+        ImGui::TextDisabled("%s", dirtyLabel);
     }
     ImGui::SameLine();
-    if (ImGui::Button(tr("common.save"))) {
+    ImGui::SetCursorPosX(saveX); // 保存键固定右上（66×26）
+    if (ImGui::Button(tr("common.save"), ImVec2(saveW, saveH))) {
         if (const AssetEntry* e2 = db.FindByGuid(targetGuid_)) TrySave(app, *e2);
         // TrySave 内含 Rescan（entries_ 重建）——此后一律 guid 重查
     }
-    if (dirty_) {
-        ImGui::SameLine();
-        ImGui::TextDisabled("%s", tr("anim.status.unsaved"));
+    if (barNarrow) {
+        // entry 折第二行（下移保存行 + 行距）
+        ImGui::SetCursorPos(ImVec2(barPos.x, barPos.y + saveH + gapX));
+        drawEntryCombo();
     }
     if (!saveMsg_.empty()) {
         ImGui::PushStyleColor(ImGuiCol_Text, saveOk_ ? theme::kTextOk : theme::kTextError);

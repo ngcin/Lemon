@@ -224,10 +224,10 @@
   "animctrl.err.gate_fmt": "× 无法保存：{0}",
   "animctrl.err.roundtrip": "× 无法保存：内部校验失败（文件未改动）",
   "animctrl.warn.exit_loop_fmt": "{0} 的 Has Exit Time 过渡不会触发：集「{1}」绑定的 clip 为 {2} 模式（改为单次，或改用条件过渡）",
-  "anim.lint.title": "⚠ 动画事件 lint（项目级）",
-  "anim.lint.unreg_fmt": "{0} 打点 #{1} 未注册（anim-events.tab 无此行）",
-  "anim.lint.nosub_fmt": "注册事件「{0}」#{1} 无订阅者（Define/OnFrame 未声明——上次 Play 装载面）",
-  "anim.lint.dead_fmt": "订阅「{0}」#{1} 全项目无打点（死订阅）",
+  "anim.lint.title": "⚠ 动画事件检查（项目级）",
+  "anim.lint.unreg_fmt": "{0} 的帧事件 #{1} 未注册",
+  "anim.lint.nosub_fmt": "事件「{0}」#{1} 没有订阅者",
+  "anim.lint.dead_fmt": "订阅「{0}」#{1} 没有对应的帧事件",
   "anim.lint.more_fmt": "……其余 {0} 项",
   "anim.frame.count_fmt": "{0} 帧",
   "anim.frame.strip_shortcuts": "拖拽重排 · Del 删 · Ctrl+D 复制",
@@ -235,5 +235,8 @@
   "anim.play.shortcut_hint": "Space 播放/暂停 · 拖入图片 = 加帧",
   "anim.set.header": "动画集",
   "anim.set.count_fmt": "{0} 段",
-  "anim.frame.append_cell": "追加"
+  "anim.frame.append_cell": "追加",
+  "animctrl.empty_title": "未打开状态机",
+  "animctrl.canvas.hint_short": "中键平移 · 滚轮缩放 · F 适配",
+  "animctrl.trans.cond_header": "条件"
 }

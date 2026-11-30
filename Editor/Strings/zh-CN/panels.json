@@ -58,5 +58,5 @@
   "tilemap.layer_locked_hint": "图层已锁定——绘制类工具禁用（仅本会话）",
   "tilemap.layer_disabled_hint": "图层已停用——绘制类工具禁用",
   "tilemap.layer_unresolved_fmt": "图层「{0}」未解析：tileset 缺失或坏档（仅该层降级）",
-  "panel.package": "打包"
+  "panel.package": "构建"
 }

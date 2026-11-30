@@ -224,10 +224,10 @@
   "animctrl.err.gate_fmt": "× Cannot save: {0}",
   "animctrl.err.roundtrip": "× Cannot save: internal verification failed (file left untouched)",
   "animctrl.warn.exit_loop_fmt": "The Has Exit Time transition from {0} never fires: set \"{1}\" binds a clip in {2} mode (set it to Once, or use a condition)",
-  "anim.lint.title": "⚠ Anim event lint (project-wide)",
-  "anim.lint.unreg_fmt": "{0} keyframe event #{1} not registered (no row in anim-events.tab)",
-  "anim.lint.nosub_fmt": "Registered event \"{0}\" #{1} has no subscriber (no Define/OnFrame — as of last Play load)",
-  "anim.lint.dead_fmt": "Subscription \"{0}\" #{1} has no keyframe event project-wide (dead subscription)",
+  "anim.lint.title": "⚠ Animation event check (project-wide)",
+  "anim.lint.unreg_fmt": "Frame event #{1} in {0} is not registered",
+  "anim.lint.nosub_fmt": "Event \"{0}\" #{1} has no subscriber",
+  "anim.lint.dead_fmt": "Subscription \"{0}\" #{1} has no frame event",
   "anim.lint.more_fmt": "…{0} more",
   "anim.frame.count_fmt": "{0} frames",
   "anim.frame.strip_shortcuts": "Drag to reorder · Del to delete · Ctrl+D to duplicate",
@@ -235,5 +235,8 @@
   "anim.play.shortcut_hint": "Space to play/pause · drop images to add frames",
   "anim.set.header": "Animation Set",
   "anim.set.count_fmt": "{0} clips",
-  "anim.frame.append_cell": "Append"
+  "anim.frame.append_cell": "Append",
+  "animctrl.empty_title": "No Controller Open",
+  "animctrl.canvas.hint_short": "Middle-drag pan · wheel zoom · F to fit",
+  "animctrl.trans.cond_header": "Conditions"
 }

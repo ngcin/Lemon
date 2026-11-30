@@ -4,14 +4,16 @@
   "package.out": "Output dir",
   "package.pick_out": "Pick...",
   "package.pick_out_title": "Pick output directory",
-  "package.start": "Package (Windows)",
+  "package.start": "Build",
   "package.cancel": "Cancel",
   "package.idle": "Ready",
-  "package.running": "Packaging... (VM build, log below)",
-  "package.done_ok": "Done — artifacts are in the output dir",
+  "package.running": "Building...",
+  "package.done_ok": "Done · output written to the output folder",
   "package.done_fail": "Failed (rc=",
-  "package.cancelled": "Cancelled (in-flight VM stages finish on their own)",
+  "package.cancelled": "Cancelled",
   "package.proj_missing": "No project open",
-  "package.probe": "Prereqs:",
-  "package.log_empty": "(no output yet — click \"Package (Windows)\" to stream the orchestrator log here)"
+  "package.probe": "Prerequisites",
+  "package.log_empty": "No output yet · click \"Build\" to show the log",
+  "package.forms": "Output",
+  "package.probe_missing": "Missing"
 }

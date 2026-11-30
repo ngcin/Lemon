@@ -58,5 +58,5 @@
   "tilemap.layer_locked_hint": "Layer is locked — paint tools disabled (session lock)",
   "tilemap.layer_disabled_hint": "Layer is hidden — paint tools disabled",
   "tilemap.layer_unresolved_fmt": "Layer \"{0}\" unresolved: tileset missing or bad (only this layer is degraded)",
-  "panel.package": "Package"
+  "panel.package": "Build"
 }
