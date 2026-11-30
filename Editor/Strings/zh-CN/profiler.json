@@ -1,19 +1,26 @@
 {
   "prof.plot_overlay_fmt": "平均 {0}ms  最大 {1}ms",
-  "prof.timing_gpu_fmt": "GPU {0} ms   CPU(fps) {1}",
-  "prof.timing_cpu_fmt": "CPU(fps) {0}",
+
+  "prof.kpi_fps": "帧率",
+  "prof.kpi_gpu": "GPU",
+  "prof.kpi_gc": "托管分配",
+  "prof.kpi_hot_reload": "热重载",
+  "prof.unit_fps": "FPS",
+  "prof.unit_ms": "ms",
+  "prof.unit_per_frame": "B/帧",
+  "prof.kpi_not_collected_fmt": "次 · 未回收 {0}",
 
   "prof.col_system": "系统",
-  "prof.col_last": "上次",
+  "prof.col_last": "最近",
   "prof.col_max": "峰值",
   "prof.col_runs": "次数",
 
   "prof.gc_per_frame_fmt": "C# GC 分配/帧：{0} B",
-  "prof.gc_hot": "  ⚠ 热路径分配（红字口径 04 §5）",
+  "prof.gc_hot": "  ⚠ 有 GC 分配（目标为零）",
   "prof.gc_zero": "（零分配 ✔）",
-  "prof.gc_no_host": "GC：无脚本宿主（--script / 项目 Game/）",
-  "prof.hot_reload_fmt": "热重载：{0} 次｜旧域未回收 {1} 次（~{2} KB，ADR-010 A 线已知限制）",
+  "prof.gc_no_host": "GC：未加载脚本",
+  "prof.hot_reload_fmt": "热重载：{0} 次｜未回收 {1} 次（约 {2} KB）",
 
   "prof.reset_peaks": "重置峰值",
-  "prof.gpu_col": "GPU 列"
+  "prof.gpu_col": "GPU 时间戳"
 }

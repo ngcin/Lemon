@@ -1,12 +1,19 @@
 {
   "console.clear": "Clear",
 
+  "console.level_all": "All",
   "console.level_info": "Info",
   "console.level_warn": "Warn",
   "console.level_error": "Error",
 
   "console.auto_scroll": "Auto-scroll",
   "console.collapse": "Collapse",
+
+  "console.search_hint": "Search logs...",
+  "console.play_divider": "Enter Play",
+  "console.empty_title": "No logs match the current filters",
+  "console.empty_hint": "Adjust the level filters or search text",
+  "console.search_info_fmt": "{0} matches · Enter to jump · Esc to clear",
 
   "console.copy_all": "Copy All (respect filters)",
   "console.copy_last": "Copy Last Entry"

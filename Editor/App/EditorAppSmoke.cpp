@@ -1398,6 +1398,15 @@ void EditorApp::SmokeUiFrame(uint64_t frame) {
             // 收紧：开关被找到并点击 = 标签已切 + 面板体已绘制 + 控件可点，缺一不可
             // （f151 而非 f150——诊断块占 f150，同链 else-if 会被它截胡）
             g_uiSmoke.consoleOk = g_uiSmoke.uiPt0.x > -1.0e8f;
+        } else if (frame == 161) {
+            // M15 批⑦：性能面板可见段（只切页签、不断言）——播种时 Profiler 被显式关闭，
+            // 此处重开并切到它的页签，让 ProfilerPanel::OnGui 真正执行（ImGui ID 冲突轮询
+            // 覆盖 + --screenshot 末帧可截）；放在 f160 总裁决之后，不影响既有断言
+            for (auto& e : panels_.Entries())
+                if (std::strcmp(e.panel->Name(), "Profiler") == 0) e.open = true;
+        } else if (frame == 163) {
+            if (ImGuiWindow* w = ImGui::FindWindowByName("Profiler"))
+                if (!w->DockTabIsVisible) ImGui::FocusWindow(w);
         }
         // ---- 总裁决（f160：L 段工具胶囊 2026-11-25 占 f152-159，自 f154 后移；
         // click/guard 已在 f156/f159 段内判定，此处补几何并汇总）----
