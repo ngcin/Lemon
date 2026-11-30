@@ -10,6 +10,7 @@
 
 #include "App/EditorApp.h"
 #include "Components/CoreComponents.h"
+#include "Components/LightComponents.h" // M15 批⑧：Light2D 行类型图标（ecs::Light2D）
 #include "Components/UiComponents.h"
 #include "Core/Log.h"
 #include "ECS/Hierarchy.h"
@@ -18,6 +19,7 @@
 #include "Interaction/ViewportRenderer.h"
 #include "Layers/TilemapLayerOps.h" // M12 批⑤a：图层建/删/复制/排序/重命名
 #include "Scripting/ScriptBox.h"
+#include "Tooling/AssetView.h" // M15 批⑧：次级字号 / 截断文本 / 空态 / 行内绘制（M11 共用件）
 #include "Tooling/LayerIcons.h" // M12 批⑤a：图层眼睛/锁矢量图标（瓦片面板共用）
 #include "Tooling/TestHooks.h"
 #include "Tooling/Theme.h"
@@ -167,19 +169,20 @@ void HierarchyPanel::OnGui(EditorApp& app) {
     ImGui::SameLine();
     if (ImGui::Button(tr("hier.create"))) ImGui::OpenPopup("create_entity");
     if (ImGui::BeginPopup("create_entity")) {
-        if (ImGui::MenuItem(tr("hier.create_empty"))) {
+        // M15 批⑧（D7）：菜单行内图标（真实快捷键由文案键拆出、第二实参右对齐）
+        if (ui::MenuItemIcon(app, IconKind::Entity, tr("hier.create_empty"))) {
             const std::string before = ctx.SnapshotSceneJson();
             ecs::Entity ne = ctx.CreateEntity("Empty");
             ctx.Select(ne, false);
             if (!ctx.Playing()) ctx.PushStructuralUndo("创建实体", before);
         }
-        if (ImGui::MenuItem(tr("hier.create_sprite"))) {
+        if (ui::MenuItemIcon(app, IconKind::Sprite, tr("hier.create_sprite"))) {
             const std::string before = ctx.SnapshotSceneJson();
             ecs::Entity ne = ctx.CreateSpriteEntity("Sprite");
             ctx.Select(ne, false);
             if (!ctx.Playing()) ctx.PushStructuralUndo("创建实体", before);
         }
-        if (ImGui::MenuItem(tr("hier.create_ui_doc"))) // 批③d 前置 T4
+        if (ui::MenuItemIcon(app, IconKind::AssetRml, tr("hier.create_ui_doc"))) // 批③d 前置 T4
             uiDocPickOpen_ = true; // 先选 .rml 再建实体（取消 = 不建）
         ImGui::EndPopup();
     }
@@ -222,6 +225,35 @@ void HierarchyPanel::OnGui(EditorApp& app) {
     ImGui::Separator();
     // 滚动条按需出现（曾挂 AlwaysVerticalScrollbar：空列表也常驻——手测反馈移除）
     ImGui::BeginChild("tree", ImVec2(0, 0), ImGuiChildFlags_None);
+    bool listEmpty = false; // M15 批⑧（D8/D9）：空态已画 → 底部快捷键提示不画
+    // M15 批⑧（D1）：行距 24（22 行盒 + 2）/ 缩进 14 每级（ADR-030 P12：以 EditorUI 为准）
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing,
+                        ImVec2(ImGui::GetStyle().ItemSpacing.x, 2.0f));
+    ImGui::PushStyleVar(ImGuiStyleVar_IndentSpacing, 14.0f);
+    // M15 批⑧（D4）：搜索态计数行（26 高，随列表滚动）：左「N 个匹配」/ 右「Esc 清除」
+    if (!filter_.empty()) {
+        uint32_t matches = 0;
+        scene.Each([&](ecs::Entity e) {
+            const ecs::Hierarchy* h = scene.TryGet<ecs::Hierarchy>(e);
+            if (h && !h->parent.IsNull() && scene.Alive(h->parent)) return;
+            if (PassFilter(scene, e, filter_.c_str()) || SubtreeMatches(scene, e, filter_.c_str()))
+                ++matches;
+        });
+        const ImVec2 p = ImGui::GetCursorScreenPos();
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        {
+            av::SecondaryFontScope sfs;
+            const float w = ImGui::GetContentRegionAvail().x;
+            const std::string cnt = loc::trFmt("hier.search_result_fmt", {std::to_string(matches)});
+            const char* clr = loc::tr("hier.search_clear_hint");
+            const ImU32 c = ImGui::ColorConvertFloat4ToU32(theme::kTextDim);
+            dl->AddText(ImVec2(p.x, p.y + 4.0f), c, cnt.c_str());
+            dl->AddText(ImVec2(p.x + w - ImGui::CalcTextSize(clr).x, p.y + 4.0f), c, clr);
+        }
+        ImGui::Dummy(ImVec2(0.0f, 26.0f));
+        if (!ImGui::GetIO().WantTextInput && ImGui::IsKeyPressed(ImGuiKey_Escape, false))
+            filter_.clear(); // Esc 清空（搜索框未在编辑时）
+    }
 
     // M12 批⑤a：树顶「瓦片地图」合成组（有图才出现；搜索态不显示）
     tilemapGroupDrawn_ = false;
@@ -249,7 +281,14 @@ void HierarchyPanel::OnGui(EditorApp& app) {
             if (h && !h->firstChild.IsNull() && scene.Alive(h->firstChild))
                 anyChildren = true;
         });
-        if (!anyChildren && rootCache_.size() > kClipThreshold) {
+        if (rootCache_.empty() && !tilemapGroupDrawn_) {
+            listEmpty = true; // 供底部提示行判空（T6）
+            // M15 批⑧（D8）：空场景两行空态 + 「创建实体」动作（打开既有创建弹层，下一帧生效）
+            if (av::EmptyState(loc::tr("hier.empty_title"), loc::tr("hier.empty_hint"),
+                               loc::tr("hier.empty_action")))
+                // 弹层 ID 归属面板窗口（本处是 "tree" 子窗口，字符串 ID 作用域不同）
+                ImGui::OpenPopup(ImGui::GetCurrentWindow()->ParentWindow->GetID("create_entity"));
+        } else if (!anyChildren && rootCache_.size() > kClipThreshold) {
             ImGuiListClipper clip;
             clip.Begin((int)rootCache_.size());
             while (clip.Step())
@@ -274,19 +313,19 @@ void HierarchyPanel::OnGui(EditorApp& app) {
     if (ImGui::BeginPopupContextWindow("hierarchy_bg", ImGuiPopupFlags_NoOpenOverItems)) {
         // C1：空区创建进 Undo（对齐"+ 创建"弹窗三行快照写法——此前漏推，
         // 创建后 Ctrl+Z 报"栈空"）
-        if (ImGui::MenuItem(tr("hier.ctx_create_empty"))) {
+        if (ui::MenuItemIcon(app, IconKind::Entity, tr("hier.ctx_create_empty"))) {
             const std::string before = ctx.SnapshotSceneJson();
             ecs::Entity ne = ctx.CreateEntity("Empty");
             ctx.Select(ne, false);
             if (!ctx.Playing()) ctx.PushStructuralUndo("创建实体", before);
         }
-        if (ImGui::MenuItem(tr("hier.ctx_create_sprite"))) {
+        if (ui::MenuItemIcon(app, IconKind::Sprite, tr("hier.ctx_create_sprite"))) {
             const std::string before = ctx.SnapshotSceneJson();
             ecs::Entity ne = ctx.CreateSpriteEntity("Sprite");
             ctx.Select(ne, false);
             if (!ctx.Playing()) ctx.PushStructuralUndo("创建实体", before);
         }
-        if (ImGui::MenuItem(tr("hier.ctx_create_ui_doc"))) // 批③d 前置 T4（空区右键同 "+ 创建"）
+        if (ui::MenuItemIcon(app, IconKind::AssetRml, tr("hier.ctx_create_ui_doc"))) // 批③d 前置 T4（空区右键同 "+ 创建"）
             uiDocPickOpen_ = true;
         ImGui::EndPopup();
     }
@@ -319,6 +358,21 @@ void HierarchyPanel::OnGui(EditorApp& app) {
             ImGui::EndDragDropTarget();
         }
     }
+    // M15 批⑧（D9）：底部快捷键提示（覆盖在列表下缘；空态不画）
+    if (!listEmpty) {
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        const ImGuiStyle& st = ImGui::GetStyle();
+        const ImVec2 wp = ImGui::GetWindowPos();
+        const float w = ImGui::GetWindowWidth(), h = ImGui::GetWindowHeight();
+        dl->AddLine(ImVec2(wp.x + st.WindowPadding.x, wp.y + h - 24.0f),
+                    ImVec2(wp.x + w - st.WindowPadding.x, wp.y + h - 24.0f),
+                    ImGui::ColorConvertFloat4ToU32(ImVec4(theme::kBorder.x, theme::kBorder.y,
+                                                          theme::kBorder.z, 0.6f)));
+        av::SecondaryFontScope sfs;
+        dl->AddText(ImVec2(wp.x + st.WindowPadding.x + 4.0f, wp.y + h - 20.0f),
+                    ImGui::ColorConvertFloat4ToU32(theme::kTextDim), loc::tr("hier.shortcut_hints"));
+    }
+    ImGui::PopStyleVar(2);
     ImGui::EndChild();
     EndPanelWindow();
     probeAccum();
@@ -407,6 +461,14 @@ void HierarchyPanel::DrawPlaySceneGroups(EditorApp& app) {
                               accent ? theme::kAccent
                                      : ImVec4(theme::kText.x, theme::kText.y,
                                               theme::kText.z, 0.72f));
+        { // M15 批⑧（D5）：组头头框（tableHead 圆角 3）——先铺底再画文字，文本 / 分隔线语义不变（P9）
+            const ImVec2 p = ImGui::GetCursorScreenPos();
+            const float w = ImGui::GetContentRegionAvail().x;
+            const float h = ImGui::CalcTextSize(label).y;
+            ImGui::GetWindowDrawList()->AddRectFilled(
+                ImVec2(p.x - 4.0f, p.y - 2.0f), ImVec2(p.x + w + 4.0f, p.y + h + 2.0f),
+                ImGui::ColorConvertFloat4ToU32(theme::kTableHead), 3.0f);
+        }
         ImGui::TextUnformatted(label);
         ImGui::PopStyleColor();
         ImGui::Separator();
@@ -481,30 +543,98 @@ bool HierarchyPanel::DrawNodeRow(EditorApp& app, ecs::Entity e) {
     if (!first.IsNull() && openedOnce_.insert(e.id).second)
         flags |= ImGuiTreeNodeFlags_DefaultOpen; // 首见节点默认展开
 
-    // M4.7b 行前类型图标：Prefab 实例 > 带脚本 > 精灵 > 空实体（标签留空格让位）
+    // M4.7b 行前类型图标：Prefab 实例 > 带脚本 > 精灵 > Light2D > 空实体（M15 批⑧ 前插光照）
     const ecs::Meta* meta = scene.TryGet<ecs::Meta>(e);
-    const IconKind icon = meta && meta->prefabId    ? IconKind::AssetPrefab
-                          : scene.Has<scripting::ScriptBox>(e) ? IconKind::Script
-                          : scene.Has<ecs::SpriteRenderer>(e) ? IconKind::Sprite
-                                                              : IconKind::Entity;
+    const IconKind icon = meta && meta->prefabId                  ? IconKind::AssetPrefab
+                          : scene.Has<scripting::ScriptBox>(e)    ? IconKind::Script
+                          : scene.Has<ecs::SpriteRenderer>(e)     ? IconKind::Sprite
+                          : scene.Has<ecs::Light2D>(e)            ? IconKind::Sun
+                                                                  : IconKind::Entity;
     const bool nodeOpen =
         ImGui::TreeNodeEx((void*)(uintptr_t)e.id, flags, "     %s", DisplayName(scene, e));
     // --smoke-ui 定位：行矩形（键 "hier.<tag>"；未命名实体不登记）
     if (testhooks::Enabled() && meta && meta->tag[0])
         testhooks::Stash((std::string("hier.") + meta->tag).c_str(), ImGui::GetItemRectMin(),
                          ImGui::GetItemRectMax(), ImGui::IsItemHovered());
-    { // 图标叠画在行首箭头右侧（白形状染 prefab 蓝 / 其余主题文本色）
-        // 视觉调校（2026-11-30 用户窗口）：图标 0.85 × 行高（≈19px）居中于原槽位，
-        // 标签前缀 5 空格给正文让出空隙;类型色/行样式随批⑧ 层级自绘
-        const ImVec2 p = ImGui::GetItemRectMin();
-        const float slot = ImGui::GetTextLineHeight() * 0.9f;
-        const float s = ImGui::GetTextLineHeight() * 0.85f;
-        const float ox =
-            p.x + ImGui::GetStyle().FramePadding.x + slot * 1.15f + (slot - s) * 0.5f;
-        ui::DrawIconAt(
-            app, icon, ImVec2(ox + s * 0.5f, p.y + ImGui::GetTextLineHeight() * 0.5f), s,
-            ImGui::ColorConvertFloat4ToU32(icon == IconKind::AssetPrefab ? theme::kAccent
-                                                                        : theme::kText));
+    // ---- M15 批⑧（D2）：行渲染层——整行底色盖掉 ImGui 自绘的箭头 / 叶圆点 / 标签，再自绘。
+    //      全部只走 drawlist：TreeNodeEx 之后不得提交任何 item（选中 / 双击改名 / 拖源 / 拖靶 /
+    //      右键全依赖 LastItemData = 本行）----
+    {
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        const ImGuiStyle& st = ImGui::GetStyle();
+        const ImVec2 rowMin = ImGui::GetItemRectMin();
+        const ImVec2 winPos = ImGui::GetWindowPos();
+        const bool rowHover = ImGui::IsItemHovered();
+        const bool rowSel = ctx.IsSelected(e);
+        const bool searching = !filter_.empty();
+        const bool searchHit = !searching || PassFilter(scene, e, filter_.c_str());
+        const ecs::SceneMembership* sm = scene.TryGet<ecs::SceneMembership>(e);
+        const bool hasBadge = sm && (sm->flags & ecs::kSceneFlagDontDestroyOnLoad);
+        auto col = [](const ImVec4& c) { return ImGui::ColorConvertFloat4ToU32(c); };
+        // 整行底色（含缩进左侧 4px、圆角 3、24 高）；主选中另加 2px accent 左条
+        const float rowL = winPos.x + st.WindowPadding.x - 4.0f;
+        const float rowR = winPos.x + ImGui::GetWindowWidth() - st.WindowPadding.x + 4.0f;
+        const ImVec2 b0(rowL, rowMin.y - 1.0f), b1(rowR, rowMin.y + 23.0f);
+        // 选中底 kSelectRow 半透明（α0.60）：先铺不透明 kBgDeep 再叠，防原生箭头/标签透出（
+        // 终色与面板底直接叠同值——ChildBg = kBgDeep）
+        if (rowSel) dl->AddRectFilled(b0, b1, col(theme::kBgDeep), 3.0f);
+        dl->AddRectFilled(b0, b1,
+                          col(rowSel   ? theme::kSelectRow
+                              : rowHover ? theme::kBgHover
+                                         : theme::kBgDeep),
+                          3.0f);
+        if (rowSel && ctx.Primary() == e)
+            dl->AddRectFilled(ImVec2(b0.x, b0.y), ImVec2(b0.x + 2.0f, b1.y), col(theme::kAccent),
+                              1.0f);
+        // chevron（有子才画；叶子留空 = 原型同款）
+        if (!first.IsNull())
+            ui::DrawIconAt(app, nodeOpen ? IconKind::ChevronDown : IconKind::ChevronRight,
+                           ImVec2(rowMin.x + 12.0f, rowMin.y + 11.0f), 16.0f,
+                           col(rowSel ? theme::kTextBright : theme::kTextDim));
+        // 类型图标（16px；Prefab / 精灵 accent、Light 警示黄、其余正文；搜索态非命中变暗）
+        const ImVec4 iconCol = !searchHit ? theme::kTextDim
+                               : icon == IconKind::Sun ? theme::kTextWarn
+                               : (icon == IconKind::AssetPrefab || icon == IconKind::Sprite)
+                                     ? theme::kAccent
+                                     : theme::kText;
+        ui::DrawIconAt(app, icon, ImVec2(rowMin.x + 30.0f, rowMin.y + 11.0f), 16.0f, col(iconCol));
+        // 名称（主字号）：搜索命中段 accent / 非命中祖先变暗 / 选中亮字；超宽省略号
+        const char* name = DisplayName(scene, e);
+        const float nameX = rowMin.x + 44.0f;
+        const float avail = std::max(0.0f, rowR - 8.0f - nameX - (hasBadge ? 44.0f : 0.0f));
+        const ImU32 nameCol = col(!searchHit ? theme::kTextDim
+                                 : rowSel   ? theme::kTextBright
+                                            : theme::kText);
+        int mi = -1;
+        if (searching && searchHit) { // 首个 ASCII 不区分大小写命中位置
+            for (const char* p = name; *p && mi < 0; ++p) {
+                const char* a = p;
+                const char* b = filter_.c_str();
+                while (*a && *b) {
+                    const int ca = (unsigned char)*a < 0x80 ? std::tolower((unsigned char)*a)
+                                                            : (unsigned char)*a;
+                    const int cb = (unsigned char)*b < 0x80 ? std::tolower((unsigned char)*b)
+                                                            : (unsigned char)*b;
+                    if (ca != cb) break;
+                    ++a;
+                    ++b;
+                }
+                if (!*b) mi = (int)(p - name);
+            }
+        }
+        if (mi >= 0 && ImGui::CalcTextSize(name).x <= avail) { // 命中段三段着色（放得下才分）
+            const std::string pre(name, (size_t)mi);
+            const std::string hit(name + mi, filter_.size());
+            const std::string post(name + mi + filter_.size());
+            float x = nameX;
+            dl->AddText(ImVec2(x, rowMin.y), nameCol, pre.c_str());
+            x += ImGui::CalcTextSize(pre.c_str()).x;
+            dl->AddText(ImVec2(x, rowMin.y), col(theme::kAccent), hit.c_str());
+            x += ImGui::CalcTextSize(hit.c_str()).x;
+            dl->AddText(ImVec2(x, rowMin.y), nameCol, post.c_str());
+        } else {
+            av::DrawTextEllipsified(dl, nameX, rowMin.y, name, avail, nameCol);
+        }
     }
     // 批⑩：DDOL 徽标——membership 位在根（批⑦ D1 根位式），行尾右对齐小徽
     //（DDOL 组头已置顶归组，行徽 = 逐行可视确认；过滤态平铺同样生效）
@@ -606,8 +736,10 @@ bool HierarchyPanel::DrawNodeRow(EditorApp& app, ecs::Entity e) {
     if (ImGui::BeginPopupContextItem("node_ctx")) {
         using lemon::editor::loc::tr;
         ctx.Select(e, false);
-        if (ImGui::MenuItem(tr("hier.rename_f2"))) StartRename(scene, e);
-        if (ImGui::MenuItem(tr("hier.duplicate_ctrl_d"))) {
+        if (ui::MenuItemIcon(app, IconKind::Rename, tr("hier.rename_f2"), "F2"))
+            StartRename(scene, e);
+        if (ui::MenuItemIcon(app, IconKind::Duplicate, tr("hier.duplicate_ctrl_d"),
+                             "Ctrl+D")) {
             // C1 同类：右键"复制"此前漏推结构轨（Ctrl+D 键路有——不对称）
             const std::string before = ctx.SnapshotSceneJson();
             ecs::Entity copy = ctx.DuplicateEntity(e);
@@ -616,7 +748,7 @@ bool HierarchyPanel::DrawNodeRow(EditorApp& app, ecs::Entity e) {
                 if (!ctx.Playing()) ctx.PushStructuralUndo("复制实体", before);
             }
         }
-        if (ImGui::MenuItem(tr("hier.detach"))) {
+        if (ui::MenuItemIcon(app, IconKind::Detach, tr("hier.detach"))) {
             const std::string before = ctx.SnapshotSceneJson();
             if (SceneDetach(scene, e)) {
                 ctx.MarkSceneDirty();
@@ -624,12 +756,13 @@ bool HierarchyPanel::DrawNodeRow(EditorApp& app, ecs::Entity e) {
             }
         }
         ImGui::Separator();
-        if (ImGui::MenuItem(tr("hier.make_prefab"), nullptr, false, !ctx.Playing())) {
+        if (ui::MenuItemIcon(app, IconKind::AssetPrefab, tr("hier.make_prefab"), nullptr,
+                             false, !ctx.Playing())) {
             const std::string before = ctx.SnapshotSceneJson();
             if (ctx.MakePrefabFrom(e)) ctx.PushStructuralUndo("Prefab 化", before);
         }
         ImGui::Separator();
-        if (ImGui::MenuItem(tr("hier.delete_del"))) {
+        if (ui::MenuItemIcon(app, IconKind::Delete, tr("hier.delete_del"), "Del")) {
             const std::string before = ctx.SnapshotSceneJson();
             ctx.DestroyEntityTree(e);
             if (!ctx.Playing()) ctx.PushStructuralUndo("删除实体", before);
@@ -864,6 +997,11 @@ HierarchyPanel::LayerRowAction HierarchyPanel::DrawLayerRow(EditorApp& app,
     testhooks::Stash((std::string("hier.layer.") + std::to_string(layer.id)).c_str(), rowPos,
                      ImVec2(rowPos.x + avail, rowPos.y + rowH));
     ImDrawList* dl = ImGui::GetWindowDrawList();
+    // M15 批⑧（D6）：选中层行左侧 4px / 2px accent 竖条（底由 Selectable 画 kSelectRow）
+    if (selected)
+        dl->AddRectFilled(ImVec2(rowPos.x - 4.0f, rowPos.y),
+                          ImVec2(rowPos.x - 2.0f, rowPos.y + rowH),
+                          ImGui::ColorConvertFloat4ToU32(theme::kAccent), 1.0f);
     const float textX = rowPos.x + st.FramePadding.x + 16.0f;
     const float textY = rowPos.y + (rowH - ImGui::GetTextLineHeight()) * 0.5f;
     const ImU32 textCol = ImGui::ColorConvertFloat4ToU32(
@@ -905,24 +1043,29 @@ HierarchyPanel::LayerRowAction HierarchyPanel::DrawLayerRow(EditorApp& app,
     }
     if (!playing && ImGui::BeginPopupContextItem("layer_ctx")) {
         if (ctx.SelectedLayerId() != layer.id) ctx.SelectLayer(layer.id);
-        if (ImGui::MenuItem(tr("hier.layer_rename_f2"))) StartLayerRename(*tm, layer.id);
-        if (ImGui::MenuItem(tr("hier.layer_duplicate_ctrl_d"))) {
+        // M15 批⑧（D7）：菜单行内图标 + 快捷键第二实参（enabled 语义照旧）
+        if (ui::MenuItemIcon(app, IconKind::Rename, tr("hier.layer_rename_f2"), "F2"))
+            StartLayerRename(*tm, layer.id);
+        if (ui::MenuItemIcon(app, IconKind::Duplicate, tr("hier.layer_duplicate_ctrl_d"),
+                             "Ctrl+D")) {
             action.kind = LayerRowAction::Duplicate;
             action.layerId = layer.id;
         }
         const bool above = layers::IsAbove(layer);
-        if (ImGui::MenuItem(tr("hier.layer_move_above"), nullptr, false, !above)) {
+        if (ui::MenuItemIcon(app, IconKind::UpDir, tr("hier.layer_move_above"), nullptr, false,
+                             !above)) {
             action.kind = LayerRowAction::MoveToSide;
             action.layerId = layer.id;
             action.above = true;
         }
-        if (ImGui::MenuItem(tr("hier.layer_move_below"), nullptr, false, above)) {
+        if (ui::MenuItemIcon(app, IconKind::ChevronDown, tr("hier.layer_move_below"), nullptr,
+                             false, above)) {
             action.kind = LayerRowAction::MoveToSide;
             action.layerId = layer.id;
             action.above = false;
         }
         ImGui::Separator();
-        if (ImGui::MenuItem(tr("hier.layer_delete_del"))) {
+        if (ui::MenuItemIcon(app, IconKind::Delete, tr("hier.layer_delete_del"), "Del")) {
             if (layers::CountPainted(layer) > 0)
                 layerDeletePending_ = layer.id; // 下一帧确认（报格数）
             else {
@@ -987,26 +1130,37 @@ void HierarchyPanel::DrawTilemapGroup(EditorApp& app) {
     ImGui::PushID("tilemap_layers");
     const std::string label =
         trFmt("hier.tilemap_group_fmt", {std::to_string(tm->LayerCount())});
+    { // M15 批⑧（D5）：组头头框（tableHead 圆角 3）；hier.tilemap_group 钩子与矩形来源不变
+        const ImVec2 p = ImGui::GetCursorScreenPos();
+        const float w = ImGui::GetContentRegionAvail().x;
+        const float h = ImGui::CalcTextSize(label.c_str()).y;
+        ImGui::GetWindowDrawList()->AddRectFilled(
+            ImVec2(p.x - 4.0f, p.y - 2.0f), ImVec2(p.x + w + 4.0f, p.y + h + 2.0f),
+            ImGui::ColorConvertFloat4ToU32(theme::kTableHead), 3.0f);
+    }
     const bool open = ImGui::TreeNodeEx(
         "##tilemap_group", ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_SpanAvailWidth,
         "  %s", label.c_str());
     testhooks::Stash("hier.tilemap_group", ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
     if (ImGui::BeginPopupContextItem("group_ctx")) {
-        if (ImGui::MenuItem(tr("hier.layer_new"), nullptr, false, !playing))
+        // M15 批⑧（D7）：菜单行内图标（enabled 语义照旧）
+        if (ui::MenuItemIcon(app, IconKind::Add, tr("hier.layer_new"), nullptr, false, !playing))
             layerCreateOpen_ = true, layerCreateFocus_ = true;
         bool anyHidden = false, anyLocked = false;
         for (const ecs::TilemapLayer& l : tm->layers) {
             anyHidden |= !l.enabled;
             anyLocked |= ctx.LayerLocked(l.id);
         }
-        if (ImGui::MenuItem(tr("hier.layer_show_all"), nullptr, false, anyHidden)) {
+        if (ui::MenuItemIcon(app, IconKind::Eye, tr("hier.layer_show_all"), nullptr, false,
+                             anyHidden)) {
             const std::string before = playing ? std::string() : ctx.SnapshotSceneJson();
             for (ecs::TilemapLayer& l : tm->layers) l.enabled = true;
             tm->RebuildMergedWalkable();
             ctx.MarkSceneDirty();
             if (!playing) ctx.PushStructuralUndo("显示全部图层", before);
         }
-        if (ImGui::MenuItem(tr("hier.layer_unlock_all"), nullptr, false, anyLocked)) {
+        if (ui::MenuItemIcon(app, IconKind::LockOpen, tr("hier.layer_unlock_all"), nullptr, false,
+                             anyLocked)) {
             for (const ecs::TilemapLayer& l : tm->layers) ctx.SetLayerLocked(l.id, false);
         }
         ImGui::EndPopup();
