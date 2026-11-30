@@ -177,13 +177,18 @@ int EditorApp::Run(const EditorLaunch& launch) {
     // 带进程号 = 并发跑的多个冒烟互不相扰；跑完即删（见帧循环后的收尾）
     std::string smokeSettingsPath;
     if (launch.AnySmokeMode()) {
-        std::error_code ec;
-        smokeSettingsPath =
-            (std::filesystem::temp_directory_path(ec) /
-             ("lemon-smoke-editor-settings-" + std::to_string(lemon::CurrentProcessId()) + ".json"))
-                .string();
-        std::filesystem::remove(std::filesystem::path(smokeSettingsPath), ec); // 不吃上次残留
-        SetEditorSettingsPathOverride(smokeSettingsPath);
+        // M15 批⑭：显式注入优先（scale 矩阵冒烟用 LEMON_EDITOR_SETTINGS_PATH 指向
+        // 测试方持有的临时档；本进程不建也不删，仍不碰用户真设置）。
+        if (std::getenv("LEMON_EDITOR_SETTINGS_PATH") == nullptr) {
+            std::error_code ec;
+            smokeSettingsPath =
+                (std::filesystem::temp_directory_path(ec) /
+                 ("lemon-smoke-editor-settings-" + std::to_string(lemon::CurrentProcessId()) +
+                  ".json"))
+                    .string();
+            std::filesystem::remove(std::filesystem::path(smokeSettingsPath), ec); // 不吃上次残留
+            SetEditorSettingsPathOverride(smokeSettingsPath);
+        }
     }
 
     SetLogSink(&EditorLogRing::SinkThunk, &log_);
@@ -1137,6 +1142,8 @@ int EditorApp::Run(const EditorLaunch& launch) {
         SmokeAssetsSample(frame);
         // --smoke-hidpi 稳态帧采样（review 2026-11-02 F12：像素/逻辑/密度 + 字号）
         SmokeHidpiSample(frame);
+        // --smoke-prefs f5 打开首选项模态（M15 批⑭）
+        SmokePrefsSample(frame);
         if (firstFrameMs < 0.0)
             firstFrameMs = std::chrono::duration<double, std::milli>(
                                std::chrono::steady_clock::now() - tColdStart)
@@ -1196,6 +1203,7 @@ int EditorApp::Run(const EditorLaunch& launch) {
     if (launch.smokePackage && !SmokePackageVerdict()) exitCode = 1;
     // --smoke-hidpi 裁决（review 2026-11-02 F12：像素=逻辑×密度 + 设计行高）
     if (launch.smokeHidpi && !SmokeHidpiVerdict()) exitCode = 1;
+    if (launch.smokePrefs && !SmokePrefsVerdict()) exitCode = 1;
     // --smoke-ui 裁决（裁决行已在帧 160 打印；此处只定退出码）
     // --smoke-ui 裁决（裁决行已在帧 160 打印；此处只定退出码）——外迁（批③c-2）
     if (launch.smokeUi && !SmokeUiVerdict()) exitCode = 1;

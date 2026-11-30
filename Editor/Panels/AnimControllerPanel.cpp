@@ -43,11 +43,18 @@
 
 namespace lemon::editor {
 namespace {
-constexpr float kNodeW = 160.0f;  // 节点矩形（图空间）
-constexpr float kNodeH = 56.0f;
-constexpr float kNodeRad = 6.0f;  // 圆角（图空间）
-constexpr float kAnyNodeW = 120.0f; // Any 节点（图空间，随相机缩放——五轮起与状态节点同口径）
-constexpr float kAnyNodeH = 40.0f;
+constexpr float kDesignNodeW = 160.0f; // 节点矩形（图空间，设计值）
+constexpr float kDesignNodeH = 56.0f;
+constexpr float kDesignNodeRad = 6.0f; // 圆角（图空间）
+constexpr float kDesignAnyNodeW = 120.0f; // Any 节点（图空间，随相机缩放——五轮起与状态节点同口径）
+constexpr float kDesignAnyNodeH = 40.0f;
+// M15 批⑭：节点尺寸随用户全局缩放——canvasZoom 只管布局倍率，文字不随它放大，
+// 节点必须自己容纳放大后的字号。
+inline float NodeW() { return kDesignNodeW * theme::UiScalePref(); }
+inline float NodeH() { return kDesignNodeH * theme::UiScalePref(); }
+inline float AnyNodeW() { return kDesignAnyNodeW * theme::UiScalePref(); }
+inline float AnyNodeH() { return kDesignAnyNodeH * theme::UiScalePref(); }
+inline float NodeRad() { return kDesignNodeRad * theme::UiScalePref(); }
 constexpr int kEdgeDragAny = -2;  // edgeDragFrom_ 的 any 源哨兵（批⑪；-1 = 无手势）
 constexpr int kAnyDragNode = -2;  // dragNode_ 的 Any 体哨兵（批⑪ 五轮；-1 = 无拖动）
 
@@ -150,15 +157,15 @@ void AnimControllerPanel::AnyRectGraph(float& x, float& y, float& z, float& w) c
         const assets::ControllerNodePos& np = edit_.layout[(size_t)ai];
         x = (float)np.x;
         y = (float)np.y;
-        z = (float)np.x + kAnyNodeW;
-        w = (float)np.y + kAnyNodeH;
+        z = (float)np.x + AnyNodeW();
+        w = (float)np.y + AnyNodeH();
         return;
     }
     if (edit_.layout.empty()) {
         x = 16.0f;
         y = 52.0f;
-        z = 16.0f + kAnyNodeW;
-        w = 52.0f + kAnyNodeH;
+        z = 16.0f + AnyNodeW();
+        w = 52.0f + AnyNodeH();
         return;
     }
     float minX = 1.0e9f, minY = 1.0e9f;
@@ -166,10 +173,10 @@ void AnimControllerPanel::AnyRectGraph(float& x, float& y, float& z, float& w) c
         minX = std::min(minX, (float)np.x);
         minY = std::min(minY, (float)np.y);
     }
-    x = minX - kAnyNodeW - 48.0f;
+    x = minX - AnyNodeW() - 48.0f;
     y = minY;
     z = minX - 48.0f;
-    w = minY + kAnyNodeH;
+    w = minY + AnyNodeH();
 }
 
 bool AnimControllerPanel::SetNodePosition(const std::string& state, int x, int y) {
@@ -199,8 +206,8 @@ bool AnimControllerPanel::StateHandlePosForTest(int stateIdx, float& x, float& y
     if (li < 0) return false;
     // 与 DrawCanvas 的 handlePos 同式（节点右侧中点；用最近一次绘制的画布原点）
     const assets::ControllerNodePos& np = edit_.layout[(size_t)li];
-    x = lastCanvasP0X_ + ((float)np.x + kNodeW) * canvasZoom_ + canvasPanX_;
-    y = lastCanvasP0Y_ + ((float)np.y + kNodeH * 0.5f) * canvasZoom_ + canvasPanY_;
+    x = lastCanvasP0X_ + ((float)np.x + NodeW()) * canvasZoom_ + canvasPanX_;
+    y = lastCanvasP0Y_ + ((float)np.y + NodeH() * 0.5f) * canvasZoom_ + canvasPanY_;
     return true;
 }
 
@@ -980,8 +987,8 @@ void AnimControllerPanel::FitCanvas(float availW, float availH) {
         if (np.state == assets::kControllerAnyFrom) continue; // Any 尺寸不同，下方专用块入界
         minX = std::min(minX, (float)np.x);
         minY = std::min(minY, (float)np.y);
-        maxX = std::max(maxX, (float)np.x + kNodeW);
-        maxY = std::max(maxY, (float)np.y + kNodeH);
+        maxX = std::max(maxX, (float)np.x + NodeW());
+        maxY = std::max(maxY, (float)np.y + NodeH());
     }
     { // Any 节点入界（批⑪ 五轮：缺省位在包围盒左外侧，不入界 F 适配会裁掉）
         float ax, ay, az, aw;
@@ -1065,7 +1072,7 @@ void AnimControllerPanel::DrawCanvas(EditorApp& app, bool ro) {
     };
     auto nodeRectGraph = [&](int li) {
         const assets::ControllerNodePos& np = edit_.layout[(size_t)li];
-        return ImVec4{(float)np.x, (float)np.y, (float)np.x + kNodeW, (float)np.y + kNodeH};
+        return ImVec4{(float)np.x, (float)np.y, (float)np.x + NodeW(), (float)np.y + NodeH()};
     };
     // Any 节点（批⑪ 五轮）：图空间 + 随档持久化（editor.nodes 保留键 "*"，缺省 =
     // AnyRectGraph 包围盒左外侧）；不可删体/改名/设入口，四向把手 = any 边出口，
@@ -1150,8 +1157,8 @@ void AnimControllerPanel::DrawCanvas(EditorApp& app, bool ro) {
         } else {
             const ImVec4 fr = nodeRectGraph(fi);
             cA = toScreen((fr.x + fr.z) * 0.5f, (fr.y + fr.w) * 0.5f);
-            hwA = kNodeW * 0.5f * canvasZoom_;
-            hhA = kNodeH * 0.5f * canvasZoom_;
+            hwA = NodeW() * 0.5f * canvasZoom_;
+            hhA = NodeH() * 0.5f * canvasZoom_;
         }
         const float dx = cB.x - cA.x, dy = cB.y - cA.y;
         const float chordLen = std::sqrt(dx * dx + dy * dy);
@@ -1159,7 +1166,7 @@ void AnimControllerPanel::DrawCanvas(EditorApp& app, bool ro) {
         if (chordLen > 1.0e-3f) {
             const float sA = borderOffset(hwA, hhA, dx, dy);
             const float sB =
-                borderOffset(kNodeW * 0.5f * canvasZoom_, kNodeH * 0.5f * canvasZoom_, dx, dy);
+                borderOffset(NodeW() * 0.5f * canvasZoom_, NodeH() * 0.5f * canvasZoom_, dx, dy);
             aS = ImVec2(cA.x + dx * sA, cA.y + dy * sA);
             bS = ImVec2(cB.x - dx * sB, cB.y - dy * sB);
         } else { // 节点完全重叠兜底：中心对中心（退化可视）
@@ -1429,8 +1436,8 @@ void AnimControllerPanel::DrawCanvas(EditorApp& app, bool ro) {
             for (int k = 2; StateIndex(nm) >= 0; ++k) nm = "State" + std::to_string(k);
             edit_.states.push_back(nm);
             EnsureLayout();
-            SetNodePosition(nm, (int)std::lround(gm.x - kNodeW * 0.5f),
-                            (int)std::lround(gm.y - kNodeH * 0.5f)); // 落点 = 右键处
+            SetNodePosition(nm, (int)std::lround(gm.x - NodeW() * 0.5f),
+                            (int)std::lround(gm.y - NodeH() * 0.5f)); // 落点 = 右键处
             SelectState((int)edit_.states.size() - 1);
             MarkDirty();
         }
@@ -1577,10 +1584,10 @@ void AnimControllerPanel::DrawCanvas(EditorApp& app, bool ro) {
         dl->AddRectFilled(
             a, b,
             ImGui::GetColorU32(ImVec4(theme::kBgMid.x, theme::kBgMid.y, theme::kBgMid.z, dimA)),
-            kNodeRad * canvasZoom_);
+            NodeRad() * canvasZoom_);
         dl->AddRect(a, b,
                     ImGui::GetColorU32(ImVec4(edgeCol4.x, edgeCol4.y, edgeCol4.z, dimA)),
-                    kNodeRad * canvasZoom_, 0, (sel ? 2.0f : 1.0f) * canvasZoom_);
+                    NodeRad() * canvasZoom_, 0, (sel ? 2.0f : 1.0f) * canvasZoom_);
         dl->AddText(ImGui::GetFont(), fs,
                     ImVec2(a.x + 10.0f * canvasZoom_, (a.y + b.y) * 0.5f - fs * 0.5f),
                     ImGui::GetColorU32(!reachable ? theme::kTextDim
@@ -1608,7 +1615,7 @@ void AnimControllerPanel::DrawCanvas(EditorApp& app, bool ro) {
             // 终态徽记（⑮a）：内缩 3px 框 + 角标字（M15 批⑪：框改 kTextWarn）
             dl->AddRect(ImVec2(a.x + 3.0f * canvasZoom_, a.y + 3.0f * canvasZoom_),
                         ImVec2(b.x - 3.0f * canvasZoom_, b.y - 3.0f * canvasZoom_),
-                        ImGui::GetColorU32(theme::kTextWarn), kNodeRad * canvasZoom_, 0,
+                        ImGui::GetColorU32(theme::kTextWarn), NodeRad() * canvasZoom_, 0,
                         1.0f * canvasZoom_);
             dl->AddText(ImGui::GetFont(), fs * 0.8f,
                         ImVec2(a.x + 6.0f * canvasZoom_, b.y - fs * 0.8f - 4.0f * canvasZoom_),
@@ -1618,7 +1625,7 @@ void AnimControllerPanel::DrawCanvas(EditorApp& app, bool ro) {
         if (!playState.empty() && edit_.layout[li].state == playState) // Play 当前态高亮
             dl->AddRect(ImVec2(a.x - 3.0f * canvasZoom_, a.y - 3.0f * canvasZoom_),
                         ImVec2(b.x + 3.0f * canvasZoom_, b.y + 3.0f * canvasZoom_),
-                        ImGui::GetColorU32(theme::kAccent), kNodeRad * canvasZoom_ + 3.0f, 0,
+                        ImGui::GetColorU32(theme::kAccent), NodeRad() * canvasZoom_ + 3.0f, 0,
                         2.5f * canvasZoom_);
         if (!ro && (int)li == hoveredLi) { // 四向拖线把手（hover 显现）
             const ImVec4 r = nodeRectScreen((int)li);
@@ -1635,7 +1642,7 @@ void AnimControllerPanel::DrawCanvas(EditorApp& app, bool ro) {
         bool anySel = false;
         if (selEdge_ >= 0 && selEdge_ < (int)edit_.transitions.size())
             anySel = edit_.transitions[(size_t)selEdge_].from == assets::kControllerAnyFrom;
-        dl->AddRectFilled(a, b, ImGui::GetColorU32(theme::kTableHead), kNodeRad);
+        dl->AddRectFilled(a, b, ImGui::GetColorU32(theme::kTableHead), NodeRad());
         const ImU32 anyCol = ImGui::GetColorU32(anySel ? theme::kAccent : theme::kBorder);
         dashedLine(a, ImVec2(b.x, a.y), anyCol, 1.0f, 4.0f, 3.0f);
         dashedLine(ImVec2(b.x, a.y), b, anyCol, 1.0f, 4.0f, 3.0f);
@@ -1744,7 +1751,8 @@ void AnimControllerPanel::OnGui(EditorApp& app) {
     // ---- 顶栏：名字 / entry / 保存（M15 批⑪ D6：窄窗 < 520 entry 折第二行）----
     const float barW = ImGui::GetContentRegionAvail().x;
     const ImVec2 barPos = ImGui::GetCursorPos();
-    const float saveW = 66.0f, saveH = 26.0f;
+    const float k = theme::UiScalePref(); // M15 批⑭：顶栏设计 px × 用户缩放
+    const float saveW = 66.0f * k, saveH = 26.0f * k;
     const float gapX = ImGui::GetStyle().ItemSpacing.x;
     const char* nameLabel = tr("anim.name_label");
     const char* entryLabel = tr("animctrl.entry");
@@ -1758,20 +1766,20 @@ void AnimControllerPanel::OnGui(EditorApp& app) {
                : 0.0f;
     // 520 = 设计折叠阈值；脏点在场时按行内实宽抬阈值（名称标签 + entry 标签 + 脏点
     // 都要排在一行，防右对齐脏点压住 entry 下拉）
-    const float wideNeed = 180.0f + 140.0f + nameLabelW + entryLabelW + dirtyTextW + saveW +
-                           6.0f * gapX;
-    const bool barNarrow = barW < std::max(520.0f, wideNeed);
+    const float wideNeed = 180.0f * k + 140.0f * k + nameLabelW + entryLabelW + dirtyTextW +
+                           saveW + 6.0f * gapX;
+    const bool barNarrow = barW < std::max(520.0f * k, wideNeed);
     const float saveX = barPos.x + barW - saveW;
     // 名称列让出同名标签、脏点与保存键（窄窗折行后标签仍在 field 右侧）
     float nameW = saveX - barPos.x - nameLabelW - (dirty_ ? 3.0f * gapX + dirtyTextW : 2.0f * gapX);
-    if (!barNarrow) nameW = std::min(180.0f, nameW);
-    nameW = std::max(nameW, 60.0f);
+    if (!barNarrow) nameW = std::min(180.0f * k, nameW);
+    nameW = std::max(nameW, 60.0f * k);
     ImGui::SetNextItemWidth(nameW);
     ImGui::InputText(nameLabel, &edit_.name);
     if (ImGui::IsItemActivated()) PushUndo(); // 编辑会话起拍快照
     if (ImGui::IsItemDeactivatedAfterEdit()) MarkDirty();
     auto drawEntryCombo = [&]() {
-        ImGui::SetNextItemWidth(140);
+        ImGui::SetNextItemWidth(140.0f * k);
         const std::string cur = edit_.entry.empty()
                                     ? (edit_.states.empty() ? std::string() : edit_.states[0])
                                     : edit_.entry;

@@ -85,8 +85,25 @@ inline void SetFontMetrics(float primaryPx, float secondaryPx) {
 /// 主 / 次级行高（= ImGui 1.92 的 FontSize，整数值；面板排版按此算行盒与 PushFont）
 inline float FontPrimaryPx() { return g_fontPrimaryPx; }
 inline float FontSecondaryPx() { return g_fontSecondaryPx; }
-/// 设计 16px 字面 = 1：自绘偏移随当前主字号缩放（勿在 SecondaryFontScope 内调用）
-inline float UiScale() { return ImGui::GetFontSize() / g_fontPrimaryPx; }
+
+// ---- 用户全局缩放（M15 批⑭ / ADR-030 K2）----
+// 偏好值（1.0 / 1.25 / 1.5 / 2.0）启动时由 ImGuiBackend 写入；字体度量已乘过它，
+// 本状态只服务「设计 px × 缩放」的 shell 自绘与 style 铺设。
+inline float g_uiScale = 1.0f;
+inline void SetUiScale(float s) { g_uiScale = s > 0.0f ? s : 1.0f; }
+inline float UiScalePref() { return g_uiScale; }
+/// 设计 16px 字面 = 1：自绘偏移随当前主字号与用户缩放缩放（勿在 SecondaryFontScope 内调用）
+inline float UiScale() { return g_uiScale * ImGui::GetFontSize() / g_fontPrimaryPx; }
+/// 设计 px → 当前用户缩放后的 px（shell 自绘字面用；面板内优先沿用既有 UiScale()）
+inline float S(float designPx) { return designPx * g_uiScale; }
+
+// ---- 语义尺寸的缩放访问器（M15 批⑭：shell 自绘消费；设计值仍以 k* 为准）----
+inline float MenuH() { return kMenuH * g_uiScale; }
+inline float ToolbarH() { return kToolbarH * g_uiScale; }
+inline float TabsH() { return kTabsH * g_uiScale; }
+inline float StatusH() { return kStatusH * g_uiScale; }
+inline float CtrlH() { return kCtrlH * g_uiScale; }
+inline float Pad() { return kPad * g_uiScale; }
 
 // ---- 样式接线（M15 批①；值 = 现状。本批行为改动只有两处：FrameBorderSize 0→1、ScrollbarPadding 4 + 轨道透明）----
 inline constexpr float kWindowRounding = 4.0f;
@@ -98,8 +115,9 @@ inline constexpr float kItemGapY = 6.0f;
 inline constexpr float kScrollbarSize = 13.0f;
 inline constexpr float kScrollbarInset = 4.0f; // 13px 热区内 5px 滑块（P6）
 
-/// 启动（与 DPI 变更重建字体时）调用一次：整体铺色 + 圆角/间距（乘 displayScale）。
+/// 启动（与 DPI 变更重建字体时）调用一次：整体铺色 + 圆角/间距（乘 uiScale）。
+/// M15 批⑭：参数 = 用户全局缩放（1.0/1.25/1.5/2.0；DPI 由 1.92 自动栅格，不再入乘）。
 /// 替代 ImGui 默认深色与旧"柠檬黄点缀"——本函数是 ImGuiStyle 颜色的唯一写点。
-void ApplyTheme(float displayScale);
+void ApplyTheme(float uiScale);
 
 } // namespace lemon::editor::theme

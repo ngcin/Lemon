@@ -3,10 +3,11 @@
 
 namespace lemon::editor::theme {
 
-void ApplyTheme(float displayScale) {
+void ApplyTheme(float uiScale) {
     ImGui::StyleColorsDark(); // 基线（未显式覆盖项沿用），下方整体重铺关键面
     ImGuiStyle& s = ImGui::GetStyle();
-    const float k = displayScale;
+    // M15 批⑭：k = 用户全局缩放（DPI 由 1.92 自动栅格，不入乘）
+    const float k = uiScale > 0.0f ? uiScale : 1.0f;
     s.WindowRounding = kWindowRounding * k;
     s.ChildRounding = kWindowRounding * k;
     s.FrameRounding = kRounding * k;

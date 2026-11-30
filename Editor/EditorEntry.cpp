@@ -29,8 +29,8 @@ int usageExit(const char* why) {
                 "[--smoke-ui] [--smoke-anim] [--bench-survivor] [--gen-vs-template dir] "
                 "[--smoke-template] [--smoke-guid] [--smoke-uirml] [--smoke-audio] "
                 "[--smoke-light] [--bench-lights] [--smoke-fx] [--bench-survivor-lit] "
-                "[--smoke-hidpi] [--smoke-lang zh-CN|en] [--smoke-tilemap] [--smoke-tile] "
-                "[--smoke-ysort] "
+                "[--smoke-hidpi] [--smoke-prefs] [--smoke-lang zh-CN|en] "
+                "[--smoke-tilemap] [--smoke-tile] [--smoke-ysort] "
                 "[--smoke-package] [--gen-td-template dir] [--smoke-td] "
                 "[--smoke-uibind] [--smoke-uikit] [--smoke-uipreview] [--smoke-uiloc] "
                 "[--smoke-assets] [--ui-dump doc]\n");
@@ -125,6 +125,9 @@ int main(int argc, char** argv) {
                                                      // 路径防回归（像素=逻辑×密度 + 设计
                                                      // 行高；须在无 LEMON_NO_HIGHDPI 的
                                                      // 进程跑——回归脚本专步 unset）
+        else if (!std::strcmp(argv[i], "--smoke-prefs"))
+            launch.smokePrefs = true; // M15 批⑭：首选项模态冒烟（f5 打开对话框 +
+                                      // 缩放/字号生效；设置档经环境变量注入）
         else if (!std::strcmp(argv[i], "--smoke-tilemap"))
             launch.smokeTilemap = launch.smoke = true; // M9 批②：tilemap 竖切冒烟
                                                        //（夹具项目自播种；Edit vs Play

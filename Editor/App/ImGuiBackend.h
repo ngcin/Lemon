@@ -2,6 +2,8 @@
 // 职责：ImGui context 生命周期、SDL3 事件桥接、Vulkan 后端初始化（经 RHI interop
 // 豁免口）、DPI 缩放（1.92 密度自动栅格 + 设计字号）、系统字体栈加载
 // （M15 批③ / ADR-030 K2：PingFang SC + 系统 UI 拉丁 / 微软雅黑，字号按行高换算）。
+// M15 批⑭：启动读 editor-settings.json 的 appearance（用户字体族 + 全局缩放
+// 1.0/1.25/1.5/2.0），字体度量与 style 同乘；v1 仅启动生效。
 //
 // 纪律（本目录唯一例外 TU）：
 //   * ImGuiBackend.cpp 是 Editor/ 内唯一允许包含 Vulkan 头的编译单元（后端 glue，

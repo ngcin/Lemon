@@ -83,8 +83,9 @@ void DrawProbeChips(const std::string& probe) {
     const float fs = theme::FontSecondaryPx();
     ImFont* font = ImGui::GetFont();
     ImDrawList* dl = ImGui::GetWindowDrawList();
-    constexpr float kChipH = 22.0f;
-    constexpr float kPadL = 8.0f, kPadR = 10.0f, kDotR = 3.5f, kRowGap = 6.0f;
+    const float k = theme::UiScalePref(); // M15 批⑭：设计 px × 用户缩放
+    const float kChipH = 22.0f * k;
+    const float kPadL = 8.0f * k, kPadR = 10.0f * k, kDotR = 3.5f * k, kRowGap = 6.0f * k;
     float x = origin.x, y = origin.y;
     for (const Chip& ch : chips) {
         const bool ok = ch.tone == 1, missing = ch.tone == 2;
@@ -97,8 +98,8 @@ void DrawProbeChips(const std::string& probe) {
         const std::string label = (ok || missing) ? ch.key : ch.raw;
         const ImVec2 lblSz =
             (ok || missing) ? keySz : font->CalcTextSizeA(fs, FLT_MAX, 0.0f, label.c_str());
-        const float cw = kPadL + kDotR * 2.0f + 4.0f + lblSz.x +
-                         (missing ? 6.0f + stSz.x : 0.0f) + kPadR;
+        const float cw = kPadL + kDotR * 2.0f + 4.0f * k + lblSz.x +
+                         (missing ? 6.0f * k + stSz.x : 0.0f) + kPadR;
         if (x > origin.x && x + cw > origin.x + avail) { // 预量折行
             x = origin.x;
             y += kChipH + kRowGap;
@@ -107,11 +108,11 @@ void DrawProbeChips(const std::string& probe) {
                                             : ok      ? theme::kTextOk
                                                       : theme::kTextDim);
         dl->AddRectFilled(ImVec2(x, y), ImVec2(x + cw, y + kChipH),
-                          ImGui::GetColorU32(theme::kPopupBg), 3.0f);
+                          ImGui::GetColorU32(theme::kPopupBg), 3.0f * k);
         dl->AddRect(ImVec2(x, y), ImVec2(x + cw, y + kChipH),
-                    ImGui::GetColorU32(missing ? theme::kTextError : theme::kBorder), 3.0f);
+                    ImGui::GetColorU32(missing ? theme::kTextError : theme::kBorder), 3.0f * k);
         dl->AddCircleFilled(ImVec2(x + kPadL + kDotR, y + kChipH * 0.5f), kDotR, toneCol);
-        const float tx = x + kPadL + kDotR * 2.0f + 4.0f;
+        const float tx = x + kPadL + kDotR * 2.0f + 4.0f * k;
         const float ty = y + (kChipH - fs) * 0.5f;
         dl->AddText(font, fs, ImVec2(tx, ty),
                     ImGui::GetColorU32(ok      ? theme::kText
@@ -119,9 +120,9 @@ void DrawProbeChips(const std::string& probe) {
                                                  : theme::kTextDim),
                     label.c_str());
         if (missing)
-            dl->AddText(font, fs, ImVec2(tx + lblSz.x + 6.0f, ty),
+            dl->AddText(font, fs, ImVec2(tx + lblSz.x + 6.0f * k, ty),
                         ImGui::GetColorU32(theme::kTextError), stateTxt.c_str());
-        x += cw + 6.0f;
+        x += cw + 6.0f * k;
     }
     // 只推进布局高度（chips 是自绘非控件，不参与命中）
     ImGui::Dummy(ImVec2(1.0f, y + kChipH - origin.y));
@@ -135,7 +136,9 @@ void PackagePanel::OnGui(EditorApp& app) {
     const bool running = pkg.GetState() == PackageRunner::State::Running;
     const std::string root = app.Ctx().Assets().ProjectRoot();
     // M15 批⑪：浮动构建窗首用尺寸（原型 640×560）；用户停靠/改尺寸后 ini 记忆优先
-    ImGui::SetNextWindowSize(ImVec2(640.0f, 560.0f), ImGuiCond_FirstUseEver);
+    // M15 批⑭：尺寸随用户全局缩放
+    const float k = theme::UiScalePref();
+    ImGui::SetNextWindowSize(ImVec2(640.0f * k, 560.0f * k), ImGuiCond_FirstUseEver);
     if (!BeginPanelWindow(app, Name())) return;
 
     // 首帧填默认输出目录（切项目后重开面板再评估——outDirFilled_ 失配 root 变更）
@@ -178,22 +181,23 @@ void PackagePanel::OnGui(EditorApp& app) {
             status = tr("package.cancelled");
         }
         ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, theme::kRounding);
-        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8.0f, 3.0f));
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8.0f * k, 3.0f * k));
         ImGui::PushStyleColor(ImGuiCol_ChildBg, theme::kTitleBg);
-        ImGui::BeginChild("##pkgstatus", ImVec2(0.0f, 28.0f), ImGuiChildFlags_None,
+        ImGui::BeginChild("##pkgstatus", ImVec2(0.0f, 28.0f * k), ImGuiChildFlags_None,
                           ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
         {
             const ImVec2 wp = ImGui::GetWindowPos();
             const ImVec2 ws = ImGui::GetWindowSize();
             const ImU32 col = ImGui::GetColorU32(*tone);
-            ui::DrawIconAt(app, icon, ImVec2(wp.x + 16.0f, wp.y + 14.0f), 16.0f, col);
+            ui::DrawIconAt(app, icon, ImVec2(wp.x + 16.0f * k, wp.y + 14.0f * k), 16.0f * k, col);
             ImGui::GetWindowDrawList()->AddText(
-                ImGui::GetFont(), ImGui::GetFontSize(), ImVec2(wp.x + 32.0f, wp.y + 3.0f), col,
-                status.c_str());
+                ImGui::GetFont(), ImGui::GetFontSize(),
+                ImVec2(wp.x + 32.0f * k, wp.y + 3.0f * k), col, status.c_str());
             if (running) {
-                ImGui::SetCursorPos(ImVec2(ws.x - 8.0f - 60.0f, 3.0f));
+                ImGui::SetCursorPos(ImVec2(ws.x - 8.0f * k - 60.0f * k, 3.0f * k));
                 av::SecondaryFontScope sec; // 13px：60 宽在 en「Cancel」下也放得下
-                if (ImGui::Button(tr("package.cancel"), ImVec2(60.0f, 22.0f))) pkg.Cancel();
+                if (ImGui::Button(tr("package.cancel"), ImVec2(60.0f * k, 22.0f * k)))
+                    pkg.Cancel();
             }
         }
         ImGui::EndChild();
@@ -224,11 +228,11 @@ void PackagePanel::OnGui(EditorApp& app) {
         ImGui::PopStyleColor();
     }
     ImGui::SameLine();
-    constexpr float kPickW = 64.0f;
+    const float kPickW = 64.0f * k;
     ImGui::SetNextItemWidth(-(kPickW + ImGui::GetStyle().ItemSpacing.x));
     ImGui::InputText("##pkgout", outDir_, sizeof(outDir_));
     ImGui::SameLine();
-    if (ImGui::Button(tr("package.pick_out"), ImVec2(kPickW, 24.0f)))
+    if (ImGui::Button(tr("package.pick_out"), ImVec2(kPickW, 24.0f * k)))
         picker_.OpenDir(tr("package.pick_out_title"), root.empty() ? "." : root);
     if (PickerResult r = picker_.Draw(app); r.action == PickerAction::Open)
         std::snprintf(outDir_, sizeof(outDir_), "%s", r.path.c_str());
@@ -244,16 +248,16 @@ void PackagePanel::OnGui(EditorApp& app) {
         ImGui::PushStyleColor(ImGuiCol_ButtonActive,
                               ImLerp(theme::kAccentDim, theme::kBgDeep, 0.25f));
         ImGui::PushStyleColor(ImGuiCol_Text, theme::kTransparent);
-        const bool clicked = ImGui::Button(startLabel, ImVec2(-1.0f, 28.0f));
+        const bool clicked = ImGui::Button(startLabel, ImVec2(-1.0f, 28.0f * k));
         ImGui::PopStyleColor(4);
         const ImVec2 bmin = ImGui::GetItemRectMin(), bmax = ImGui::GetItemRectMax();
         const ImVec2 tsz = ImGui::CalcTextSize(startLabel);
-        const float total = 16.0f + 8.0f + tsz.x;
+        const float total = 16.0f * k + 8.0f * k + tsz.x;
         const float x0 = (bmin.x + bmax.x - total) * 0.5f;
         const float cy = (bmin.y + bmax.y) * 0.5f;
-        ui::DrawIconAt(app, IconKind::Play, ImVec2(x0 + 8.0f, cy), 16.0f,
+        ui::DrawIconAt(app, IconKind::Play, ImVec2(x0 + 8.0f * k, cy), 16.0f * k,
                        ImGui::GetColorU32(theme::kTextBright));
-        ImGui::GetWindowDrawList()->AddText(ImVec2(x0 + 24.0f, cy - tsz.y * 0.5f),
+        ImGui::GetWindowDrawList()->AddText(ImVec2(x0 + 24.0f * k, cy - tsz.y * 0.5f),
                                             ImGui::GetColorU32(theme::kTextBright), startLabel);
         if (root.empty()) {
             const char* miss = tr("package.proj_missing");
@@ -261,7 +265,7 @@ void PackagePanel::OnGui(EditorApp& app) {
             const ImVec2 msz = ImGui::GetFont()->CalcTextSizeA(sfs, FLT_MAX, 0.0f, miss);
             ImGui::GetWindowDrawList()->AddText(
                 ImGui::GetFont(), sfs,
-                ImVec2(bmax.x - 8.0f - msz.x, bmin.y + (28.0f - msz.y) * 0.5f),
+                ImVec2(bmax.x - 8.0f * k - msz.x, bmin.y + (28.0f * k - msz.y) * 0.5f),
                 ImGui::GetColorU32(theme::kTextWarn), miss);
         }
         // 钩子：无论有无项目都登记开始按钮矩形（禁用态同样登记）
@@ -311,7 +315,7 @@ void PackagePanel::OnGui(EditorApp& app) {
             ImVec2(p.x + (availLog.x - esz.x) * 0.5f, p.y + (availLog.y - esz.y) * 0.5f),
             ImGui::GetColorU32(theme::kTextDim), empty);
     } else {
-        constexpr float kRowH = 22.0f;
+        const float kRowH = 22.0f * k;
         const float secFs = theme::FontSecondaryPx();
         ImDrawList* dl = ImGui::GetWindowDrawList();
         for (const auto& l : lines) {
@@ -327,18 +331,19 @@ void PackagePanel::OnGui(EditorApp& app) {
                 dl->AddRectFilled(row, ImVec2(row.x + rowW, row.y + kRowH),
                                   ImGui::GetColorU32(
                                       ImVec4(tone.x, tone.y, tone.z, 0.12f)));
-                dl->AddRectFilled(row, ImVec2(row.x + 3.0f, row.y + kRowH), toneCol);
+                dl->AddRectFilled(row, ImVec2(row.x + 3.0f * k, row.y + kRowH), toneCol);
                 ui::DrawIconAt(app, ok ? IconKind::Check : IconKind::Err,
-                               ImVec2(row.x + 12.0f, row.y + kRowH * 0.5f), 14.0f, toneCol);
+                               ImVec2(row.x + 12.0f * k, row.y + kRowH * 0.5f), 14.0f * k,
+                               toneCol);
                 ImGui::SetCursorScreenPos(
-                    ImVec2(row.x + 24.0f, row.y + (kRowH - secFs) * 0.5f));
+                    ImVec2(row.x + 24.0f * k, row.y + (kRowH - secFs) * 0.5f));
                 av::SecondaryFontScope sec;
                 ImGui::PushStyleColor(ImGuiCol_Text, tone);
                 ImGui::TextUnformatted(l.text.c_str());
                 ImGui::PopStyleColor();
             } else {
                 ImGui::SetCursorScreenPos(
-                    ImVec2(row.x + 10.0f, row.y + (kRowH - secFs) * 0.5f));
+                    ImVec2(row.x + 10.0f * k, row.y + (kRowH - secFs) * 0.5f));
                 av::SecondaryFontScope sec;
                 ImGui::PushStyleColor(ImGuiCol_Text,
                                       stage ? theme::kAccent : theme::kTextDim);

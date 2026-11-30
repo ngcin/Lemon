@@ -306,6 +306,14 @@ retry_step "smoke-assets (asset panel v2: tree/nav/type/view/select/keys/search/
 grep_step "hidpi smoke (pixel=logic×density + design line-height font; b8 regression guard)" \
     "smoke-hidpi.*=> PASS" \
     env -u LEMON_NO_HIGHDPI "${EDITOR}" --smoke-hidpi --frames 60
+# M15 批⑭：首选项模态 + 全局缩放（1.25 档启动生效；设置档显式注入临时文件——
+# 冒烟改道让位于 LEMON_EDITOR_SETTINGS_PATH，仍不读写用户真设置）
+printf '%s' '{"version":2,"appearance":{"fontPath":"","uiScale":1.25}}' \
+    > "${TMP}/prefs-1.25.json"
+grep_step "prefs smoke (File > Preferences modal + uiScale 1.25 startup; M15-b14)" \
+    "smoke-prefs.*=> PASS" \
+    env LEMON_EDITOR_SETTINGS_PATH="${TMP}/prefs-1.25.json" \
+    "${EDITOR}" --smoke-prefs --frames 20
 
 if [ "${MODE}" = "full" ]; then
     grep_step "asset-chain smoke (import/hot-replace/thumbnail)" "editor-smoke PASS" \

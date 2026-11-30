@@ -88,6 +88,8 @@
 #include "Interaction/TileBrush.h" // M9 批④：瓦片五件/差分/Undo 回写
 #include "Interaction/WheelZoom.h" // 滚轮缩放纯逻辑回放（2026-11-23 量纲返工）
 #include "Layers/TilemapLayerOps.h" // M12 批⑤a：图层建/删/复制/排序/重命名
+#include "App/EditorSettings.h" // M15 批⑭：首选项持久化（appearance）
+#include "App/FontStack.h"      // M15 批⑭：字体解析负例
 #include "Tooling/ItemModel.h" // M11 批①：条目模型（选择 / 排序 / 文件名，资源面板与对话框共用）
 #include "Tooling/IconCatalog.h" // M15 批④：IconKind ↔ 原型 ICONS 键 + 光栅化自检
 #include "Panels/ConsoleFilter.h" // M15 批⑦：控制台过滤 / 折叠分组纯逻辑
@@ -3005,6 +3007,73 @@ void TestConsoleFilter() {
     Expect(CollapseRunEnd(lines, 3) == 3, "console: different level breaks run");
     Expect(CollapseRunEnd(lines, lines.size() - 1) == lines.size() - 1, "console: last line");
 }
+
+// M15 批⑭：首选项 appearance（字体族 + 全局缩放）——读写 / 非法值归一 / 缺字体负例
+void TestEditorAppearancePrefs() {
+    const std::filesystem::path p =
+        std::filesystem::temp_directory_path() /
+        ("lemon-test-editor-settings-" + std::to_string((long long)CurrentProcessId()) + ".json");
+    std::error_code ec;
+    std::filesystem::remove(p, ec);
+    editor::SetEditorSettingsPathOverride(p.string());
+
+    { // 缺文件 = 默认（空字体 = 自动；缩放 1.0）
+        const editor::EditorSettings s = editor::LoadEditorSettings();
+        Expect(s.appearance.fontPath.empty(), "appearance: default fontPath empty (auto)");
+        Expect(s.appearance.uiScale == 1.0f, "appearance: default uiScale 1.0");
+    }
+    { // roundtrip
+        editor::EditorSettings s;
+        s.language = "en";
+        s.appearance.fontPath = "/tmp/Example.ttc";
+        s.appearance.uiScale = 1.5f;
+        editor::SaveEditorSettings(s);
+        const editor::EditorSettings r = editor::LoadEditorSettings();
+        Expect(r.appearance.fontPath == "/tmp/Example.ttc", "appearance: fontPath roundtrip");
+        Expect(r.appearance.uiScale == 1.5f, "appearance: uiScale roundtrip");
+        Expect(r.language == "en", "appearance: language coexists with appearance");
+    }
+    { // 非法值：fontPath 非字符串忽略；uiScale 0.9（非四档）归一 1.0
+        std::ofstream f(p, std::ios::binary | std::ios::trunc);
+        f << R"({"version":2,"appearance":{"fontPath":42,"uiScale":0.9}})";
+    }
+    {
+        const editor::EditorSettings r = editor::LoadEditorSettings();
+        Expect(r.appearance.fontPath.empty(), "appearance: non-string fontPath ignored");
+        Expect(r.appearance.uiScale == 1.0f, "appearance: off-preset uiScale normalizes to 1.0");
+    }
+    for (const float v : {1.0f, 1.25f, 1.5f, 2.0f}) {
+        Expect(editor::ValidUiScale(v), "appearance: preset uiScale valid");
+        Expect(editor::NormalizeUiScale(v) == v, "appearance: preset uiScale preserved");
+    }
+    Expect(!editor::ValidUiScale(1.1f), "appearance: arbitrary uiScale rejected");
+    Expect(editor::NormalizeUiScale(std::nanf("")) == 1.0f,
+           "appearance: NaN uiScale normalizes to 1.0");
+    Expect(editor::NormalizeUiScale(-2.0f) == 1.0f,
+           "appearance: negative uiScale normalizes to 1.0");
+
+    std::filesystem::remove(p, ec);
+    editor::SetEditorSettingsPathOverride("");
+}
+
+// M15 批⑭：字体解析负例（缺文件 / 坏字节必须干净失败——启动侧据此回退自动链）
+void TestFontStackNegative() {
+    editor::fontstack::Face face;
+    Expect(!editor::fontstack::LoadFace("/nonexistent/lemon-no-such-font.ttf", {}, {},
+                                        /*face0Fallback=*/true, face),
+           "fontstack: missing file rejected");
+    const std::filesystem::path bad =
+        std::filesystem::temp_directory_path() /
+        ("lemon-test-bad-font-" + std::to_string((long long)CurrentProcessId()) + ".ttf");
+    {
+        std::ofstream f(bad, std::ios::binary | std::ios::trunc);
+        f << "this is not a font file";
+    }
+    Expect(!editor::fontstack::LoadFace(bad.string(), {}, {}, /*face0Fallback=*/true, face),
+           "fontstack: garbage bytes rejected");
+    std::error_code ec;
+    std::filesystem::remove(bad, ec);
+}
 #endif
 
 void RunEditorTests() {
@@ -3091,6 +3160,10 @@ void RunEditorTests() {
 #ifdef LEMON_EDITOR_CORE
     TestIconPipeline();
     TestConsoleFilter();
+#endif
+#ifdef LEMON_EDITOR_CORE
+    TestEditorAppearancePrefs();
+    TestFontStackNegative();
 #endif
 }
 

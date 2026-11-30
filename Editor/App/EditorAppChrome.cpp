@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cfloat>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -13,6 +14,7 @@
 #include <vector>
 
 #include "App/EditorSettings.h"
+#include "App/FontStack.h" // 首选项字体探测（M15 批⑭）
 #include "App/ImGuiBackend.h"
 #include "Assets/AssetDatabase.h"
 #include "Assets/ProjectWizard.h"
@@ -171,6 +173,11 @@ void EditorApp::BuildMenuBar() {
                              !ctx_.Playing())) {
             if (PanelRegistry::Entry* pe = panels_.FindEntry("Package")) pe->open = true;
         }
+        ImGui::Separator();
+        // M15 批⑭：编辑器首选项（字体族 + 全局缩放；v1 重启生效）
+        if (ui::MenuItemIcon(*this, IconKind::AssetFont, tr("menu.preferences"), nullptr, false))
+            OpenPreferences();
+        ImGui::Separator();
         if (ui::MenuItemIcon(*this, IconKind::Close, tr("menu.exit"))) RequestExit();
         ImGui::EndMenu();
     }
@@ -277,9 +284,10 @@ void EditorApp::BuildToolbar() {
     const float x0 = ImGui::GetCursorPosX();
     const float avail = ImGui::GetContentRegionAvail().x;
     const float top = ImGui::GetCursorPosY();
-    constexpr float kRowH = 28.0f;
-    constexpr float kPlayW = 78.0f;
-    constexpr float kLayoutW = 150.0f;
+    // 设计像素 × 用户全局缩放（M15 批⑭）
+    const float kRowH = theme::S(28.0f);
+    const float kPlayW = theme::S(78.0f);
+    const float kLayoutW = theme::S(150.0f);
 
     ImDrawList* dl = ImGui::GetWindowDrawList();
     const ImVec2 base = ImGui::GetWindowPos();
@@ -287,7 +295,8 @@ void EditorApp::BuildToolbar() {
 
     auto toolButton = [&](IconKind icon, const char* id, bool enabled, const char* tip) {
         ImGui::BeginDisabled(!enabled);
-        const bool clicked = ui::IconButton(*this, icon, id, false, ImVec2(16, 16));
+        const bool clicked = ui::IconButton(*this, icon, id, false,
+                                            ImVec2(theme::S(16.0f), theme::S(16.0f)));
         ImGui::EndDisabled();
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
             ImGui::SetTooltip("%s", tip);
@@ -295,34 +304,35 @@ void EditorApp::BuildToolbar() {
     };
 
     // ---- 左段：撤销 / 重做 / 保存 ----
-    const float leftY = top + (kRowH - 22.0f) * 0.5f;
+    const float leftY = top + (kRowH - theme::FontPrimaryPx()) * 0.5f;
     ImGui::SetCursorPos(ImVec2(x0, leftY));
     if (toolButton(IconKind::Undo, "##undo", !playing && ctx_.Undo().CanUndo(), tr("menu.undo")))
         ctx_.Undo().Undo();
-    ImGui::SameLine(0.0f, 2.0f);
+    ImGui::SameLine(0.0f, theme::S(2.0f));
     if (toolButton(IconKind::Redo, "##redo", !playing && ctx_.Undo().CanRedo(), tr("menu.redo")))
         ctx_.Undo().Redo();
-    ImGui::SameLine(0.0f, 8.0f);
+    ImGui::SameLine(0.0f, theme::S(8.0f));
     if (toolButton(IconKind::Save, "##save", !playing, tr("common.save"))) MenuSaveScene();
     if (ctx_.dirty) {
         const ImVec2 s = ImGui::GetItemRectMax();
-        dl->AddCircleFilled(ImVec2(s.x - 2.0f, s.y - ImGui::GetItemRectSize().y + 2.0f), 3.0f,
-                            ImGui::GetColorU32(theme::kTextWarn));
+        dl->AddCircleFilled(ImVec2(s.x - theme::S(2.0f),
+                                   s.y - ImGui::GetItemRectSize().y + theme::S(2.0f)),
+                            theme::S(3.0f), ImGui::GetColorU32(theme::kTextWarn));
     }
     const float leftEnd = ImGui::GetItemRectMax().x - base.x;
 
     // ---- 中段：Play/Stop + Pause + Step（水平居中；过窄时贴左段后）----
-    const float smallW = ui::IconButtonSize(ImVec2(18, 18)).x;
-    const float groupW = kPlayW + 8.0f + smallW + 8.0f + smallW;
+    const float smallW = ui::IconButtonSize(ImVec2(theme::S(18.0f), theme::S(18.0f))).x;
+    const float groupW = kPlayW + theme::S(8.0f) + smallW + theme::S(8.0f) + smallW;
     const float rightStart = x0 + avail - kLayoutW;
     float groupX = x0 + (avail - groupW) * 0.5f;
-    groupX = std::max(groupX, leftEnd + 16.0f);
-    if (groupX + groupW > rightStart - 8.0f)
-        groupX = std::max(leftEnd + 8.0f, rightStart - 8.0f - groupW);
+    groupX = std::max(groupX, leftEnd + theme::S(16.0f));
+    if (groupX + groupW > rightStart - theme::S(8.0f))
+        groupX = std::max(leftEnd + theme::S(8.0f), rightStart - theme::S(8.0f) - groupW);
     const float groupY = top;
-    dl->AddRectFilled(screen(groupX - 4.0f, groupY - 2.0f),
-                      screen(groupX + groupW + 4.0f, groupY + kRowH + 2.0f),
-                      ImGui::GetColorU32(theme::kTitleBg), 4.0f);
+    dl->AddRectFilled(screen(groupX - theme::S(4.0f), groupY - theme::S(2.0f)),
+                      screen(groupX + groupW + theme::S(4.0f), groupY + kRowH + theme::S(2.0f)),
+                      ImGui::GetColorU32(theme::kTitleBg), theme::S(4.0f));
 
     ImGui::SetCursorPos(ImVec2(groupX, groupY));
     ImGui::PushStyleColor(ImGuiCol_Button,
@@ -337,10 +347,10 @@ void EditorApp::BuildToolbar() {
         ImGui::SetTooltip("%s", playing ? tr("tool.stop") : tr("tool.play"));
     const ImVec2 prMin = ImGui::GetItemRectMin();
     ui::DrawIconAt(*this, playing ? IconKind::Stop : IconKind::Play,
-                   ImVec2(prMin.x + 18.0f, prMin.y + kRowH * 0.5f), 16.0f,
+                   ImVec2(prMin.x + theme::S(18.0f), prMin.y + kRowH * 0.5f), theme::S(16.0f),
                    ImGui::GetColorU32(theme::kTextBright));
     dl->AddText(ImGui::GetFont(), ImGui::GetFontSize(),
-                ImVec2(prMin.x + 32.0f, prMin.y + (kRowH - theme::FontPrimaryPx()) * 0.5f),
+                ImVec2(prMin.x + theme::S(32.0f), prMin.y + (kRowH - theme::FontPrimaryPx()) * 0.5f),
                 ImGui::GetColorU32(theme::kTextBright),
                 playing ? tr("tool.stop_label") : tr("tool.play_label"));
     if (playPressed) {
@@ -351,9 +361,11 @@ void EditorApp::BuildToolbar() {
         }
     }
 
-    ImGui::SetCursorPos(ImVec2(groupX + kPlayW + 8.0f, groupY + (kRowH - 24.0f) * 0.5f));
+    ImGui::SetCursorPos(ImVec2(groupX + kPlayW + theme::S(8.0f),
+                               groupY + (kRowH - theme::CtrlH()) * 0.5f));
     ImGui::BeginDisabled(!playing);
-    if (ui::IconButton(*this, IconKind::Pause, "##pause", paused_, ImVec2(18, 18))) {
+    if (ui::IconButton(*this, IconKind::Pause, "##pause", paused_,
+                       ImVec2(theme::S(18.0f), theme::S(18.0f)))) {
         paused_ = !paused_;
         // 2026-10-01 真人验收反馈：编辑器暂停此前只冻 sim、音频照响（"点暂停还有
         // 声"）。现联动 ADR-015 M4 挂起语义（循环/BGM 挂起、Ui 组免疫）；恢复时按
@@ -364,17 +376,19 @@ void EditorApp::BuildToolbar() {
             audio_.SetPaused(ctx_.ActiveWorld().Audio().pausedStaged());
     }
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("tool.pause"));
-    ImGui::SameLine(0.0f, 8.0f);
-    if (ui::IconButton(*this, IconKind::Step, "##step", false, ImVec2(18, 18)))
+    ImGui::SameLine(0.0f, theme::S(8.0f));
+    if (ui::IconButton(*this, IconKind::Step, "##step", false,
+                       ImVec2(theme::S(18.0f), theme::S(18.0f))))
         singleStep_ = true;
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("tool.step"));
     ImGui::EndDisabled();
 
     // ---- 右段：Layout 下拉（右对齐；窄窗让位）----
-    if (avail > 560.0f) {
-        ImGui::SetCursorPos(ImVec2(rightStart, top + (kRowH - 26.0f) * 0.5f));
-        ImGui::PushStyleVar(ImGuiStyleVar_FramePadding,
-                            ImVec2(theme::kPad, (26.0f - theme::FontPrimaryPx()) * 0.5f));
+    if (avail > theme::S(560.0f)) {
+        ImGui::SetCursorPos(ImVec2(rightStart, top + (kRowH - theme::S(26.0f)) * 0.5f));
+        ImGui::PushStyleVar(
+            ImGuiStyleVar_FramePadding,
+            ImVec2(theme::Pad(), (theme::S(26.0f) - theme::FontPrimaryPx()) * 0.5f));
         BuildLayoutDropdown();
         ImGui::PopStyleVar();
     }
@@ -382,24 +396,26 @@ void EditorApp::BuildToolbar() {
     // ---- Play 态：胶囊 + 行内横幅（P8）----
     if (playing) {
         ImGui::PushFont(nullptr, theme::FontSecondaryPx());
-        const float chipY = groupY + (kRowH - 20.0f) * 0.5f;
+        const float chipH = theme::S(20.0f);
+        const float chipY = groupY + (kRowH - chipH) * 0.5f;
         const char* chipLabel = tr("status.play");
-        const float chipW = ImGui::CalcTextSize(chipLabel).x + 18.0f;
-        const float chipX = groupX + groupW + 18.0f;
-        if (chipX + chipW < rightStart - 8.0f) {
-            dl->AddRectFilled(screen(chipX, chipY), screen(chipX + chipW, chipY + 20.0f),
-                              ImGui::GetColorU32(theme::kPopupBg), 10.0f);
-            dl->AddRect(screen(chipX, chipY), screen(chipX + chipW, chipY + 20.0f),
-                        ImGui::GetColorU32(theme::kAccent), 10.0f);
-            dl->AddCircleFilled(screen(chipX + 9.0f, chipY + 10.0f), 3.0f,
-                                ImGui::GetColorU32(theme::kAccent));
+        const float chipW = ImGui::CalcTextSize(chipLabel).x + theme::S(18.0f);
+        const float chipX = groupX + groupW + theme::S(18.0f);
+        if (chipX + chipW < rightStart - theme::S(8.0f)) {
+            dl->AddRectFilled(screen(chipX, chipY), screen(chipX + chipW, chipY + chipH),
+                              ImGui::GetColorU32(theme::kPopupBg), theme::S(10.0f));
+            dl->AddRect(screen(chipX, chipY), screen(chipX + chipW, chipY + chipH),
+                        ImGui::GetColorU32(theme::kAccent), theme::S(10.0f));
+            dl->AddCircleFilled(screen(chipX + theme::S(9.0f), chipY + chipH * 0.5f),
+                                theme::S(3.0f), ImGui::GetColorU32(theme::kAccent));
             dl->AddText(ImGui::GetFont(), ImGui::GetFontSize(),
-                        screen(chipX + 15.0f, chipY + (20.0f - ImGui::GetFontSize()) * 0.5f),
+                        screen(chipX + theme::S(15.0f),
+                               chipY + (chipH - ImGui::GetFontSize()) * 0.5f),
                         ImGui::GetColorU32(theme::kTextBright), chipLabel);
         }
-        const float bannerX = leftEnd + 16.0f;
-        const float bannerW = groupX - 16.0f - bannerX;
-        if (bannerW > 80.0f) {
+        const float bannerX = leftEnd + theme::S(16.0f);
+        const float bannerW = groupX - theme::S(16.0f) - bannerX;
+        if (bannerW > theme::S(80.0f)) {
             const float bannerY = groupY + (kRowH - ImGui::GetFontSize()) * 0.5f;
             TextEllipsized(dl, screen(bannerX, bannerY), ImGui::GetColorU32(theme::kAccent),
                            tr("banner.play_mode"), bannerW);
@@ -424,7 +440,7 @@ void EditorApp::BuildLayoutDropdown() {
     const std::vector<std::string> names = ListSavedLayouts();
     const std::string preview =
         activeLayout_.empty() ? tr("layout.default_preview") : activeLayout_;
-    ImGui::SetNextItemWidth(150.0f);
+    ImGui::SetNextItemWidth(theme::S(150.0f));
     if (ImGui::BeginCombo("##layout", preview.c_str())) {
         testhooks::Stash("layout.comboOpen", ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
         if (ImGui::Selectable(tr("layout.default"), activeLayout_.empty())) {
@@ -554,24 +570,24 @@ void EditorApp::BuildStatusBar() {
 
     // ---- 左段（主字号场景名 + 次级项目名）----
     const std::string scene = ctx_.SceneName();
-    const float primaryY = p.y + (theme::kStatusH - theme::FontPrimaryPx()) * 0.5f;
+    const float primaryY = p.y + (theme::StatusH() - theme::FontPrimaryPx()) * 0.5f;
     dl->AddText(ImGui::GetFont(), theme::FontPrimaryPx(), ImVec2(p.x, primaryY), cText,
                 scene.c_str());
     float x = p.x + ImGui::CalcTextSize(scene.c_str()).x;
     if (ctx_.dirty) {
-        dl->AddCircleFilled(ImVec2(x + 6.0f, p.y + theme::kStatusH * 0.5f), 3.0f,
-                            ImGui::GetColorU32(theme::kTextWarn));
-        x += 12.0f;
+        dl->AddCircleFilled(ImVec2(x + theme::S(6.0f), p.y + theme::StatusH() * 0.5f),
+                            theme::S(3.0f), ImGui::GetColorU32(theme::kTextWarn));
+        x += theme::S(12.0f);
     }
-    x += 8.0f;
+    x += theme::S(8.0f);
 
     ImGui::PushFont(nullptr, theme::FontSecondaryPx());
-    const float secY = p.y + (theme::kStatusH - theme::FontSecondaryPx()) * 0.5f;
+    const float secY = p.y + (theme::StatusH() - theme::FontSecondaryPx()) * 0.5f;
     auto sec = [&](const std::string& s, float sx, ImU32 col) {
         dl->AddText(ImGui::GetFont(), ImGui::GetFontSize(), ImVec2(sx, secY), col, s.c_str());
     };
     sec("·", x, cDim);
-    x += 12.0f;
+    x += theme::S(12.0f);
     const std::string root = ctx_.Assets().ProjectRoot();
     if (root.empty()) {
         const std::string np = tr("status.no_project");
@@ -608,24 +624,24 @@ void EditorApp::BuildStatusBar() {
         const Seg& s = segs[i];
         const float tw = ImGui::CalcTextSize(s.text.c_str()).x;
         if (s.chip) {
-            const float cw = tw + 16.0f, ch = 17.0f;
-            const float cy = p.y + (theme::kStatusH - ch) * 0.5f;
+            const float cw = tw + theme::S(16.0f), ch = theme::S(17.0f);
+            const float cy = p.y + (theme::StatusH() - ch) * 0.5f;
             rx -= cw;
             dl->AddRectFilled(ImVec2(rx, cy), ImVec2(rx + cw, cy + ch),
-                              ImGui::GetColorU32(theme::kAccentDim), 8.5f);
-            dl->AddCircleFilled(ImVec2(rx + 8.0f, cy + ch * 0.5f), 3.0f,
+                              ImGui::GetColorU32(theme::kAccentDim), theme::S(8.5f));
+            dl->AddCircleFilled(ImVec2(rx + theme::S(8.0f), cy + ch * 0.5f), theme::S(3.0f),
                                 ImGui::GetColorU32(theme::kAccent));
             dl->AddText(ImGui::GetFont(), ImGui::GetFontSize(),
-                        ImVec2(rx + 13.0f, cy + (ch - ImGui::GetFontSize()) * 0.5f), s.color,
-                        s.text.c_str());
+                        ImVec2(rx + theme::S(13.0f), cy + (ch - ImGui::GetFontSize()) * 0.5f),
+                        s.color, s.text.c_str());
         } else {
             rx -= tw;
             sec(s.text, rx, s.color);
         }
         if (i + 1 < segs.size()) {
-            rx -= 12.0f;
+            rx -= theme::S(12.0f);
             sec("·", rx, cDim);
-            rx -= 8.0f;
+            rx -= theme::S(8.0f);
         }
     }
     const float rightStart = rx;
@@ -637,7 +653,8 @@ void EditorApp::BuildStatusBar() {
                            std::to_string(ctx_.Assets().SpriteAssetCount())});
     const float midW = ImGui::CalcTextSize(mid.c_str()).x;
     const float midX = p.x + (w - midW) * 0.5f;
-    if (midX > leftEnd + 12.0f && midX + midW < rightStart - 12.0f) sec(mid, midX, cDim);
+    if (midX > leftEnd + theme::S(12.0f) && midX + midW < rightStart - theme::S(12.0f))
+        sec(mid, midX, cDim);
     ImGui::PopFont();
 }
 
@@ -653,7 +670,7 @@ void EditorApp::BuildNoProjectCard() {
     ImGuiIO& io = ImGui::GetIO();
     ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f, io.DisplaySize.y * 0.45f),
                             ImGuiCond_Always, ImVec2(0.5f, 0.5f));
-    ImGui::SetNextWindowSize(ImVec2(400, 0), ImGuiCond_Always);
+    ImGui::SetNextWindowSize(ImVec2(theme::S(400.0f), 0), ImGuiCond_Always);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 8.0f);
     // 标题显示随语言，窗口身份锚 ##noproject（切语言卡片位置/开关态不丢）
     const std::string title = std::string(tr("card.no_project")) + "##noproject";
@@ -815,7 +832,7 @@ void EditorApp::BuildUI() {
     // 菜单 28px（ADR-030 S1）：MenuBarHeight 在 Begin 内按 FramePadding 计算，
     // 文本基线同靠它居中——Push 必须包住 Begin + BuildMenuBar。
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding,
-                        ImVec2(theme::kPad, (theme::kMenuH - theme::FontPrimaryPx()) * 0.5f));
+                        ImVec2(theme::Pad(), (theme::MenuH() - theme::FontPrimaryPx()) * 0.5f));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
@@ -829,12 +846,12 @@ void EditorApp::BuildUI() {
     BuildMenuBar();
     ImGui::PopStyleVar();
 
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(theme::kPad, 5.0f));
-    if (ImGui::BeginChild("##Toolbar", ImVec2(0.0f, theme::kToolbarH))) BuildToolbar();
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(theme::Pad(), theme::S(5.0f)));
+    if (ImGui::BeginChild("##Toolbar", ImVec2(0.0f, theme::ToolbarH()))) BuildToolbar();
     ImGui::EndChild();
     ImGui::PopStyleVar();
 
-    const float statusBarH = theme::kStatusH;
+    const float statusBarH = theme::StatusH();
     ImGuiID dock = ImGui::GetID("LemonDockSpace");
     if (forceDefaultLayout_) { // smoke-drag：忽略 ini 漂移，强制默认布局（一次）
         forceDefaultLayout_ = false;
@@ -851,12 +868,12 @@ void EditorApp::BuildUI() {
     // 页签 30px：DockNodeCalcTabBarLayout 在当前 FramePadding 下取
     // FontSize + 2×pad；只包 DockSpace，面板内控件恢复常规内距。
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding,
-                        ImVec2(theme::kPad, (theme::kTabsH - theme::FontPrimaryPx()) * 0.5f));
+                        ImVec2(theme::Pad(), (theme::TabsH() - theme::FontPrimaryPx()) * 0.5f));
     ImGui::DockSpace(dock, ImVec2(0.0f, ImGui::GetContentRegionAvail().y - statusBarH),
                      ImGuiDockNodeFlags_None);
     ImGui::PopStyleVar();
 
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(theme::kPad, 2.0f));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(theme::Pad(), theme::S(2.0f)));
     if (ImGui::BeginChild("##StatusBar", ImVec2(0.0f, statusBarH),
                           ImGuiChildFlags_None,
                           ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse))
@@ -979,6 +996,13 @@ void EditorApp::BuildPickersAndModals() {
     if (PickerResult r = picker_.Draw(*this); r.action != PickerAction::None) {
         if (launchCopy_.smokeAssets && SmokeAssetsPickerGate(r)) {
             // --smoke-assets 对话框段的探针轮次：结果已被冒烟收走
+        } else if (pickerMode_ == PickerMode::FontFile) {
+            // M15 批⑭：字体浏览结果（取消也重开首选项——保留 draft）
+            if (r.action != PickerAction::Cancel) {
+                prefsDraft_.fontPath = r.path;
+                ProbePrefsFont();
+            }
+            prefsOpen_ = true;
         } else if (r.action == PickerAction::Open || r.action == PickerAction::Save) {
             if (pickerMode_ == PickerMode::Open) {
                 if (!ctx_.OpenScene(r.path)) LEMON_WARN("打开失败：%s", r.path.c_str());
@@ -1221,7 +1245,145 @@ void EditorApp::BuildPickersAndModals() {
         ImGui::EndPopup();
     }
 
+    // M15 批⑭：首选项（字体族 + 全局缩放）；浏览请求在模态关闭后开 Picker
+    BuildPreferencesModal();
+    if (prefsBrowse_) {
+        prefsBrowse_ = false;
+        pickerMode_ = PickerMode::FontFile;
+        picker_.Open(tr("pref.font_pick_title"), FontPickerStartDir().c_str(), PickerKind::Open,
+                     "", {".ttf", ".ttc"});
+    }
+
     DrawRecoveryModal();
+}
+
+// ---------------------------------------------------------------------------
+// 首选项（M15 批⑭ / ADR-030 K2）：字体族 + 全局缩放，用户级 prefs，v1 重启生效。
+// 入口 = File 菜单；字体浏览复用编辑器 FilePicker（ADR-024 不用 OS 原生对话框）——
+// 模态互斥：关闭本模态 → 选文件 → 返回/取消后重开（向导父目录同款先例）。
+void EditorApp::OpenPreferences() {
+    const EditorSettings s = LoadEditorSettings();
+    prefsDraft_ = PrefsDraft{};
+    prefsDraft_.fontPath = s.appearance.fontPath;
+    prefsDraft_.uiScale = NormalizeUiScale(s.appearance.uiScale);
+    if (!prefsDraft_.fontPath.empty()) ProbePrefsFont();
+    prefsModalSeen_ = false;
+    prefsOpen_ = true;
+}
+
+void EditorApp::ProbePrefsFont() {
+    prefsDraft_.fontProbed = !prefsDraft_.fontPath.empty();
+    prefsDraft_.fontOk = false;
+    prefsDraft_.fontFamily.clear();
+    prefsDraft_.fontStyle.clear();
+    if (prefsDraft_.fontPath.empty()) return;
+    fontstack::Face face;
+    if (fontstack::LoadFace(prefsDraft_.fontPath, {}, {}, /*face0Fallback=*/true, face)) {
+        prefsDraft_.fontOk = true;
+        prefsDraft_.fontFamily = face.family;
+        prefsDraft_.fontStyle = face.style;
+    }
+}
+
+std::string EditorApp::FontPickerStartDir() const {
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    if (!prefsDraft_.fontPath.empty()) {
+        const fs::path parent = fs::path(prefsDraft_.fontPath).parent_path();
+        if (!parent.empty() && fs::is_directory(parent, ec)) return parent.string();
+    }
+#if defined(__APPLE__)
+    if (const char* home = std::getenv("HOME")) {
+        const fs::path userFonts = fs::path(home) / "Library" / "Fonts";
+        if (fs::is_directory(userFonts, ec)) return userFonts.string();
+        return home;
+    }
+#elif defined(_WIN32)
+    if (fs::is_directory("C:\\Windows\\Fonts", ec)) return "C:\\Windows\\Fonts";
+#else
+    if (fs::is_directory("/usr/share/fonts", ec)) return "/usr/share/fonts";
+#endif
+    return ".";
+}
+
+void EditorApp::BuildPreferencesModal() {
+    using loc::tr;
+    // 窗口身份钉 ### 后段：切语言只换显示名，OpenPopup/BeginPopupModal 同帧同 key
+    const std::string title = std::string(tr("pref.title")) + "###Preferences";
+    if (prefsOpen_) {
+        prefsOpen_ = false;
+        ImGui::OpenPopup(title.c_str());
+    }
+    if (!ImGui::BeginPopupModal(title.c_str(), nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+        return;
+    prefsModalSeen_ = true; // --smoke-prefs 断言位
+
+    // ---- 字体族 ----
+    ImGui::TextUnformatted(tr("pref.font_label"));
+    ImGui::SameLine();
+    const std::string fontBase =
+        prefsDraft_.fontPath.empty()
+            ? std::string()
+            : std::filesystem::path(prefsDraft_.fontPath).filename().string();
+    if (fontBase.empty()) {
+        ImGui::TextDisabled("%s", tr("pref.font_auto"));
+    } else {
+        ImGui::TextUnformatted(fontBase.c_str());
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", prefsDraft_.fontPath.c_str());
+        if (prefsDraft_.fontProbed && !prefsDraft_.fontOk) {
+            ImGui::TextColored(theme::kTextError, "%s",
+                               loc::trFmt("pref.font_invalid_fmt", {fontBase}).c_str());
+        } else if (prefsDraft_.fontOk && !prefsDraft_.fontFamily.empty()) {
+            ImGui::SameLine();
+            ImGui::TextDisabled("(%s %s)", prefsDraft_.fontFamily.c_str(),
+                                prefsDraft_.fontStyle.c_str());
+        }
+    }
+    if (ImGui::Button(tr("pref.font_browse"))) {
+        prefsBrowse_ = true; // 模态外开 Picker（本帧关，返回后重开）
+        ImGui::CloseCurrentPopup();
+    }
+    ImGui::SameLine();
+    ImGui::BeginDisabled(prefsDraft_.fontPath.empty());
+    if (ImGui::Button(tr("pref.font_reset"))) {
+        prefsDraft_.fontPath.clear();
+        prefsDraft_.fontProbed = false;
+        prefsDraft_.fontOk = false;
+        prefsDraft_.fontFamily.clear();
+        prefsDraft_.fontStyle.clear();
+    }
+    ImGui::EndDisabled();
+
+    ImGui::Separator();
+    // ---- 全局缩放（四档；字体与控件同乘）----
+    ImGui::TextUnformatted(tr("pref.scale_label"));
+    for (int i = 0; i < kUiScalePresetCount; ++i) {
+        const float preset = kUiScalePresets[i];
+        char label[16];
+        std::snprintf(label, sizeof(label), "%d%%", (int)std::lround(preset * 100.0f));
+        if (i > 0) ImGui::SameLine();
+        if (ImGui::RadioButton(label, std::fabs(prefsDraft_.uiScale - preset) <= 0.001f))
+            prefsDraft_.uiScale = preset;
+    }
+    ImGui::TextDisabled("%s", tr("pref.scale_hint"));
+    ImGui::TextDisabled("%s", tr("pref.restart_hint"));
+
+    ImGui::Separator();
+    if (ImGui::Button(tr("common.save"), ImVec2(theme::S(120.0f), 0))) {
+        EditorSettings s = LoadEditorSettings();
+        s.appearance.fontPath = prefsDraft_.fontPath;
+        s.appearance.uiScale = NormalizeUiScale(prefsDraft_.uiScale);
+        SaveEditorSettings(s);
+        LEMON_LOG("首选项已保存：font=%s scale=%.2f（重启编辑器后生效）",
+                  s.appearance.fontPath.empty() ? "auto" : s.appearance.fontPath.c_str(),
+                  s.appearance.uiScale);
+        ImGui::CloseCurrentPopup();
+    }
+    ImGui::SameLine();
+    if (ImGui::Button(tr("common.cancel"), ImVec2(theme::S(120.0f), 0)) ||
+        ImGui::IsKeyPressed(ImGuiKey_Escape, false))
+        ImGui::CloseCurrentPopup();
+    ImGui::EndPopup();
 }
 
 } // namespace lemon::editor

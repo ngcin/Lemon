@@ -18,8 +18,12 @@ endif()
 # ---------------------------------------------------------------------------
 # lemon-editor-core —— 编辑器逻辑层（ImGui-free；AssetGpuCache 仅经 ImGuiBackend.h
 # 纯净头调用注册接口，实现链接在 lemon-editor）
+# M15 批⑭：EditorSettings / FontStack 下沉（纯逻辑，可进 lemon-tests）——FontStack
+# 依赖 ImGui vendored 的 imstb_truetype 单头（非 ImGui API，不引入 imgui.h）。
 add_library(lemon-editor-core STATIC
   EditorContext.cpp
+  App/EditorSettings.cpp
+  App/FontStack.cpp
   Assets/AssetDatabase.cpp
   Assets/AssetGpuCache.cpp
   Assets/FileWatcher.cpp
@@ -32,7 +36,7 @@ add_library(lemon-editor-core STATIC
   Tooling/ThumbCache.cpp
   Tooling/UndoStack.cpp)
 target_include_directories(lemon-editor-core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_include_directories(lemon-editor-core PRIVATE ${stb_SOURCE_DIR})
+target_include_directories(lemon-editor-core PRIVATE ${stb_SOURCE_DIR} ${imgui_SOURCE_DIR})
 target_link_libraries(lemon-editor-core
   # json 头路径随 PUBLIC 传给上层（M4.6：recent.json 在 App 层读写）
   PUBLIC lemon-engine nlohmann_json::nlohmann_json)
@@ -86,9 +90,7 @@ add_executable(lemon-editor
   App/EditorAppFinal.cpp
   App/EditorAppUiBridge.cpp
   App/EditorAppScriptReload.cpp
-  App/EditorSettings.cpp
   App/RecentProjects.cpp
-  App/FontStack.cpp
   App/ImGuiBackend.cpp
   Localization/Localization.cpp
   Panels/Panels.cpp

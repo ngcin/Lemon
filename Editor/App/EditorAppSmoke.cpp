@@ -21,6 +21,7 @@
 #include <SDL3/SDL.h> // smoke-hidpi：GetWindowSize/GetWindowPixelDensity
 #include "Platform/Window.h" // smoke-hidpi：GetPixelSize/NativeHandle
 
+#include "App/EditorSettings.h" // M15 批⑭：ValidUiScale（smoke-prefs 缩放断言）
 #include "App/ImGuiBackend.h"
 #include "Assets/AssetDatabase.h"
 #include "Assets/AnimAsset.h" // M6a 批② T3：smoke-anim clip 编辑链（面板数据面同款）
@@ -2833,18 +2834,55 @@ bool EditorApp::SmokeHidpiVerdict() {
                             std::fabs((float)d.ph - eh) <= 1.0f;
         // 设计口径 = 行高（M15 批③ 按字体度量换算；PingFang 栈 22）。合理区上界
         // = 设计字面 16 × 1.5，覆盖各平台字体系数；密度双重放大（≥32）即红。
+        // M15 批⑭：除以用户全局缩放后判定——scale=2.0 时 45px / 2 = 22.5 仍合规；
+        // 字号没乘缩放（45 期望却读到 22）→ 22/2 = 11 出下界即红。
+        const float pref = theme::UiScalePref();
         const bool fontDesigned = std::fabs(d.fontSize - theme::FontPrimaryPx()) < 0.01f;
-        const bool fontSane = d.fontSize >= theme::kFontPrimaryEm &&
-                              d.fontSize <= theme::kFontPrimaryEm * 1.5f;
+        const bool fontSane = d.fontSize / pref >= theme::kFontPrimaryEm &&
+                              d.fontSize / pref <= theme::kFontPrimaryEm * 1.5f;
         const bool fontOk = fontDesigned && fontSane;
         ok = sizeOk && fontOk;
         std::printf("[smoke-hidpi] density=%.2f pixel=%dx%d logic=%dx%d font=%.1fpx "
-                    "(size=%d designed=%d sane=%d) => %s\n",
-                    d.density, d.pw, d.ph, d.lw, d.lh, d.fontSize, (int)sizeOk,
+                    "scale=%.2f (size=%d designed=%d sane=%d) => %s\n",
+                    d.density, d.pw, d.ph, d.lw, d.lh, d.fontSize, pref, (int)sizeOk,
                     (int)fontDesigned, (int)fontSane, ok ? "PASS" : "FAIL");
     } else {
         std::printf("[smoke-hidpi] sample missing => FAIL\n");
     }
+    return ok;
+}
+
+// ---- --smoke-prefs（M15 批⑭）----------------------------------------------
+// 首选项模态的机器防回归位：f5 走 File > 首选项… 同一入口（OpenPreferences），
+// 末帧断言模态确实绘制过 + 用户缩放已进主题 + 字号=设计字面×字体度量×缩放。
+// 设置档由调用方经 LEMON_EDITOR_SETTINGS_PATH 注入（临时文件；不碰用户真设置）。
+namespace {
+struct PrefsSmoke {
+    bool opened = false;
+};
+PrefsSmoke g_prefsSmoke;
+} // namespace
+
+void EditorApp::SmokePrefsSample(uint64_t frame) {
+    if (!Launch().smokePrefs) return;
+    if (!g_prefsSmoke.opened && frame == 5) {
+        g_prefsSmoke.opened = true;
+        OpenPreferences();
+    }
+}
+
+bool EditorApp::SmokePrefsVerdict() {
+    const PrefsSmoke& d = g_prefsSmoke;
+    const float pref = theme::UiScalePref();
+    const float fontPx = theme::FontPrimaryPx();
+    const bool scaleSane = ValidUiScale(pref);
+    const bool fontSane = fontPx / pref >= theme::kFontPrimaryEm &&
+                          fontPx / pref <= theme::kFontPrimaryEm * 1.5f;
+    const bool cjk = ui_ && ui_->CjkFontLoaded();
+    const bool ok = d.opened && prefsModalSeen_ && scaleSane && fontSane && cjk;
+    std::printf("[smoke-prefs] opened=%d modal=%d scale=%.2f font=%.1fpx cjk=%d => %s\n",
+                (int)d.opened, (int)prefsModalSeen_, pref, fontPx, (int)cjk,
+                ok ? "PASS" : "FAIL");
     return ok;
 }
 } // namespace lemon::editor

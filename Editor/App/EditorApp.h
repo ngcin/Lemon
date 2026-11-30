@@ -113,6 +113,9 @@ struct EditorLaunch {
                                 // （M15 批③ 起按字体度量，PingFang 栈 22）——批⑧ 双
                                 // 修复点的机器防回归位；1× 显示器上
                                 // 退化恒真，防线密度随显示器走，4K/Retina 本机即有效）
+    bool smokePrefs = false;    // --smoke-prefs：首选项模态冒烟（M15 批⑭：f5 打开
+                                // File > 首选项…，模态可见 + 缩放/字号生效断言；
+                                // 设置档经 LEMON_EDITOR_SETTINGS_PATH 显式注入）
     bool smokeTilemap = false;  // --smoke-tilemap：M9 批② tilemap 竖切冒烟（隐含 --smoke：
                                 // 夹具项目自播种 → .scene 装载截图 vs Play 截图逐位同 +
                                 // 地/墙/标记三像素 + ExitPlay 复原比对）
@@ -143,7 +146,7 @@ struct EditorLaunch {
                smokeGuid || smokeAudio || smokeUirml || smokeUibind || smokeUipreview ||
                smokeUiloc || smokeLight ||
                smokeFx || playTest ||
-               finalTest || smokeHidpi || smokeTilemap || smokeTile || smokeTd ||
+               finalTest || smokeHidpi || smokePrefs || smokeTilemap || smokeTile || smokeTd ||
                smokePackage || smokeAssets || smokeYsort || !smokeClose.empty();
     }
 };
@@ -335,6 +338,11 @@ private:
     /// 统一走此口——ExitPlay 本体在 EditorContext（无 gameUi_ 依赖，分层不动）。
     bool StopPlay();
     void BuildPickersAndModals();
+    // ---- 首选项（M15 批⑭：字体族 + 全局缩放；v1 重启生效）----
+    void OpenPreferences();     // File 菜单入口：载入 draft + 预探测字体
+    void BuildPreferencesModal(); // 模态本体（BuildPickersAndModals 内调用）
+    void ProbePrefsFont();      // draft 字体文件 → 可解析/族名（失败留警告位）
+    std::string FontPickerStartDir() const; // 浏览起点：当前字体目录 → 系统字体目录
     /// Audio Mixer 按需工具窗（M6c 批③；05 §3 冻结旁路形态——不进面板注册表，
     /// Window 菜单进入）。Master/三组音量 + voice 计数 + 节流/微扰全局调参面；
     /// 无持久化（设置屏音量档 = 批④）。
@@ -490,6 +498,10 @@ private:
     /// 采样（像素/逻辑尺寸 + 密度 + 字号设计值）/ 末帧裁决
     void SmokeHidpiSample(uint64_t frame);
     bool SmokeHidpiVerdict();
+    /// --smoke-prefs 两挂点（M15 批⑭；EditorAppSmoke.cpp）：f5 打开首选项模态 /
+    /// 末帧裁决（模态可见 + 用户缩放与字号生效）
+    void SmokePrefsSample(uint64_t frame);
+    bool SmokePrefsVerdict();
     /// --smoke-tilemap 族五挂点（M9 批②；EditorAppSmokeTilemap.cpp）：夹具项目播种
     /// （空目录自播种——project.lemon/程序化 PNG/.tileset/Map.scene）/ 场景打开+
     /// 质量档 Low 落场 / 帧链状态机（Edit 捕获 → Play → Play 捕获 → Stop → 复原捕获）/
@@ -579,7 +591,7 @@ private:
     void QueueScriptRebuild(const char* reason);        // §5-5：编译排队（先画一帧"编译中…")
     void LogCompileErrors(const std::string& dotnetOutput); // §5-6：CSxxxx 红字
 
-    enum class PickerMode { Open, Save, Import, OpenProject, WizardDir };
+    enum class PickerMode { Open, Save, Import, OpenProject, WizardDir, FontFile };
     enum class ConfirmContext { Exit, SceneOp };
 
     EditorLaunch launchCopy_;
@@ -715,6 +727,19 @@ private:
     std::string pendingScenePath_; // RecentScene 的目标路径（确认模态期间持有）
     int8_t tabFocusPending_ = 0; // Play 进出自动切 Game/Scene 标签页（+1/-1；BuildUI 内消费）
     bool aboutOpen_ = false;
+    // 首选项（M15 批⑭）：draft 在打开时载入、保存才落盘；浏览字体走 FilePicker
+    //（模态互斥：关闭首选项 → 选文件 → 返回/取消后重开，向导父目录同款先例）
+    struct PrefsDraft {
+        std::string fontPath; // 空 = 自动系统栈
+        float uiScale = 1.0f;
+        bool fontProbed = false; // 非空路径已探测
+        bool fontOk = false;
+        std::string fontFamily, fontStyle;
+    };
+    bool prefsOpen_ = false;   // 下帧打开模态（稳定栈位 OpenPopup）
+    bool prefsBrowse_ = false; // 浏览字体文件请求（模态关闭后开 Picker）
+    bool prefsModalSeen_ = false; // --smoke-prefs：模态至少绘制过一帧
+    PrefsDraft prefsDraft_;
     bool audioMixerOpen_ = false; // Audio Mixer 工具窗开态（M6c 批③；Window 菜单）
     bool orphanSweepReportOpen_ = false;          // 清扫报告窗开态（Assets 菜单动作）
     AssetDatabase::OrphanSweepResult orphanSweepResult_; // 最近一次清扫报告

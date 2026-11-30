@@ -10,6 +10,7 @@
 #include <filesystem>
 #include <vector>
 
+#include "App/EditorSettings.h" // M15 批⑭：启动读 appearance（字体族 + 全局缩放）
 #include "App/FontStack.h"
 
 #include <SDL3/SDL.h>
@@ -74,7 +75,20 @@ static bool FindPingFangPath(std::string& out) {
 }
 #endif
 
-static bool LoadPrimaryFont(fontstack::Face& face) {
+// M15 批⑭：用户指定字体优先（face 0；TTC 不做族名选择，v1 简化）；失败回自动链。
+// 返回 true = 已装载（preferred 或自动）；失败原因只记日志，不阻断启动。
+static bool LoadPrimaryFont(const std::string& preferredPath, fontstack::Face& face,
+                            bool& preferredUsed) {
+    preferredUsed = false;
+    if (!preferredPath.empty()) {
+        if (fontstack::LoadFace(preferredPath, {}, {}, /*face0Fallback=*/true, face)) {
+            preferredUsed = true; // 用户字体自带拉丁字形：不再 merge 系统拉丁
+            LEMON_LOG("editor font: 使用首选项字体 %s face=0", preferredPath.c_str());
+            return true;
+        }
+        LEMON_WARN("editor font: 首选项字体不可用（读取/解析失败），回退自动字体栈：%s",
+                   preferredPath.c_str());
+    }
 #if defined(__APPLE__)
     std::string pingFang;
     // SC Regular 之外不取（误取 HK / TC face 不如直接换下一候选）
@@ -119,7 +133,8 @@ struct ImGuiBackend::Impl {
     fontstack::Face primaryFont; // 中文主源（ImGui 首个非 merge 源；字节由本 Impl 持有）
     fontstack::Face latinFont;   // 拉丁 / 数字 merge 源（macOS = SFNS；可缺省）
     bool cjkLoaded = false;
-    float scale = 1.0f;
+    float scale = 1.0f;    // 显示密度记账（DPI，1.92 自动栅格）
+    float uiScale = 1.0f;  // 用户全局缩放（M15 批⑭：1.0/1.25/1.5/2.0）
     std::string iniFilename;      // io.IniFilename 指向本串，须长寿
 
     // 设备丢失恢复链（review 2026-10-02 #24）：pre-destroy 窗口内 Shutdown（释放
@@ -200,10 +215,12 @@ struct ImGuiBackend::Impl {
 
         if (primaryFont.Valid()) {
             // 设计字面 16 / 13 → 行高（1.92 FontSize，只收整数）：size = 字面 × factor
+            // × 用户全局缩放（M15 批⑭；行高与控件高同源派生）
+            const float scale = uiScale > 0.0f ? uiScale : 1.0f;
             const float primaryPx =
-                std::round(theme::kFontPrimaryEm * primaryFont.lineFactor);
+                std::round(theme::kFontPrimaryEm * primaryFont.lineFactor * scale);
             const float secondaryPx =
-                std::round(theme::kFontSecondaryEm * primaryFont.lineFactor);
+                std::round(theme::kFontSecondaryEm * primaryFont.lineFactor * scale);
             ImFontConfig cfg;
             cfg.FontDataOwnedByAtlas = false; // 字节由本 Impl 持有，防双释放
             cfg.FontNo = (ImU32)primaryFont.index;
@@ -213,9 +230,10 @@ struct ImGuiBackend::Impl {
             io.Fonts->AddFontFromMemoryTTF(primaryFont.data.data(),
                                            (int)primaryFont.data.size(), primaryPx, &cfg,
                                            io.Fonts->GetGlyphRangesChineseSimplifiedCommon());
-            LEMON_LOG("editor font: %s face=%d (%s %s, factor=%.3f) size=%.0f/%.0f",
+            LEMON_LOG("editor font: %s face=%d (%s %s, factor=%.3f) size=%.0f/%.0f scale=%.2f",
                       primaryFont.path.c_str(), primaryFont.index, primaryFont.family.c_str(),
-                      primaryFont.style.c_str(), primaryFont.lineFactor, primaryPx, secondaryPx);
+                      primaryFont.style.c_str(), primaryFont.lineFactor, primaryPx, secondaryPx,
+                      scale);
             if (latinFont.Valid()) {
                 // merge 源按 SizePixels / ref_size 归一到主源：两源任意动态字号下字面一致
                 const float mergePx = primaryPx * latinFont.lineFactor / primaryFont.lineFactor;
@@ -234,7 +252,9 @@ struct ImGuiBackend::Impl {
             cjkLoaded = true;
         } else {
             io.Fonts->AddFontDefault(); // 回退：中文将显示为 '?'
-            theme::SetFontMetrics(13.0f, 11.0f); // ProggyClean 13px：次级按 13/16 比例取整
+            // ProggyClean 13px：次级按 13/16 比例取整；同样受用户全局缩放
+            const float scale = uiScale > 0.0f ? uiScale : 1.0f;
+            theme::SetFontMetrics(13.0f * scale, 11.0f * scale);
             cjkLoaded = false;
         }
         // 1.92 纹理后端（RendererHasTextures）：不手工 Build，后端按需烘焙上传
@@ -248,11 +268,12 @@ struct ImGuiBackend::Impl {
         //（NewFrame 的 RendererHasTextures 路径，Vulkan 后端在列）：设计字号物理
         // 大小不变、按密度点对点栅格化。#25 的 ScaleAllSizes + pointSize×density 是
         // 1.91 时代手工方案，1.92 下与自动机制叠加 = 界面双重放大。本函数只保留
-        // scale 记账（DisplayScale() 消费方 = 视口 RT 尺寸 ×dpi 等），style/字体
-        // 一律铺设计值；顺带消解密度 2→1 时 ScaleAllSizes 不回缩的既有 quirk。
+        // scale 记账（DisplayScale() 消费方 = 视口 RT 尺寸 ×dpi 等）；style/字体按
+        // 用户全局缩放（M15 批⑭）铺，密度不进乘；顺带消解密度 2→1 时 ScaleAllSizes
+        // 不回缩的既有 quirk。
         // 顺序：先重建字体（写 theme 运行时行高度量）→ 再铺样式（FramePadding 由行高推导）
         RebuildFonts();
-        SetupStyle(1.0f);
+        SetupStyle(uiScale);
     }
 
     static void EventThunk(const void* sdlEvent, void* userData) {
@@ -287,9 +308,18 @@ bool ImGuiBackend::Init(Window& window, rhi::Device& device, const char* iniDir,
     // 后续会话（cwd 共享 .lemon/editor/imgui.ini 曾致 smoke-drag 间歇失败）
     io.IniFilename = persistLayout ? m->iniFilename.c_str() : nullptr;
 
+    // M15 批⑭：外观偏好（字体族 + 全局缩放）在字体装配前就位；v1 仅启动生效
+    const EditorSettings settings = LoadEditorSettings();
+    m->uiScale = settings.appearance.uiScale;
+    theme::SetUiScale(m->uiScale);
+
     // 系统字体栈（ADR-030 K2）：中文主源 + 可选拉丁 merge 源（加载结果冒烟断言）
-    if (!LoadPrimaryFont(m->primaryFont)) m->primaryFont = fontstack::Face{};
-    if (m->primaryFont.Valid()) LoadLatinFont(m->latinFont);
+    // 首选项字体优先；失败 → 自动栈（LoadPrimaryFont 内记 WARN）。用户字体自带
+    // 拉丁字形 → 不 merge SFNS（所选字体对拉丁同样生效）。
+    bool preferredUsed = false;
+    if (!LoadPrimaryFont(settings.appearance.fontPath, m->primaryFont, preferredUsed))
+        m->primaryFont = fontstack::Face{};
+    if (m->primaryFont.Valid() && !preferredUsed) LoadLatinFont(m->latinFont);
     if (!m->primaryFont.Valid())
         LEMON_WARN("未找到可用 CJK 系统字体（中文将无法渲染；ADR-030 K2 已关闭内嵌字体）");
 
