@@ -54,7 +54,7 @@ v1 面板清单：
 
 > **2026-11-29 修订（[ADR-030](../ADR/ADR-030-EditorUI-v3-Design-Baseline.md)，M15，待实施；落地 = 批⑧ / ⑨）**：上表 Hierarchy / Inspector 两行的呈现按 EditorUI v3 原型（[`docs/EditorUI/`](../EditorUI/)）重做——**层级行自绘**（行高 24、缩进 12 + 14×级、类型图标、圆角选中底 + 2px 左条、场景根行、搜索命中着色与结果计数）与**组件头自绘**（悬停 ⋯、字段标签 13px / 值 16px、底部「添加组件」常驻）。**交互语义不动**：`TreeNodeEx` 的开合状态与命中、`ImGuiListClipper`、拖放父子、键盘导航、重命名、`CollapsingHeader` 的折叠记忆与右键菜单全部保留——自绘只在渲染层，与交互语义分离、可单独回退；M12 批⑤ 的瓦片地图组 / 层行随迁（§7 注）。`SpriteRenderer.flags` 按位拆具名复选框（翻转 X / 翻转 Y / 启用 / 按 Y 排序），**数据不动**。M4.7 §4「不追像素级复刻」自此修订为「层级行 / 组件头按原型自绘，其余套皮」。
 
-> **图标管线（同 ADR-030 K3，✅ 已实施 2026-11-30 批④）**：图标源 = 原型 SVG 路径（`ui.mjs` `ICONS`，16 栅格 / 1.5 描边，**84 键**含补画 12）+ 自写光栅化器（`Editor/Tooling/IconRaster.h`，批④a 机器验收；不引新库、不登记 THIRD_PARTY / 07）；烘焙口径 64px / ss=4 / sw=1.5，**55 槽**单横条，本机实测 **24.8 ms / 55 枚**（启动一次）；`IconKind` **55 枚** = 重画 40 + 补画 12 + 图层 3（[icon-map.md](../EditorUI/icon-map.md)）；三套封装（`Icons.h` `DrawIcon` / `AssetView` `DrawIconAt` / 直接取纹理）已合一——`Icons.h` 为唯一绘制出口。M4.7 D1 的「16 枚最小集」口径自此退役，「自绘 + 零新库」不变；质量不够换 lunasvg 时登记 THIRD_PARTY / 07。
+> **图标管线（同 ADR-030 K3，✅ 已实施 2026-11-30 批④）**：图标源 = 原型 SVG 路径（`ui.mjs` `ICONS`，16 栅格 / 1.5 描边，**84 键**含补画 12）+ 自写光栅化器（`Editor/Tooling/IconRaster.h`，批④a 机器验收；不引新库、不登记 THIRD_PARTY / 07）；烘焙口径 64px / ss=4 / sw=1.5，**60 槽**单横条（批④ 55 + 批⑤ 5），本机实测 **24.8 ms / 55 枚**（启动一次；批⑤ 新增 5 枚同页，耗时随启动一次性烘）；`IconKind` **60 枚** = 重画 40 + 补画 12 + 图层 3 + 批⑤ 5（[icon-map.md](../EditorUI/icon-map.md)）；三套封装（`Icons.h` `DrawIcon` / `AssetView` `DrawIconAt` / 直接取纹理）已合一——`Icons.h` 为唯一绘制出口。M4.7 D1 的「16 枚最小集」口径自此退役，「自绘 + 零新库」不变；质量不够换 lunasvg 时登记 THIRD_PARTY / 07。
 
 > M4 决议（2026-09-19）：**面板集冻结为核心 7**（Hierarchy/Inspector/SceneView/GameView/AssetBrowser/Console/Profiler），上表 TilePalette/AnimationEditor/ParticleEditor/TeamEditor/DirectorEditor 后移 M5/M6；**窗口形态 = 单 OS 窗口 docking**（multi-viewport 与 GameView 分屏推 M5+）。见 M4.md §1/§8。
 > M4.7c 修订（2026-09-21）：GameView **Aspect 下拉**（Free/16:9/4:3/1:1 letterbox）已交付；分屏与 multi-viewport 维持 M5+。
@@ -210,7 +210,7 @@ struct Chase { LEMON_FIELD(speed, Range{0,500}); LEMON_FIELD(aggroRange); LEMON_
     叠放子窗口的悬停裁决是第二层（撤闸自证时单独去掉显式扣除，滚轮子断言仍成立）。
   - 机器证 = `--smoke-ui` L 段（[09 测试分册](09-Testing.md) §8）；条目见
     [DevLog](../DevLog/2026-11-25-editor-scene-tool-pill.md)。
-  - **2026-11-29 修订（[ADR-030](../ADR/ADR-030-EditorUI-v3-Design-Baseline.md) D-⑥，M15 批⑤，待实施）**：全局工具栏改三段——**左段 = 撤销 / 重做 / 保存**（接线既有命令，保存键带场景脏点）‖ 中段 Play / Pause / Step（居中公式不变）‖ 右端 Layout 下拉不变。上条「全局工具栏自此 = 居中 Play 组 + 右端 Layout 下拉」的两段式自此退役；六键仍留在场景工具胶囊、不回迁，胶囊矩形与交互门控（上两条）不变。
+  - **2026-11-29 修订（[ADR-030](../ADR/ADR-030-EditorUI-v3-Design-Baseline.md) D-⑥，M15 批⑤，✅ 已实施 2026-11-30）**：全局工具栏改三段——**左段 = 撤销 / 重做 / 保存**（接线既有命令，保存键带场景脏点）‖ 中段 Play / Pause / Step（居中公式不变）‖ 右端 Layout 下拉不变。上条「全局工具栏自此 = 居中 Play 组 + 右端 Layout 下拉」的两段式自此退役；六键仍留在场景工具胶囊、不回迁，胶囊矩形与交互门控（上两条）不变。批⑤ 同时落地 ADR-030 S1 尺寸（菜单 28 / 工具栏 38 / 页签 30 / 状态栏 26）、Play 横幅行内（P8：旧实现接在右对齐 Layout 之后被裁，已截帧证实并移除）、主菜单行内图标（P7 部分，层级/检查器菜单随 ⑧/⑨）与面板窗口样板 helper（11 面板标题 + 关闭回传收敛）。
 - **Gizmo**：移动（箭头/方块）、旋转、四角缩放手柄（MoteurJV 手柄 + Looper `editor/gizmo` 对照）；网格吸附（可关）；Ctrl 拖 = 复制放置。
 - **拾取**：点击 → 查询层 PointQuery → 最近可选中实体（SpriteRenderer/碰撞盒命中均可）。
 - **2D 专用**：像素对齐开关（像素风）、透明网格、Y 轴方向翻转预览选项、F 框选聚焦、以鼠标为中心缩放（Prowl2D S8-S11 已验证的交互清单）。

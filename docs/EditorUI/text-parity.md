@@ -1,6 +1,6 @@
 # 文案对照 · 主索引（M15 批⓪b · 2026-11-29）
 
-> 引擎文案全集 = `Editor/Strings/{zh-CN,en}/*.json`，13 模块 × 2 语言、每语言 939 键。本文件是总口径与裁决点汇总；逐键处置在各模块对照表（下方文件索引）；术语查证见 [unity-terms.md](./unity-terms.md)；图标映射见 [icon-map.md](./icon-map.md)。校验：`node docs/EditorUI/text-parity.check.mjs`（断言 (a)–(k) 见脚本头注释）。
+> 引擎文案全集 = `Editor/Strings/{zh-CN,en}/*.json`，13 模块 × 2 语言、每语言 **941** 键（M15 批⑤ 重基线：+3 新增 −1 退役；939 为 ⓪b 快照）。本文件是总口径与裁决点汇总；逐键处置在各模块对照表（下方文件索引）；术语查证见 [unity-terms.md](./unity-terms.md)；图标映射见 [icon-map.md](./icon-map.md)。校验：`node docs/EditorUI/text-parity.check.mjs`（断言 (a)–(k) 见脚本头注释）。
 
 ## 口径
 
@@ -18,7 +18,7 @@
 |---|---|---|---|---|---|---|
 | anim | 125 | 105 | 0 | 1 | 12 | 231 |
 | assets | 110 | 1 | 0 | 0 | 0 | 111 |
-| chrome | 94 | 24 | 0 | 1 | 3 | 119 |
+| chrome | 108 | 12 | 0 | 1 | 0 | 121 |
 | common | 8 | 0 | 0 | 1 | 0 | 9 |
 | console | 7 | 1 | 0 | 0 | 7 | 8 |
 | display | 159 | 40 | 0 | 1 | 3 | 200 |
@@ -29,7 +29,7 @@
 | panels | 54 | 6 | 0 | 0 | 0 | 60 |
 | profiler | 9 | 5 | 0 | 0 | 9 | 14 |
 | viewport | 7 | 2 | 0 | 0 | 5 | 9 |
-| **合计** | 714 | 221 | 0 | 4 | 64 | 939 |
+| **合计** | 728 | 209 | 0 | 4 | 61 | 941 |
 
 ## 文件索引
 
