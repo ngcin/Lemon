@@ -1,14 +1,14 @@
-# 图标映射 · IconKind 52 枚 ↔ 原型 ICONS（M15 批⓪b · 批④ 输入）
+# 图标映射 · IconKind 55 枚 ↔ 原型 ICONS（M15 批⓪b 定形 · 批④ 落地 2026-11-30）
 
-> **现状**：`IconKind` 52 枚程序化形状页（`Editor/Interaction/ViewportRenderer.h:36-56`，`ViewportRenderer.cpp BuildIconPage` 逐枚绘制，每枚 32px 槽）。**原型**：`docs/EditorUI/ui.mjs` `ICONS` 表，**本会话读到 72 键**（2026-11-29，`ui.mjs:88-162`；规划文档记 64 键，另一会话可能正加图标——以读到数为准，不与之争写）。封装层 `Editor/Tooling/Icons.h`（DrawIcon / IconButton）与 `LayerIcons.h`（眼睛 / 锁）另述。
+> **现状（批④ 后）**：图标源 = `docs/EditorUI/ui.mjs` `ICONS` 表 **84 键**（原 72 + 批④ 补画 12）；启动时自写光栅化器（[`Editor/Tooling/IconRaster.h`](../../Editor/Tooling/IconRaster.h)，批④a 验收）烘 **64px** 单横条覆盖率页；`IconKind` **55 枚**（52 + 图层 3 枚）。代码面 = `Editor/Tooling/IconCatalog.cpp` 的 `kKeys`（本表逐行对应）与生成表 `IconMarkup.gen.h`（84 条，regen 命令见文件头）。原 52 枚 32px 程序化形状页已退役（`ViewportRenderer.cpp BuildIconPage` 改写）。
+>
+> **处置口径**（批④ 已落地）：
+> - **重画** = ICONS 有同语义路径，以该路径为源烘焙；
+> - **补画** = 原型缺该语义字形，按同风格（16 栅格 / 1.5 描边，D11）补画进 ICONS（批④ 已完成 12 枚）；
+> - **并入图集** = 原 LayerIcons 手画眼睛 / 锁改走形状页（批④，3 枚新增 `IconKind`）。
+> 「用点」给 1–3 例（file:line）；「形状页」列 = 批⓪b 时点的程序化绘点行号（批④ 起该页已改写为光栅化，行号仅作历史对照）。
 
-> **处置口径**（批④：源 = 原型 ICONS 段 SVG 路径，自写光栅化器，贴图 32 → 64）：
-> - **重画** = ICONS 有同语义路径，批④ 以该路径为源重画；
-> - **补画** = 原型缺该语义字形，按同风格（16 栅格 / 1.5 描边，D11）补画；
-> - **保留手写图元** = 不进形状页重画（仅 LayerIcons 两个函数）。
-> 「用点」给 1–3 例（file:line）；形状页绘点统一是 `ViewportRenderer.cpp`（略写 VR.cpp:行）。
-
-## 主表（52 枚）
+## 主表（55 枚）
 
 | IconKind | 语义 | 形状页 | ICONS 键 | 处置 | 用点 |
 |---|---|---|---|---|---|
@@ -20,7 +20,7 @@
 | Rotate | 旋转工具 | VR.cpp:135 | `rotate` | 重画 | ViewportPanels.cpp:677；原型工具胶囊 panels.mjs:479 |
 | Scale | 缩放工具 | VR.cpp:140 | `scale` | 重画 | ViewportPanels.cpp:678；原型工具胶囊 panels.mjs:480 |
 | Grid | 网格开关 | VR.cpp:147 | `grid` | 重画 | ViewportPanels.cpp:695；原型工具胶囊 panels.mjs:481、ui.mjs:394 |
-| Entity | 空实体行 | VR.cpp:154 | — | 补画 | HierarchyPanel.cpp:494（原型层级行无空实体字形，ENT.group 用 `box`，可参） |
+| Entity | 空实体行 | VR.cpp:154 | `entity` | 补画（批④ 已入 ICONS） | HierarchyPanel.cpp:494（原型层级行无空实体字形，ENT.group 用 `box`，可参） |
 | Sprite | 精灵实体行 | VR.cpp:161 | `image` | 重画 | HierarchyPanel.cpp:493；原型 ENT.sprite panels.mjs:13 |
 | Camera | 摄像机 | VR.cpp:165 | `camera` | 重画 | 原型 ENT.camera panels.mjs:15（现状仅形状页绘制，UI 未消费） |
 | Script | 脚本实体行 | VR.cpp:170 | `script` | 重画 | HierarchyPanel.cpp:492；原型 ENT.script panels.mjs:19 |
@@ -29,7 +29,7 @@
 | AssetScript | .cs 资产 | VR.cpp:188 | `script` | 重画 | AssetBrowserPanel.cpp:85；FilePicker.cpp:116 |
 | AssetGeneric | 通用资产 | VR.cpp:197 | `box` | 重画 | AssetBrowserPanel.cpp:95；FilePicker.cpp:130；原型 ENT.group panels.mjs:11 |
 | AssetRml | .rml UI 文档 | VR.cpp:202 | `ui` | 重画 | AssetBrowserPanel.cpp:90；原型 ENT.ui panels.mjs:16 |
-| AssetRcss | .rcss 样式表 | VR.cpp:208 | — | 补画 | AssetBrowserPanel.cpp:91；FilePicker.cpp:120（原型无样式表字形） |
+| AssetRcss | .rcss 样式表 | VR.cpp:208 | `styleSheet` | 补画（批④ 已入 ICONS） | AssetBrowserPanel.cpp:91；FilePicker.cpp:120（原型无样式表字形） |
 | AssetAudio | 音频资产 | VR.cpp:216 | `audio` | 重画 | AssetBrowserPanel.cpp:92；FilePicker.cpp:122；原型 ENT.audio panels.mjs:18 |
 | Cursor | 选择工具 | VR.cpp:225 | `cursor` | 重画 | ViewportPanels.cpp:675；原型工具胶囊 panels.mjs:478、:492 |
 | Magnet | 拖拽吸附 | VR.cpp:231 | `magnet` | 重画 | ViewportPanels.cpp:700；原型 panels.mjs:482、ui.mjs:395 |
@@ -38,7 +38,7 @@
 | Delete | 删除 | VR.cpp:249 | `trash` | 重画 | AnimationPanel.cpp:1543；AssetBrowserPanel.cpp:1176；原型 panels.mjs:233、ondemand.mjs:311,336 |
 | Rename | 重命名 | VR.cpp:254 | `pencil` | 重画 | AnimationPanel.cpp:1527；AssetBrowserPanel.cpp:1178；原型 panels.mjs:227 |
 | Search | 搜索 | VR.cpp:260 | `search` | 重画 | AssetBrowserPanel.cpp:820；FilePicker.cpp:814；原型搜索框 panels.mjs:126,402,674、animation.mjs:99,112 |
-| Sidebar | 树开关 | VR.cpp:267 | — | 补画 | AssetBrowserPanel.cpp:654（ICONS `tree` 语义相近可参，原型未放置） |
+| Sidebar | 树开关 | VR.cpp:267 | `sidebar` | 补画（批④ 已入 ICONS） | AssetBrowserPanel.cpp:654（ICONS `tree` 语义相近可参，原型未放置） |
 | Back | 后退 | VR.cpp:272 | `chevL` | 重画 | AssetBrowserPanel.cpp:659,664；FilePicker.cpp:652,657（前进 = flipX 镜像，Icons.h 注释） |
 | UpDir | 上一级 | VR.cpp:277 | `chevU` | 重画 | AssetBrowserPanel.cpp:669；FilePicker.cpp:662 |
 | ChevronRight | 树展开 | VR.cpp:283 | `chevR` | 重画 | AssetBrowserPanel.cpp:953；原型 entityRow 折叠箭头 panels.mjs:65 |
@@ -47,25 +47,28 @@
 | FolderOpen | 打开的文件夹 | VR.cpp:302 | `folderOpen` | 重画 | AssetBrowserPanel.cpp 树行（同上组）；FilePicker.cpp:381 邻位 |
 | ViewGrid | 网格视图 | VR.cpp:314 | `grid` | 重画 | AssetBrowserPanel.cpp:684；FilePicker.cpp:755（与 Grid 共用 `grid` 路径，批④ 可同源） |
 | ListView | 列表视图 | VR.cpp:321 | `list` | 重画 | AssetBrowserPanel.cpp:679；FilePicker.cpp:750 |
-| Star | 收藏 | VR.cpp:328 | — | 补画 | FilePicker.cpp:388,674（原型无星标字形） |
+| Star | 收藏 | VR.cpp:328 | `star` | 补画（批④ 已入 ICONS） | FilePicker.cpp:388,674（原型无星标字形） |
 | Check | 勾选 | VR.cpp:339 | `check` | 重画 | 现状仅形状页绘制（备用）；原型 checkBtn / 菜单勾 ui.mjs:95 |
 | Filter | 筛选 | VR.cpp:344 | `filter` | 重画 | FilePicker.cpp:783；原型 console iconBtn panels.mjs:664 |
-| Sort | 排序 | VR.cpp:353 | — | 补画 | FilePicker.cpp:760（原型无排序字形） |
-| Home | 主目录 | VR.cpp:362 | — | 补画 | FilePicker.cpp:372（原型无 home 字形） |
-| Import | 导入 | VR.cpp:370 | — | 补画 | AssetBrowserPanel.cpp:1184（原型无导入字形） |
+| Sort | 排序 | VR.cpp:353 | `sort` | 补画（批④ 已入 ICONS） | FilePicker.cpp:760（原型无排序字形） |
+| Home | 主目录 | VR.cpp:362 | `home` | 补画（批④ 已入 ICONS） | FilePicker.cpp:372（原型无 home 字形） |
+| Import | 导入 | VR.cpp:370 | `import` | 补画（批④ 已入 ICONS） | AssetBrowserPanel.cpp:1184（原型无导入字形） |
 | Trash | 垃圾桶 | VR.cpp:379 | `trash` | 重画 | 同 Delete（`trash` 一形两用：列表操作 + 工具条） |
-| FolderAdd | 新建文件夹 | VR.cpp:389 | — | 补画 | FilePicker.cpp:669（原型缺；可 folder+plus 合成或单画） |
+| FolderAdd | 新建文件夹 | VR.cpp:389 | `folderPlus` | 补画（批④ 已入 ICONS） | FilePicker.cpp:669（原型缺；可 folder+plus 合成或单画） |
 | EyeOff | 隐藏 | VR.cpp:400 | `eyeOff` | 重画 | FilePicker.cpp:836；原型 ui.mjs:149（注释即「图层停用 = 斜线」） |
 | Clock | 最近 | VR.cpp:407 | `clock` | 重画 | FilePicker.cpp:394；原型 ui.mjs:142 |
 | AssetClip | .clip 动画剪辑 | VR.cpp:413 | `clip` | 重画 | AssetBrowserPanel.cpp:86；FilePicker.cpp:117 |
 | AssetAnimSet | .ani 动画集 | VR.cpp:422 | `animset` | 重画 | AssetBrowserPanel.cpp:88；FilePicker.cpp:117 邻位；原型 animation.mjs:284,313 |
-| AssetController | .controller 状态机 | VR.cpp:429 | — | 补画 | AssetBrowserPanel.cpp:89；FilePicker.cpp:118（原型无资产字形，可参 `state`/`branch`） |
-| AssetTable | .tab 表 | VR.cpp:436 | — | 补画 | AssetBrowserPanel.cpp:87；FilePicker.cpp:119 |
+| AssetController | .controller 状态机 | VR.cpp:429 | `stateMachine` | 补画（批④ 已入 ICONS） | AssetBrowserPanel.cpp:89；FilePicker.cpp:118（原型无资产字形，可参 `state`/`branch`） |
+| AssetTable | .tab 表 | VR.cpp:436 | `table` | 补画（批④ 已入 ICONS） | AssetBrowserPanel.cpp:87；FilePicker.cpp:119 |
 | AssetTileset | .tileset | VR.cpp:443 | `tileset` | 重画 | AssetBrowserPanel.cpp:93；FilePicker.cpp:119 邻位；原型 ENT.tile panels.mjs:17 |
-| AssetFont | 字体 | VR.cpp:456 | — | 补画 | AssetBrowserPanel.cpp:93 邻位；FilePicker.cpp:123 |
-| AssetScene | .scene | VR.cpp:462 | — | 补画 | FilePicker.cpp:115（原型缺场景文件字形） |
+| AssetFont | 字体 | VR.cpp:456 | `font` | 补画（批④ 已入 ICONS） | AssetBrowserPanel.cpp:93 邻位；FilePicker.cpp:123 |
+| AssetScene | .scene | VR.cpp:462 | `assetScene` | 补画（批④ 已入 ICONS） | FilePicker.cpp:115（原型缺场景文件字形） |
+| Eye | 图层显示 | —（原 LayerIcons 手画） | `eye` | 并入图集（批④） | HierarchyPanel.cpp:949；TilePalettePanel.cpp:675 |
+| Lock | 图层锁定 | —（原 LayerIcons 手画） | `lock` | 并入图集（批④） | HierarchyPanel.cpp:962；TilePalettePanel.cpp:689 |
+| LockOpen | 图层解锁 | —（原 LayerIcons 手画） | `lockOpen` | 并入图集（批④） | 同上 |
 
-## 原型有而引擎没有的键（ICONS 72 键中未对应 IconKind 的 35 键）
+## 原型有而引擎没有的键（ICONS 84 键中未对应 IconKind 的 32 键；批④ 后）
 
 批④ 落地相应控件时按需补成 IconKind（用途 = 原型出现位置）：
 
@@ -84,7 +87,6 @@
 | `merge` | 控制台「折叠」开关（ui.mjs:146 注释；批⑦） |
 | `brush` | 场景工具胶囊「笔刷」位（K7 / 批⑥）：ui.mjs:147 |
 | `reset` | 字段级重置 ↺（InspectorPanel ResetIconButton 对位）：ui.mjs:148 |
-| `eye` / `lock` / `lockOpen` | 图层行眼睛 / 锁（对应 LayerIcons 手写图元，见下） |
 | `detach` | 层级右键「脱离父级」（ui.mjs:153 注释「tree 图标断链版」） |
 | `state` / `transition` / `branch` / `entry` | 状态机检查器行 / 画布：ondemand.mjs:140,151,286,302,320、build-prototypes.mjs:706-717 |
 | `start` / `loop` | 动画播放头回开头 / 循环开关（原型定义存在、未放置；批⑩ 按需） |
@@ -93,11 +95,11 @@
 
 ## LayerIcons.h 与 Icons.h
 
-- `LayerIcons.h` `DrawEyeIcon` / `DrawLockIcon`：图层行眼睛与锁，ImDrawList 手画（圆 + 斜线 / 锁体 + 锁钩）。**处置 = 保留手写图元**；ICONS 的 `eye` / `eyeOff` / `lock` / `lockOpen`（ui.mjs:137,149-151）是同语义路径，批④ 若把眼睛 / 锁并入形状页统一光栅化可换——属批④ 范围决策，本表只登记。
-- `Icons.h`：`DrawIcon` / `IconButton` 封装（无图元本体）；批④「三套封装合一」的落点，无映射对象。
+- `LayerIcons.h` `DrawEyeIcon` / `DrawLockIcon`：M15 批④ 起并入形状页——函数名与调用形态保留，内部走 `ui::DrawIconAt`（`IconKind::Eye / EyeOff / Lock / LockOpen`），与其余 UI 图标同源。
+- `Icons.h`：M15 批④ 兑现「三套封装合一」——`DrawIcon`（ImGui 项）/ `DrawIconAt`（drawlist）/ `IconButton` 与 UV/flip 逻辑同在一处；`av::DrawIconAt` 与 Hierarchy 直取纹理已退役，`IconTex/IconUV` 只经本文件消费。
 
 ## 计数
 
-- IconKind **52 枚**：重画 **40**（ICONS 有同语义路径）+ 补画 **12**（Entity、AssetRcss、Sidebar、Star、Sort、Home、Import、FolderAdd、AssetController、AssetTable、AssetFont、AssetScene）。
-- ICONS **72 键**（本会话读到）：对应 IconKind **37 键**（`grid`、`trash`、`image`、`script` 等一形多用，52 枚中 40 枚重画共用到 37 个不同键）+ 引擎没有对应物 **35 键**（上表，原型新增件 / 批⑤⑥⑦⑩⑪ 按需补键）。
-- LayerIcons 2 函数保留手写图元；`Icons.h` 为封装层，无映射对象。
+- IconKind **55 枚** = 52 + 3：重画 **40**（ICONS 有同语义路径）+ 补画 **12**（Entity、AssetRcss、Sidebar、Star、Sort、Home、Import、FolderAdd、AssetController、AssetTable、AssetFont、AssetScene；批④ 已补进 ICONS）+ 图层 **3**（Eye、Lock、LockOpen；原 LayerIcons 手画）。
+- ICONS **84 键**（72 + 批④ 补画 12）：对应 IconKind **52 键**（`grid`、`trash`、`image`、`script` 一形多用 → 37 重画键 + 12 补画键 + 3 图层键）+ 引擎暂无对应物 **32 键**（上表，原型新增件 / 批⑤⑥⑦⑩⑪ 按需补键）。
+- 代码面：`Editor/Tooling/IconCatalog.cpp` `kKeys`（55 项，重复键按枚举序保留）；生成表 84 条（`IconMarkup.gen.h`）；单测 `TestIconPipeline` 逐枚自检。

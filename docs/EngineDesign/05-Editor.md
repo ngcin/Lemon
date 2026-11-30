@@ -54,7 +54,7 @@ v1 面板清单：
 
 > **2026-11-29 修订（[ADR-030](../ADR/ADR-030-EditorUI-v3-Design-Baseline.md)，M15，待实施；落地 = 批⑧ / ⑨）**：上表 Hierarchy / Inspector 两行的呈现按 EditorUI v3 原型（[`docs/EditorUI/`](../EditorUI/)）重做——**层级行自绘**（行高 24、缩进 12 + 14×级、类型图标、圆角选中底 + 2px 左条、场景根行、搜索命中着色与结果计数）与**组件头自绘**（悬停 ⋯、字段标签 13px / 值 16px、底部「添加组件」常驻）。**交互语义不动**：`TreeNodeEx` 的开合状态与命中、`ImGuiListClipper`、拖放父子、键盘导航、重命名、`CollapsingHeader` 的折叠记忆与右键菜单全部保留——自绘只在渲染层，与交互语义分离、可单独回退；M12 批⑤ 的瓦片地图组 / 层行随迁（§7 注）。`SpriteRenderer.flags` 按位拆具名复选框（翻转 X / 翻转 Y / 启用 / 按 Y 排序），**数据不动**。M4.7 §4「不追像素级复刻」自此修订为「层级行 / 组件头按原型自绘，其余套皮」。
 
-> **图标管线（同 ADR-030 K3，落地 = 批④）**：图标源改为原型 SVG 路径（`ui.mjs` `ICONS`，16 栅格 / 1.5 描边）+ 自写光栅化器，不引新库；贴图槽 32 → 64px；`IconKind` 52 枚 = 重画 40 + 补画 12（[icon-map.md](../EditorUI/icon-map.md)）；三套封装（`Icons.h` `DrawIcon` / `AssetView` `DrawIconAt` / 直接取纹理）合一。M4.7 D1 的「16 枚最小集」口径自此退役，「自绘 + 零新库」不变；质量不够换 lunasvg 时登记 THIRD_PARTY / 07。
+> **图标管线（同 ADR-030 K3，✅ 已实施 2026-11-30 批④）**：图标源 = 原型 SVG 路径（`ui.mjs` `ICONS`，16 栅格 / 1.5 描边，**84 键**含补画 12）+ 自写光栅化器（`Editor/Tooling/IconRaster.h`，批④a 机器验收；不引新库、不登记 THIRD_PARTY / 07）；烘焙口径 64px / ss=4 / sw=1.5，**55 槽**单横条，本机实测 **24.8 ms / 55 枚**（启动一次）；`IconKind` **55 枚** = 重画 40 + 补画 12 + 图层 3（[icon-map.md](../EditorUI/icon-map.md)）；三套封装（`Icons.h` `DrawIcon` / `AssetView` `DrawIconAt` / 直接取纹理）已合一——`Icons.h` 为唯一绘制出口。M4.7 D1 的「16 枚最小集」口径自此退役，「自绘 + 零新库」不变；质量不够换 lunasvg 时登记 THIRD_PARTY / 07。
 
 > M4 决议（2026-09-19）：**面板集冻结为核心 7**（Hierarchy/Inspector/SceneView/GameView/AssetBrowser/Console/Profiler），上表 TilePalette/AnimationEditor/ParticleEditor/TeamEditor/DirectorEditor 后移 M5/M6；**窗口形态 = 单 OS 窗口 docking**（multi-viewport 与 GameView 分屏推 M5+）。见 M4.md §1/§8。
 > M4.7c 修订（2026-09-21）：GameView **Aspect 下拉**（Free/16:9/4:3/1:1 letterbox）已交付；分屏与 multi-viewport 维持 M5+。

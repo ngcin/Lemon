@@ -239,3 +239,5 @@ shasum build/iconraster/atlas.png build/iconraster/preview.png; build/iconraster
 ## 10. 关联
 
 [M15.md](./M15.md) · [批⓪ 方案](./2026-11-29-b0-plan-and-schedule.md) §5 ④ · [icon-map.md](../../EditorUI/icon-map.md)（52 枚 ↔ 72 键）· [批③a](./2026-11-29-b3a-font-metrics-probe.md)（同一流程的首发）
+
+> **迁移注记（M15 批④，2026-11-30）**：用户拍板「用自写光栅化器」；光栅化核心已从 `tools/iconraster/iconraster.h` 迁至 [`Editor/Tooling/IconRaster.h`](../../../Editor/Tooling/IconRaster.h)（生产代码，命名空间不变）；§5 编译命令的 `-I tools/iconraster` 改 `-I Editor/Tooling`、include 改 `"IconRaster.h"`（spike 已同步，本机重跑 84/84 通过）。批④ 批文件 = [2026-11-30-b4-icon-pipeline.md](./2026-11-30-b4-icon-pipeline.md)。

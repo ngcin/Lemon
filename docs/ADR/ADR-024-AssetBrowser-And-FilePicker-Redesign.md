@@ -53,7 +53,7 @@
 - **Windows**：文件名非法字符校验按 Windows 规则写（跨平台一致）；「在 Finder 中显示」Windows 走 `explorer /select,`，归 M4 真机轮复核；导入路径的非 ASCII 拒收逻辑（`ImportFile` W6）不扩散到重命名。
 - **删除仍无撤销**：本段只加确认；废纸篓需平台 API，登记候选。
 - **树占横向空间**：矮面板（本机默认停靠 201px 高）靠折叠与紧凑条高兜底；原型 4.8 的窄/矮规则为实现对照口径。
-- **"编码能否达到设计效果"**（用户问）：机制面全部对应 ImGui 现成能力（子窗口 + 自绘分隔条、TreeNode 拖放目标、自管多选模型、Table 可排序列、就地 InputText、`CapturesGlobalKeys`、模态确认、拖动 tooltip）。可预期的可见差异四条——字体（STHeiti Light vs 原型 PingFang）/ 程序化位图图标比线性 SVG 略软 / 弹层无投影 / 13px 次级信息视 T1 定夺。T1 结论与真实截图对照记 DevLog。
+- **"编码能否达到设计效果"**（用户问）：机制面全部对应 ImGui 现成能力（子窗口 + 自绘分隔条、TreeNode 拖放目标、自管多选模型、Table 可排序列、就地 InputText、`CapturesGlobalKeys`、模态确认、拖动 tooltip）。可预期的可见差异四条——字体（STHeiti Light vs 原型 PingFang）/ 程序化位图图标比线性 SVG 略软 / 弹层无投影 / 13px 次级信息视 T1 定夺。T1 结论与真实截图对照记 DevLog。**修订注记（M15）：字体条随批③（2026-11-30）消除、图标条随批④（2026-11-30）消除（原型 SVG 路径 + 64px 光栅化）；余「弹层无投影 / 13px 定夺」两条维持，见 [ADR-030](ADR-030-EditorUI-v3-Design-Baseline.md) / M15.md §5。**
 
 ## 范围边界（不做）
 
