@@ -812,7 +812,7 @@ void FilePicker::DrawToolBar(EditorApp& app) {
         ImGui::PopStyleVar();
         const ImVec2 fp = ImGui::GetItemRectMin(), fsz = ImGui::GetItemRectSize();
         testhooks::Stash("picker.filterinput", fp, ImVec2(fp.x + fsz.x, fp.y + fsz.y));
-        av::DrawIconAt(app, IconKind::Search, ImVec2(fp.x + 14.0f * k, fp.y + fsz.y * 0.5f),
+        ui::DrawIconAt(app, IconKind::Search, ImVec2(fp.x + 14.0f * k, fp.y + fsz.y * 0.5f),
                        16.0f * k, av::SecondaryTextColor());
         // 输入框里的 Esc：ImGui 在 NewFrame 里就清掉 ActiveId（本帧 IsItemActive 恒假），
         // 所以看「上一帧在输」；这一下不落到对话框（还原并失焦是 ImGui 做的，词由这里清）
@@ -911,7 +911,7 @@ void FilePicker::DrawSidebar(EditorApp& app) {
                 const ImU32 iconCol = r.kind == 2   ? av::ColorOf(theme::kTextWarn)
                                       : r.kind == 3 ? av::SecondaryTextColor()
                                                     : av::ColorOf(theme::kAccent);
-                av::DrawIconAt(app, (IconKind)r.icon, ImVec2(bb.Min.x + 18.0f * k, cy),
+                ui::DrawIconAt(app, (IconKind)r.icon, ImVec2(bb.Min.x + 18.0f * k, cy),
                                16.0f * k, iconCol);
                 const float tx = bb.Min.x + 28.0f * k;
                 av::DrawTextEllipsified(
@@ -990,7 +990,7 @@ void FilePicker::DrawContent(EditorApp& app) {
         const auto thumb = [this, &app, k, dl](const av::ViewItem& it, const ImRect& img,
                                                const av::CellState& st) -> bool {
             if (it.isDir) { // 文件夹字形直接落在瓦片上（不出图区底板）
-                av::DrawIconAt(app, IconKind::Folder, img.GetCenter(), 44.0f * k,
+                ui::DrawIconAt(app, IconKind::Folder, img.GetCenter(), 44.0f * k,
                                av::ColorOf(theme::kAccent));
                 return true;
             }
@@ -1009,7 +1009,7 @@ void FilePicker::DrawContent(EditorApp& app) {
                 }
                 return true; // 未解码 = 空图区占位，逐帧预算回填
             }
-            av::DrawIconAt(app, FileIcon(ext), img.GetCenter(), 36.0f * k,
+            ui::DrawIconAt(app, FileIcon(ext), img.GetCenter(), 36.0f * k,
                            dim ? av::DisabledTextColor() : av::ColorOf(theme::kAccent));
             return true;
         };
@@ -1039,7 +1039,7 @@ void FilePicker::DrawContent(EditorApp& app) {
         };
         const auto icon = [this, &app, k](const av::ViewItem& it, const ImRect& r) {
             const bool dim = !it.isDir && !TypeMatched(it);
-            av::DrawIconAt(app, it.isDir ? IconKind::Folder : FileIcon(LowerExt(it.name)),
+            ui::DrawIconAt(app, it.isDir ? IconKind::Folder : FileIcon(LowerExt(it.name)),
                            r.GetCenter(), 16.0f * k,
                            dim ? av::DisabledTextColor() : av::ColorOf(theme::kAccent));
         };
