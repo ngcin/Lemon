@@ -310,6 +310,12 @@ grep_step "hidpi smoke (pixel=logic×density + design line-height font; b8 regre
 if [ "${MODE}" = "full" ]; then
     grep_step "asset-chain smoke (import/hot-replace/thumbnail)" "editor-smoke PASS" \
         "${EDITOR}" --project "${TMP}/assets" --smoke --frames 240
+    # M15 批⑬（批⑫ §4 移交）：en 态全 UI 链——层级 / 检查器 / 控制台 / 资源 / 视口 /
+    # 动画 / 构建面板的英文文案 + 钩子矩形不超窗（hooks=1）。独立夹具目录，不依赖
+    # zh 态步的写入状态；注入抖动位同 smoke-ui（retry 两次取优，09 §9 口径）。
+    retry_step "smoke-ui en (full UI chain in English: hierarchy/inspector/console/assets/viewport; hooks no-overflow; M15-b13)" \
+        "smoke-ui: .* => OK" \
+        "${EDITOR}" --project "${TMP}/ui-en" --smoke-ui --smoke-lang en --frames 168 --no-reopen
     # smoke-anim = 注入抖动位（2026-10-08 批⑥b 回归类现：sheet 全选帧锚定注入
     # 边沿偶失，独立复跑两连绿、与本批改动正交定性非回归）——两次取优机器化
     # （09 §9 flake 口径，smoke-drag 同款）
@@ -578,6 +584,11 @@ if [ "${MODE}" = "full" ]; then
         grep_step "package-panel (editor package panel dry-run chain; M7b-s2-b2)" \
             "package-smoke: .* => OK" \
             "${EDITOR}" --project demo/svr-test --smoke-package --frames 420 --no-reopen
+        # M15 批⑬（批⑫ §4 移交）：en 态构建面板——状态条 / 前置检查 chips / 日志区
+        # 英文不越窗；dry-run 链与 zh 态同源，仅语言覆写。
+        grep_step "package-panel en (editor package panel dry-run chain in English; M15-b13)" \
+            "package-smoke: .* => OK" \
+            "${EDITOR}" --project demo/svr-test --smoke-package --smoke-lang en --frames 420 --no-reopen
     else
         echo "  SKIP package-win-dry (prlctl 缺席——Parallels CLI 不在场，VM 链检查跳过)"
     fi

@@ -125,12 +125,12 @@ audio|audio-chain-smoke game-smoke scene-smoke final-acceptance|
 serial|scene-rt-save scene-rt-reopen smoke-tile smoke-tilemap smoke-ysort td-template-regen td-template-smoke td-author-path-smoke game-smoke final-acceptance|script
 entry|game-smoke scene-smoke light-smoke fx-smoke td-author-path-smoke td-template-smoke pkg-smoke pkg-saves pkg-cwdtrap pkg-corrupt pkg-zip pkg-app nsi-template|
 userdirs|pkg-saves pkg-cwdtrap game-smoke|
-ed-all|asset-chain-smoke anim-chain-smoke anim-chain-smoke-en template-chain-smoke guid-chain-smoke audio-chain-smoke uirml-chain-smoke uirml-noscript-smoke uibind-smoke script-chain-smoke final-acceptance scene-rt-save scene-rt-reopen smoke-light smoke-fx smoke-tilemap smoke-ysort smoke-tile smoke-uikit smoke-uipreview smoke-uiloc td-template-regen smoke-td bench-survivor-gate package-panel|
+ed-all|asset-chain-smoke anim-chain-smoke anim-chain-smoke-en template-chain-smoke guid-chain-smoke audio-chain-smoke uirml-chain-smoke uirml-noscript-smoke uibind-smoke script-chain-smoke final-acceptance scene-rt-save scene-rt-reopen smoke-light smoke-fx smoke-tilemap smoke-ysort smoke-tile smoke-uikit smoke-uipreview smoke-uiloc td-template-regen smoke-td bench-survivor-gate package-panel package-panel-en smoke-ui-en|
 ed-assets|asset-chain-smoke|
 ed-audio|audio-chain-smoke|
 ed-fx|smoke-fx|
 ed-light|smoke-light|
-ed-package|pkg-smoke pkg-saves pkg-cwdtrap pkg-corrupt pkg-zip pkg-app nsi-template|
+ed-package|pkg-smoke pkg-saves pkg-cwdtrap pkg-corrupt pkg-zip pkg-app nsi-template package-panel package-panel-en|
 ed-td|smoke-td td-template-regen td-template-smoke|
 ed-tile|smoke-tile smoke-tilemap|
 ed-tilemap|smoke-tilemap smoke-tile|
@@ -144,7 +144,7 @@ ed-smoke-core|anim-chain-smoke anim-chain-smoke-en guid-chain-smoke|
 ed-final|final-acceptance|
 ed-bench|bench-survivor-gate|
 ed-scripts|script-chain-smoke uirml-chain-smoke uibind-smoke smoke-uikit smoke-uipreview smoke-uiloc template-chain-smoke td-template-smoke td-author-path-smoke game-smoke|
-ed-ui|smoke-drag smoke-ui scene-rt-save scene-rt-reopen final-acceptance|
+ed-ui|smoke-drag smoke-ui smoke-ui-en scene-rt-save scene-rt-reopen final-acceptance|
 ed-anim|anim-chain-smoke anim-chain-smoke-en|
 ed-hierarchy|smoke-ui smoke-tile final-acceptance|
 ed-inspector|smoke-ui smoke-ysort smoke-tile smoke-light final-acceptance|
@@ -153,15 +153,15 @@ ed-thumb|asset-chain-smoke anim-chain-smoke|
 ed-undo|smoke-ui smoke-tile smoke-tilemap smoke-ysort anim-chain-smoke smoke-assets final-acceptance|
 ed-watcher|asset-chain-smoke uirml-chain-smoke smoke-uipreview final-acceptance smoke-assets|
 ed-wizard|final-acceptance template-chain-smoke smoke-uikit td-template-smoke smoke-td|
-ed-i18n|anim-chain-smoke-en smoke-ui smoke-assets smoke-tile smoke-tilemap final-acceptance package-panel|
+ed-i18n|anim-chain-smoke-en smoke-ui smoke-ui-en smoke-assets smoke-tile smoke-tilemap final-acceptance package-panel package-panel-en|
 tmpl-shared|td-template-regen td-template-smoke template-chain-smoke smoke-td game-smoke scene-smoke light-smoke fx-smoke pkg-smoke pkg-saves pkg-cwdtrap pkg-corrupt pkg-zip pkg-app nsi-template|
 tmpl-vs|template-chain-smoke game-smoke scene-smoke light-smoke fx-smoke pkg-smoke pkg-saves pkg-cwdtrap pkg-corrupt pkg-zip pkg-app nsi-template|
 tmpl-td|td-template-regen td-template-smoke smoke-td|
-demo-svr|package-panel package-win-dry|
+demo-svr|package-panel package-panel-en package-win-dry|
 demo-tdauthor|td-author-path-smoke|
 unit||
 unit-script|script-chain-smoke uirml-chain-smoke|
-packager|pkg-smoke pkg-saves pkg-cwdtrap pkg-corrupt pkg-zip pkg-app nsi-template package-panel|
+packager|pkg-smoke pkg-saves pkg-cwdtrap pkg-corrupt pkg-zip pkg-app nsi-template package-panel package-panel-en|
 vmfarm|package-win-dry package-panel|
 gold||sim-st sim-mt script
 bench-sim|bench-survivor-gate|sim-st sim-mt script
