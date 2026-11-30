@@ -663,7 +663,9 @@ lightRT 低分辨率档。
   与每步耗时台账 `build/ci-reports/regress-timing.tsv`——首测 full 48 步 **6m39s**
   （smoke-td 1m54s + template-chain 1m08s 占 46%）、金回放三档 **293s**。M15 批⑬
   （2026-11-30）en 回归步 +2（`smoke-ui en` / `package-panel en`）→ full **50 步**
-  （[批⑬](../Plans/M15/2026-11-30-b13-closeout.md)）。L1 是「少跑无关
+  （[批⑬](../Plans/M15/2026-11-30-b13-closeout.md)）；M15 批⑭（2026-12-01）新增
+  `prefs smoke`（设置档经 `LEMON_EDITOR_SETTINGS_PATH` 注入临时文件）→ full **51 步**
+  （[批⑭](../Plans/M15/2026-12-01-b14-font-settings.md)）。L1 是「少跑无关
   步」不是「降低判据」：选中步与 full 同源，未入表路径一律升级 full，映射表与 `--list`
   失配即红；回归红先 `--only` 隔离复跑。实测与映射表见
   [DevLog](../DevLog/2026-11-28-tiered-gate.md)。

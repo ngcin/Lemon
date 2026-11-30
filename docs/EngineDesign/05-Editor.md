@@ -320,6 +320,8 @@ struct Chase { LEMON_FIELD(speed, Range{0,500}); LEMON_FIELD(aggroRange); LEMON_
 
 > **2026-11-29 修订（[ADR-030](../ADR/ADR-030-EditorUI-v3-Design-Baseline.md) K2，M15 批③，2026-11-30 已实施）**：编辑器字体栈向设计图看齐——macOS = 系统 UI 字体（SFNS，拉丁 / 数字）+ PingFang SC（中文，AssetsV2 按名定位），Windows = 微软雅黑；找不到时回退现有系统 CJK 候选表，再退 `AddFontDefault`。**字号按行高换算**（ImGui 以行高定字号）：行高系数运行时用 stb_truetype 同源度量（实测 PingFang SC Regular **1.400** / SFNS **1.178** / STHeiti 1.000），主 16 / 次 13 字面 → FontSize **22 / 18**（1.92 整数取整；实际字面 15.71 / 12.86，偏差 ≤1.8%），`FramePadding.y` 由行高推导把控件高度拉回 24。**不内嵌字体**——M4 规划 §2.3「中文字体内嵌 OFL 子集」自此关闭；运行时 RmlUi 的 Noto Sans SC（`Engine/Ui/Fonts/`）不动。冷启动实测 **717–736 ms**（< 2 s 红线，§9；[批③](../Plans/M15/2026-11-30-b3-font-stack.md)）。
 
+> **2026-12-01 修订（M15 批⑭，[批文件](../Plans/M15/2026-12-01-b14-font-settings.md)）**：编辑器偏好落地——文件 → 首选项… 模态提供**字体族**（自动 / 指定 `.ttf`·`.ttc`，失败回退系统栈）与**全局缩放**（100% / 125% / 150% / 200%；字体行高、style、控件高与图标同乘，`FontSize = 行高` 不变量保持）。用户级持久化于 `~/.lemon/editor-settings.json` 的 `appearance` 段；v1 启动生效（热切换留 v2）。逐控件字号与任意 px 不开放（对齐 Godot 全局口径）。像素字面扫尾覆盖 shell / Package / AnimController；面板缩放下内容变窄属停靠宽度固有行为。
+
 ## 11. 移植对照速查（本册）
 
 | 项 | 源 | 处置 |

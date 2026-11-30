@@ -97,16 +97,16 @@ Status: **待执行（用户窗口，阶段 F 的 M15 分册）**——机器面
 - [ ] 回写 [M15.md](./M15.md) 状态行、[user-windows.md](../../Agents/user-windows.md) M15 段、[08 路线图](../../EngineDesign/08-Development-Roadmap.md) M15 行。
 - [ ] 全过后 M15 段人工面闭环；统一窗口继续并入 M13 / M14 编辑器面清单。
 
-## F. ⑭ 字体 / 字号设置（待 ⑭ 收口后补全数值）
+## F. ⑭ 字体 / 字号设置（入口 = 文件 → 首选项…，2026-12-01 机器面收口）
 
 | # | 操作 | 期望 | 记录 |
 |---|---|---|---|
-| F1 | 设置字体族 = auto（默认） | 启动加载 PingFang SC + SFNS（mac）/ 微软雅黑（win）；字形与批③ 一致 | |
-| F2 | 指定 `.ttf` / `.ttc` | 重启后生效；字面 / 行高按 `FontSize = 行高` 不变量重算 | |
-| F3 | 指定不存在 / 损坏字体 | 回退链 PingFang SC / SFNS → 系统 CJK → `AddFontDefault`；有日志、不崩溃 | |
-| F4 | 全局缩放 1.0 / 1.25 / 1.5（矩阵含 2.0 冒烟） | 字号 / 令牌 / 控件高 / 图标同乘；无重叠、无越窗 | |
-| F5 | 改设置后重启 | 用户级 prefs 持久化（mac `~/Library/Application Support/Lemon/…` / win `%APPDATA%`）；不进项目目录 | |
-| F6 | 各缩放档冷启动 | < 2 s；1× 屏小字不糊（目检） | |
-| F7 | 各缩放档 × 1× / Retina 截帧四要素 | 面板边界 / 文本基线 / 控件高 / 图标格对齐 | |
+| F1 | 文件 → 首选项… → 字体 = 自动（默认） | 启动加载 PingFang SC + SFNS（mac）/ 微软雅黑（win）；字形与批③ 一致 | |
+| F2 | 浏览… → 指定 `.ttf` / `.ttc` → 保存 → 重启 | 所选字体为中文主源（自带拉丁，不再 merge SFNS）；字面 / 行高按 `FontSize = 行高` 不变量重算；对话框内显示文件名 + 族名 / 样式 | |
+| F3 | 指定不存在 / 损坏字体（或选中后文件被删） | 启动 WARN + 回退链 PingFang SC → 系统 CJK → `AddFontDefault`；不崩溃；对话框内红字提示、仍可保存（启动回退） | |
+| F4 | 全局缩放 100% / 125% / 150% / 200% | 字号 / 令牌 / 控件高 / 图标同乘；无重叠、无越窗；`FontSize = 行高` 不变量保持 | |
+| F5 | 保存后重启 | 用户级 prefs 持久化于 `appearance` 段（`fontPath` / `uiScale`；mac/Linux `~/.lemon/editor-settings.json`，Win `%APPDATA%\Lemon\editor-settings.json`）；不进项目目录；取消不落盘 | |
+| F6 | 各缩放档冷启动 | < 2 s（默认栈 ~0.8 s；自定义字体多一次文件解析）；1× 屏小字不糊（目检） | |
+| F7 | 各缩放档 × 1× / Retina 截帧四要素 | 面板边界 / 文本基线 / 控件高 / 图标格对齐；1600×900 下 150–200% 面板内容变窄属预期（可拉宽停靠） | |
 
-> ⑭ 收口时把 §F 的「期望」替换为实测数值与入口路径；本清单其余节不动。
+> 机器面已覆盖：prefs 读写 / 非法值 / 字体缺失与坏字节负例（engine-tests）；`--smoke-prefs` 模态可见 + 缩放生效；`--smoke-hidpi` 四档 × 1×/Retina 八跑 PASS。目检重点 = F2 / F4 / F7 的观感。
