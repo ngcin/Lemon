@@ -44,10 +44,14 @@ const yel = (s) => (COLOR ? `\x1b[33m${s}\x1b[0m` : s);
 const dim = (s) => (COLOR ? `\x1b[2m${s}\x1b[0m` : s);
 
 // 2026-11-28 评审扫出的「解释过多 / 内部术语外露」重点键（键名以 json 实际为准）
+// M15 逐批落地：已应用并迁入「保留」的键从本清单移除（否则断言 (f) 必红）——批⑦ 去
+// prof.hot_reload_fmt / prof.gc_hot；批⑧ 去 hier.make_prefab；批⑨ 去 insp.play_banner /
+// insp.clip_none / insp.script_tooltip；批⑩ 去 anim.loop.tooltip / anim.save_all_missing；
+// 批⑪ 去 animctrl.params.full_tooltip。
+// status.info_fmt 已随批⑤ 退役（本清单保留，脚本按「不在 json」跳过）。
 const KEY_KEYS = [
-  'prof.hot_reload_fmt', 'prof.gc_hot', 'insp.play_banner', 'insp.clip_none', 'insp.script_tooltip',
-  'animctrl.params.full_tooltip', 'about.line1_fmt', 'about.line3', 'status.info_fmt', 'menu.assets_stat_fmt',
-  'assets.status.health_fmt', 'audio.retrigger', 'hier.make_prefab', 'anim.loop.tooltip', 'anim.save_all_missing',
+  'about.line1_fmt', 'about.line3', 'status.info_fmt', 'menu.assets_stat_fmt',
+  'assets.status.health_fmt', 'audio.retrigger',
   'modal.script_not_ready_body',
 ];
 // (j) 目标文案黑名单：ADR / 里程碑号 / 文档路径 / 章节号 / 内部流程用语

@@ -1,6 +1,6 @@
-# 图标映射 · IconKind 60 枚 ↔ 原型 ICONS（M15 批⓪b 定形 · 批④ / 批⑤ 落地 2026-11-30）
+# 图标映射 · IconKind 65 枚 ↔ 原型 ICONS（M15 批⓪b 定形 · 批④ / 批⑤ 落地、批⑥⑦⑩ 预置 2026-11-30）
 
-> **现状（批⑤ 后）**：图标源 = `docs/EditorUI/ui.mjs` `ICONS` 表 **84 键**（原 72 + 批④ 补画 12）；启动时自写光栅化器（[`Editor/Tooling/IconRaster.h`](../../Editor/Tooling/IconRaster.h)，批④a 验收）烘 **64px** 单横条覆盖率页；`IconKind` **60 枚**（52 + 图层 3 + 批⑤ 5 枚）。代码面 = `Editor/Tooling/IconCatalog.cpp` 的 `kKeys`（本表逐行对应）与生成表 `IconMarkup.gen.h`（84 条，regen 命令见文件头）。原 52 枚 32px 程序化形状页已退役（`ViewportRenderer.cpp BuildIconPage` 改写）。
+> **现状（批⑥⑦⑩ 开工前预置）**：图标源 = `docs/EditorUI/ui.mjs` `ICONS` 表 **84 键**（原 72 + 批④ 补画 12）；启动时自写光栅化器（[`Editor/Tooling/IconRaster.h`](../../Editor/Tooling/IconRaster.h)，批④a 验收）烘 **64px** 单横条覆盖率页；`IconKind` **65 枚**（52 + 图层 3 + 批⑤ 5 枚 + 批⑥⑦⑩ 预置 5 枚）。代码面 = `Editor/Tooling/IconCatalog.cpp` 的 `kKeys`（本表逐行对应）与生成表 `IconMarkup.gen.h`（84 条，regen 命令见文件头）。原 52 枚 32px 程序化形状页已退役（`ViewportRenderer.cpp BuildIconPage` 改写）。
 >
 > **处置口径**（批④ 已落地）：
 > - **重画** = ICONS 有同语义路径，以该路径为源烘焙；
@@ -8,7 +8,7 @@
 > - **并入图集** = 原 LayerIcons 手画眼睛 / 锁改走形状页（批④，3 枚新增 `IconKind`）。
 > 「用点」给 1–3 例（file:line）；「形状页」列 = 批⓪b 时点的程序化绘点行号（批④ 起该页已改写为光栅化，行号仅作历史对照）。
 
-## 主表（60 枚）
+## 主表（65 枚）
 
 | IconKind | 语义 | 形状页 | ICONS 键 | 处置 | 用点 |
 |---|---|---|---|---|---|
@@ -72,8 +72,13 @@
 | Redo | 重做 | —（ICONS 已有路径） | `redo` | 批⑤ 消费 | `EditorAppChrome.cpp` 工具栏左段 / 编辑菜单；ui.mjs:308 |
 | Close | 关闭 / 退出 | —（ICONS 已有路径） | `close` | 批⑤ 消费 | 文件菜单「退出」；页签 × 仍为 ImGui 自绘（P5） |
 | Archive | 构建产物 | —（ICONS 已有路径） | `archive` | 批⑤ 消费 | 文件菜单「构建…」（menu.package）；批⑪ 构建面板可复用 |
+| Warn | 告警级别 | —（ICONS 已有路径） | `warn` | 批⑦ 消费（预置） | 控制台日志行级别图标；原型 logRow panels.mjs:699 |
+| Err | 错误级别 | —（ICONS 已有路径） | `err` | 批⑦ 消费（预置） | 控制台日志行级别图标；原型 panels.mjs:699 |
+| Info | 信息级别 | —（ICONS 已有路径） | `info` | 批⑦ 消费（预置） | 控制台日志行级别图标；原型 panels.mjs:699 |
+| Merge | 折叠重复 | —（ICONS 已有路径） | `merge` | 批⑦ 消费（预置） | 控制台「折叠」开关（原 `console.collapse` 复选）；原型 console iconBtn panels.mjs:740 |
+| Start | 回起点 | —（ICONS 已有路径） | `start` | 批⑩ 消费（预置） | 动画面板传输键「回起点」（原借用 `Stop` 字形）；原型 transport animation.mjs:162-173 |
 
-## 原型有而引擎没有的键（ICONS 84 键中未对应 IconKind 的 27 键；批⑤ 后）
+## 原型有而引擎没有的键（ICONS 84 键中未对应 IconKind 的 22 键；批⑥⑦⑩ 预置后）
 
 批④ 落地相应控件时按需补成 IconKind（用途 = 原型出现位置）：
 
@@ -86,15 +91,13 @@
 | `sliders` | 组件头 / 参数表图标：panels.mjs:385（AnimParams）、ondemand.mjs:345；D-④ Audio Mixer 可复用 |
 | `scene` / `game` / `terminal` / `gauge` | 面板页签语义图标：panels.mjs:26（scene）、:379（game，Animator2D 组件头）；terminal / gauge 原型未放置（D3 页签图标归批⑤） |
 | `more` | 组件悬停 ⋯（D5）：panels.mjs:73,204；build-prototypes.mjs:244 |
-| `warn` / `err` / `info` | 告警 / 错误 / 信息：animation.mjs:243、ondemand.mjs:375,379,390、build-prototypes.mjs:597；控制台三级别图标归批⑦ |
-| `expand` / `dock` | 动画面板大窗 / 停靠切换（D-⑩）：animation.mjs:139 |
-| `jump` | 控制台跳转链接（D8 / 批⑦）：原型 icon('jump') 2 处 |
-| `merge` | 控制台「折叠」开关（ui.mjs:146 注释；批⑦） |
-| `brush` | 场景工具胶囊「笔刷」位（K7 / 批⑥）：ui.mjs:147 |
+| `expand` / `dock` | 动画面板大窗 / 停靠切换（D-⑩）：animation.mjs:139——引擎无此切换控件，批⑩ 让位、不消费 |
+| `jump` | 控制台跳转链接（D8 / 批⑦ 让位：引擎无对应动作，不消费）：原型 icon('jump') 2 处 |
+| `brush` | 场景工具胶囊「笔刷」位（K7 / 批⑥ 不做控件、不消费）：ui.mjs:147 |
 | `reset` | 字段级重置 ↺（InspectorPanel ResetIconButton 对位）：ui.mjs:148 |
 | `detach` | 层级右键「脱离父级」（ui.mjs:153 注释「tree 图标断链版」） |
 | `state` / `transition` / `branch` / `entry` | 状态机检查器行 / 画布：ondemand.mjs:140,151,286,302,320、build-prototypes.mjs:706-717 |
-| `start` / `loop` | 动画播放头回开头 / 循环开关（原型定义存在、未放置；批⑩ 按需） |
+| `loop` | 动画循环开关（原型定义存在、未放置；批⑩ 按需；`start` 已随批⑥⑦⑩ 预置成 `Start`） |
 | `installer` / `window` | 构建产物形态 NSIS / 独立窗口（原型定义存在、未放置；批⑪ 按需） |
 | `dot` | 胶囊圆点 / 状态点（原型定义存在、未放置） |
 
@@ -105,6 +108,6 @@
 
 ## 计数
 
-- IconKind **60 枚** = 52 + 3 + 5：重画 **40**（ICONS 有同语义路径）+ 补画 **12**（Entity、AssetRcss、Sidebar、Star、Sort、Home、Import、FolderAdd、AssetController、AssetTable、AssetFont、AssetScene；批④ 已补进 ICONS）+ 图层 **3**（Eye、Lock、LockOpen；原 LayerIcons 手画）+ 批⑤ 框架 shell **5**（Save、Undo、Redo、Close、Archive；ICONS 已有路径，直接消费）。
-- ICONS **84 键**（72 + 批④ 补画 12）：对应 IconKind **57 键**（`grid`、`trash`、`image`、`script` 一形多用 → 37 重画键 + 12 补画键 + 3 图层键 + 5 批⑤ 键）+ 引擎暂无对应物 **27 键**（上表，原型新增件 / 批⑥⑦⑩⑪ 按需补键）。
-- 代码面：`Editor/Tooling/IconCatalog.cpp` `kKeys`（60 项，重复键按枚举序保留）；生成表 84 条（`IconMarkup.gen.h`）；单测 `TestIconPipeline` 逐枚自检。
+- IconKind **65 枚** = 52 + 3 + 5 + 5：重画 **40**（ICONS 有同语义路径）+ 补画 **12**（Entity、AssetRcss、Sidebar、Star、Sort、Home、Import、FolderAdd、AssetController、AssetTable、AssetFont、AssetScene；批④ 已补进 ICONS）+ 图层 **3**（Eye、Lock、LockOpen；原 LayerIcons 手画）+ 批⑤ 框架 shell **5**（Save、Undo、Redo、Close、Archive；ICONS 已有路径，直接消费）+ 批⑥⑦⑩ 预置 **5**（Warn、Err、Info、Merge、Start；ICONS 已有路径，批⑦ / 批⑩ 消费）。
+- ICONS **84 键**（72 + 批④ 补画 12）：对应 IconKind **62 键**（`grid`、`trash`、`image`、`script` 一形多用 → 37 重画键 + 12 补画键 + 3 图层键 + 5 批⑤ 键 + 5 预置键）+ 引擎暂无对应物 **22 键**（上表，原型新增件 / 批⑥⑪ 按需补键）。
+- 代码面：`Editor/Tooling/IconCatalog.cpp` `kKeys`（65 项，重复键按枚举序保留）；生成表 84 条（`IconMarkup.gen.h`）；单测 `TestIconPipeline` 逐枚自检。
