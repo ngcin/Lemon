@@ -49,11 +49,10 @@ const dim = (s) => (COLOR ? `\x1b[2m${s}\x1b[0m` : s);
 // insp.clip_none / insp.script_tooltip；批⑩ 去 anim.loop.tooltip / anim.save_all_missing；
 // 批⑪ 去 animctrl.params.full_tooltip。
 // status.info_fmt 已随批⑤ 退役（本清单保留，脚本按「不在 json」跳过）。
-const KEY_KEYS = [
-  'about.line1_fmt', 'about.line3', 'status.info_fmt', 'menu.assets_stat_fmt',
-  'assets.status.health_fmt', 'audio.retrigger',
-  'modal.script_not_ready_body',
-];
+// 批⑫：全部 16 个重点键均已落地并迁入「保留」（包 about.line1_fmt / about.line3(删) /
+// menu.assets_stat_fmt / assets.status.health_fmt / audio.retrigger / modal.script_not_ready_body）；
+// status.info_fmt 随批⑤ 退役。清单保留空位 + 注释，后续新增评审重点键时再填。
+const KEY_KEYS = [];
 // (j) 目标文案黑名单：ADR / 里程碑号 / 文档路径 / 章节号 / 内部流程用语
 const BANNED = [
   [/\bADR-\d+/i, 'ADR 编号'], [/(?<![A-Za-z0-9])M\d+(?:\.\d+)?(?![A-Za-z0-9])/, '里程碑号'],

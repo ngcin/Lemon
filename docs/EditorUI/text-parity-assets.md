@@ -8,28 +8,26 @@
 
 > 111 键。M11 定稿（ADR-024），原型 D12 明确不重做 → 默认全保留。
 
-### 保留（110 键）
+### 保留（111 键）
 
 `assets.crumb_root`, `assets.search_hint`, `assets.ctx.create_anim_from_folder`, `assets.ctx.new_anim_set`, `assets.ctx.copy_guid`, `assets.ctx.audio_params`, `assets.tip.imported_fmt`, `assets.tip.not_imported`, `assets.tip.rcss`, `assets.table.view_header`, `assets.table.enlarge`, `assets.table.editor_title_fmt`, `assets.table.parse_error_fmt`, `assets.table.summary_fmt`, `assets.table.playing_hint`, `assets.table.rejected_fmt`, `assets.table.write_fail_fmt`, `assets.audio.title`, `assets.audio.loop_hint`, `assets.audio.loop_start`, `assets.audio.loop_end`, `assets.audio.preload`, `assets.audio.fx_header`, `assets.audio.retrigger`, `assets.audio.min_interval`, `assets.audio.min_interval_fmt`, `assets.audio.voice_cap`, `assets.audio.max_voices`, `assets.audio.pitch_jitter`, `assets.audio.jitter_range`, `assets.audio.jitter_range_fmt`, `assets.audio.baked_fmt`, `assets.audio.not_baked`, `assets.audio.tip_actions`, `assets.ctx.new_controller`, `assets.nav.tree`, `assets.nav.back`, `assets.nav.forward`, `assets.nav.up`, `assets.search_clear`, `assets.type_label`, `assets.type.all`, `assets.type.sprite`, `assets.type.clip`, `assets.type.set`, `assets.type.prefab`, `assets.type.table`, `assets.type.script`, `assets.type.controller`, `assets.type.tileset`, `assets.type.rml`, `assets.type.rcss`, `assets.type.audio`, `assets.type.font`, `assets.type.folder`, `assets.view.grid`, `assets.view.list`, `assets.col.name`, `assets.col.type`, `assets.col.size`, `assets.col.time`, `assets.search.info_fmt`, `assets.empty.folder`, `assets.empty.folder_hint`, `assets.empty.search_fmt`, `assets.empty.clear_search`, `assets.empty.filter_fmt`, `assets.empty.clear_filter`, `assets.act.new`, `assets.new_folder_name`, `assets.act.import`, `assets.status.items_fmt`, `assets.status.selected_fmt`, `assets.ctx.open`, `assets.ctx.new_folder`, `assets.ctx.import_here`, `assets.ctx.refresh`, `assets.ctx.show_in_manager`, `assets.primary.sprite`, `assets.primary.clip`, `assets.primary.set`, `assets.primary.table`, `assets.primary.controller`, `assets.primary.tileset`, `assets.primary.rml`, `assets.primary.audio`, `assets.tip.folder`, `assets.tip.dbl_fmt`, `assets.del.title`, `assets.del.folder_fmt`, `assets.del.folder_empty_fmt`, `assets.del.multi_fmt`, `assets.del.warn`, `assets.del.done_fmt`, `assets.rename.empty`, `assets.rename.illegal`, `assets.rename.reserved_fmt`, `assets.rename.trailing`, `assets.rename.exists`, `assets.rename.failed`, `assets.move.tooltip_fmt`, `assets.move.forbidden`, `assets.move.folder_forbidden`, `assets.move.clash_fmt`, `assets.move.failed`, `assets.move.done_fmt`, `assets.move.into_self`, `assets.folder.locked`, `assets.import.done_fmt`, `assets.new_folder_failed`
+, `assets.status.health_fmt`
 
-### 改文案（1 键）
+### 改文案（0 键）
 
 | 键 | 现状 zh | 现状 en | 目标 zh | 目标 en | 依据 |
 |---|---|---|---|---|---|
-| `assets.status.health_fmt` | 体检红字 {0} | {0} health issues | {0} 个问题 | {0} issues | K4（评审重点键：去内部黑话「体检红字」）——assets 模块属 M11 定稿、默认全保留，本键因是重点键作唯一例外 |
-
+| （无） | | | | | |
 ### 删除（0 键）
 
 | 键 | 现状 zh | 现状 en | 依据 |
 |---|---|---|---|
 | （无） | | | |
-
 ### 新增（0 键）
 
 | 拟用键名 | 目标 zh | 目标 en | 用途（原型元素） | 依据 |
 |---|---|---|---|---|
 | （无） | | | | |
-
 ### 观察项
 
 - assets 模块（M11 定稿，原型 D12 不重做）除上面的重点键外全部保留。以下几条与 K4 有张力，只记录、不进改文案：

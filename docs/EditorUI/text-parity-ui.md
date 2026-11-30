@@ -8,21 +8,18 @@
 
 > 60 键：11 个面板页签名 + 瓦片面板（`tilemap.*`）。
 
-### 保留（56 键）
+### 保留（60 键）
 
 `panel.hierarchy`, `panel.inspector`, `panel.scene`, `panel.game`, `panel.assets`, `panel.console`, `panel.animation`, `panel.profiler`, `panel.animcontroller`, `panel.tilepalette`, `tilemap.readonly`, `tilemap.no_tileset`, `tilemap.tileset_missing`, `tilemap.tileset`, `tilemap.tool_select`, `tilemap.tool_brush`, `tilemap.tool_rect`, `tilemap.tool_flood`, `tilemap.tool_eyedropper`, `tilemap.tool_erase`, `tilemap.pick_hint`, `tilemap.tile_fmt`, `tilemap.solid`, `tilemap.group`, `tilemap.solid_badge`, `tilemap.create_title`, `tilemap.width`, `tilemap.height`, `tilemap.cell`, `tilemap.create`, `tilemap.create_hint`, `tilemap.created`, `tilemap.saved`, `tilemap.write_failed`, `tilemap.err_serialize`, `tilemap.err_no_tileset`, `tilemap.err_empty_group`, `tilemap.err_dims`, `tilemap.create_disabled_play`, `tilemap.exists`, `tilemap.add_title`, `tilemap.add_btn`, `tilemap.pick_sprite`, `tilemap.err_nosprite`, `tilemap.err_add_cap`, `tilemap.err_group_autotile`, `tilemap.show_flow`, `tilemap.map_layers_fmt`, `tilemap.active_tileset_fmt`, `tilemap.layer`, `tilemap.no_layer`, `tilemap.layer_locked_suffix`, `tilemap.layer_disabled_suffix`, `tilemap.paint_to_fmt`
 , `tilemap.paint_hint`
 , `panel.package`
+, `tilemap.flow_hint`, `tilemap.layer_locked_hint`, `tilemap.layer_disabled_hint`, `tilemap.layer_unresolved_fmt`
 
-### 改文案（4 键）
+### 改文案（0 键）
 
 | 键 | 现状 zh | 现状 en | 目标 zh | 目标 en | 依据 |
 |---|---|---|---|---|---|
-| `tilemap.flow_hint` | 场景有 NavGoal 时按流场绘制（编辑态为预览场，Play 态为系统场） | Draws when a NavGoal exists (preview in Edit mode, live field in Play) | 场景中存在 NavGoal 时显示 | Shown when the scene has a NavGoal | K4（去「预览场 / 系统场」） |
-| `tilemap.layer_locked_hint` | 图层已锁定——绘制类工具禁用（仅本会话） | Layer is locked — paint tools disabled (session lock) | 图层已锁定，绘制工具不可用 | Layer is locked; paint tools are unavailable | 裁决调整：保留原因「绘制工具不可用」，去「（仅本会话）」（会话语义在锁定按钮 tooltip 已有）（2026-11-29 追认） |
-| `tilemap.layer_disabled_hint` | 图层已停用——绘制类工具禁用 | Layer is hidden — paint tools disabled | 图层已停用，绘制工具不可用 | Layer is disabled; paint tools are unavailable | 裁决调整：保留原因「绘制工具不可用」，去「（仅本会话）」（会话语义在锁定按钮 tooltip 已有）；en hidden 改 disabled（2026-11-29 追认） |
-| `tilemap.layer_unresolved_fmt` | 图层「{0}」未解析：tileset 缺失或坏档（仅该层降级） | Layer "{0}" unresolved: tileset missing or bad (only this layer is degraded) | 图层「{0}」不可用：tileset 缺失或损坏 | Layer "{0}" unavailable: tileset missing or corrupt | K4（去「未解析 / 坏档（仅该层降级）」） |
-
+| （无） | | | | | |
 ### 删除（0 键）
 
 | 键 | 现状 zh | 现状 en | 依据 |
@@ -104,7 +101,7 @@
 
 ## common
 
-> 9 键：通用按钮名。
+> 8 键：通用按钮名。
 
 ### 保留（8 键）
 
@@ -115,19 +112,16 @@
 | 键 | 现状 zh | 现状 en | 目标 zh | 目标 en | 依据 |
 |---|---|---|---|---|---|
 | （无） | | | | | |
-
-### 删除（1 键）
+### 删除（0 键）
 
 | 键 | 现状 zh | 现状 en | 依据 |
 |---|---|---|---|
-| `common.confirm` | 确认 | Confirm | 死键：`common.confirm` 在 Editor/ 源码零引用（tr / trFmt 字面量与全文检索均无） |
-
+| （无） | | | |
 ### 新增（0 键）
 
 | 拟用键名 | 目标 zh | 目标 en | 用途（原型元素） | 依据 |
 |---|---|---|---|---|
 | （无） | | | | |
-
 ### 观察项
 
 - `common.duplicate`「复制」同为源码零引用，但批⑧ 层级右键若采用「标签 + 右侧快捷键」形态，「复制」标签可直接复用本键，暂留。

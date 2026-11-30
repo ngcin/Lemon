@@ -6,37 +6,25 @@
 
 ## chrome
 
-> 121 键：菜单 / 工具栏 / 状态栏 / 布局 / 关于 / 音频混音器 / 孤儿清理 / 各模态与向导 / 崩溃恢复。
+> 120 键：菜单 / 工具栏 / 状态栏 / 布局 / 关于 / 音频混音器 / 孤儿清理 / 各模态与向导 / 崩溃恢复。
 
-### 保留（108 键）
+### 保留（120 键）
 , `menu.gameobject`, `menu.package`, `tool.play`, `tool.stop`, `tool.pause`, `tool.step`, `layout.tooltip`, `status.play`, `status.no_project`, `status.compiling`, `banner.play_mode`, `tool.play_label`, `tool.stop_label`, `status.mid_fmt`
 `menu.file`, `menu.edit`, `menu.assets`, `menu.window`, `menu.help`, `menu.language`, `menu.new_scene`, `menu.open_scene`, `menu.recent_scenes`, `menu.current_suffix`, `menu.save_scene_fmt`, `menu.save_scene_shortcut`, `menu.save_as`, `menu.new_project`, `menu.open_project`, `menu.recent_projects`, `menu.clear_list`, `menu.exit`, `menu.undo`, `menu.redo`, `menu.import_file`, `menu.rescan_assets`, `menu.sweep_orphan_metas`, `menu.new_script`, `menu.new_script_tooltip`, `menu.rebuild_scripts`, `menu.project_fmt`, `menu.create_empty`, `menu.create_sprite`, `menu.audio_mixer`, `menu.imgui_demo`, `menu.about`, `tool.select`, `tool.move`, `tool.rotate`, `tool.scale`, `tool.grid`, `tool.snap`, `layout.default_preview`, `layout.default`, `layout.save_current`, `layout.update_fmt`, `layout.delete_fmt`, `layout.save_title`, `layout.name_label`, `status.last_build_fmt`, `card.no_project`, `card.title`, `card.hint`, `card.recent`, `about.title`, `about.line2`, `audio.title`, `audio.ok`, `audio.voices_fmt`, `audio.master`, `audio.stop_all`, `sweep.title`, `sweep.cleaned_fmt`, `sweep.none_kept`, `picker.project_quick`, `modal.unsaved_title`, `modal.unsaved_body_fmt`, `modal.save_exit`, `modal.discard`, `modal.discard_exit`, `modal.script_not_ready_title`, `modal.rebuild_and_play`, `modal.new_project_title`, `wizard.template_label`, `wizard.tpl_blank`, `wizard.tpl_vs`, `wizard.tpl_blank_desc`, `wizard.tpl_vs_desc`, `wizard.tpl_td`, `wizard.uikit`, `wizard.name_label`, `wizard.parent_label`, `wizard.pick_parent_title`, `wizard.create_and_open`, `modal.new_script_title`, `modal.class_name_label`, `modal.create_and_compile`, `picker.open_scene`, `picker.save_scene_as`, `picker.import_asset`, `picker.open_project_title`, `recovery.title`, `recovery.body_fmt`, `recovery.hint`, `recovery.restore`, `recovery.ignore`, `recovery.ignore_delete`, `status.title_no_project`
+, `menu.assets_stat_fmt`, `about.line1_fmt`, `audio.silent`, `audio.shared_hint`, `audio.retrigger`, `audio.cooldown`, `audio.jitter`, `sweep.kept_fmt`, `modal.script_not_ready_body`, `wizard.tpl_td_desc`, `wizard.uikit_note`, `modal.new_script_body`
 
 > recovery.hint：崩溃恢复对话框三选项各自的行为，「丢弃备份」不可逆，是做决定所需的信息，保留（2026-11-29 追认）。
 
-### 改文案（12 键）
+### 改文案（0 键）
 
 | 键 | 现状 zh | 现状 en | 目标 zh | 目标 en | 依据 |
 |---|---|---|---|---|---|
-| `menu.assets_stat_fmt` | 资源 {0}（sprite {1}）｜体检红字 {2} | Assets {0} (sprite {1}) \| health issues {2} | 资源 {0}（精灵 {1}）｜问题 {2} | Assets {0} (sprites {1}) \| issues {2} | K4（评审重点键：去内部黑话「体检红字」） |
-| `about.line1_fmt` | Lemon Editor — M4（ImGui {0} / docking） | Lemon Editor (ImGui {0} / docking) | Lemon Editor（ImGui {0}） | Lemon Editor (ImGui {0}) | K4（评审重点键：去里程碑号 M4） |
-| `audio.silent` | 静音模式（无设备/LEMON_AUDIO=off 降级，逻辑声部照常记账） | Silent mode (no device / LEMON_AUDIO=off fallback; logical voices still tracked) | 静音模式（无音频设备或 LEMON_AUDIO=off） | Silent mode (no audio device, or LEMON_AUDIO=off) | K4（去「逻辑声部照常记账」） |
-| `audio.shared_hint` | Edit 试听与 Play 共用本引擎 | Edit preview and Play share this engine | 编辑态试听与 Play 共用音频输出 | Edit-mode preview and Play share the audio output | K4（去「共用本引擎」） |
-| `audio.retrigger` | 重触发治理（全局默认；per-资源缓议） | Retrigger governance (global defaults; per-asset deferred) | 连播控制（全局默认） | Retrigger (global defaults) | K4（评审重点键：去流程用语「治理」「per-资源缓议」）；该行是两个滑杆的小标题 |
-| `audio.cooldown` | 同 clip 节流 | Same-clip cooldown | 同一音效最短间隔 | Same-clip min interval | K4（去「节流」）；与 audio.retrigger 同组 |
-| `audio.jitter` | 音高微扰 | Pitch jitter | 音高随机变化 | Pitch jitter | K4（去「微扰」）；T58 Pitch = 音高 |
-| `sweep.kept_fmt` | 保留（guid 仍被引用——恢复源文件即可复链，确弃请先清引用）：{0} | Kept (guid still referenced — restore the source file to relink; clear references first if really discarding): {0} | 保留（仍被引用）：{0} | Kept (still referenced): {0} | K4（去「恢复源文件即可复链，确弃请先清引用」） |
-| `modal.script_not_ready_body` | Game/ 脚本编译失败，已阻止进入 Play。\n（防止“游戏在跑但脚本没生效”的隐性 bug）\n错误详情见 Console 红字；修复保存后将自动重新编译装配。 | Game/ script compilation failed; entering Play is blocked.\n(Prevents the hidden bug of "game running while scripts are inactive".)\nError details in the Console (red); saving a fix auto-recompiles and reassembles. | 脚本编译失败，无法进入 Play。\n错误详情见控制台。 | Script compilation failed; Play is unavailable.\nSee the Console for details. | K4（评审重点键：去括注解释与「红字 / 装配」） |
-| `wizard.tpl_td_desc` | tower-defense：S 形通道 tilemap + 10 波波次 + 三塔型摆塔/经济/胜负\n+ 建造浮标/图鉴收集（玩法见 Manual 16） | tower-defense: S-shaped tilemap corridor + 10 waves + 3 tower types\nwith placement/economy/victory + build pads/codex collection (see Manual 16) | tower-defense：S 形通道 tilemap + 10 波波次 + 三塔型摆塔/经济/胜负\n+ 建造浮标/图鉴收集（玩法见用户手册） | tower-defense: S-shaped tilemap corridor + 10 waves + 3 tower types\nwith placement/economy/victory + build pads/codex collection (see the user manual) | K4（去文档章节号「Manual 16」） |
-| `wizard.uikit_note` | blank = 拷入 kit 资产并注册控制器 + Main.scene 挂 Menu/Pause/Hud；vs/TD 模板已内置 | blank = copy kit assets, register controllers, attach Menu/Pause/Hud in Main.scene; vs/TD templates ship them built-in | 仅 blank 模板需要安装；其余模板已内置 | Only needed for the blank template; other templates include it | K4（去实现细节长句） |
-| `modal.new_script_body` | 模板 .cs 落 Game/，并在 GameMain.cs 自动注册；\n创建后自动热重载，新类型立即可挂到实体。 | Template .cs goes to Game/ and is auto-registered in GameMain.cs;\nauto hot-reload after creation — new types attachable immediately. | 脚本文件创建到 Game/ 并自动注册；\n创建后即可添加到实体。 | The script file is created under Game/ and registered automatically;\nyou can add it to an entity right away. | K4（去「落 Game/ / GameMain.cs / 热重载」）；裁决点 ⑤：「挂 / attach」→「添加 / add」（2026-11-29 追认） |
-
-### 删除（1 键）
+| （无） | | | | | |
+### 删除（0 键）
 
 | 键 | 现状 zh | 现状 en | 依据 |
 |---|---|---|---|
-| `about.line3` | 规划：docs/Plans/M4/M4.md | Plans: docs/Plans/M4/M4.md | K4（评审重点键）：开发计划文档路径外露，无用户向替代内容，整行移除（代码 `EditorAppChrome.cpp:704` 一并删） |
-
+| （无） | | | |
 ### 新增（0 键）
 
 批⓪b 拟定的 3 键（`tool.play_label` / `tool.stop_label` / `status.mid_fmt`）已随 M15 批⑤ 落地并转入「保留」；后续新增键按模块表登记。
