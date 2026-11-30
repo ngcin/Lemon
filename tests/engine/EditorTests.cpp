@@ -90,6 +90,7 @@
 #include "Layers/TilemapLayerOps.h" // M12 批⑤a：图层建/删/复制/排序/重命名
 #include "Tooling/ItemModel.h" // M11 批①：条目模型（选择 / 排序 / 文件名，资源面板与对话框共用）
 #include "Tooling/IconCatalog.h" // M15 批④：IconKind ↔ 原型 ICONS 键 + 光栅化自检
+#include "Panels/ConsoleFilter.h" // M15 批⑦：控制台过滤 / 折叠分组纯逻辑
 #include "ECS/AutotileRule.h"       // 47 类表生成（笔刷自动瓦夹具）
 #include "SnapshotStack.h" // M8 批⑩b：面板本地撤销栈（纯逻辑，直测）
 #include "Serialization/SceneArchive.h"
@@ -2967,7 +2968,42 @@ void TestIconPipeline() {
     Expect(ok, ok ? "icon catalog self-check (all kinds render)" : err.c_str());
     for (uint32_t i = 0; i < editor::kIconCount; ++i)
         Expect(editor::IconKey((editor::IconKind)i) != nullptr, "icon kind mapped to ICONS key");
-    Expect(editor::kIconCount == 60, "icon kind count 60 (55 + toolbar save/undo/redo/close/archive)");
+    Expect(editor::kIconCount == 71,
+           "icon kind count 71 (67 + animctrl entry/branch/state/transition)");
+}
+
+// M15 批⑦：控制台过滤（级别掩码 + 大小写不敏感子串）/ 折叠分组
+void TestConsoleFilter() {
+    using editor::EditorLogLine;
+    using editor::console::CollapseRunEnd;
+    using editor::console::LineVisible;
+    std::vector<EditorLogLine> lines;
+    auto add = [&](LogLevel lv, const char* text) {
+        EditorLogLine l{};
+        l.level = lv;
+        l.text = text;
+        l.seq = lines.size() + 1;
+        lines.push_back(l);
+    };
+    const LogLevel kInfo = LogLevel::Info, kWarn = LogLevel::Warn, kErr = LogLevel::Error;
+    add(kInfo, "Resource scan done: 25 assets");
+    add(kWarn, "Hot reload replaced 2 behaviours");
+    add(kWarn, "Hot reload replaced 2 behaviours");
+    add(kErr, "HeroController.cs:42 - NullReferenceException");
+    const uint32_t all = 0b111u, warnOnly = 1u << (int)kWarn;
+    Expect(LineVisible(lines[0], all, nullptr), "console: null needle shows all levels");
+    Expect(LineVisible(lines[0], all, ""), "console: empty needle shows all levels");
+    Expect(!LineVisible(lines[0], warnOnly, ""), "console: level mask hides other levels");
+    Expect(LineVisible(lines[1], warnOnly, ""), "console: level mask keeps its own level");
+    Expect(LineVisible(lines[0], all, "SCAN DONE"), "console: ASCII case-insensitive match");
+    Expect(!LineVisible(lines[1], all, "scan done"), "console: non-matching needle hides line");
+    Expect(LineVisible(lines[3], all, "NullReferenceException"), "console: exact substring");
+    Expect(LineVisible(lines[3], all, "HeroController.cs:42"), "console: punctuation substring");
+    Expect(CollapseRunEnd(lines, 0) == 0, "console: single-line group");
+    Expect(CollapseRunEnd(lines, 1) == 2, "console: identical consecutive lines collapse");
+    Expect(CollapseRunEnd(lines, 2) == 2, "console: run end from mid-run");
+    Expect(CollapseRunEnd(lines, 3) == 3, "console: different level breaks run");
+    Expect(CollapseRunEnd(lines, lines.size() - 1) == lines.size() - 1, "console: last line");
 }
 #endif
 
@@ -3054,6 +3090,7 @@ void RunEditorTests() {
 #endif
 #ifdef LEMON_EDITOR_CORE
     TestIconPipeline();
+    TestConsoleFilter();
 #endif
 }
 

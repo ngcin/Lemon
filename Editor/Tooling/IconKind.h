@@ -72,6 +72,20 @@ enum class IconKind : uint8_t {
     Redo,
     Close,
     Archive,
+    // ---- M15 批⑥⑦⑩ 预置（三线并行前由主会话统一补枚；各批只消费不新增）----
+    Warn,
+    Err,
+    Info, // 控制台三级别图标（批⑦）
+    Merge, // 控制台「折叠重复」开关（批⑦）
+    Start, // 动画面板「回起点」（批⑩）
+    // ---- M15 批⑧ 预置（层级自绘：行类型图标 + 右键「脱离父级」）----
+    Sun,    // Light2D 行图标（原型 ENT.light）
+    Detach, // 层级右键「脱离父级」（原型 detach）
+    // ---- M15 批⑪ 预置（动画状态机：Entry 角标 / Any 分支 / 检查器标题）----
+    Entry,      // Entry 状态角标（原型 entry）
+    Branch,     // Any State 节点（原型 branch）
+    State,      // 节点检查器标题（原型 state）
+    Transition, // 边检查器标题（原型 transition）
     Count
 };
 inline constexpr uint32_t kIconCount = (uint32_t)IconKind::Count;

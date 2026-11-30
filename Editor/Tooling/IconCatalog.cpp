@@ -29,6 +29,9 @@ constexpr const char* kKeys[kIconCount] = {
     "tileset",    "font",       "assetScene", // 类型字形（后两枚补画）
     "eye",        "lock",       "lockOpen", // 图层行（批④ 并入图集）
     "save",       "undo",       "redo",       "close",   "archive", // 框架 shell（批⑤）
+    "warn",       "err",        "info",       "merge",   "start", // 批⑦ 控制台级别 / 折叠 · 批⑩ 回起点（预置）
+    "sun",        "detach", // 批⑧ 层级：Light2D 行 / 脱离父级（预置）
+    "entry",      "branch",     "state",      "transition", // 批⑪ 动画状态机（预置）
 };
 static_assert(sizeof(kKeys) / sizeof(kKeys[0]) == kIconCount, "IconKey table size");
 

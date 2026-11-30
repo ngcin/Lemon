@@ -127,12 +127,15 @@ void BarSeparator() {
     const float h = ImGui::GetFrameHeight() - 10.0f;
     ImGui::SameLine(0.0f, 0.0f);
     ImGui::Dummy(ImVec2(3.0f, h));
-    const ImVec2 p = ImGui::GetCursorScreenPos();
+    // M15 批⑩：p 必须取本 Dummy 的矩形——Dummy 之后 GetCursorScreenPos() 已落到下一行行首，
+    // 旧实现据此画线 = 线画在条行下方（首个消费者批⑩ 实测：整条分隔线不可见）
+    const ImVec2 p = ImGui::GetItemRectMin();
     ImGui::GetWindowDrawList()->AddRectFilled(
-        ImVec2(p.x - 2.5f, p.y + 5.0f), ImVec2(p.x - 1.5f, p.y + 5.0f + h),
+        ImVec2(p.x + 1.0f, p.y + 5.0f), ImVec2(p.x + 2.0f, p.y + 5.0f + h),
         ImGui::GetColorU32(ImGuiCol_Separator));
     ImGui::SameLine(0.0f, 0.0f);
     ImGui::Dummy(ImVec2(3.0f, h));
+    ImGui::SameLine(0.0f, 0.0f); // 收尾回到条行：否则调用方的下一个控件落到下一行（同旧缺陷）
 }
 
 namespace {
