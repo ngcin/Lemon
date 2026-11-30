@@ -486,33 +486,30 @@ bool HierarchyPanel::DrawNodeRow(EditorApp& app, ecs::Entity e) {
     if (!first.IsNull() && openedOnce_.insert(e.id).second)
         flags |= ImGuiTreeNodeFlags_DefaultOpen; // 首见节点默认展开
 
-    // M4.7b 行前类型图标：Prefab 实例 > 带脚本 > 精灵 > 空实体（标签留两空格让位）
+    // M4.7b 行前类型图标：Prefab 实例 > 带脚本 > 精灵 > 空实体（标签留空格让位）
     const ecs::Meta* meta = scene.TryGet<ecs::Meta>(e);
     const IconKind icon = meta && meta->prefabId    ? IconKind::AssetPrefab
                           : scene.Has<scripting::ScriptBox>(e) ? IconKind::Script
                           : scene.Has<ecs::SpriteRenderer>(e) ? IconKind::Sprite
                                                               : IconKind::Entity;
     const bool nodeOpen =
-        ImGui::TreeNodeEx((void*)(uintptr_t)e.id, flags, "  %s", DisplayName(scene, e));
+        ImGui::TreeNodeEx((void*)(uintptr_t)e.id, flags, "     %s", DisplayName(scene, e));
     // --smoke-ui 定位：行矩形（键 "hier.<tag>"；未命名实体不登记）
     if (testhooks::Enabled() && meta && meta->tag[0])
         testhooks::Stash((std::string("hier.") + meta->tag).c_str(), ImGui::GetItemRectMin(),
                          ImGui::GetItemRectMax(), ImGui::IsItemHovered());
     { // 图标叠画在行首箭头右侧（白形状染 prefab 蓝 / 其余主题文本色）
-        void* tex = app.Viewport().IconTex();
-        if (tex) {
-            float u0, v0, u1, v1;
-            app.Viewport().Assets().IconUV(icon, u0, v0, u1, v1);
-            const ImVec2 p = ImGui::GetItemRectMin();
-            const float s = ImGui::GetTextLineHeight() * 0.9f;
-            const float ox = p.x + ImGui::GetStyle().FramePadding.x + s * 1.15f;
-            ImGui::GetWindowDrawList()->AddImage(
-                (ImTextureID)tex, ImVec2(ox, p.y + (ImGui::GetTextLineHeight() - s) * 0.5f),
-                ImVec2(ox + s, p.y + (ImGui::GetTextLineHeight() + s) * 0.5f), ImVec2(u0, v0),
-                ImVec2(u1, v1),
-                ImGui::ColorConvertFloat4ToU32(icon == IconKind::AssetPrefab ? theme::kAccent
-                                                            : theme::kText));
-        }
+        // 视觉调校（2026-11-30 用户窗口）：图标 0.85 × 行高（≈19px）居中于原槽位，
+        // 标签前缀 5 空格给正文让出空隙;类型色/行样式随批⑧ 层级自绘
+        const ImVec2 p = ImGui::GetItemRectMin();
+        const float slot = ImGui::GetTextLineHeight() * 0.9f;
+        const float s = ImGui::GetTextLineHeight() * 0.85f;
+        const float ox =
+            p.x + ImGui::GetStyle().FramePadding.x + slot * 1.15f + (slot - s) * 0.5f;
+        ui::DrawIconAt(
+            app, icon, ImVec2(ox + s * 0.5f, p.y + ImGui::GetTextLineHeight() * 0.5f), s,
+            ImGui::ColorConvertFloat4ToU32(icon == IconKind::AssetPrefab ? theme::kAccent
+                                                                        : theme::kText));
     }
     // 批⑩：DDOL 徽标——membership 位在根（批⑦ D1 根位式），行尾右对齐小徽
     //（DDOL 组头已置顶归组，行徽 = 逐行可视确认；过滤态平铺同样生效）
@@ -946,9 +943,10 @@ HierarchyPanel::LayerRowAction HierarchyPanel::DrawLayerRow(EditorApp& app,
     const bool eyeClicked = ImGui::InvisibleButton("##eye", ImVec2(iconW, rowH));
     {
         const ImVec2 mn = ImGui::GetItemRectMin(), mx = ImGui::GetItemRectMax();
-        ui::DrawEyeIcon(dl, ImVec2((mn.x + mx.x) * 0.5f, (mn.y + mx.y) * 0.5f), iconW * 0.5f,
-                    layer.enabled,
-                    ImGui::ColorConvertFloat4ToU32(layer.enabled ? theme::kText : theme::kTextDim));
+        ui::DrawEyeIcon(app, ImVec2((mn.x + mx.x) * 0.5f, (mn.y + mx.y) * 0.5f), iconW * 0.5f,
+                        layer.enabled,
+                        ImGui::ColorConvertFloat4ToU32(layer.enabled ? theme::kText
+                                                                     : theme::kTextDim));
     }
     if (ImGui::IsItemHovered())
         ImGui::SetTooltip("%s", tr(layer.enabled ? "hier.layer_hide" : "hier.layer_show"));
@@ -959,9 +957,9 @@ HierarchyPanel::LayerRowAction HierarchyPanel::DrawLayerRow(EditorApp& app,
     const bool lockClicked = ImGui::InvisibleButton("##lock", ImVec2(iconW, rowH));
     {
         const ImVec2 mn = ImGui::GetItemRectMin(), mx = ImGui::GetItemRectMax();
-        ui::DrawLockIcon(dl, ImVec2((mn.x + mx.x) * 0.5f, (mn.y + mx.y) * 0.5f), iconW * 0.5f,
-                     locked,
-                     ImGui::ColorConvertFloat4ToU32(locked ? theme::kTextWarn : theme::kTextDim));
+        ui::DrawLockIcon(app, ImVec2((mn.x + mx.x) * 0.5f, (mn.y + mx.y) * 0.5f), iconW * 0.5f,
+                         locked,
+                         ImGui::ColorConvertFloat4ToU32(locked ? theme::kTextWarn : theme::kTextDim));
     }
     if (ImGui::IsItemHovered())
         ImGui::SetTooltip("%s", tr(locked ? "hier.layer_unlock" : "hier.layer_lock"));

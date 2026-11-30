@@ -161,6 +161,19 @@ export const ICONS = {
   installer: '<path d="M8 2.5v7"/><polyline points="5,6.5 8,9.5 11,6.5"/><path d="M2.5 11v1.5h11V11"/>',
   window: '<rect x="2" y="3" width="12" height="8.5" rx="1.2"/><line x1="6" y1="14" x2="10" y2="14"/><line x1="8" y1="11.5" x2="8" y2="14"/>',
   list: '<path d="M5.5 4h8"/><path d="M5.5 8h8"/><path d="M5.5 12h8"/><circle cx="2.8" cy="4" r="0.9" fill="currentColor" stroke="none"/><circle cx="2.8" cy="8" r="0.9" fill="currentColor" stroke="none"/><circle cx="2.8" cy="12" r="0.9" fill="currentColor" stroke="none"/>',
+  // ---- 批④ 补画（引擎有语义、原 72 键无字形；16 栅格 / 1.5 描边）----
+  entity: '<path d="M8 2.5l5.5 5.5L8 13.5 2.5 8z"/>', // 空实体（层级行；菱形区别于通用 box）
+  styleSheet: '<rect x="2.5" y="2.5" width="11" height="11" rx="1.2"/><path d="M6.3 5.7c-.9 0-1.1.5-1.1 1.3v.5c0 .6-.3.9-.9.9.6 0 .9.3.9.9v.5c0 .8.2 1.3 1.1 1.3"/><path d="M9.7 5.7c.9 0 1.1.5 1.1 1.3v.5c0 .6.3.9.9.9-.6 0-.9.3-.9.9v.5c0 .8-.2 1.3-1.1 1.3"/>', // .rcss 样式表（花括号）
+  sidebar: '<rect x="2.5" y="3" width="11" height="10" rx="1.2"/><line x1="6" y1="3" x2="6" y2="13"/>', // 目录树开关（左栏）
+  star: '<path d="M8 2.6l1.7 3.4 3.7.5-2.7 2.6.6 3.7L8 11.1 4.7 12.8l.6-3.7-2.7-2.6 3.7-.5z"/>', // 收藏
+  sort: '<line x1="5.5" y1="3.5" x2="5.5" y2="12.5"/><polyline points="3.7,10.7 5.5,12.7 7.3,10.7"/><line x1="10.5" y1="3.5" x2="10.5" y2="12.5"/><polyline points="8.7,5.5 10.5,3.5 12.3,5.5"/>', // 排序（双向箭头）
+  home: '<path d="M2.5 8 8 3l5.5 5"/><path d="M4 7.5V13h8V7.5"/>', // 主目录
+  import: '<path d="M2.5 11v2h11v-2"/><line x1="8" y1="2.5" x2="8" y2="9.5"/><polyline points="5,6.5 8,9.5 11,6.5"/>', // 导入
+  folderPlus: '<path d="M2 4.5h4l1.6 1.8H14v6.7a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/><line x1="8" y1="7.8" x2="8" y2="12.2"/><line x1="5.8" y1="10" x2="10.2" y2="10"/>', // 新建文件夹
+  stateMachine: '<rect x="2.5" y="9" width="4.5" height="3.5" rx="1"/><rect x="9" y="3.5" width="4.5" height="3.5" rx="1"/><path d="M5 9V6.5a1 1 0 0 1 1-1h3"/>', // .controller 状态机（两节点 + 连线）
+  table: '<rect x="2.5" y="3" width="11" height="10" rx="1.2"/><line x1="2.5" y1="6.5" x2="13.5" y2="6.5"/><line x1="6.2" y1="6.5" x2="6.2" y2="13"/><line x1="9.8" y1="6.5" x2="9.8" y2="13"/>', // .tab 表
+  font: '<line x1="4.5" y1="13" x2="8" y2="3"/><line x1="8" y1="3" x2="11.5" y2="13"/><line x1="6" y1="9.5" x2="10" y2="9.5"/>', // 字体资产
+  assetScene: '<rect x="2.5" y="6.5" width="11" height="7" rx="1"/><line x1="2.5" y1="3.5" x2="13.5" y2="3.5"/><line x1="2.5" y1="3.5" x2="2.5" y2="6.5"/><line x1="13.5" y1="3.5" x2="13.5" y2="6.5"/><line x1="5.5" y1="3.5" x2="6.5" y2="6.5"/><line x1="8.5" y1="3.5" x2="9.5" y2="6.5"/><line x1="11.5" y1="3.5" x2="12.5" y2="6.5"/>', // .scene 场景文件（场记板）
 };
 export function icon(name, x, y, size, color = T.text, sw = 1.5, op = 1) {
   const def = ICONS[name] ?? ICONS.box;

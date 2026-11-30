@@ -1,5 +1,5 @@
 #pragma once
-// iconraster.h —— M15 批④a 迷你 SVG 光栅化器（header-only，只用标准库）。
+// IconRaster.h —— 迷你 SVG 光栅化器（M15 批④a spike 验收 → 批④ 接产；header-only，只用标准库）。
 // 语义 = docs/EditorUI/ui.mjs icon() 渲染语境：16×16 栅格、组描边宽度由调用方传入、圆头圆角。
 // 算法（§4.1 规定）：弧/曲线展平 → 填充 nonzero 逐样本 → 描边 = 到折线距离 ≤ sw/2 → ss² 盒式平均。
 // fill：缺省不填；currentColor 填；#1D1D1F 挖孔。path：M m L l H h V v C c S s A a Z z；Q q T t 与

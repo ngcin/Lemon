@@ -672,8 +672,7 @@ void TilePalettePanel::DrawLayerBar(EditorApp& app) {
     const bool eyeClicked = ImGui::InvisibleButton("##layer_eye", ImVec2(iconW, iconW));
     {
         const ImVec2 mn = ImGui::GetItemRectMin(), mx = ImGui::GetItemRectMax();
-        ui::DrawEyeIcon(ImGui::GetWindowDrawList(),
-                        ImVec2((mn.x + mx.x) * 0.5f, (mn.y + mx.y) * 0.5f), iconW * 0.42f,
+        ui::DrawEyeIcon(app, ImVec2((mn.x + mx.x) * 0.5f, (mn.y + mx.y) * 0.5f), iconW * 0.42f,
                         enabled,
                         ImGui::ColorConvertFloat4ToU32(enabled ? theme::kText
                                                                : theme::kTextDim));
@@ -686,8 +685,7 @@ void TilePalettePanel::DrawLayerBar(EditorApp& app) {
     const bool lockClicked = ImGui::InvisibleButton("##layer_lock", ImVec2(iconW, iconW));
     {
         const ImVec2 mn = ImGui::GetItemRectMin(), mx = ImGui::GetItemRectMax();
-        ui::DrawLockIcon(ImGui::GetWindowDrawList(),
-                         ImVec2((mn.x + mx.x) * 0.5f, (mn.y + mx.y) * 0.5f), iconW * 0.42f,
+        ui::DrawLockIcon(app, ImVec2((mn.x + mx.x) * 0.5f, (mn.y + mx.y) * 0.5f), iconW * 0.42f,
                          locked,
                          ImGui::ColorConvertFloat4ToU32(locked ? theme::kTextWarn
                                                                : theme::kTextDim));

@@ -815,7 +815,7 @@ void AssetBrowserPanel::DrawNavBar(EditorApp& app, const Layout& L) {
     ImGui::PopStyleVar();
     const ImVec2 sp = ImGui::GetItemRectMin(), ss = ImGui::GetItemRectSize();
     testhooks::Stash("search", sp, ImVec2(sp.x + ss.x, sp.y + ss.y));
-    av::DrawIconAt(app, IconKind::Search, ImVec2(sp.x + 15.0f * k, sp.y + ss.y * 0.5f),
+    ui::DrawIconAt(app, IconKind::Search, ImVec2(sp.x + 15.0f * k, sp.y + ss.y * 0.5f),
                    16.0f * k, av::SecondaryTextColor());
     if (!filter_.empty()) { // ✕ 清空
         ImGui::SetCursorScreenPos(ImVec2(sp.x + ss.x - 22.0f * k, sp.y + (ss.y - 16.0f * k) * 0.5f));
@@ -948,9 +948,9 @@ void AssetBrowserPanel::DrawTree(EditorApp& app, const Layout& L, float x, float
             const float cx = bb.Min.x + 8.0f * k + (float)n.depth * 14.0f * k;
             const ImRect arrow(ImVec2(cx - 4.0f * k, bb.Min.y), ImVec2(cx + 20.0f * k, bb.Max.y));
             if (n.hasKids)
-                av::DrawIconAt(app, n.open ? IconKind::ChevronDown : IconKind::ChevronRight,
+                ui::DrawIconAt(app, n.open ? IconKind::ChevronDown : IconKind::ChevronRight,
                                ImVec2(cx + 8.0f * k, cy), 16.0f * k, av::SecondaryTextColor());
-            av::DrawIconAt(app, n.open ? IconKind::FolderOpen : IconKind::Folder,
+            ui::DrawIconAt(app, n.open ? IconKind::FolderOpen : IconKind::Folder,
                            ImVec2(cx + 26.0f * k, cy), 16.0f * k, accent);
             const float tx = cx + 40.0f * k;
             av::DrawTextEllipsified(dl, tx, bb.Min.y + (rowH - ImGui::GetFontSize()) * 0.5f, n.name,
@@ -1046,7 +1046,7 @@ void AssetBrowserPanel::DrawContent(EditorApp& app, const Layout& L, float x, fl
         const auto thumb = [&app, &m](const av::ViewItem& it, const ImRect& img,
                                       const av::CellState&) -> bool {
             if (it.isDir) {
-                av::DrawIconAt(app, IconKind::Folder, img.GetCenter(), m.glyphFolder,
+                ui::DrawIconAt(app, IconKind::Folder, img.GetCenter(), m.glyphFolder,
                                av::ColorOf(theme::kAccent));
                 return true;
             }
@@ -1069,7 +1069,7 @@ void AssetBrowserPanel::DrawContent(EditorApp& app, const Layout& L, float x, fl
                     IM_COL32(255, 255, 255, 255));
                 return true;
             }
-            av::DrawIconAt(app, TypeIcon(it.type), img.GetCenter(), m.glyphType,
+            ui::DrawIconAt(app, TypeIcon(it.type), img.GetCenter(), m.glyphType,
                            av::ColorOf(TypeTint(it.type)));
             return true;
         };
@@ -1092,7 +1092,7 @@ void AssetBrowserPanel::DrawContent(EditorApp& app, const Layout& L, float x, fl
             return c;
         };
         const auto icon = [&app, k](const av::ViewItem& it, const ImRect& r) {
-            av::DrawIconAt(app, it.isDir ? IconKind::Folder : TypeIcon(it.type), r.GetCenter(),
+            ui::DrawIconAt(app, it.isDir ? IconKind::Folder : TypeIcon(it.type), r.GetCenter(),
                            16.0f * k,
                            av::ColorOf(it.isDir ? theme::kAccent : TypeTint(it.type)));
         };

@@ -7,6 +7,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <memory>
+#include <string>
 
 #include "App/ImGuiBackend.h"
 #include "Components/CoreComponents.h"
@@ -16,6 +17,8 @@
 #include "ECS/Hierarchy.h"
 #include "EditorContext.h"
 #include "Renderer/GameFx.h" // renderer::AppendGameFx（Play 表现层段；M7a 批④ 下沉件）
+#include "Tooling/IconCatalog.h" // M15 批④：IconKind → 原型 ICONS 片段
+#include "Tooling/IconRaster.h"  // M15 批④：自写光栅化器（批④a 验收）
 
 namespace lemon::editor {
 
@@ -26,465 +29,36 @@ using ecs::kSrFlipMask;
 static constexpr float kOverlayLayer = 63.0f; // overlay 排序层（最顶）
 
 // ------------------------------------------------------- 图标形状页 ----
-// M4.7b 决议 D1：自绘 16 枚。4× 超采样软件光栅化（128² 覆盖缓冲 → box 降采样 32²），
-// 白色形状（RGB 全 255，A=覆盖）→ ImGui::Image tint 染主题色；DPI 2x 下线性采样仍清晰。
-namespace {
-class IconCanvas {
-public:
-    static constexpr uint32_t kSS = 4;                       // 超采样倍数
-    static constexpr uint32_t kN = ProceduralAtlas::kIconPx * kSS;
-    float cov_[kN * kN] = {0};                               // 32px 坐标系下的覆盖
-
-    void Add(float x, float y) {                             // 单样本累加
-        if (x < 0 || y < 0 || x >= 32.0f || y >= 32.0f) return;
-        uint32_t ix = (uint32_t)(x * kSS), iy = (uint32_t)(y * kSS);
-        if (cov_[(size_t)iy * kN + ix] < 1.0f) cov_[(size_t)iy * kN + ix] += 1.0f;
-    }
-    void FillTri(Vec2 a, Vec2 b, Vec2 c) {                   // 重心覆盖（逐样本判定）
-        float minX = std::max(0.0f, std::min({a.x, b.x, c.x}));
-        float maxX = std::min(32.0f, std::max({a.x, b.x, c.x}));
-        float minY = std::max(0.0f, std::min({a.y, b.y, c.y}));
-        float maxY = std::min(32.0f, std::max({a.y, b.y, c.y}));
-        for (float y = minY; y < maxY; y += 0.25f)
-            for (float x = minX; x < maxX; x += 0.25f) {
-                const float px = x + 0.125f, py = y + 0.125f;
-                const bool s0 = (b.x - a.x) * (py - a.y) - (b.y - a.y) * (px - a.x) >= 0;
-                const bool s1 = (c.x - b.x) * (py - b.y) - (c.y - b.y) * (px - b.x) >= 0;
-                const bool s2 = (a.x - c.x) * (py - c.y) - (a.y - c.y) * (px - c.x) >= 0;
-                if (s0 == s1 && s1 == s2) Add(px, py);
-            }
-    }
-    void FillRect(float x0, float y0, float x1, float y1) {
-        for (float y = std::max(0.0f, y0); y < std::min(32.0f, y1); y += 0.25f)
-            for (float x = std::max(0.0f, x0); x < std::min(32.0f, x1); x += 0.25f)
-                Add(x + 0.125f, y + 0.125f);
-    }
-    void StrokeRect(float x0, float y0, float x1, float y1, float w) {
-        FillRect(x0, y0, x1, y0 + w);
-        FillRect(x0, y1 - w, x1, y1);
-        FillRect(x0, y0, x0 + w, y1);
-        FillRect(x1 - w, y0, x1, y1);
-    }
-    void StrokeLine(Vec2 a, Vec2 b, float w) {               // 点到线段距离 ≤ w/2
-        const float minX = std::max(0.0f, std::min(a.x, b.x) - w);
-        const float maxX = std::min(32.0f, std::max(a.x, b.x) + w);
-        const float minY = std::max(0.0f, std::min(a.y, b.y) - w);
-        const float maxY = std::min(32.0f, std::max(a.y, b.y) + w);
-        const Vec2 d{b.x - a.x, b.y - a.y};
-        const float len2 = d.x * d.x + d.y * d.y;
-        for (float y = minY; y < maxY; y += 0.25f)
-            for (float x = minX; x < maxX; x += 0.25f) {
-                const float px = x + 0.125f, py = y + 0.125f;
-                float t = len2 > 0 ? ((px - a.x) * d.x + (py - a.y) * d.y) / len2 : 0.0f;
-                t = std::clamp(t, 0.0f, 1.0f);
-                const float cx = a.x + d.x * t, cy = a.y + d.y * t;
-                const float dx = px - cx, dy = py - cy;
-                if (dx * dx + dy * dy <= w * w * 0.25f) Add(px, py);
-            }
-    }
-    void StrokeArc(Vec2 c, float r, float a0, float a1, float w) {
-        for (float y = std::max(0.0f, c.y - r - w); y < std::min(32.0f, c.y + r + w); y += 0.25f)
-            for (float x = std::max(0.0f, c.x - r - w); x < std::min(32.0f, c.x + r + w);
-                 x += 0.25f) {
-                const float px = x + 0.125f, py = y + 0.125f;
-                const float dx = px - c.x, dy = py - c.y;
-                const float dist = std::sqrt(dx * dx + dy * dy);
-                if (std::fabs(dist - r) > w * 0.5f) continue;
-                float ang = std::atan2(dy, dx);
-                if (ang < 0) ang += math::kTau;
-                const float A0 = std::fmin(a0, a1), A1 = std::fmax(a0, a1);
-                if (ang >= A0 && ang <= A1) Add(px, py);
-            }
-    }
-    void FillCircle(Vec2 c, float r) { StrokeArc(c, r, 0.0f, math::kTau, r * 2.0f); }
-};
-} // namespace
-
+// M15 批④（ADR-030 K3）：图标源 = 原型 ui.mjs ICONS（16 栅格 / 1.5 描边），
+// 自写光栅化器（Tooling/IconRaster.h，批④a 验收）烘 64px 覆盖率页；
+// 槽位 = IconKind 枚举序，白形状 + alpha 覆盖 → ImGui::Image tint 染主题色。
 rhi::Texture ProceduralAtlas::BuildIconPage(rhi::Device& device) {
-    // 覆盖缓冲 16×64KB → 堆分配（栈上放不下）
-    auto cv = std::make_unique<IconCanvas[]>(kIconCount);
-    // 坐标系 32px，白形状（下面每枚一段；传输/工具/实体/资产四组）
-    { // Play ▶
-        IconCanvas& c = cv[(int)IconKind::Play];
-        c.FillTri({10, 6}, {10, 26}, {26, 16});
-    }
-    { // Pause ‖
-        IconCanvas& c = cv[(int)IconKind::Pause];
-        c.FillRect(9, 7, 14.5f, 25);
-        c.FillRect(17.5f, 7, 23, 25);
-    }
-    { // Step |▶
-        IconCanvas& c = cv[(int)IconKind::Step];
-        c.FillRect(7, 7, 11, 25);
-        c.FillTri({14, 7}, {14, 25}, {25, 16});
-    }
-    { // Stop ■
-        IconCanvas& c = cv[(int)IconKind::Stop];
-        c.FillRect(8, 8, 24, 24);
-    }
-    { // Move ✥（十字 + 四端箭头）
-        IconCanvas& c = cv[(int)IconKind::Move];
-        c.StrokeLine({16, 5}, {16, 27}, 2.4f);
-        c.StrokeLine({5, 16}, {27, 16}, 2.4f);
-        c.FillTri({12.5f, 6}, {19.5f, 6}, {16, 2.5f});
-        c.FillTri({12.5f, 26}, {19.5f, 26}, {16, 29.5f});
-        c.FillTri({6, 12.5f}, {6, 19.5f}, {2.5f, 16});
-        c.FillTri({26, 12.5f}, {26, 19.5f}, {29.5f, 16});
-    }
-    { // Rotate ↻（弧 + 箭头）
-        IconCanvas& c = cv[(int)IconKind::Rotate];
-        c.StrokeArc({16, 17}, 9, math::kTau * 0.08f, math::kTau * 0.80f, 2.4f);
-        c.FillTri({21, 4}, {27.5f, 9}, {20.5f, 11.5f});
-    }
-    { // Scale ⤡（对角线 + 端箭头 + 角标）
-        IconCanvas& c = cv[(int)IconKind::Scale];
-        c.StrokeLine({7, 25}, {24, 8}, 2.4f);
-        c.FillTri({18, 5.5f}, {26.5f, 5.5f}, {26.5f, 14});
-        c.StrokeLine({5, 19}, {5, 27}, 2.2f);
-        c.StrokeLine({5, 27}, {13, 27}, 2.2f);
-    }
-    { // Grid #（井字网格）
-        IconCanvas& c = cv[(int)IconKind::Grid];
-        c.StrokeLine({11, 6}, {11, 26}, 2.0f);
-        c.StrokeLine({21, 6}, {21, 26}, 2.0f);
-        c.StrokeLine({6, 11}, {26, 11}, 2.0f);
-        c.StrokeLine({6, 21}, {26, 21}, 2.0f);
-    }
-    { // Entity ◇（空实体）
-        IconCanvas& c = cv[(int)IconKind::Entity];
-        c.StrokeLine({16, 5}, {27, 16}, 2.2f);
-        c.StrokeLine({27, 16}, {16, 27}, 2.2f);
-        c.StrokeLine({16, 27}, {5, 16}, 2.2f);
-        c.StrokeLine({5, 16}, {16, 5}, 2.2f);
-    }
-    { // Sprite ■（精灵实体 = 实心四边形）
-        IconCanvas& c = cv[(int)IconKind::Sprite];
-        c.FillRect(9, 9, 23, 23);
-    }
-    { // Camera ▣▶（机身 + 镜头楔）
-        IconCanvas& c = cv[(int)IconKind::Camera];
-        c.StrokeRect(5, 10, 21, 25, 2.2f);
-        c.FillTri({21, 14.5f}, {27, 11.5f}, {27, 23.5f});
-    }
-    { // Script ≣（带脚本实体 = 文档 + 行）
-        IconCanvas& c = cv[(int)IconKind::Script];
-        c.StrokeRect(7, 4, 25, 28, 2.0f);
-        c.StrokeLine({11, 11}, {21, 11}, 2.2f);
-        c.StrokeLine({11, 16.5f}, {21, 16.5f}, 2.2f);
-        c.StrokeLine({11, 22}, {17, 22}, 2.2f);
-    }
-    { // AssetSprite ⛰（图片：框 + 山 + 日）
-        IconCanvas& c = cv[(int)IconKind::AssetSprite];
-        c.StrokeRect(5, 6, 27, 26, 2.2f);
-        c.FillTri({8, 23}, {14.5f, 13}, {21, 23});
-        c.FillCircle({21.5f, 12}, 2.4f);
-    }
-    { // AssetPrefab ❐（叠层方块 = 组合体）
-        IconCanvas& c = cv[(int)IconKind::AssetPrefab];
-        c.StrokeRect(5, 12, 19, 27, 2.2f);
-        c.StrokeRect(12, 5, 26, 20, 2.2f);
-    }
-    { // AssetScript ‹›（代码文档 = 折角 + 书名号）
-        IconCanvas& c = cv[(int)IconKind::AssetScript];
-        c.StrokeRect(7, 4, 25, 28, 2.0f);
-        c.FillTri({19, 4}, {25, 4}, {25, 10}); // 折角
-        c.StrokeLine({13, 13}, {10.5f, 16.5f}, 2.0f);
-        c.StrokeLine({10.5f, 16.5f}, {13, 20}, 2.0f);
-        c.StrokeLine({18, 13}, {20.5f, 16.5f}, 2.0f);
-        c.StrokeLine({20.5f, 16.5f}, {18, 20}, 2.0f);
-    }
-    { // AssetGeneric ▭（通用资产 = 空文档）
-        IconCanvas& c = cv[(int)IconKind::AssetGeneric];
-        c.StrokeRect(7, 4, 25, 28, 2.0f);
-        c.StrokeLine({11, 10}, {21, 10}, 2.0f);
-    }
-    { // AssetRml ▭⌒（UI 文档 = 窗口页：框 + 标题栏 + 圆点钮；批③b）
-        IconCanvas& c = cv[(int)IconKind::AssetRml];
-        c.StrokeRect(5, 6, 27, 26, 2.2f);
-        c.StrokeLine({5, 12.5f}, {27, 12.5f}, 2.2f); // 标题栏分隔
-        c.FillCircle({9.5f, 9.2f}, 1.7f);            // 窗口钮
-    }
-    { // AssetRcss ▭≡（样式表 = 文档 + 阶梯行 + 尾点；批③b）
-        IconCanvas& c = cv[(int)IconKind::AssetRcss];
-        c.StrokeRect(7, 4, 25, 28, 2.0f);
-        c.StrokeLine({11, 12}, {21, 12}, 2.0f);
-        c.StrokeLine({11, 17.5f}, {17, 17.5f}, 2.0f);
-        c.StrokeLine({11, 23}, {13.5f, 23}, 2.0f);
-        c.FillCircle({19, 23}, 1.6f); // 行尾选点
-    }
-    { // AssetAudio ◩∿（音频 = 扬声器锥 + 两道声波；M6c 批①）
-        IconCanvas& c = cv[(int)IconKind::AssetAudio];
-        c.FillTri({8, 13}, {8, 21}, {13.5f, 17.0f}); // 箱体
-        c.StrokeRect(5, 13, 8, 21, 2.0f);
-        c.StrokeLine({17, 12}, {21.5f, 8.5f}, 2.0f);  // 声波一
-        c.StrokeLine({21.5f, 8.5f}, {25, 12}, 2.0f);
-        c.StrokeLine({19, 19}, {23.5f, 15.5f}, 2.0f); // 声波二
-        c.StrokeLine({23.5f, 15.5f}, {27, 19}, 2.0f);
-    }
-    { // Cursor ↖（Select 工具 = 经典箭头光标 + 尾翼）
-        IconCanvas& c = cv[(int)IconKind::Cursor];
-        c.FillTri({9, 4}, {9, 25}, {15.5f, 18.5f});
-        c.FillTri({13, 18}, {22.5f, 22.5f}, {17.5f, 24.5f});
-        c.FillTri({13, 18}, {17.5f, 24.5f}, {12.5f, 21.5f});
-    }
-    { // Magnet U（拖拽吸附 = 马蹄磁铁，开口向上）
-        IconCanvas& c = cv[(int)IconKind::Magnet];
-        c.StrokeArc({16, 13}, 8, 0.0f, 3.14159265f, 5.0f); // 底部半圆
-        c.StrokeLine({8, 13}, {8, 5}, 5.0f);
-        c.StrokeLine({24, 13}, {24, 5}, 5.0f);
-        c.FillRect(5.5f, 3, 10.5f, 8);  // 极靴（加深两臂端头）
-        c.FillRect(21.5f, 3, 26.5f, 8);
-    }
-    { // Add ＋（列表行"新建"）
-        IconCanvas& c = cv[(int)IconKind::Add];
-        c.FillRect(6, 14, 26, 18);
-        c.FillRect(14, 6, 18, 26);
-    }
-    { // Duplicate ⧉（前实后虚两个错位矩形）
-        IconCanvas& c = cv[(int)IconKind::Duplicate];
-        c.StrokeRect(4, 10, 20, 26, 2.6f); // 后块（描边）
-        c.FillRect(11, 3, 27, 19);         // 前块（实心，盖住后块一角）
-    }
-    { // Delete ×（两道粗对角线）
-        IconCanvas& c = cv[(int)IconKind::Delete];
-        c.StrokeLine({8, 8}, {24, 24}, 4.5f);
-        c.StrokeLine({24, 8}, {8, 24}, 4.5f);
-    }
-    { // Rename ✎（铅笔 = 斜杆 + 笔尖三角 + 笔尾横杠）
-        IconCanvas& c = cv[(int)IconKind::Rename];
-        c.StrokeLine({7, 25}, {22, 10}, 4.2f);        // 笔杆
-        c.FillTri({4, 28}, {10, 28}, {7, 21});        // 笔尖（斜切三角）
-        c.StrokeLine({19, 5}, {26, 12}, 4.2f);        // 笔尾橡皮头
-    }
-    { // Search 🔍（圆 + 斜柄）
-        IconCanvas& c = cv[(int)IconKind::Search];
-        c.StrokeArc({13, 13}, 7.5f, 0.0f, math::kTau, 3.4f);
-        c.StrokeLine({18.5f, 18.5f}, {27, 27}, 4.2f);
-    }
-    // ---- M11（ADR-024 D17）：资源面板 / 文件对话框。16px 显示位为主 → 描边 2.2–3.0
-    //（32 网格）；线性画法，对齐 SVG 原型的图标语言。
-    { // Sidebar ▤（面板 + 左栏分隔 = 目录树开关）
-        IconCanvas& c = cv[(int)IconKind::Sidebar];
-        c.StrokeRect(5, 6, 27, 26, 2.2f);
-        c.FillRect(13, 6, 15.2f, 26);
-    }
-    { // Back ‹（后退；前进 = 水平镜像）
-        IconCanvas& c = cv[(int)IconKind::Back];
-        c.StrokeLine({19, 7}, {10, 16}, 3.0f);
-        c.StrokeLine({10, 16}, {19, 25}, 3.0f);
-    }
-    { // UpDir ↑（上级目录）
-        IconCanvas& c = cv[(int)IconKind::UpDir];
-        c.StrokeLine({16, 25}, {16, 8}, 2.8f);
-        c.StrokeLine({9.5f, 14.5f}, {16, 8}, 2.8f);
-        c.StrokeLine({16, 8}, {22.5f, 14.5f}, 2.8f);
-    }
-    { // ChevronRight ›（树节点折叠 / 下拉箭头）
-        IconCanvas& c = cv[(int)IconKind::ChevronRight];
-        c.StrokeLine({12, 7}, {21, 16}, 3.0f);
-        c.StrokeLine({21, 16}, {12, 25}, 3.0f);
-    }
-    { // ChevronDown ⌄（树节点展开 / 下拉箭头）
-        IconCanvas& c = cv[(int)IconKind::ChevronDown];
-        c.StrokeLine({7, 12}, {16, 21}, 3.0f);
-        c.StrokeLine({16, 21}, {25, 12}, 3.0f);
-    }
-    { // Folder ▭（标签 + 箱体，轮廓）
-        IconCanvas& c = cv[(int)IconKind::Folder];
-        c.StrokeLine({5, 9}, {12, 9}, 2.4f);
-        c.StrokeLine({12, 9}, {14.5f, 12}, 2.4f);
-        c.StrokeLine({14.5f, 12}, {27, 12}, 2.4f);
-        c.StrokeLine({27, 12}, {27, 26}, 2.4f);
-        c.StrokeLine({27, 26}, {5, 26}, 2.4f);
-        c.StrokeLine({5, 26}, {5, 9}, 2.4f);
-    }
-    { // FolderOpen ▭（后板 + 斜口前板）
-        IconCanvas& c = cv[(int)IconKind::FolderOpen];
-        c.StrokeLine({7, 7}, {13, 7}, 2.2f);
-        c.StrokeLine({13, 7}, {15.5f, 10}, 2.2f);
-        c.StrokeLine({15.5f, 10}, {27, 10}, 2.2f);
-        c.StrokeLine({27, 10}, {27, 15}, 2.2f);
-        c.StrokeLine({7, 7}, {7, 14}, 2.2f);
-        c.StrokeLine({4, 26}, {9, 16}, 2.2f);
-        c.StrokeLine({9, 16}, {28, 16}, 2.2f);
-        c.StrokeLine({28, 16}, {23, 26}, 2.2f);
-        c.StrokeLine({23, 26}, {4, 26}, 2.2f);
-    }
-    { // ViewGrid ▦（2×2 方格 = 网格视图）
-        IconCanvas& c = cv[(int)IconKind::ViewGrid];
-        c.StrokeRect(5, 5, 14.5f, 14.5f, 2.4f);
-        c.StrokeRect(17.5f, 5, 27, 14.5f, 2.4f);
-        c.StrokeRect(5, 17.5f, 14.5f, 27, 2.4f);
-        c.StrokeRect(17.5f, 17.5f, 27, 27, 2.4f);
-    }
-    { // ListView ≣（三行：圆点 + 横线 = 列表视图）
-        IconCanvas& c = cv[(int)IconKind::ListView];
-        for (const float y : {8.0f, 16.0f, 24.0f}) {
-            c.FillCircle({7, y}, 2.0f);
-            c.StrokeLine({12, y}, {26, y}, 2.6f);
-        }
-    }
-    { // Star ★（收藏；实心——未收藏位不画或染灰）
-        IconCanvas& c = cv[(int)IconKind::Star];
-        constexpr int kPts = 10;
-        Vec2 p[kPts];
-        for (int i = 0; i < kPts; ++i) {
-            const float r = (i % 2 == 0) ? 12.0f : 5.2f;
-            const float a = -math::kTau * 0.25f + math::kTau * (float)i / (float)kPts;
-            p[i] = {16.0f + r * std::cos(a), 17.0f + r * std::sin(a)};
-        }
-        for (int i = 0; i < kPts; ++i) c.FillTri({16, 17}, p[i], p[(i + 1) % kPts]);
-    }
-    { // Check ✓（下拉选中项）
-        IconCanvas& c = cv[(int)IconKind::Check];
-        c.StrokeLine({8, 17}, {13.5f, 22.5f}, 3.0f);
-        c.StrokeLine({13.5f, 22.5f}, {24, 10}, 3.0f);
-    }
-    { // Filter ▽（漏斗 = 筛选开关）
-        IconCanvas& c = cv[(int)IconKind::Filter];
-        c.StrokeLine({6, 7}, {26, 7}, 2.2f);
-        c.StrokeLine({26, 7}, {19, 16}, 2.2f);
-        c.StrokeLine({19, 16}, {19, 25}, 2.2f);
-        c.StrokeLine({19, 25}, {13, 22}, 2.2f);
-        c.StrokeLine({13, 22}, {13, 16}, 2.2f);
-        c.StrokeLine({13, 16}, {6, 7}, 2.2f);
-    }
-    { // Sort ⇅（上/下箭头 = 排序菜单）
-        IconCanvas& c = cv[(int)IconKind::Sort];
-        c.StrokeLine({11, 25}, {11, 8}, 2.6f);
-        c.StrokeLine({6.5f, 12.5f}, {11, 8}, 2.6f);
-        c.StrokeLine({11, 8}, {15.5f, 12.5f}, 2.6f);
-        c.StrokeLine({21, 7}, {21, 24}, 2.6f);
-        c.StrokeLine({16.5f, 19.5f}, {21, 24}, 2.6f);
-        c.StrokeLine({21, 24}, {25.5f, 19.5f}, 2.6f);
-    }
-    { // Home ⌂（快捷位置：主目录）
-        IconCanvas& c = cv[(int)IconKind::Home];
-        c.StrokeLine({5, 16}, {16, 6}, 2.2f);
-        c.StrokeLine({16, 6}, {27, 16}, 2.2f);
-        c.StrokeLine({8, 14}, {8, 27}, 2.2f);
-        c.StrokeLine({8, 27}, {24, 27}, 2.2f);
-        c.StrokeLine({24, 27}, {24, 14}, 2.2f);
-    }
-    { // Import ⤓（下箭头 + 托盘 = 导入）
-        IconCanvas& c = cv[(int)IconKind::Import];
-        c.StrokeLine({16, 5}, {16, 20}, 2.8f);
-        c.StrokeLine({10.5f, 14.5f}, {16, 20}, 2.8f);
-        c.StrokeLine({16, 20}, {21.5f, 14.5f}, 2.8f);
-        c.StrokeLine({6, 22}, {6, 27}, 2.6f);
-        c.StrokeLine({6, 27}, {26, 27}, 2.6f);
-        c.StrokeLine({26, 27}, {26, 22}, 2.6f);
-    }
-    { // Trash 🗑（盖 + 桶身 + 两道棱 = 删除）
-        IconCanvas& c = cv[(int)IconKind::Trash];
-        c.StrokeLine({7, 9}, {25, 9}, 2.2f);
-        c.StrokeLine({13, 9}, {13, 6}, 2.2f);
-        c.StrokeLine({13, 6}, {19, 6}, 2.2f);
-        c.StrokeLine({19, 6}, {19, 9}, 2.2f);
-        c.StrokeRect(9, 9, 23, 27, 2.2f);
-        c.StrokeLine({13, 14}, {13, 22}, 1.8f);
-        c.StrokeLine({19, 14}, {19, 22}, 1.8f);
-    }
-    { // FolderAdd ▭＋（文件夹 + 加号 = 新建文件夹；文件对话框导航条）
-        IconCanvas& c = cv[(int)IconKind::FolderAdd];
-        c.StrokeLine({4, 8}, {10, 8}, 2.2f);
-        c.StrokeLine({10, 8}, {12.5f, 11}, 2.2f);
-        c.StrokeLine({12.5f, 11}, {21, 11}, 2.2f);
-        c.StrokeLine({21, 11}, {21, 15}, 2.2f);
-        c.StrokeLine({4, 8}, {4, 22}, 2.2f);
-        c.StrokeLine({4, 22}, {15, 22}, 2.2f);
-        c.StrokeLine({24, 17}, {24, 28}, 2.6f);
-        c.StrokeLine({18.5f, 22.5f}, {29.5f, 22.5f}, 2.6f);
-    }
-    { // EyeOff ◉⁄（上下眼睑 + 瞳 + 斜杠 = 显示隐藏文件开关）
-        IconCanvas& c = cv[(int)IconKind::EyeOff];
-        c.StrokeArc({16, 26}, 14.87f, math::kTau * 0.614f, math::kTau * 0.886f, 2.4f); // 上眼睑
-        c.StrokeArc({16, 6}, 14.87f, math::kTau * 0.114f, math::kTau * 0.386f, 2.4f);  // 下眼睑
-        c.FillCircle({16, 16}, 3.2f);
-        c.StrokeLine({6, 27}, {26, 5}, 2.6f);
-    }
-    { // Clock ◷（表盘 + 时针分针 = 最近访问）
-        IconCanvas& c = cv[(int)IconKind::Clock];
-        c.StrokeArc({16, 16}, 10.5f, 0.0f, math::kTau, 2.6f);
-        c.StrokeLine({16, 16}, {16, 9.5f}, 2.4f);
-        c.StrokeLine({16, 16}, {21, 18.5f}, 2.4f);
-    }
-    { // AssetClip ▭▦（文档 + 片门齿孔 + 内框 = 动画剪辑）
-        IconCanvas& c = cv[(int)IconKind::AssetClip];
-        c.StrokeRect(7, 4, 25, 28, 2.0f);
-        c.StrokeRect(12, 9, 20, 23, 1.8f);
-        for (const float y : {7.0f, 13.5f, 20.0f}) {
-            c.FillRect(9, y, 11, y + 3);
-            c.FillRect(21, y, 23, y + 3);
-        }
-    }
-    { // AssetAnimSet ▭▯▮（三级错位帧 + 播放三角 = 动画集）
-        IconCanvas& c = cv[(int)IconKind::AssetAnimSet];
-        c.StrokeRect(5, 10, 18, 26, 2.0f);
-        c.StrokeRect(8, 6.5f, 22, 24, 2.0f);
-        c.StrokeRect(11, 3, 27, 22, 2.2f);
-        c.FillTri({16, 7.5f}, {16, 17.5f}, {24, 12.5f});
-    }
-    { // AssetController ○→○（两节点 + 转移箭头 = 状态机）
-        IconCanvas& c = cv[(int)IconKind::AssetController];
-        c.StrokeArc({10, 10}, 5.5f, 0.0f, math::kTau, 2.4f);
-        c.StrokeArc({22, 22}, 5.5f, 0.0f, math::kTau, 2.4f);
-        c.StrokeLine({14, 14}, {18, 18}, 2.4f);
-        c.FillTri({15.5f, 17.5f}, {22.5f, 22.5f}, {17.5f, 24.5f});
-    }
-    { // AssetTable ▦（外框 + 十字内线 = 数据表）
-        IconCanvas& c = cv[(int)IconKind::AssetTable];
-        c.StrokeRect(5, 7, 27, 25, 2.2f);
-        c.StrokeLine({16, 7}, {16, 25}, 1.8f);
-        c.StrokeLine({5, 13}, {27, 13}, 1.8f);
-        c.StrokeLine({5, 19}, {27, 19}, 1.8f);
-    }
-    { // AssetTileset ◇◇（菱形瓦片 2×2 等距拼 = 瓦片集）
-        IconCanvas& c = cv[(int)IconKind::AssetTileset];
-        const auto diamond = [&c](float cx, float cy, float r) {
-            c.StrokeLine({cx, cy - r}, {cx + r, cy}, 1.8f);
-            c.StrokeLine({cx + r, cy}, {cx, cy + r}, 1.8f);
-            c.StrokeLine({cx, cy + r}, {cx - r, cy}, 1.8f);
-            c.StrokeLine({cx - r, cy}, {cx, cy - r}, 1.8f);
-        };
-        diamond(16, 10, 6);
-        diamond(9, 18, 6);
-        diamond(23, 18, 6);
-        diamond(16, 26, 6);
-    }
-    { // AssetFont A（大写 A = 字体）
-        IconCanvas& c = cv[(int)IconKind::AssetFont];
-        c.StrokeLine({9, 26}, {16, 6}, 2.8f);
-        c.StrokeLine({16, 6}, {23, 26}, 2.8f);
-        c.StrokeLine({12, 18}, {20, 18}, 2.6f);
-    }
-    { // AssetScene ▭▮（场记板：板身 + 斜纹顶条 = 场景文件）
-        IconCanvas& c = cv[(int)IconKind::AssetScene];
-        c.StrokeRect(6, 12, 26, 26, 2.2f);
-        c.StrokeLine({6, 6}, {26, 6}, 2.2f);
-        c.StrokeLine({6, 6}, {6, 12}, 2.2f);
-        c.StrokeLine({26, 6}, {26, 12}, 2.2f);
-        c.StrokeLine({11, 6}, {13, 12}, 1.8f);
-        c.StrokeLine({17, 6}, {19, 12}, 1.8f);
-        c.StrokeLine({23, 6}, {25, 12}, 1.8f);
-    }
-
-    // 覆盖缓冲 → 白 RGBA（4×4 box 降采样）
+    const auto t0 = std::chrono::steady_clock::now();
     constexpr uint32_t n = kIconCount, px = ProceduralAtlas::kIconPx;
     std::vector<uint8_t> out((size_t)n * px * px * 4, 0);
-    for (uint32_t i = 0; i < n; ++i)
+    uint32_t failed = 0;
+    for (uint32_t i = 0; i < n; ++i) {
+        const char* key = IconKey((IconKind)i);
+        const char* markup = IconMarkup((IconKind)i);
+        iconraster::Mask mask;
+        std::string err;
+        if (!markup || !iconraster::RenderMarkup(markup, kIconStrokeWidth, (int)px,
+                                                 kIconSupersample, mask, err)) {
+            ++failed;
+            LEMON_ERROR("editor icon #%u ('%s') failed: %s", i, key ? key : "?", err.c_str());
+            continue;
+        }
         for (uint32_t y = 0; y < px; ++y)
             for (uint32_t x = 0; x < px; ++x) {
-                float acc = 0;
-                for (uint32_t sy = 0; sy < IconCanvas::kSS; ++sy)
-                    for (uint32_t sx = 0; sx < IconCanvas::kSS; ++sx)
-                        acc += cv[i].cov_[((size_t)y * IconCanvas::kSS + sy) * IconCanvas::kN +
-                                          x * IconCanvas::kSS + sx];
-                const uint8_t a = (uint8_t)std::lround(std::min(acc, 16.0f) / 16.0f * 255.0f);
                 uint8_t* q = &out[(((size_t)y * n + i) * px + x) * 4];
                 q[0] = q[1] = q[2] = 255;
-                q[3] = a;
+                q[3] = mask.a[(size_t)y * px + x];
             }
+    }
+    const double ms = std::chrono::duration<double, std::milli>(
+                          std::chrono::steady_clock::now() - t0)
+                          .count();
+    LEMON_LOG("editor icons: n=%u px=%u baked=%.1fms failed=%u", n, px, ms, failed);
     rhi::Texture tex = device.CreateTexture(
         {.width = n * px, .height = px, .debugName = "editorIcons"});
     device.UploadTexture(tex, out.data(), out.size());

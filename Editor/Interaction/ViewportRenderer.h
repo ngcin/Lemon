@@ -25,35 +25,12 @@
 #include "Renderer/RHI.h"
 #include "Renderer/SceneExtractor.h" // extractor_（M7a 批③ 下沉引擎件）
 #include "Renderer/SpriteBatcher.h"
+#include "Tooling/IconKind.h" // IconKind / kIconCount / 烘焙口径（M15 批④）
 
 namespace lemon::editor {
 
 class ImGuiBackend;
 class EditorContext;
-
-/// UI 图标集（M4.7b 决议 D1：自绘最小集，程序化形状页，零新依赖）。
-/// 形状页 = 图集槽 2 的 N×32 页（每枚 32px 槽，N = 枚数），白色形状 → ImGui::Image 染色。
-enum class IconKind : uint8_t {
-    Play = 0, Pause, Step, Stop,       // 传输控制
-    Move, Rotate, Scale, Grid,         // 变换工具
-    Entity, Sprite, Camera, Script,    // 实体类型（Hierarchy 行前）
-    AssetSprite, AssetPrefab, AssetScript, AssetGeneric, // 资产类型
-    AssetRml, AssetRcss,               // UI 文档/样式表（M6b 批③b，ADR-014）
-    AssetAudio,                        // 音频源（M6c 批①，ADR-015：扬声器 + 声波）
-    Cursor,                            // Select 工具（Godot 式选择模式）
-    Magnet,                            // 拖拽吸附开关（Godot 磁铁语义）
-    Add, Duplicate, Delete, Rename, Search, // 列表行操作（动画工作台 v3.1 左列图标化）
-    // ---- M11（ADR-024 D17）：资源面板 / 文件对话框的导航、文件夹与类型字形 ----
-    Sidebar, Back, UpDir, ChevronRight, ChevronDown, // 导航条 / 目录树（前进 = Back 镜像）
-    Folder, FolderOpen,                              // 文件夹（树行 / 卡片 / 侧栏）
-    ViewGrid, ListView,                              // 视图切换
-    Star, Check, Filter, Sort, Home, Import, Trash,  // 工具条 / 操作栏 / 侧栏（刷新 = Rotate）
-    FolderAdd, EyeOff, Clock,                        // 文件对话框（M11 批⑤）：新建文件夹 / 隐藏文件 / 最近
-    AssetClip, AssetAnimSet, AssetController, AssetTable, // 类型字形（此前共用通用件）
-    AssetTileset, AssetFont, AssetScene,
-    Count
-};
-inline constexpr uint32_t kIconCount = (uint32_t)IconKind::Count;
 
 /// overlay 特征色（SceneView overlay 推送与 EditorApp 冒烟像素断言共用——改值自动同步）
 namespace overlay {
@@ -94,12 +71,12 @@ using renderer::SpritePacket;
 using GameUiLayerFn = std::function<void(rhi::CommandList&, uint32_t, uint32_t)>;
 
 /// 程序化测试图集：8×64px 调色板（0=白 overlay 染色底纹，1..7 彩色）+ ASCII 字体页
-/// + 16×32px 图标形状页（M4.7b；白形状 → UI 染色）
+/// + 55×64px 图标形状页（M15 批④：原型 SVG 路径自写光栅化；白形状 → UI 染色）
 class ProceduralAtlas {
 public:
     static constexpr uint32_t kPaletteSprites = 8;
     static constexpr uint32_t kCellPx = 64;
-    static constexpr uint32_t kIconPx = 32; // 形状页图标边长
+    static constexpr uint32_t kIconPx = ::lemon::editor::kIconPx; // 形状页图标边长
 
     void Build(rhi::Device& device); // 页纹理 + 采样器 + 图集槽 0 / 字体槽 1 / 图标槽 2
     /// #95：换项目 Reset+Build 前释放旧代活体纹理（字体页经 registry 取回）；
@@ -111,7 +88,7 @@ public:
     uint32_t WhiteSprite() const { return whiteId_; } // overlay 染色底纹（Build 时登记）
     rhi::Texture Page() const { return page_; }       // 调色板页（AssetBrowser 图标源）
     rhi::Texture IconPage() const { return iconPage_; } // 形状页（UI 图标源）
-    /// 图标 uv 子区（ImGui::Image 用；页 16 槽行优先）
+    /// 图标 uv 子区（ImGui::Image 用；单横条、槽位 = IconKind 枚举序）
     void IconUV(IconKind k, float& u0, float& v0, float& u1, float& v1) const;
 
 private:
@@ -121,7 +98,7 @@ private:
     rhi::Texture iconPage_{};
     rhi::Sampler linear_{}, point_{};
     uint32_t whiteId_ = 1; // spriteId 1 起始（Atlas 句柄约定；0 无效）
-    rhi::Texture BuildIconPage(rhi::Device& device); // M4.7b 形状页（逐枚 32px 白形状）
+    rhi::Texture BuildIconPage(rhi::Device& device); // M15 批④：逐枚光栅化 64px 白形状
 };
 
 /// 双视口渲染器（SceneView idx=0 / GameView idx=1）

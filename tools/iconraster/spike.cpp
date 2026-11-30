@@ -1,9 +1,9 @@
 // spike.cpp —— M15 批④a 图标光栅化 spike 的夹具：
 // selftest（§4.4 16 例）/ render（ICONS 全量 + 计时 + 出图出数）/ compare（qlmanage 参考对照）/
-// fuzz（§4.5）。 依赖：标准库 + iconraster.h + stb（仅本 TU 读写 PNG）。只读
+// fuzz（§4.5）。 依赖：标准库 + IconRaster.h（Editor/Tooling）+ stb（仅本 TU 读写 PNG）。只读
 // <dir>/icons.tsv，不直接读 ui.mjs。
 
-#include "iconraster.h"
+#include "IconRaster.h"
 
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include "stb_image_write.h"

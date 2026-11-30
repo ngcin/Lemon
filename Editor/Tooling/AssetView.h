@@ -51,9 +51,7 @@ float DrawTextEllipsified(ImDrawList* dl, float x, float y, std::string_view tex
                           ImU32 col, float align = 0.0f);
 
 // -------------------------------------------------------------- 工具条控件 ----
-/// 在任意位置画图集图标（中心 + 边长；不走 ImGui 光标）
-void DrawIconAt(EditorApp& app, IconKind k, const ImVec2& center, float size, ImU32 col,
-                bool flipX = false);
+// 图标绘制统一走 Tooling/Icons.h（DrawIcon / DrawIconAt；M15 批④ 三套封装合一）
 
 /// 图标钮：透明底（active = kAccentDim），禁用 = 图标半透明、不响应；悬停提示；
 /// hook 非空 = 登记冒烟矩形（TestHooks）

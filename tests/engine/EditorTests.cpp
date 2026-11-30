@@ -89,6 +89,7 @@
 #include "Interaction/WheelZoom.h" // 滚轮缩放纯逻辑回放（2026-11-23 量纲返工）
 #include "Layers/TilemapLayerOps.h" // M12 批⑤a：图层建/删/复制/排序/重命名
 #include "Tooling/ItemModel.h" // M11 批①：条目模型（选择 / 排序 / 文件名，资源面板与对话框共用）
+#include "Tooling/IconCatalog.h" // M15 批④：IconKind ↔ 原型 ICONS 键 + 光栅化自检
 #include "ECS/AutotileRule.h"       // 47 类表生成（笔刷自动瓦夹具）
 #include "SnapshotStack.h" // M8 批⑩b：面板本地撤销栈（纯逻辑，直测）
 #include "Serialization/SceneArchive.h"
@@ -2959,6 +2960,17 @@ void TestAssetFolderOps() {
 }
 #endif
 
+#ifdef LEMON_EDITOR_CORE
+void TestIconPipeline() {
+    std::string err;
+    const bool ok = editor::IconCatalogSelfCheck(err);
+    Expect(ok, ok ? "icon catalog self-check (all kinds render)" : err.c_str());
+    for (uint32_t i = 0; i < editor::kIconCount; ++i)
+        Expect(editor::IconKey((editor::IconKind)i) != nullptr, "icon kind mapped to ICONS key");
+    Expect(editor::kIconCount == 55, "icon kind count 55 (52 + layer eye/lock/lockOpen)");
+}
+#endif
+
 void RunEditorTests() {
     TestMetaGuidRoundtrip();
     TestEditorMetaSanity();
@@ -3039,6 +3051,9 @@ void RunEditorTests() {
 #endif
 #ifdef LEMON_EDITOR_CORE
     TestAssetFolderOps();
+#endif
+#ifdef LEMON_EDITOR_CORE
+    TestIconPipeline();
 #endif
 }
 

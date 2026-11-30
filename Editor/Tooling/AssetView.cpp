@@ -59,19 +59,6 @@ namespace {
 float ScaleK() { return theme::UiScale(); }
 } // namespace
 
-void DrawIconAt(EditorApp& app, IconKind k, const ImVec2& center, float size, ImU32 col,
-                bool flipX) {
-    void* tex = app.Viewport().IconTex();
-    if (!tex) return;
-    float u0, v0, u1, v1;
-    app.Viewport().Assets().IconUV(k, u0, v0, u1, v1);
-    if (flipX) std::swap(u0, u1);
-    const float h = size * 0.5f;
-    ImGui::GetWindowDrawList()->AddImage((ImTextureID)tex, ImVec2(center.x - h, center.y - h),
-                                         ImVec2(center.x + h, center.y + h), ImVec2(u0, v0),
-                                         ImVec2(u1, v1), col);
-}
-
 bool ToolIconButton(EditorApp& app, IconKind k, const char* id, bool active, bool enabled,
                     const char* tip, const char* hook, bool flipX, const ImVec2& iconSize) {
     const ImGuiStyle& st = ImGui::GetStyle();
@@ -86,7 +73,7 @@ bool ToolIconButton(EditorApp& app, IconKind k, const char* id, bool active, boo
     if (!enabled) ImGui::EndDisabled();
     ImGui::PopStyleColor(3);
     const ImVec2 p = ImGui::GetItemRectMin(), s = ImGui::GetItemRectSize();
-    DrawIconAt(app, k, ImVec2(p.x + s.x * 0.5f, p.y + s.y * 0.5f), iconSize.x,
+    ui::DrawIconAt(app, k, ImVec2(p.x + s.x * 0.5f, p.y + s.y * 0.5f), iconSize.x,
                !enabled ? DisabledTextColor()
                         : ColorOf(active ? theme::kTextBright : theme::kText),
                flipX);
@@ -122,7 +109,7 @@ bool ToolButton(EditorApp& app, const char* label, bool enabled, const char* hoo
     const float cy = p.y + s.y * 0.5f;
     float x = p.x + st.FramePadding.x;
     if (hasIcon) {
-        DrawIconAt(app, icon, ImVec2(x + 8.0f * k, cy), 16.0f * k, col);
+        ui::DrawIconAt(app, icon, ImVec2(x + 8.0f * k, cy), 16.0f * k, col);
         x += iconW;
     }
     ImDrawList* dl = ImGui::GetWindowDrawList();
