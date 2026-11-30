@@ -41,6 +41,7 @@
 #include "EditorContext.h"
 #include "Localization/Localization.h"
 #include "Panels/BuiltInPanels.h"
+#include "Tooling/AssetView.h" // M15 批⑩：工具条行 / 13px 字号 / 空态（AV 共用件）
 #include "Tooling/Icons.h"
 #include "Tooling/TestHooks.h"
 #include "Tooling/Theme.h"
@@ -490,10 +491,25 @@ void AnimationPanel::DrawFilmstrip(EditorApp& app, bool ro, int playFrame) {
         const bool ok = FrameResolvable(db, edit_.frames[(size_t)i], sheet);
         const bool selected =
             i == selFrame_ || std::find(selSet_.begin(), selSet_.end(), i) != selSet_.end();
+        // M15 批⑩b：帧格底 = kBgDeep 填充 + 1px kBorder 描边 + 圆角 2——填充先铺底
+        //（透明像素处透出深底），描边待 AddImage 后压上（不透明帧图会盖住底框线）；
+        // 尺寸与 DrawCellImage 的交互格同源
+        {
+            void* bgTex = nullptr;
+            ImVec2 bgUv0, bgUv1;
+            float bgAspect = 1.0f;
+            CellImageParams(app, ok ? sheet : nullptr, edit_.frames[(size_t)i].cell, bgTex,
+                            bgUv0, bgUv1, bgAspect);
+            const ImVec2 c0 = ImGui::GetCursorScreenPos();
+            const ImVec2 c1(c0.x + stripEdge_, c0.y + stripEdge_ * bgAspect);
+            ImGui::GetWindowDrawList()->AddRectFilled(c0, c1,
+                                                      ImGui::GetColorU32(theme::kBgDeep), 2.0f);
+        }
         DrawCellImage(app, ok ? sheet : nullptr, edit_.frames[(size_t)i].cell, stripEdge_,
                       "##cell"); // T3-UX9b：交互帧格（拖源/拖靶/右键/点击挂得上）
         stripCellItem_ = (unsigned)ImGui::GetItemID(); // 冒烟：帧格必须是有 ID 交互件
         const ImVec2 rmin = ImGui::GetItemRectMin(), rmax = ImGui::GetItemRectMax();
+        ImGui::GetWindowDrawList()->AddRect(rmin, rmax, ImGui::GetColorU32(theme::kBorder), 2.0f);
         if (selected) // 选中描边（当前帧 = 亮色加粗，多选 = 暗色细框）
             ImGui::GetWindowDrawList()->AddRect(
                 rmin - ImVec2(1, 1), rmax + ImVec2(1, 1),
@@ -549,12 +565,14 @@ void AnimationPanel::DrawFilmstrip(EditorApp& app, bool ro, int playFrame) {
         }
         // 右键帧菜单：插入/删除/帧事件（删除主入口之一——属性行退役后此处在位）
         if (ImGui::BeginPopupContextItem("##framectx")) {
-            if (ImGui::MenuItem(tr("anim.frame.ctx_insert_before")))
+            // M15 批⑩b：菜单行内图标（插入副本 = Duplicate）
+            if (ui::MenuItemIcon(app, IconKind::Duplicate, tr("anim.frame.ctx_insert_before")))
                 InsertFrameAfter(i - 1, edit_.frames[(size_t)i]);
-            if (ImGui::MenuItem(tr("anim.frame.ctx_insert_after")))
+            if (ui::MenuItemIcon(app, IconKind::Duplicate, tr("anim.frame.ctx_insert_after")))
                 InsertFrameAfter(i, edit_.frames[(size_t)i]);
             ImGui::Separator();
-            if (ImGui::MenuItem(tr("anim.frame.ctx_delete"))) {
+            // M15 批⑩：快捷键移出文案，第二参数右对齐显示
+            if (ui::MenuItemIcon(app, IconKind::Delete, tr("anim.frame.ctx_delete"), "Del")) {
                 selFrame_ = i;
                 selSet_.clear();
                 selSet_.push_back(i);
@@ -629,7 +647,10 @@ void AnimationPanel::DrawFilmstrip(EditorApp& app, bool ro, int playFrame) {
             }
             ImGui::EndDragDropTarget();
         }
-        ImGui::TextDisabled("%02d", i);
+        { // M15 批⑩b：帧号 13px（选中 = accent，其余 = textDim；两位补零不变）
+            av::SecondaryFontScope sfs;
+            ImGui::TextColored(selected ? theme::kAccent : theme::kTextDim, "%02d", i);
+        }
         ImGui::EndGroup();
         ImGui::PopID();
         if (col >= cols) col = 0;
@@ -638,12 +659,34 @@ void AnimationPanel::DrawFilmstrip(EditorApp& app, bool ro, int playFrame) {
     ImGui::PushID("dropend");
     if (col > 0) ImGui::SameLine();
     ImGui::InvisibleButton("##z", ImVec2(stripEdge_, stripEdge_));
-    if (ImGui::IsItemHovered()) {
+    {
+        // M15 批⑩b：追加格 = 虚线框（4 实 / 4 空）+ 居中加号 16px + 「追加」13px
+        ImDrawList* dl = ImGui::GetWindowDrawList();
         const ImVec2 bmin = ImGui::GetItemRectMin(), bmax = ImGui::GetItemRectMax();
-        ImGui::GetWindowDrawList()->AddRectFilled(bmin, bmax, WithAlpha(theme::kAccentDim, 0.25f));
-        ImGui::GetWindowDrawList()->AddRect(bmin, bmax, ImGui::GetColorU32(theme::kAccentDim));
-        ImGui::SetTooltip("%s", tr("anim.frame.drop_append_hint"));
+        if (ImGui::IsItemHovered())
+            dl->AddRectFilled(bmin, bmax, WithAlpha(theme::kAccentDim, 0.25f));
+        const ImU32 dashCol = ImGui::GetColorU32(theme::kAccentDim);
+        constexpr float dash = 4.0f;
+        for (float x = bmin.x; x < bmax.x; x += dash * 2.0f) {
+            const float x1 = std::min(x + dash, bmax.x);
+            dl->AddLine(ImVec2(x, bmin.y), ImVec2(x1, bmin.y), dashCol);
+            dl->AddLine(ImVec2(x, bmax.y), ImVec2(x1, bmax.y), dashCol);
+        }
+        for (float y = bmin.y; y < bmax.y; y += dash * 2.0f) {
+            const float y1 = std::min(y + dash, bmax.y);
+            dl->AddLine(ImVec2(bmin.x, y), ImVec2(bmin.x, y1), dashCol);
+            dl->AddLine(ImVec2(bmax.x, y), ImVec2(bmax.x, y1), dashCol);
+        }
+        const ImVec2 c((bmin.x + bmax.x) * 0.5f, (bmin.y + bmax.y) * 0.5f);
+        ui::DrawIconAt(app, IconKind::Add, ImVec2(c.x, c.y - 8.0f), 16.0f,
+                       ImGui::GetColorU32(theme::kTextDim));
+        av::SecondaryFontScope sfs;
+        const char* appendLabel = tr("anim.frame.append_cell");
+        const float tw = ImGui::CalcTextSize(appendLabel).x;
+        dl->AddText(ImVec2(c.x - tw * 0.5f, c.y + 2.0f), ImGui::GetColorU32(theme::kTextDim),
+                    appendLabel);
     }
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("anim.frame.drop_append_hint"));
     if (ImGui::BeginDragDropTarget()) {
         if (const ImGuiPayload* pay = ImGui::AcceptDragDropPayload("LemonAsset")) {
             AssetDragPayload d{};
@@ -1492,10 +1535,26 @@ void AnimationPanel::DrawLeftColumn(EditorApp& app, float width, float height,
     const bool ro = app.Ctx().Playing();
     ImGui::BeginChild("##setlist", ImVec2(width, height), ImGuiChildFlags_Borders);
 
+    // M15 批⑩b：集名小标题（13px，dim）
+    {
+        av::SecondaryFontScope sfs;
+        ImGui::TextColored(theme::kTextDim, "%s", tr("anim.set.header"));
+    }
+
     // 集名（窄输入；动画 = 一段一 .clip，集存引用）。M7a 批① D6：Play 中只读
     //（BeginDisabled 包输入本体）；M25：Enter/失焦且值变 → 立即落盘——集名是
     // 集面唯一"滞留内存"的改动（结构性操作都即时存），即存后无提示丢失窗口
     // 只剩打字中的一瞬（外部重载竞争，登记可接受）。
+    {
+        // M15 批⑩b：集名行前置 16px 类型图标（垂直居中于控件行；输入框仍 -1 填满右缘）
+        const ImVec2 iconPos = ImGui::GetCursorScreenPos();
+        constexpr float iconSz = 16.0f;
+        ImGui::SetCursorScreenPos(
+            ImVec2(iconPos.x, iconPos.y + (ImGui::GetFrameHeight() - iconSz) * 0.5f));
+        ui::DrawIcon(app, IconKind::AssetAnimSet, ImVec2(iconSz, iconSz), theme::kTextDim);
+        ImGui::SameLine();
+        ImGui::SetCursorScreenPos(ImVec2(ImGui::GetCursorScreenPos().x, iconPos.y));
+    }
     ImGui::SetNextItemWidth(-1.0f);
     if (ro) ImGui::BeginDisabled();
     const bool setNameEnter = ImGui::InputTextWithHint(
@@ -1546,6 +1605,18 @@ void AnimationPanel::DrawLeftColumn(EditorApp& app, float width, float height,
         ImGui::SetTooltip("%s", tr("anim.set.remove_tooltip"));
     if (selIdx < 0) ImGui::EndDisabled();
     if (ro) ImGui::EndDisabled();
+    // M15 批⑩b：工具条行右端「N 段」计数（13px，右对齐内容右缘）
+    {
+        av::SecondaryFontScope sfs;
+        const std::string cnt =
+            trFmt("anim.set.count_fmt", {std::to_string(setEdit_.segments.size())});
+        const float tw = ImGui::CalcTextSize(cnt.c_str()).x;
+        ImGui::SameLine();
+        const float rowY = ImGui::GetCursorPosY();
+        const float right = ImGui::GetWindowContentRegionMax().x;
+        ImGui::SetCursorPos(ImVec2(std::max(right - tw, ImGui::GetCursorPosX()), rowY + 3.0f));
+        ImGui::TextColored(theme::kTextDim, "%s", cnt.c_str());
+    }
 
     // 搜索（大小写不敏感子串；建段时自动清——新动画要立刻可见）
     const auto nameContains = [](const std::string& hay, const std::string& needle) {
@@ -1556,6 +1627,16 @@ void AnimationPanel::DrawLeftColumn(EditorApp& app, float width, float height,
         std::transform(nd.begin(), nd.end(), nd.begin(), lo);
         return h.find(nd) != std::string::npos;
     };
+    {
+        // M15 批⑩b：搜索框前置 16px 图标（同集名行；提示文字与 ID 不变）
+        const ImVec2 iconPos = ImGui::GetCursorScreenPos();
+        constexpr float iconSz = 16.0f;
+        ImGui::SetCursorScreenPos(
+            ImVec2(iconPos.x, iconPos.y + (ImGui::GetFrameHeight() - iconSz) * 0.5f));
+        ui::DrawIcon(app, IconKind::Search, ImVec2(iconSz, iconSz), theme::kTextDim);
+        ImGui::SameLine();
+        ImGui::SetCursorScreenPos(ImVec2(ImGui::GetCursorScreenPos().x, iconPos.y));
+    }
     ImGui::SetNextItemWidth(-1.0f);
     ImGui::InputTextWithHint("##segfilter", tr("anim.set.search_hint"), &segFilter_);
 
@@ -1593,15 +1674,23 @@ void AnimationPanel::DrawLeftColumn(EditorApp& app, float width, float height,
             // 改动不反映，与 Godot 口径一致）。
             const SegRowInfo* ri = nullptr;
             if (!dangling) ri = &LoadSegRow(app, *c);
-            const float lh = ImGui::GetTextLineHeight();
-            const float rowH = lh * 2.0f + 7.0f;
-            const float thumb = lh * 2.0f - 3.0f;
-            if (ImGui::Selectable("##segrow", segGuid_ == sg.clipGuid, 0,
-                                  ImVec2(0.0f, rowH))) {
+            // M15 批⑩b：行几何对齐原型——行 44 / 缩略图 32 / 文字 x = 行左 + 46
+            constexpr float rowH = 44.0f;
+            constexpr float thumb = 32.0f;
+            const bool rowSel = segGuid_ == sg.clipGuid;
+            // 底色自绘（盖掉 Selectable 的方角高亮）：Header 三态置透明
+            ImGui::PushStyleColor(ImGuiCol_Header, theme::kTransparent);
+            ImGui::PushStyleColor(ImGuiCol_HeaderHovered, theme::kTransparent);
+            ImGui::PushStyleColor(ImGuiCol_HeaderActive, theme::kTransparent);
+            const bool rowClicked =
+                ImGui::Selectable("##segrow", rowSel, 0, ImVec2(0.0f, rowH));
+            ImGui::PopStyleColor(3);
+            if (rowClicked) {
                 segGuid_ = sg.clipGuid;
                 targetGuid_ = sg.clipGuid; // 右区复用 clip 编辑机制
             }
-            if (!ro && ImGui::IsItemHovered() &&
+            const bool rowHovered = ImGui::IsItemHovered();
+            if (!ro && rowHovered &&
                 ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) { // D6：双击入口守卫
                 segEditIdx_ = (int)i; // 双击 = inline 改名
                 segEditBuf_ = sg.name;
@@ -1609,13 +1698,23 @@ void AnimationPanel::DrawLeftColumn(EditorApp& app, float width, float height,
                 setErr_.clear();
             }
             const ImVec2 p0 = ImGui::GetItemRectMin();
-            const float textX = p0.x + 6.0f + thumb + 7.0f;
+            const ImVec2 p1 = ImGui::GetItemRectMax();
+            ImDrawList* dl = ImGui::GetWindowDrawList();
+            // M15 批⑩b：行底——选中 = kSelectRow 圆角 3 + 2px kAccent 左条；
+            // 未选中悬停 = kBgHover 圆角 3
+            if (rowSel) {
+                dl->AddRectFilled(p0, p1, ImGui::GetColorU32(theme::kSelectRow), 3.0f);
+                dl->AddRectFilled(p0, ImVec2(p0.x + 2.0f, p1.y),
+                                  ImGui::GetColorU32(theme::kAccent), 1.0f);
+            } else if (rowHovered) {
+                dl->AddRectFilled(p0, p1, ImGui::GetColorU32(theme::kBgHover), 3.0f);
+            }
+            const float textX = p0.x + 46.0f;
             const bool hasFirst = ri && ri->ok && ri->frames > 0;
             DrawSegRowThumb(app, hasFirst ? db.FindByGuid(ri->first.sheetGuid) : nullptr,
                             hasFirst ? ri->first.cell : 0, p0.x + 6.0f,
                             p0.y + (rowH - thumb) * 0.5f, thumb);
-            ImDrawList* dl = ImGui::GetWindowDrawList();
-            dl->AddText(ImVec2(textX, p0.y + 3.0f), ImGui::GetColorU32(ImGuiCol_Text), lab.c_str());
+            dl->AddText(ImVec2(textX, p0.y + 2.0f), ImGui::GetColorU32(ImGuiCol_Text), lab.c_str());
             std::string meta;
             if (dangling)
                 meta = tr("anim.set.row_missing");
@@ -1628,19 +1727,28 @@ void AnimationPanel::DrawLeftColumn(EditorApp& app, float width, float height,
                 std::snprintf(secs, sizeof(secs), "%.2f", (float)ri->frames / ri->fps);
                 meta = trFmt("anim.set.row_meta_fmt", {std::to_string(ri->frames), secs});
             }
-            dl->AddText(ImVec2(textX, p0.y + 5.0f + lh),
-                        ImGui::GetColorU32(ImGuiCol_TextDisabled), meta.c_str());
+            { // M15 批⑩b：元信息 13px（悬空行红字）
+                av::SecondaryFontScope sfs;
+                dl->AddText(ImVec2(textX, p0.y + 24.0f),
+                            ImGui::GetColorU32(dangling ? theme::kTextError : theme::kTextDim),
+                            meta.c_str());
+            }
+            // M15 批⑩b：选中行且集脏 → 行右缘 −10 画 kTextWarn 脏点
+            if (rowSel && setDirty_)
+                dl->AddCircleFilled(ImVec2(p1.x - 10.0f, p0.y + rowH * 0.5f), 3.0f,
+                                    ImGui::GetColorU32(theme::kTextWarn));
             if (ImGui::BeginPopupContextItem("##segctx")) {
                 if (ro) ImGui::BeginDisabled();
-                if (ImGui::MenuItem(tr("anim.set.ctx_rename"))) {
+                // M15 批⑩b：菜单行内图标（从集移除 = 就近的 Close 字形；无 Detach 枚）
+                if (ui::MenuItemIcon(app, IconKind::Rename, tr("anim.set.ctx_rename"))) {
                     segEditIdx_ = (int)i;
                     segEditBuf_ = sg.name;
                     segEditFocus_ = true;
                     setErr_.clear();
                 }
-                if (ImGui::MenuItem(tr("anim.set.ctx_remove")))
+                if (ui::MenuItemIcon(app, IconKind::Detach, tr("anim.set.ctx_remove")))
                     RemoveSegmentAt(app, i); // M24：失败回滚收口在助手内
-                if (ImGui::MenuItem(tr("anim.set.ctx_delete_file")))
+                if (ui::MenuItemIcon(app, IconKind::Delete, tr("anim.set.ctx_delete_file")))
                     DeleteSegmentFile(app, i); // M24 重排：先存集后删文件
                 if (ro) ImGui::EndDisabled();
                 ImGui::EndPopup();
@@ -1678,8 +1786,7 @@ void AnimationPanel::DrawLeftColumn(EditorApp& app, float width, float height,
         ImGui::TextColored(theme::kTextError, "%s", setErr_.c_str());
     else if (!setMsg_.empty())
         ImGui::TextColored(setOk_ ? theme::kTextOk : theme::kTextError, "%s", setMsg_.c_str());
-    else if (!ro)
-        ImGui::TextDisabled("%s", tr("anim.set.footnote"));
+    // M15 批⑩：脚注键退役（文案归用户手册）——无状态时不画占位
     if (!setErr_.empty() || !setMsg_.empty()) ImGui::PopTextWrapPos();
     ImGui::EndChild();
     if (sameLineAfter) ImGui::SameLine(); // 宽窗并排；窄窗堆叠 = 不回行
@@ -2248,13 +2355,64 @@ bool AnimationPanel::SaveAll(EditorApp& app) {
 // ------------------------------------------------------------ 右区三层 ----
 
 void AnimationPanel::DrawFrameToolbar(EditorApp& app, bool ro) {
-    // v3.1 工具条：加帧四通道下拉（空帧/从精灵表/多图/从 .clip）+ 帧操作 | 播放
-    // 传输（Play 态照常可用）| fps/循环/裸 clip 名称 | 保存（集模式 = 段+集连存）
+    // v3.1 工具条：加帧四通道下拉 + 帧操作 | fps / 循环 / 裸 clip 名称 | 保存（集模式 = 段+集连存）
+    // M15 批⑩（D3）：单行重排——添加帧▾（主按钮）· 复制帧 · 删除帧 | fps · 循环 ·（名称）… 保存（脏态强调）
     using lemon::editor::loc::tr;
-    if (ro) ImGui::BeginDisabled();
-    if (ImGui::Button(tr("anim.frame.add"))) ImGui::OpenPopup("##addframe");
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    auto col = [](const ImVec4& c) { return av::ColorOf(c); };
+    auto label13 = [](const char* s) { // 13px 行内标签，垂直居中于 26 行
+        av::SecondaryFontScope sfs;
+        ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 2.0f);
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextDisabled("%s", s);
+    };
+    constexpr float saveW = 66.0f, saveH = 24.0f;
+    // 保存键：图标 + 文字；dirty && !ro 才亮强调底 / 描边 / 脏点（只读态不亮）；ro 灰显
+    auto saveButton = [&]() {
+        ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 1.0f); // 24 高在 26 行内居中
+        const ImVec2 sp = ImGui::GetCursorScreenPos();
+        const ImVec2 sq(sp.x + saveW, sp.y + saveH);
+        ImGui::BeginDisabled(ro);
+        if (ImGui::InvisibleButton("##animsave", ImVec2(saveW, saveH))) SaveAll(app);
+        ImGui::EndDisabled();
+        const bool hover = ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled);
+        const bool emphasize = dirty_ && !ro;
+        dl->AddRectFilled(sp, sq, col(emphasize ? theme::kAccentDim : theme::kBgMid), 3.0f);
+        dl->AddRect(sp, sq, col(emphasize ? theme::kAccent : theme::kBorder), 3.0f);
+        ui::DrawIconAt(app, IconKind::Save, ImVec2(sp.x + 16.0f, sp.y + 12.0f), 16.0f,
+                       col(ro ? theme::kTextDim : theme::kText));
+        dl->AddText(ImVec2(sp.x + 28.0f, sp.y + 1.0f), col(ro ? theme::kTextDim : theme::kText),
+                    tr("common.save"));
+        if (emphasize)
+            dl->AddCircleFilled(ImVec2(sq.x - 6.0f, sp.y + 5.0f), 3.0f, col(theme::kTextWarn));
+        testhooks::Stash("anim.save", sp, sq, hover);
+        if (hover)
+            ImGui::SetTooltip("%s", setGuid_ != 0 ? tr("anim.save.tooltip_set")
+                                                  : tr("anim.save.tooltip"));
+    };
+
+    const bool wide = ImGui::GetContentRegionAvail().x >= 640.0f; // 够宽才把保存键右对齐
+    av::BeginBar(36.0f, true);
+    const float barX0 = ImGui::GetCursorPosX();
+    const float barRight = barX0 + ImGui::GetContentRegionAvail().x;
+    const float spacing = ImGui::GetStyle().ItemSpacing.x;
+    // 1) 添加帧 ▾（启用时主按钮强调色；弹层名 ##addframe 不变）
+    // M15 批⑩：文案自带「+」前缀（对照表保留值）——不再画 Add 图标，避免双加号
+    {
+        const char* label = tr("anim.frame.add");
+        if (!ro) {
+            ImGui::PushStyleColor(ImGuiCol_Button, theme::kAccentDim);
+            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, theme::kAccentDim);
+            ImGui::PushStyleColor(ImGuiCol_ButtonActive, theme::kAccent);
+        }
+        const bool open = av::ToolButton(app, label, !ro, "anim.addframe", IconKind::Count, true,
+                                         100.0f);
+        if (!ro) ImGui::PopStyleColor(3);
+        if (open) ImGui::OpenPopup("##addframe");
+    }
     if (ImGui::BeginPopup("##addframe")) {
-        if (ImGui::MenuItem(tr("anim.frame.add_empty"))) {
+        // M15 批⑩b：菜单行内图标（判断体与内部逻辑逐字不动）
+        if (ui::MenuItemIcon(app, IconKind::Add, tr("anim.frame.add_empty"))) {
             assets::ClipFrame nf{};
             if (selFrame_ >= 0 && selFrame_ < (int)edit_.frames.size())
                 nf = edit_.frames[(size_t)selFrame_];
@@ -2270,52 +2428,62 @@ void AnimationPanel::DrawFrameToolbar(EditorApp& app, bool ro) {
             InsertFrameAfter(selFrame_ >= 0 ? selFrame_ : (int)edit_.frames.size(),
                              nf); // 有选中 = 插其后；无选中 = 末尾追加（-1 是头插，勿传）
         }
-        if (ImGui::MenuItem(tr("anim.frame.add_from_sheet"))) StartSheetPick(app);
-        if (ImGui::MenuItem(tr("anim.frame.add_from_files"))) StartImageFilePick(app);
-        if (ImGui::MenuItem(tr("anim.frame.add_from_clip"))) {
+        if (ui::MenuItemIcon(app, IconKind::AssetSprite, tr("anim.frame.add_from_sheet")))
+            StartSheetPick(app);
+        if (ui::MenuItemIcon(app, IconKind::Import, tr("anim.frame.add_from_files")))
+            StartImageFilePick(app);
+        if (ui::MenuItemIcon(app, IconKind::AssetClip, tr("anim.frame.add_from_clip"))) {
             clipPickOpen_ = true;
             clipPickPending_ = true; // 边沿触发
         }
         ImGui::EndPopup();
     }
     ImGui::SameLine();
-    if (ImGui::Button(tr("common.save"))) SaveAll(app); // v3.2 提前——窄窗工具条溢出时保命键先活
-    if (ImGui::IsItemHovered())
-        ImGui::SetTooltip("%s", setGuid_ != 0 ? tr("anim.save.tooltip_set")
-                                              : tr("anim.save.tooltip"));
-    ImGui::SameLine();
-    if (ImGui::Button(tr("anim.frame.duplicate"))) DuplicateSelectedFrames();
+    if (av::ToolButton(app, tr("anim.frame.duplicate"), !ro, nullptr)) DuplicateSelectedFrames();
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("anim.frame.duplicate_tooltip"));
     ImGui::SameLine();
-    if (ImGui::Button(tr("anim.frame.delete"))) DeleteSelectedFrames();
+    if (av::ToolButton(app, tr("anim.frame.delete"), !ro, nullptr)) DeleteSelectedFrames();
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("anim.frame.delete_tooltip"));
-    if (ro) ImGui::EndDisabled();
-
+    if (!wide) { // 窄区：保存键紧随帧操作键之后（v3.2 注记：溢出时保命键先活）
+        ImGui::SameLine();
+        saveButton();
+    }
+    av::BarSeparator(); // M15 批⑩：helper 已自收尾回条行（原补的 SameLine 已删）
+    // 2) fps / 循环 /（裸 clip）名称——随 ro 灰显（语义同前）
+    label13(tr("anim.fps"));
     ImGui::SameLine();
     if (ro) ImGui::BeginDisabled();
-    ImGui::SetNextItemWidth(52);
-    if (ImGui::DragInt(tr("anim.fps"), &fpsI_, 1.0f, 1, 60)) {
+    ImGui::SetNextItemWidth(50.0f);
+    if (ImGui::DragInt("##fps", &fpsI_, 1.0f, 1, 60)) {
         dirty_ = true;
         saveMsg_.clear();
     }
     ImGui::SameLine();
-    ImGui::SetNextItemWidth(88);
+    ImGui::SetNextItemWidth(84.0f);
     const char* loopNames[] = {tr("anim.loop.once"), tr("anim.loop"), tr("anim.loop.pingpong")};
-    if (ImGui::Combo(tr("anim.loop"), &edit_.loopMode, loopNames, 3)) {
+    if (ImGui::Combo("##loop", &edit_.loopMode, loopNames, 3)) {
         dirty_ = true;
         saveMsg_.clear();
     }
-    if (ImGui::IsItemHovered())
-        ImGui::SetTooltip("%s", tr("anim.loop.tooltip"));
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("anim.loop.tooltip"));
     if (setGuid_ == 0) { // 裸 clip：名称就地编辑（集模式名称走左列改名——文件+集双写）
         ImGui::SameLine();
-        ImGui::SetNextItemWidth(110);
-        if (ImGui::InputText(tr("anim.name_label"), &edit_.name)) {
+        label13(tr("anim.name_label"));
+        ImGui::SameLine();
+        ImGui::SetNextItemWidth(80.0f);
+        if (ImGui::InputText("##clipname", &edit_.name)) {
             dirty_ = true;
             saveMsg_.clear();
         }
     }
     if (ro) ImGui::EndDisabled();
+    if (wide) { // 宽区：保存键右对齐（放不下则顺排）
+        const float saveX = barRight - saveW;
+        ImGui::SameLine();
+        if (saveX >= ImGui::GetCursorPosX() + spacing) ImGui::SetCursorPosX(saveX);
+        saveButton();
+    }
+    av::EndBar();
 }
 
 void AnimationPanel::DrawPreview(EditorApp& app, bool ro, int shown) {
@@ -2329,27 +2497,28 @@ void AnimationPanel::DrawPreview(EditorApp& app, bool ro, int shown) {
     const AssetEntry* sheet = nullptr;
     if (n) FrameResolvable(db, edit_.frames[(size_t)shown], sheet);
 
-    if (ui::IconButton(app, IconKind::Stop, "##animrew", false)) {
+    if (ui::IconButton(app, IconKind::Start, "##animrew", false)) {
         previewFrame_ = 0;
         previewing_ = false;
     }
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("anim.play.rewind"));
     ImGui::SameLine();
-    if (ui::IconButton(app, IconKind::Step, "##animprev", false, ImVec2(18, 18),
-                       /*flipX=*/true)) { // 镜像同形 glyph——与「下一帧」区分方向
+    if (ui::IconButton(app, IconKind::Back, "##animprev", false, ImVec2(18, 18),
+                       /*flipX=*/false)) { // M15 批⑩（D4）：左箭头 = 上一帧
         if (n) previewFrame_ = (previewFrame_ + n - 1) % n;
         previewing_ = false;
     }
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("anim.play.prev"));
     ImGui::SameLine();
-    if (ui::IconButton(app, IconKind::Step, "##animnext", false)) {
+    if (ui::IconButton(app, IconKind::Back, "##animnext", false, ImVec2(18, 18),
+                       /*flipX=*/true)) { // 右箭头 = 镜像（与上一帧区分方向）
         if (n) previewFrame_ = (previewFrame_ + 1) % n;
         previewing_ = false;
     }
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("anim.play.next"));
     ImGui::SameLine();
     if (ui::IconButton(app, previewing_ ? IconKind::Pause : IconKind::Play, "##animplay",
-                       previewing_)) {
+                       true)) { // M15 批⑩（D4）：播放键恒主按钮（原仅播放中强调）
         previewing_ = !previewing_;
         previewT0_ = ImGui::GetTime();
     }
@@ -2370,6 +2539,13 @@ void AnimationPanel::DrawPreview(EditorApp& app, bool ro, int shown) {
         aspect = (float)cwp / (float)chp;
     }
     const float edge = std::clamp(72.0f * aspect, 28.0f, 160.0f);
+    { // M15 批⑩：当前帧图衬底框（外扩 4；图仍按等比绘制其内）
+        const ImVec2 bp = ImGui::GetCursorScreenPos();
+        ImDrawList* bdl = ImGui::GetWindowDrawList();
+        const ImVec2 b0(bp.x - 4.0f, bp.y - 4.0f), b1(bp.x + edge + 4.0f, bp.y + 76.0f);
+        bdl->AddRectFilled(b0, b1, av::ColorOf(theme::kTitleBg), 3.0f);
+        bdl->AddRect(b0, b1, av::ColorOf(theme::kBorder), 3.0f);
+    }
     DrawCellImage(app, sheet, n ? edit_.frames[(size_t)shown].cell : 0, edge,
                   "##pvimg"); // T3-UX9b：交互化——拖入加帧目标挂真实交互件
     if (!ro && ImGui::BeginDragDropTarget()) {
@@ -2386,26 +2562,37 @@ void AnimationPanel::DrawPreview(EditorApp& app, bool ro, int shown) {
     if (ImGui::IsItemHovered() && !ro)
         ImGui::SetTooltip("%s", tr("anim.play.drop_hint"));
     ImGui::SameLine();
-    ImGui::BeginGroup();
     char perFrameS[16], totalS[16];
     std::snprintf(perFrameS, sizeof(perFrameS), "%.3f", 1.0f / std::max(fpsI_, 1));
     std::snprintf(totalS, sizeof(totalS), "%.2f", (float)n / std::max(fpsI_, 1));
-    ImGui::TextDisabled("%s",
-                        trFmt("anim.play.info_fmt",
-                              {std::to_string(n ? shown + 1 : 0), std::to_string(n), perFrameS,
-                               totalS})
-                            .c_str());
-    if (!saveMsg_.empty()) { // 写盘失败类消息带绝对路径——折行防右缘裁掉
-        ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextColored(saveOk_ ? theme::kTextOk : theme::kTextError, "%s", saveMsg_.c_str());
-        ImGui::PopTextWrapPos();
+    ImGui::BeginGroup();
+    {
+        av::SecondaryFontScope sfs; // M15 批⑩（D4）：信息区 13px 三行
+        ImGui::TextDisabled("%s",
+                            trFmt("anim.play.info_fmt",
+                                  {std::to_string(n ? shown + 1 : 0), std::to_string(n), perFrameS,
+                                   totalS})
+                                .c_str());
+        if (!saveMsg_.empty()) { // 写盘失败类消息带绝对路径——折行防右缘裁掉
+            ImGui::PushTextWrapPos(0.0f);
+            ImGui::TextColored(saveOk_ ? theme::kTextOk : theme::kTextError, "%s",
+                               saveMsg_.c_str());
+            ImGui::PopTextWrapPos();
+        } else if (dirty_) { // 脏态：圆点 + 文字
+            const ImVec2 dp = ImGui::GetCursorScreenPos();
+            ImGui::GetWindowDrawList()->AddCircleFilled(ImVec2(dp.x + 3.0f, dp.y + 9.0f), 3.0f,
+                                                        av::ColorOf(theme::kTextWarn));
+            ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 12.0f);
+            ImGui::TextColored(theme::kTextWarn, "%s", tr("anim.status.unsaved"));
+        } else {
+            ImGui::TextDisabled("%s",
+                                edit_.loopMode == 2   ? tr("anim.status.pingpong")
+                                : edit_.loopMode == 1 ? tr("anim.loop")
+                                                      : tr("anim.status.once_clamped"));
+        }
+        if (ImGui::GetContentRegionAvail().x >= 240.0f) // 放得下才画快捷键提示
+            ImGui::TextDisabled("%s", tr("anim.play.shortcut_hint"));
     }
-    else if (dirty_)
-        ImGui::TextColored(theme::kTextWarn, "%s", tr("anim.status.unsaved"));
-    else
-        ImGui::TextUnformatted(edit_.loopMode == 2   ? tr("anim.status.pingpong")
-                                 : edit_.loopMode == 1 ? tr("anim.loop")
-                                                       : tr("anim.status.once_clamped"));
     ImGui::EndGroup();
     DrawEventRow(app, ro); // M8 批⑫：事件 chips 行（预览条下方；空表且 ro 隐）
 }
@@ -2414,42 +2601,49 @@ void AnimationPanel::DrawPreview(EditorApp& app, bool ro, int shown) {
 // M8 批⑬：显示面接注册表——字面构造 helper 见文件顶（AnimEventLabel/TipLabel）。
 
 void AnimationPanel::DrawEventRow(EditorApp& app, bool ro) {
-    // 全部打点 chips：点击跳帧选中（导航，ro 同样可用——传输键先例）/ × 删除 /
-    // 右键编辑；＋ 在选中帧打点。流式折行（剩余宽不够即换行——M7c 批⑫ 越窗
-    // 教训：不硬塞一行）；超 32 个打点截断 + "+K…"（tooltip 补全量——病态长表
-    // 不拖死布局）。⑬ 起 chip 字面 = 帧·名字（未注册 = 帧·#N（未命名）红 tint，
-    // tooltip 补 id 副位）。
-    (void)app;
+    // 全部帧事件 chips：点击跳帧选中（导航，ro 同样可用——传输键先例）/ × 删除 / 右键编辑；
+    // ＋ 在选中帧打点。流式折行（剩余宽不够即换行——M7c 批⑫ 越窗教训）；超 32 个截断 + "+K…"
+    // （tooltip 补全量）。chip 字面 = 帧·名字（未注册 = 帧·#N（未命名）红 tint，tooltip 补 id 副位）。
+    // M15 批⑩（D5）：chip 胶囊化（圆角 10 / menuBg 底 / 13px），× 换关闭图标钮。
     using lemon::editor::loc::tr;
     using lemon::editor::loc::trFmt;
     const int n = (int)edit_.frames.size();
     if (edit_.events.empty() && ro) return; // ro 且无事件 = 不占位
-    ImGui::TextDisabled("%s", tr("anim.event.row_label"));
     const ImGuiStyle& st = ImGui::GetStyle();
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    auto col = [](const ImVec4& c) { return av::ColorOf(c); };
+    {
+        av::SecondaryFontScope sfs;
+        ImGui::TextDisabled("%s", tr("anim.event.row_label"));
+    }
     const size_t total = edit_.events.size();
     const size_t cap = std::min<size_t>(total, 32);
     for (size_t k = 0; k < cap; ++k) {
         const auto& e = edit_.events[k];
         const char* regName = lemon::assets::AnimEventNameById(e.id);
         const std::string chip =
-            regName ? trFmt("anim.event.chip_name_fmt",
-                            {std::to_string(e.frame), regName})
+            regName ? trFmt("anim.event.chip_name_fmt", {std::to_string(e.frame), regName})
                     : trFmt("anim.event.chip_fmt",
                             {std::to_string(e.frame),
                              trFmt("anim.event.unreg_fmt", {std::to_string(e.id)})});
+        const bool hot = (int)e.frame == selFrame_;
+        av::SecondaryFontScope sfs; // 量宽与绘制都在 13px 字号下
         // 流式折行：chip + × 放得下当前行才 SameLine，放不下自然落下一行
-        // （M7c 批⑫ 越窗教训：不硬塞一行；GetContentRegionAvail = 当行剩余宽）
         const float need = ImGui::CalcTextSize(chip.c_str()).x + st.FramePadding.x * 2.0f +
-                           st.ItemSpacing.x * 2.0f + 22.0f /*× 钮*/;
+                           st.ItemSpacing.x * 2.0f + 20.0f /*× 钮*/;
         if (need <= ImGui::GetContentRegionAvail().x) ImGui::SameLine();
         ImGui::PushID((int)k);
-        const bool hot = (int)e.frame == selFrame_;
-        if (hot) ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetColorU32(theme::kAccent));
+        ImVec4 bg = theme::kMenuBg;
+        if (hot) bg = theme::kAccent;
         else if (!regName) { // 未注册 = 红 badge（b9 结构 lint 同族告警，不拦）
-            ImVec4 eb = theme::kTextError;
-            eb.w *= 0.45f;
-            ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetColorU32(eb));
+            bg = theme::kTextError;
+            bg.w *= 0.45f;
         }
+        ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 10.0f);
+        ImGui::PushStyleColor(ImGuiCol_Button, bg);
+        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, theme::kBgHover);
+        ImGui::PushStyleColor(ImGuiCol_ButtonActive, theme::kBgActive);
+        ImGui::PushStyleColor(ImGuiCol_Text, hot ? theme::kTextBright : theme::kText);
         if (ImGui::SmallButton(chip.c_str())) { // 跳帧选中（选中即预览跟随）
             selFrame_ = (int)e.frame;
             selSet_.assign(1, selFrame_);
@@ -2457,60 +2651,73 @@ void AnimationPanel::DrawEventRow(EditorApp& app, bool ro) {
             previewFrame_ = selFrame_;
             previewing_ = false;
         }
+        ImGui::PopStyleColor(4);
+        ImGui::PopStyleVar();
         if (ImGui::IsItemHovered()) // id 副位（数字灰显——名字优先，id 补检索面）
             ImGui::SetTooltip("%s", AnimEventTipLabel(e.id).c_str());
-        if (hot || !regName) ImGui::PopStyleColor();
-        // review 2026-11-02 F8：右键菜单与 × 钮同口径 ro 门（原唯独右键裸奔——
-        // Play 态可改内存编辑态/删打点）；F23：行内删除后本帧收手——循环上界
-        // cap 是删除前快照，继续走 = 尾部 operator[] 越界读（幽灵 chip 一帧）
+        // review 2026-11-02 F8：右键菜单与 × 钮同口径 ro 门（原唯独右键裸奔——Play 态可改
+        // 内存编辑态/删打点）；F23：行内删除后本帧收手——循环上界 cap 是删除前快照
         bool deletedRow = false;
-        ImGui::BeginDisabled(ro);
-        if (ImGui::BeginPopupContextItem("##evctx")) { // 右键 = 编辑（多事件帧的
-            // 多点编辑入口——帧格右键只开该帧首个）
-            if (ImGui::MenuItem(
-                    regName ? trFmt("anim.event.ctx_edit_named_fmt", {regName}).c_str()
-                            : tr("anim.event.ctx_edit")))
-                OpenEventModal(-1, k);
-            if (ImGui::MenuItem(tr("common.delete"))) {
-                DeleteEventAt(k);
-                deletedRow = true;
+        if (!ro) { // 右键 = 编辑（多事件帧的多点编辑入口——帧格右键只开该帧首个）
+            if (ImGui::BeginPopupContextItem("##evctx")) {
+                if (ImGui::MenuItem(regName
+                                        ? trFmt("anim.event.ctx_edit_named_fmt", {regName}).c_str()
+                                        : tr("anim.event.ctx_edit")))
+                    OpenEventModal(-1, k);
+                if (ImGui::MenuItem(tr("common.delete"))) {
+                    DeleteEventAt(k);
+                    deletedRow = true;
+                }
+                ImGui::EndPopup();
             }
-            ImGui::EndPopup();
         }
         ImGui::SameLine();
         ImGui::BeginDisabled(ro);
-        if (ImGui::SmallButton("×##evdel")) {
+        ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(2.0f, 1.0f)); // 关闭钮宽 20
+        if (av::ToolIconButton(app, IconKind::Close, "##evdel", false, true, nullptr)) {
             DeleteEventAt(k);
             deletedRow = true;
         }
-        ImGui::EndDisabled();
+        ImGui::PopStyleVar();
         ImGui::EndDisabled();
         ImGui::PopID();
         if (deletedRow) break;
     }
     if (total > cap) { // 截断指示（tooltip 给余量）
+        av::SecondaryFontScope sfs;
         const std::string more = trFmt("anim.event.more_fmt", {std::to_string(total - cap)});
         if (ImGui::CalcTextSize(more.c_str()).x + st.ItemSpacing.x <=
             ImGui::GetContentRegionAvail().x)
             ImGui::SameLine();
         ImGui::TextDisabled("%s", more.c_str());
         if (ImGui::IsItemHovered())
-            ImGui::SetTooltip("%s", trFmt("anim.event.more_tip_fmt",
-                                          {std::to_string(total - cap)})
-                                         .c_str());
+            ImGui::SetTooltip("%s",
+                              trFmt("anim.event.more_tip_fmt", {std::to_string(total - cap)})
+                                  .c_str());
     }
-    ImGui::BeginDisabled(ro || n == 0 || selFrame_ < 0);
-    if (ImGui::CalcTextSize(tr("anim.event.add")).x + st.FramePadding.x * 2.0f +
-            st.ItemSpacing.x <=
-        ImGui::GetContentRegionAvail().x)
-        ImGui::SameLine();
-    if (ImGui::SmallButton(tr("anim.event.add"))) // ＋ 在选中帧打点
-        OpenEventModal(selFrame_, kEventNew);
-    ImGui::EndDisabled();
-    if (ImGui::IsItemHovered())
-        ImGui::SetTooltip("%s", trFmt("anim.event.add_tip_fmt",
-                                      {std::to_string(std::max(selFrame_, 0))})
-                                     .c_str());
+    {
+        // ＋ 在选中帧打点（13px 胶囊；非 ro = accent 描边 + accent 字）
+        av::SecondaryFontScope sfs;
+        const char* label = tr("anim.event.add");
+        if (ImGui::CalcTextSize(label).x + st.FramePadding.x * 2.0f + st.ItemSpacing.x <=
+            ImGui::GetContentRegionAvail().x)
+            ImGui::SameLine();
+        ImGui::BeginDisabled(ro || n == 0 || selFrame_ < 0);
+        ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 10.0f);
+        ImGui::PushStyleColor(ImGuiCol_Button, theme::kPopupBg);
+        ImGui::PushStyleColor(ImGuiCol_Text, ro ? theme::kTextDim : theme::kAccent);
+        const bool pressed = ImGui::SmallButton(label);
+        const ImVec2 ap = ImGui::GetItemRectMin(), aq = ImGui::GetItemRectMax();
+        ImGui::PopStyleColor(2);
+        ImGui::PopStyleVar();
+        dl->AddRect(ap, aq, col(ro ? theme::kBorder : theme::kAccent), 10.0f);
+        if (pressed) OpenEventModal(selFrame_, kEventNew);
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("%s",
+                              trFmt("anim.event.add_tip_fmt", {std::to_string(std::max(selFrame_, 0))})
+                                  .c_str());
+        ImGui::EndDisabled();
+    }
 }
 
 void AnimationPanel::OpenEventModal(int frame, size_t editIdx) {
@@ -2890,8 +3097,24 @@ void AnimationPanel::DrawRightArea(EditorApp& app, bool ro) {
     // v3.2 右区（宿主 = ##right child）：ro 横幅 → 工具条 → 预览条 → 帧网格
     // （属性行 T3-UX8 退役）。时钟推进在内（shown 供预览与播放游标共用）。
     using lemon::editor::loc::tr;
-    if (ro)
-        ImGui::TextColored(theme::kTextWarn, "%s", tr("anim.play.readonly_banner"));
+    using lemon::editor::loc::trFmt;
+    if (ro) { // M15 批⑩：Play 只读横幅改蓝色（M4.7 D3：Play 走蓝；原型 playBanner 高 30）
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        const ImVec2 p0 = ImGui::GetCursorScreenPos();
+        const float w = ImGui::GetContentRegionAvail().x;
+        const ImVec2 p1(p0.x + w, p0.y + 30.0f);
+        dl->AddRectFilled(p0, p1,
+                          av::ColorOf(ImVec4(theme::kAccentDim.x, theme::kAccentDim.y,
+                                              theme::kAccentDim.z, 0.55f)), 3.0f);
+        dl->AddCircleFilled(ImVec2(p0.x + 12.0f, p0.y + 15.0f), 3.0f, av::ColorOf(theme::kAccent));
+        {
+            av::SecondaryFontScope sfs;
+            dl->AddText(ImGui::GetFont(), ImGui::GetFontSize(), ImVec2(p0.x + 24.0f, p0.y + 6.0f),
+                        av::ColorOf(theme::kTextBright), tr("anim.play.readonly_banner"));
+        }
+        ImGui::Dummy(ImVec2(0.0f, 30.0f));
+        testhooks::Stash("anim.banner", p0, p1);
+    }
 
     DrawFrameToolbar(app, ro);
 
@@ -2915,13 +3138,37 @@ void AnimationPanel::DrawRightArea(EditorApp& app, bool ro) {
     DrawPreview(app, ro, shown);
 
     // 帧网格（主体，flex 高度 = 剩余全取——属性行已退役，底部不再预留一行）
+    // 帧列表头（M15 批⑩ D6）：缩放钮 · 标题 · 快捷键短提示（放不下不画）· 右对齐帧数
     if (ImGui::SmallButton("-##zoomout")) stripEdge_ = std::max(kStripEdgeMin, stripEdge_ - 8.0f);
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("anim.frame.zoom_out"));
     ImGui::SameLine();
     if (ImGui::SmallButton("+##zoomin")) stripEdge_ = std::min(kStripEdgeMax, stripEdge_ + 8.0f);
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("anim.frame.zoom_in"));
-    ImGui::SameLine();
-    ImGui::TextDisabled("%s", tr("anim.frame.strip_header"));
+    {
+        av::SecondaryFontScope sfs;
+        ImGui::SameLine();
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextDisabled("%s", tr("anim.frame.strip_header"));
+        const char* hint = tr("anim.frame.strip_shortcuts");
+        const std::string count = trFmt("anim.frame.count_fmt", {std::to_string(n)});
+        const float hintW = ImGui::CalcTextSize(hint).x,
+                    countW = ImGui::CalcTextSize(count.c_str()).x;
+        const float right = ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x;
+        const float sp = ImGui::GetStyle().ItemSpacing.x;
+        const float hintX = right - countW - sp - hintW;
+        // 局部坐标比（GetItemRectMax 是屏幕坐标——直接比会误判"放不下"）
+        const float labelRight = ImGui::GetItemRectMax().x - ImGui::GetWindowPos().x;
+        if (hintX >= labelRight + sp) {
+            ImGui::SameLine();
+            ImGui::SetCursorPosX(hintX);
+            ImGui::AlignTextToFramePadding();
+            ImGui::TextDisabled("%s", hint);
+        }
+        ImGui::SameLine();
+        ImGui::SetCursorPosX(right - countW);
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextDisabled("%s", count.c_str());
+    }
     ImGui::BeginChild("strip", ImVec2(0, 0), ImGuiChildFlags_Borders);
     // Ctrl+滚轮调格：节流器整格步进 ±6px/格（裸 io.MouseWheel 振幅无界，同上统一）
     const bool stripGate = ImGui::IsWindowHovered() && ImGui::GetIO().KeyCtrl;
@@ -3004,8 +3251,10 @@ void AnimationPanel::OnGui(EditorApp& app) {
     }
 
     if (!target || target->missing || target->type != AssetType::Clip) {
-        ImGui::TextDisabled("%s", setEntry ? tr("anim.hint_pick_or_new")
-                                           : tr("anim.hint_open_target"));
+        // M15 批⑩（D7）：无目标空态——标题 + 提示两行居中
+        av::EmptyState(tr("anim.empty_title"), setEntry ? tr("anim.hint_pick_or_new")
+                                                       : tr("anim.hint_open_target"));
+        testhooks::Stash("anim.empty", ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
         ImGui::End();
         return;
     }
