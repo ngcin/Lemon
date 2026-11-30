@@ -72,7 +72,7 @@
   "assets.act.import": "Import…",
   "assets.status.items_fmt": "{0} items",
   "assets.status.selected_fmt": "{0} selected",
-  "assets.status.health_fmt": "{0} health issues",
+  "assets.status.health_fmt": "{0} issues",
   "assets.ctx.open": "Open",
   "assets.ctx.new_folder": "Folder",
   "assets.ctx.import_here": "Import files here…",

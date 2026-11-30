@@ -47,7 +47,7 @@
   "tilemap.err_add_cap": "Tile count reached the cap (4096)",
   "tilemap.err_group_autotile": "Tile is referenced by the autotile table; it cannot leave the autotile group",
   "tilemap.show_flow": "Show flow arrows",
-  "tilemap.flow_hint": "Draws when a NavGoal exists (preview in Edit mode, live field in Play)",
+  "tilemap.flow_hint": "Shown when the scene has a NavGoal",
   "tilemap.map_layers_fmt": "Map {0}x{1} · cell {2} · {3} layers",
   "tilemap.active_tileset_fmt": "tileset: {0} · {1} painted",
   "tilemap.layer": "Layer",
@@ -55,8 +55,8 @@
   "tilemap.layer_locked_suffix": " (locked)",
   "tilemap.layer_disabled_suffix": " (hidden)",
   "tilemap.paint_to_fmt": "Painting to layer \"{0}\"",
-  "tilemap.layer_locked_hint": "Layer is locked — paint tools disabled (session lock)",
-  "tilemap.layer_disabled_hint": "Layer is hidden — paint tools disabled",
-  "tilemap.layer_unresolved_fmt": "Layer \"{0}\" unresolved: tileset missing or bad (only this layer is degraded)",
+  "tilemap.layer_locked_hint": "Layer is locked; paint tools are unavailable",
+  "tilemap.layer_disabled_hint": "Layer is disabled; paint tools are unavailable",
+  "tilemap.layer_unresolved_fmt": "Layer \"{0}\" unavailable: tileset missing or corrupt",
   "panel.package": "Build"
 }

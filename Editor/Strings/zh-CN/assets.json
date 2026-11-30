@@ -72,7 +72,7 @@
   "assets.act.import": "导入…",
   "assets.status.items_fmt": "{0} 项",
   "assets.status.selected_fmt": "已选 {0}",
-  "assets.status.health_fmt": "体检红字 {0}",
+  "assets.status.health_fmt": "{0} 个问题",
   "assets.ctx.open": "打开",
   "assets.ctx.new_folder": "文件夹",
   "assets.ctx.import_here": "导入文件到这里…",

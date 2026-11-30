@@ -1,7 +1,7 @@
 // Lemon 编辑器 — Package 面板（S2 批②：Windows 打包薄壳；类声明见 BuiltInPanels.h）
 // 打包逻辑零下沉：参数收集 → PackageRunner（tools/package-win.sh 文件轮询消费）
 // → 流式日志 + RESULT 单一结论行 + 前置 chips。开面板即发一次 dry-run（前置探测
-// + 计划行，秒级）——chips 与门禁同源，无独立探测路径。
+// + 计划行，秒级）——chips 与回归检查同源，无独立探测路径。
 // M15 批⑪：按原型重做外观——状态条（五态图标 + running 取消）、产物形态小标题、
 // 整行开始按钮（play 图标）、前置检查 chips（折行/缺失红字）、日志区独立底色与
 // result 行左条。行为、PackageRunner 调用、Options 组装、dry-run 冒烟路径不动。
@@ -165,8 +165,12 @@ void PackagePanel::OnGui(EditorApp& app) {
             } else {
                 icon = IconKind::Err;
                 tone = &theme::kTextError;
-                status = std::string(tr("package.done_fail")) + " " +
-                         std::to_string(pkg.ExitCode());
+                // M15 批⑫：拼接收口——文案止于「（rc=」/「(rc=」，括号按语言闭合且
+                // 不留空格；拼接片段不动语言包（对照表观察项）
+                const char* closeBracket =
+                    loc::CurrentLanguage() == "en" ? ")" : "）";
+                status = std::string(tr("package.done_fail")) +
+                         std::to_string(pkg.ExitCode()) + closeBracket;
             }
         } else if (pkg.GetState() == PackageRunner::State::Cancelled) {
             icon = IconKind::Close;
@@ -274,7 +278,7 @@ void PackagePanel::OnGui(EditorApp& app) {
     }
     ImGui::EndDisabled();
 
-    // 前置 chips（dry-run probe 行；面板打开即发的结果——也是门禁事实面）。
+    // 前置 chips（dry-run probe 行；面板打开即发的结果——也是回归检查的事实面）。
     // D-⑨：只显示最后一条 probe 行（引擎现状），不扩显示范围
     std::string probe;
     ParseProbe(pkg.Snapshot(), probe);

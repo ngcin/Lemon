@@ -47,7 +47,7 @@
   "tilemap.err_add_cap": "瓦片数已达上限（4096）",
   "tilemap.err_group_autotile": "该瓦被自动瓦映射表引用，不能移出自动瓦组",
   "tilemap.show_flow": "显示流场箭头",
-  "tilemap.flow_hint": "场景有 NavGoal 时按流场绘制（编辑态为预览场，Play 态为系统场）",
+  "tilemap.flow_hint": "场景中存在 NavGoal 时显示",
   "tilemap.map_layers_fmt": "地图 {0}×{1} · 格 {2} · {3} 层",
   "tilemap.active_tileset_fmt": "tileset：{0} · 已画 {1} 格",
   "tilemap.layer": "图层",
@@ -55,8 +55,8 @@
   "tilemap.layer_locked_suffix": "（锁定）",
   "tilemap.layer_disabled_suffix": "（停用）",
   "tilemap.paint_to_fmt": "绘制到图层「{0}」",
-  "tilemap.layer_locked_hint": "图层已锁定——绘制类工具禁用（仅本会话）",
-  "tilemap.layer_disabled_hint": "图层已停用——绘制类工具禁用",
-  "tilemap.layer_unresolved_fmt": "图层「{0}」未解析：tileset 缺失或坏档（仅该层降级）",
+  "tilemap.layer_locked_hint": "图层已锁定，绘制工具不可用",
+  "tilemap.layer_disabled_hint": "图层已停用，绘制工具不可用",
+  "tilemap.layer_unresolved_fmt": "图层「{0}」不可用：tileset 缺失或损坏",
   "panel.package": "构建"
 }

@@ -751,7 +751,7 @@ void EditorApp::BuildShortcuts() {
             const std::string before = ctx_.SnapshotSceneJson();
             // 先拷贝再迭代：DestroyEntityTree 内部 PruneSelection 会换掉
             // selection_ 底层缓冲（局部 keep 交换后析构），range-for 缓存的
-            // begin/end 即悬空——多选删除偶发漏删（与 Ctrl+D 路径同型的漏修）
+            // begin/end 即失效——多选删除偶发漏删（与 Ctrl+D 路径同型的漏修）
             const std::vector<ecs::Entity> sel = ctx_.Selection();
             bool any = false;
             for (ecs::Entity e : sel) {
@@ -877,9 +877,9 @@ void EditorApp::BuildUI() {
     if (aboutOpen_) {
         const std::string aboutTitle = std::string(loc::tr("about.title")) + "###AboutLemon";
         if (ImGui::Begin(aboutTitle.c_str(), &aboutOpen_, ImGuiWindowFlags_AlwaysAutoResize)) {
+            // M15 批⑫：第三行（about.line3）随文案收口删除，键已从语言包移除
             ImGui::Text("%s", loc::trFmt("about.line1_fmt", {IMGUI_VERSION}).c_str());
             ImGui::TextUnformatted(loc::tr("about.line2"));
-            ImGui::TextUnformatted(loc::tr("about.line3"));
         }
         ImGui::End();
     }

@@ -6,6 +6,5 @@
   "common.browse": "Browse...",
   "common.delete": "Delete",
   "common.rename": "Rename",
-  "common.duplicate": "Duplicate",
-  "common.confirm": "Confirm"
+  "common.duplicate": "Duplicate"
 }

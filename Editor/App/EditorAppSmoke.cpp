@@ -308,9 +308,9 @@ void EditorApp::SeedSmokeUiRmlProject() {
              "</div>\n"
              // 批③d-1：dp 断言元（panel 外右下角——px 定位不扰动面板区像素断言）
              "<div id=\"dpbox\"/>\n"
-             // b11b H3 专项：wipehost（宿主，形态一 SetInnerRml 打点）内嵌
-             // wipebox（容器）+ wtpl（ui-template 带 id，形态二打点——打它灭
-             // proto 而元素自身存续 = H3-1 判定面）
+             // b11b H3 专项：wipehost（宿主，形态一 SetInnerRml 探针）内嵌
+             // wipebox（容器）+ wtpl（ui-template 带 id，形态二探针——对它
+             // SetInnerRml 灭 proto 而元素自身存续 = H3-1 判定面）
              "<div id=\"wipehost\"><div id=\"wipebox\" data-template=\"wrow\">"
              "<ui-template id=\"wtpl\" data-name=\"wrow\">"
              "<div><span data-field=\"v\"/></div></ui-template></div></div>\n"
@@ -832,6 +832,20 @@ struct UiSmokeState {
 };
 UiSmokeState g_uiSmoke;
 } // namespace
+
+// M15 批⑫：钩子矩形不超窗——已登记控件矩形必须落在主视口内（±1px 容差，与
+// pillGeomOk 同口径）。返回首个越界的键（空串 = 全通过）；登记关闭 = 不适用。
+// 文案/布局收口后 en 下长文本撑破面板时在这里响亮失败，而不是只靠截图眼检。
+static std::string FirstHookOverflow() {
+    if (!testhooks::Enabled()) return std::string();
+    const ImGuiViewport* vp = ImGui::GetMainViewport();
+    const float loX = vp->Pos.x - 1.0f, loY = vp->Pos.y - 1.0f;
+    const float hiX = vp->Pos.x + vp->Size.x + 1.0f, hiY = vp->Pos.y + vp->Size.y + 1.0f;
+    for (const auto& [key, hook] : testhooks::Rects())
+        if (hook.rect.x < loX || hook.rect.y < loY || hook.rect.z > hiX || hook.rect.w > hiY)
+            return key;
+    return std::string();
+}
 
 // smoke-ui C8：Ctrl+D 已子树化——计数断言的增量 = 选中根的子树大小
 // （种子 Player 带 3 个 Mob 子节点，子树 = 4）。本 TU 专用（#80：原具外部链接
@@ -1420,20 +1434,26 @@ void EditorApp::SmokeUiFrame(uint64_t frame) {
                 vpW > 0.0f && testhooks::Find("scene.toolPill", pmn, pmx) && pmn.x >= vpX &&
                 pmn.y >= vpY && pmx.x <= vpX + vpW + 0.5f && pmx.y <= vpY + vpH &&
                 pmn.x > vpX + vpW * 0.5f && vpX + vpW - pmx.x <= 16.0f && pmn.y - vpY <= 16.0f;
+            // M15 批⑫：钩子矩形不超窗（主视口 ±1px；取上一帧 BuildUI 登记面）——
+            // 越界即本轮判 FAIL，裁决串带 hooks 位与首个越界键
+            const std::string hookOverflow = FirstHookOverflow();
             g_uiSmoke.uiAllOk = g_uiSmoke.toolsOk && g_uiSmoke.selOk && g_uiSmoke.dupOk && g_uiSmoke.delOk && g_uiSmoke.dupUndoOk && g_uiSmoke.dupRedoOk &&
                       g_uiSmoke.delRedoOk && g_uiSmoke.scrubOk && g_uiSmoke.scrubUndoOk && g_uiSmoke.saveOk && g_uiSmoke.playOk && g_uiSmoke.stopOk &&
                       g_uiSmoke.gselOk && g_uiSmoke.renameOk && g_uiSmoke.renameUndoOk && g_uiSmoke.parentOk && g_uiSmoke.parentUndoOk &&
                       g_uiSmoke.folderOk && g_uiSmoke.crumbOk && g_uiSmoke.layoutOk && g_uiSmoke.consoleOk &&
-                      g_uiSmoke.pillClickOk && g_uiSmoke.pillGeomOk && g_uiSmoke.pillGuardOk;
+                      g_uiSmoke.pillClickOk && g_uiSmoke.pillGeomOk && g_uiSmoke.pillGuardOk &&
+                      hookOverflow.empty();
             std::printf("[lemon] smoke-ui: tools=%d sel=%d dup=%d del=%d dupZ=%d "
                         "dupUndo=%d delRedo=%d scrub=%.1fdeg/%d/%d save=%d play=%d/%d "
                         "gsel=%d rename=%d/%d parent=%d/%d dir=%d/%d layout=%d "
-                        "console=%d pill=%d/%d/%d => %s\n",
+                        "console=%d pill=%d/%d/%d hooks=%d%s => %s\n",
                         g_uiSmoke.toolsOk, g_uiSmoke.selOk, g_uiSmoke.dupOk, g_uiSmoke.delOk, g_uiSmoke.dupUndoOk, g_uiSmoke.dupRedoOk, g_uiSmoke.delRedoOk,
                         (g_uiSmoke.uiRot1 - g_uiSmoke.uiRot0) * 57.29577951f, g_uiSmoke.scrubOk, g_uiSmoke.scrubUndoOk, g_uiSmoke.saveOk,
                         g_uiSmoke.playOk, g_uiSmoke.stopOk, g_uiSmoke.gselOk, g_uiSmoke.renameOk, g_uiSmoke.renameUndoOk, g_uiSmoke.parentOk,
                         g_uiSmoke.parentUndoOk, g_uiSmoke.folderOk, g_uiSmoke.crumbOk, g_uiSmoke.layoutOk, g_uiSmoke.consoleOk,
                         g_uiSmoke.pillClickOk, g_uiSmoke.pillGeomOk, g_uiSmoke.pillGuardOk,
+                        hookOverflow.empty() ? 1 : 0,
+                        hookOverflow.empty() ? "" : (" hookOverflow=" + hookOverflow).c_str(),
                         g_uiSmoke.uiAllOk ? "OK" : "FAIL");
         }
     }
@@ -1482,7 +1502,7 @@ struct AnimSmokeState {
     bool smokeDragItemOk = false; // T3-UX9：帧格交互件回归位（项 ID 非零）
     bool smokeLeftColOk = false, smokeLeftColDone = false; // 三图优化点①：左列段行元信息
     // M8 批⑨：AnimController 工作台四链——双击路由置位 / 面板装载+结构 lint /
-    // 语义直调编辑→保存→盘上 roundtrip / 悬空引用被保存门禁拒（档不被写坏）
+    // 语义直调编辑→保存→盘上 roundtrip / 缺失引用被保存检查拒（档不被写坏）
     bool smokeCtrlOpenOk = false, smokeCtrlLoadOk = false, smokeCtrlSaveOk = false,
          smokeCtrlGateOk = false;
     // M8 批⑩a：画布布局链——自动布局（旧档缺 editor 块）+ 拖拽同通道移动 + 保存
@@ -1504,11 +1524,11 @@ struct AnimSmokeState {
     // 收起（f47 开 / f48 断言；四模态同款守卫，探针面取有 getter 的选帧框代表）
     bool smokeModalPlayGuardOk = false;
     // M8 批⑬：帧事件注册表链（f134-136，Edit 态）：新建事件写表+注入 / 按名
-    // 打点（档面 id = 注册表 id）/ 裸 id 未注册 badge 面 / 基线还原。表落临时
+    // 挂事件（档面 id = 注册表 id）/ 裸 id 未注册 badge 面 / 基线还原。表落临时
     // 项目（会话即弃）——种子档盘面零改动（b11 教训续）
     bool smokeRegCreateOk = false, smokeRegPickOk = false, smokeRegUnregOk = false,
          smokeRegDelOk = false, smokeRegDone = false;
-    // M8 批⑬b：反向 lint 链（f137，Edit 态）：① 聚合告警（未注册打点 → lint
+    // M8 批⑬b：反向 lint 链（f137，Edit 态）：① 聚合告警（未注册事件 → lint
     // 条，编辑态未保存即见）+ ②③ 空订阅者门（临时项目无脚本装载 = 抑制）；
     // 清理后归零
     bool smokeLintHitOk = false, smokeLintCleanOk = false;
@@ -1662,7 +1682,7 @@ void EditorApp::SmokeAnimSeed() {
                 static_cast<AnimationPanel*>(en->panel)->SetGuidForTest() == kAnimSetGuid;
         if (!g_animSmoke.smokeSetOpenOk)
             LEMON_ERROR("smoke-anim：双击 .ani 未开集（setGuid_ 未置位）");
-        // M8 批⑨：.controller 双击路由置位 + 急切装载（装载/lint/保存/门禁四链
+        // M8 批⑨：.controller 双击路由置位 + 急切装载（装载/lint/保存/检查四链
         // 全无头——不开窗口：AnimController 与 Animation 同泊底部标签组，开窗
         // 会抢活动标签页把 Animation 的注入点击链全打断（首轮实测教训））
         if (PanelRegistry::Entry* en = panels_.FindEntry("AnimController")) {
@@ -1802,7 +1822,7 @@ void EditorApp::SmokeAnimFrame(uint64_t frame) {
             // ---- M8 批⑨：AnimController 工作台链（面板 seed 已开，f0 起每帧
             // OnGui 装载；SmokeAnimFrame 先于 OnGui → 断言用实时算的语义直调面）。
             // f33 装载+孤岛 lint；f34 语义直调改表 → 保存 → 盘上 roundtrip；
-            // f35 跨资产黄字（walk 段末边 × walk.clip=Loop）+ 悬空引用门禁拒。
+            // f35 跨资产黄字（walk 段末边 × walk.clip=Loop）+ 缺失引用检查拒。
             else if (frame == 33) {
                 if (PanelRegistry::Entry* en = panels_.FindEntry("AnimController")) {
                     AnimControllerPanel* cp = static_cast<AnimControllerPanel*>(en->panel);
@@ -1857,7 +1877,7 @@ void EditorApp::SmokeAnimFrame(uint64_t frame) {
                     const bool selKept = g_animSmoke.smokeCtrlSelBefore >= 0 &&
                                          cp->SelStateForTest() == g_animSmoke.smokeCtrlSelBefore;
                     const bool crossWarn = cp->WarningCountForTest() >= 1;
-                    // 悬空 to：序列化可过、解析门禁必拒（档不被写坏）
+                    // to 缺失：序列化可过、解析检查必拒（档不被写坏）
                     std::vector<assets::ControllerTransitionEdit> bad = {
                         {"whole", "Nope", false, {{"speed", 2, 0.1f}}},
                     };
@@ -1939,7 +1959,7 @@ void EditorApp::SmokeAnimFrame(uint64_t frame) {
                 // M8 批⑪：any-state 链（API 级同入口——Any 节点把手/右键均走
                 // AddAnyTransitionByIndex）：建 any 边（*→Dead）→ 撤销往返 →
                 // B16 自环拒（AddTransitionForTest(i,i) = -1）→ 保存 → 盘上
-                // "from": "*" 字面 + 解析回读等值（roundtrip 门禁对 any 边生效）
+                // "from": "*" 字面 + 解析回读等值（roundtrip 检查对 any 边生效）
                 g_animSmoke.smokeCtrlAnyDone = true;
                 if (PanelRegistry::Entry* en = panels_.FindEntry("AnimController")) {
                     AnimControllerPanel* cp = static_cast<AnimControllerPanel*>(en->panel);
@@ -1990,12 +2010,12 @@ void EditorApp::SmokeAnimFrame(uint64_t frame) {
                     const size_t n0 = ap->EditFrameCountForTest();
                     const size_t e0 = ap->EventCountForTest();
                     const bool baseOk = n0 >= 2 && e0 == 0;
-                    // add：帧 1 打点 id=1
+                    // add：帧 1 挂事件 id=1
                     g_animSmoke.smokeEventsAddOk = baseOk && ap->AddEventForTest(1, 1);
                     // dup：完全重复 (frame,id) 拒（运行时会双发——编辑面堵）
                     g_animSmoke.smokeEventsDupOk =
                         g_animSmoke.smokeEventsAddOk && !ap->AddEventForTest(1, 1);
-                    // rt：档面升序不变式——再打帧 0 id=2，乱序提交应得 [(0,2),(1,1)]
+                    // rt：档面升序不变式——再挂帧 0 事件 id=2，乱序提交应得 [(0,2),(1,1)]
                     bool ordered = false;
                     if (g_animSmoke.smokeEventsDupOk && ap->AddEventForTest(0, 2) &&
                         ap->EventCountForTest() == 2)
@@ -2140,7 +2160,7 @@ void EditorApp::SmokeAnimFrame(uint64_t frame) {
         // 段不重跑）→ f72/73 真实点「全选」→ f76 断言右栏计数=4（anim-sheet
         // 4×1 格）→ f78/79 点「清空」→ f82 断言计数=0 且 sheetpick.count 矩形
         // 在（计数确画在右参数区的证据）→ f84/85 点「取消」→ f88 断言对话框
-        // 关（pickOpen_ 回落防悬空开态）。
+        // 关（pickOpen_ 回落防残留开态）。
         else if (frame == 68) {
             // 批⑫ #21 时序重排：Play 窗口②收口（切段链 back 已锁存）——f70 起
             // 选帧对话框链回 Edit 态驱动（f68/69 的选择器取消点击与 Play 态无关）
@@ -2334,7 +2354,7 @@ void EditorApp::SmokeAnimFrame(uint64_t frame) {
         // Assets/…"红字拦死，且长路径在 230px 左列单行渲染被右缘裁掉看不全。
         // 修 = QuickCreate 撞本集子文件夹遗留活档时接回（不覆盖文件）+ 底部
         // 状态行折行。链：f119 退 Play（本链前段全程 Play 态，而 QuickCreate 有
-        // D6 沙盒只读守卫——真人操作集也只在非 Play）+ 盘上播种孤儿 run.clip
+        // D6 Play 只读域守卫——真人操作集也只在非 Play）+ 盘上播种孤儿 run.clip
         //（拷 anim-edit.clip，不带 .meta = 新 guid，模拟"移除出集后留下的文件"）
         // → f120 重开播种集 → f121 以"run"走 inline 新建 Enter 语义 → f122 断言
         // 段入集落盘（.ani 5 段尾段 run 且 guid = 孤儿档）+ 面板选中该段 +
@@ -2479,7 +2499,7 @@ void EditorApp::SmokeAnimFrame(uint64_t frame) {
             if (!StopPlay()) LEMON_ERROR("smoke-anim：review 回归段 Stop 失败");
         }
         // M8 批⑬：帧事件注册表链（f134-136，Edit 态）：新建事件写表+注入 / 按名
-        // 打点（档面 id = 注册表 id）/ 裸 id 未注册 badge 面 / 基线还原。表落在临时
+        // 挂事件（档面 id = 注册表 id）/ 裸 id 未注册 badge 面 / 基线还原。表落在临时
         // 项目（smoke 会话即弃）——种子档盘面仍零改动。按名解析走 SmokeAnimEventId
         //（条目扫描，模态下拉同数据面）——不经 IdByName 桥（桥查询 = C# 订阅者
         // 声明面，编辑器侧污染会假红 lint ②，批⑬b）
@@ -2501,11 +2521,11 @@ void EditorApp::SmokeAnimFrame(uint64_t frame) {
             if (PanelRegistry::Entry* en = panels_.FindEntry("Animation")) {
                 AnimationPanel* ap = static_cast<AnimationPanel*>(en->panel);
                 const uint32_t id = SmokeAnimEventId("smoke-hit");
-                // pick：按名打点 → 档面 id = 注册表 id（裸数字不出现在作者面）
+                // pick：按名挂事件 → 档面 id = 注册表 id（裸数字不出现在作者面）
                 g_animSmoke.smokeRegPickOk =
                     ap->AddNamedEventForTest(0, "smoke-hit") &&
                     ap->EventCountForTest() == 1 && ap->EventIdAtForTest(0) == id;
-                // unreg：裸 id 99 打点 → 未注册 badge 面（显示层兜住，不拦）
+                // unreg：裸 id 99 挂事件 → 未注册 badge 面（显示层兜住，不拦）
                 g_animSmoke.smokeRegUnregOk = ap->AddEventForTest(1, 99) &&
                                                ap->EventIdAtForTest(1) == 99 &&
                                                assets::AnimEventNameById(99) == nullptr;
@@ -2526,7 +2546,7 @@ void EditorApp::SmokeAnimFrame(uint64_t frame) {
                     LEMON_ERROR("smoke-anim：注册表链不符（基线未还原）");
             }
         } else if (frame == 137) {
-            // M8 批⑬b：反向 lint 链（Edit 态）：裸 id 打点 → ① 聚合告警进 lint 条
+            // M8 批⑬b：反向 lint 链（Edit 态）：裸 id 挂事件 → ① 聚合告警进 lint 条
             //（编辑态未保存即见）；②③ 空订阅者门（临时项目无脚本 → 抑制不误报，
             // 全部项应只 kind1）；清理后 id 99 归零
             if (PanelRegistry::Entry* en = panels_.FindEntry("Animation")) {
