@@ -3,19 +3,31 @@
 单 OS 窗口 docking 布局（ImGui），编辑器 = 运行时内核 + 编辑器层同一份引擎库——
 SceneView/GameView 是真渲染管线渲到纹理贴进视口，**所见即实机**。冷启动秒开是验收红线。
 
+## 界面框架
+
+- **菜单栏**：文件 / 编辑 / 资源 / 实体 / 窗口 / 帮助；常用项带行内图标与快捷键提示；语言切换在「窗口 → 语言」子菜单。
+- **工具栏**（三段）：左 = 撤销 / 重做 / 保存（Play 中禁用）；中 = 播放 / 停止（带文字，78×28）+ 暂停 / 单步；右 = 布局下拉（命名布局的保存 / 切换 / 更新 / 删除）。
+- **Play 横幅**：Play 中工具栏行内显示蓝色提示「Play 模式：改动随 Stop 丢弃」，状态栏右侧出现「Play 中」胶囊。
+- **页签栏**：Scene / Game / Console / Assets 等停靠页签（30px 高）；面板可拖动重组，布局随项目保存。
+- **状态栏**（26px 三段）：左 = 场景名 + 脏点 · 项目名；中 = 选中 / 实体 / 精灵数；右 = 缩放 · 分辨率 · FPS（编译耗时与 Play 胶囊按需追加）。
+
 ## 面板一览
 
 | 面板 | 职责 |
 |---|---|
-| Hierarchy | 实体树、搜索、拖拽父子、右键菜单（创建/复制/删除/Prefab 化）；Play 态显示场景组与跨场景幸存实体（DDOL 徽标） |
-| Inspector | 选中实体的组件列表 + 属性控件 + Add Component 菜单；Prefab 覆盖头栏（Apply/Revert/Break/Select） |
-| SceneView | 编辑相机（平移/缩放/F 框选/网格吸附/像素对齐）、移动/旋转/缩放 gizmo、拾取；右上角悬浮工具胶囊（变换工具 + 网格显示/吸附开关） |
-| GameView | 游戏相机预览；Aspect 下拉（Free/16:9/4:3/1:1 letterbox）；光照与后处理在此渲（SceneView 恒不渲光照，以 gizmo 圈代替） |
-| AssetBrowser | 项目资产树、缩略图、拖拽进场景/组件槽、导入设置；clip 双击进动画工作台 |
-| Console | 日志分级过滤、脚本异常红字 |
-| Profiler | F3 性能面板（帧时间分解/实体数/粒子数/批次/纹理内存/GC 等） |
+| Hierarchy | 实体树（行高 24、每级缩进 14）：类型图标、搜索命中着色 + 祖先变暗、拖拽父子、右键菜单（创建/复制/删除/Prefab 化）；Play 态显示场景组与跨场景幸存实体（DDOL 徽标）；瓦片地图组带图层行（眼睛 / 锁 / 活动层） |
+| Inspector | 选中实体的组件列表 + 属性控件；组件头（图标 + 类型名，可折叠）、13px 字段标签、Add Component 搜索弹层、Prefab 覆盖带（Apply/Revert/Break/Select）；精灵渲染器 flags 拆为「启用 / 翻转 X / 翻转 Y / 按 Y 排序」四个具名复选框 |
+| SceneView | 编辑相机（平移/缩放/F 框选/网格吸附/像素对齐）、移动/旋转/缩放 gizmo（中心空心）、拾取；画布右上角工具胶囊（变换工具 + 网格显示/吸附开关）+ 迷你轴向（X 右红 / Y 下绿）+ 场景状态胶囊；瓦片笔刷态显示笔刷提示条 |
+| GameView | 游戏相机预览；单行工具条（比例 / 显示比例 / 分辨率 / 右对齐提示 / Ui 预览胶囊）；画布 Play 提示 + 右上 chip + 右下角标；光照与后处理在此渲（SceneView 恒不渲光照，以 gizmo 圈代替） |
+| AssetBrowser | 项目资产树、缩略图、拖拽进场景/组件槽、导入设置；clip 双击进动画工作台，.controller 进状态机，.tileset 进瓦片面板 |
+| Console | 级别 chip（带计数）、搜索（仅过滤 / 命中计数 / Enter 跳转 / Esc 清除）、折叠 / 自动滚动 / 清空、级别图标行、折叠 ×N 徽标、Play 分隔行、空态 |
+| Profiler | 帧时间 KPI 四格 + 250×92 曲线 + 系统表（最近列内联条）+ 底部 GC / 热重载 / 重置峰值 / GPU 时间戳 |
+| Animation | 左列动画集 / 段列表（44 高、脏点）、右区只读横幅 + 帧操作行 + 传输图标 + 事件 chips + 帧列表头 + 胶片带帧格（虚线追加格） |
+| AnimController | 状态机画布（点阵 + 缩放牌）：节点六态、Any 虚线节点、边标签底框；检查器 state / transition 页；窄窗顶栏折行、<640 画布与检查器上下堆叠 |
+| TilePalette | 瓦片面板：3×2 工具行、图层条、tileset 选择、3 列瓦片格 |
+| Build（构建） | 打包面板：状态条五态 + 取消、产物形态、开始构建、前置检查 chips、日志区 |
 
-动画工作台（AnimationEditor）按需从 AssetBrowser 双击 clip 打开。
+默认布局 = 左 Hierarchy、右 Inspector、中央 Scene|Game、底部 Console|Assets（Profiler / Animation 同组隐藏页）。按需面板（Animation / AnimController / TilePalette / Build / 音频混音器）从「窗口」菜单打开（前三者也可双击对应资产），不占默认停靠位。
 
 ## Play / Stop 沙盒
 
@@ -23,12 +35,12 @@ Play 运行在编辑器进程内的**独立 World**：Edit World（被编辑的�
 物理隔离。进入 Play 前对 Edit World 做全量快照，Stop 时反序列化恢复——零状态泄漏。
 
 - **Play 中允许编辑，改动只落 Play World**（Unity 心智，Stop 即丢，无确认弹窗）。
-- Undo 在 Play 中禁用；Inspector 有「改动随 Stop 丢弃」横幅提醒。
+- Undo 在 Play 中禁用；工具栏行内蓝色横幅与状态栏胶囊提示 Play 态。
 - 存档在进 Play 时自动载入、退 Play 兜底落盘（`.lemon/saves/`）。
 
 ## 日常操作
 
-- 保存：Ctrl+S（脏标记 + 关闭确认 + 定时自动备份 `.lemon/autosave/` 与启动恢复）。
+- 保存：Ctrl+S（工具栏保存键 / 文件菜单同源）；状态栏场景名旁脏点提示未保存；关闭确认 + 定时自动备份 `.lemon/autosave/` 与启动恢复。
 - 摆实体：Hierarchy 右键创建或 AssetBrowser 拖入 → Inspector 加组件（新增组件
   由反射注册表驱动，**零编辑器代码**即出现在 Add Component 与 Inspector）。
 - 常用字段控件：枚举下拉、颜色、Range 滑条、角度（按度数编辑）、资产槽
@@ -39,10 +51,15 @@ Play 运行在编辑器进程内的**独立 World**：Edit World（被编辑的�
   （快捷键 Q / W / E / R，悬停有提示）；右侧两键是**网格显示**与**拖拽吸附**
   （吸附 = 平移 8px / 旋转 15° / 缩放 0.25 档，按住 Ctrl 拖拽临时取反）。胶囊会
   盖住画布右上角一小块，压在下面的实体平移画布即可操作。
+- 命名布局：工具栏右侧「布局」下拉保存当前停靠布局、一键切换或删除；「默认」恢复内置布局。
+- 撤销 / 重做：Ctrl+Z / Ctrl+Y（工具栏左段与编辑菜单同源，Play 中禁用）。
 
-## 界面语言
+## 界面语言与窄窗
 
-编辑器界面双语（zh-CN 首发，en 随后），字符串表驱动。
+编辑器界面双语（zh-CN 首发，en 随后），字符串表驱动；「窗口 → 语言」子菜单即时切换。
+面板登记了最小宽（如层级 208 / 检查器 280 / 资源 560），窗口更窄时优先出横向滚动条，
+单行文本尾部省略、不越窗；en 态与 zh 态同一规则（详见
+[en / 窄窗布局规则](../EditorUI/layout-en-narrow.md)）。
 
 > 设计依据：[05 编辑器分册](../EngineDesign/05-Editor.md)（面板框架/Play 沙盒/
 > Inspector 反射注册表/视口工具）。

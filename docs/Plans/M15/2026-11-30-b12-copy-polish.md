@@ -28,7 +28,7 @@ Status: **✅ 机器面 2026-11-30**——依据 [M15.md](./M15.md) ⑫ · [ADR-
 
 ## 4. 移交 ⑬ / 残差
 
-1. **en 回归步**：⑬ 把 `--smoke-ui --smoke-lang en` 与 `--smoke-package --smoke-lang en` 加成回归步（48 → 50），同步 AGENTS 基线与会话计数。
+1. **en 回归步**：⑬ 把 `--smoke-ui --smoke-lang en` 与 `--smoke-package --smoke-lang en` 加成回归步（48 → 50），同步 AGENTS 基线与会话计数。**✅ ⑬ 已落 2026-11-30**（[批⑬](./2026-11-30-b13-closeout.md)：`smoke-ui en` / `package-panel en`，full 50 步）。
 2. 不超窗断言目前只在 smoke-ui（其他模式裁决函数分散、未接入）。
 3. `done_fail` 闭括号无绿跑覆盖（dry-run 恒 rc=0）；构建面板日志区仍含引擎侧中文运行期日志。
 4. About 第三行删除以消费点归零作证，视觉并入统一窗口。

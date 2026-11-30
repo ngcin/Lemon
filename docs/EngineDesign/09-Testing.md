@@ -661,7 +661,9 @@ lightRT 低分辨率档。
   确定性核心才带；档表单源 `tools/replay-golden.sh`）；l2 = `ci-daily.sh` 全量，批收口
   必过。回归脚本新增 `--only <步 id>`（`--list` 查 id；夹具随消费步自动建；未知 id 即红）
   与每步耗时台账 `build/ci-reports/regress-timing.tsv`——首测 full 48 步 **6m39s**
-  （smoke-td 1m54s + template-chain 1m08s 占 46%）、金回放三档 **293s**。L1 是「少跑无关
+  （smoke-td 1m54s + template-chain 1m08s 占 46%）、金回放三档 **293s**。M15 批⑬
+  （2026-11-30）en 回归步 +2（`smoke-ui en` / `package-panel en`）→ full **50 步**
+  （[批⑬](../Plans/M15/2026-11-30-b13-closeout.md)）。L1 是「少跑无关
   步」不是「降低判据」：选中步与 full 同源，未入表路径一律升级 full，映射表与 `--list`
   失配即红；回归红先 `--only` 隔离复跑。实测与映射表见
   [DevLog](../DevLog/2026-11-28-tiered-gate.md)。
