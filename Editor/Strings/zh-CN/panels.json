@@ -19,7 +19,7 @@
   "tilemap.tool_flood": "洪水",
   "tilemap.tool_eyedropper": "取色",
   "tilemap.tool_erase": "擦除",
-  "tilemap.paint_hint": "左键在场景视口落笔 · 右键/中键/Space+左键平移",
+  "tilemap.paint_hint": "左键绘制 · 右键平移",
   "tilemap.pick_hint": "单击场景格取该瓦",
   "tilemap.tile_fmt": "瓦 {0} · 组 {1}",
   "tilemap.solid": "碰撞（solid）",

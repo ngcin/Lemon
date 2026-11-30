@@ -245,6 +245,10 @@ private:
     /// 画布左上；本头不引 imgui.h）。交互门控（悬停不穿透）与绘制共用同一算式。
     void ToolPillRect(float canvasW, float& x, float& y, float& w, float& h) const;
     void DrawToolPill(EditorApp& app, float canvasW);
+    // M15 批⑥：画布叠字（drawlist 屏幕坐标，基准 = 画布左上角；不挪光标、不参与命中）
+    void DrawStatusPill(EditorApp& app, const ImVec2& origin, const ImVec2& canvas);
+    void DrawMiniAxis(const ImVec2& origin, const ImVec2& canvas);
+    void DrawBrushHint(bool active, const ImVec2& origin, const ImVec2& canvas);
 
     DragMode drag_ = DragMode::None;
     bool dragActive_ = false;      // 位移超 4px 阈值后才真正改 Transform（D5 防误触）
@@ -295,6 +299,7 @@ public:
 
 private:
     int aspectIdx_ = 1; // 0=Free 1=16:9 2=4:3 3=1:1
+    uint32_t gvW_ = 0, gvH_ = 0; // M15 批⑥：上一帧画布点尺寸（工具条分辨率 / 画布角标读数）
 };
 
 /// AssetBrowser（M4.4 → M11 重设计，ADR-024；规格 = docs/Plans/M11 批⓪ §4）

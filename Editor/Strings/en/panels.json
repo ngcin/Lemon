@@ -19,7 +19,7 @@
   "tilemap.tool_flood": "Flood",
   "tilemap.tool_eyedropper": "Pick",
   "tilemap.tool_erase": "Erase",
-  "tilemap.paint_hint": "Left-click paints in Scene view · right/middle/Space+left pans",
+  "tilemap.paint_hint": "Left-click to paint · right-click to pan",
   "tilemap.pick_hint": "Click a scene cell to pick its tile",
   "tilemap.tile_fmt": "Tile {0} · group {1}",
   "tilemap.solid": "Collision (solid)",

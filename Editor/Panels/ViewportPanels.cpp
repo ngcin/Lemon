@@ -23,6 +23,7 @@
 #include "Interaction/WheelZoom.h" // 滚轮缩放纯逻辑（Defold 同公式 + 指数趋近）
 #include "Localization/Localization.h"
 #include "Panels/BuiltInPanels.h"
+#include "Tooling/AssetView.h" // av::SecondaryFontScope / DrawTextEllipsified（M15 批⑥ 画布叠字）
 #include "Tooling/Icons.h"     // IconButton / IconButtonSize（画布工具胶囊）
 #include "Tooling/TestHooks.h" // 冒烟矩形登记（胶囊壳 + 各按钮）
 #include "Tooling/Theme.h"     // 胶囊配色 token
@@ -613,20 +614,11 @@ void SceneViewPanel::OnGui(EditorApp& app) {
         }
         ImGui::EndDragDropTarget();
     }
-    // 视口角标
-    ImGui::SetCursorPos(ImVec2(6, 6));
-    {
-        char zoomBuf[16], cxBuf[16], cyBuf[16];
-        std::snprintf(zoomBuf, sizeof(zoomBuf), "%.2f", cam.zoom);
-        std::snprintf(cxBuf, sizeof(cxBuf), "%.0f", cam.center.x);
-        std::snprintf(cyBuf, sizeof(cyBuf), "%.0f", cam.center.y);
-        ImGui::TextDisabled("%s",
-                            loc::trFmt("vp.status_fmt", {zoomBuf, cxBuf, cyBuf,
-                                       std::to_string(vr.LastSceneVisible())})
-                                .c_str());
-    }
-    if (vr.LastSceneVisible() == 0 && !ctx.Primary().IsNull())
-        ImGui::TextDisabled("%s", tr("vp.offscreen_hint"));
+    // M15 批⑥：画布叠字（状态胶囊 / 迷你轴向 / 笔刷提示）——基准 imagePos（画布左上屏幕坐标）
+    DrawStatusPill(app, imagePos, avail);
+    DrawMiniAxis(imagePos, avail);
+    DrawBrushHint(tilePaletteVisible && paintTool && !ctx.Playing() && tm && tmLayer && tm->cell > 0,
+                  imagePos, avail);
     DrawToolPill(app, avail.x); // 右上角悬浮工具胶囊（自定光标位，不接角标行）
 
     ImGui::EndChild();
@@ -699,6 +691,85 @@ void SceneViewPanel::DrawToolPill(EditorApp& app, float canvasW) {
     ImGui::EndChild();
     ImGui::PopStyleColor();
     ImGui::PopStyleVar(2);
+}
+
+// ---- M15 批⑥：画布叠字（ADR-030 D6 / K7）——drawlist 屏幕坐标，不挪光标、不参与命中 ----
+// 状态胶囊：13px 单键 vp.status_fmt（双空格即分段，不拆键）；出视野提示在胶囊正下方
+void SceneViewPanel::DrawStatusPill(EditorApp& app, const ImVec2& origin, const ImVec2& canvas) {
+    using lemon::editor::loc::tr;
+    EditorContext& ctx = app.Ctx();
+    ViewportRenderer& vr = app.Viewport();
+    const Camera2D& cam = vr.SceneCam();
+    char zoomBuf[16], cxBuf[16], cyBuf[16];
+    std::snprintf(zoomBuf, sizeof(zoomBuf), "%.2f", cam.zoom);
+    std::snprintf(cxBuf, sizeof(cxBuf), "%.0f", cam.center.x);
+    std::snprintf(cyBuf, sizeof(cyBuf), "%.0f", cam.center.y);
+    const std::string status = loc::trFmt("vp.status_fmt", {zoomBuf, cxBuf, cyBuf,
+                                       std::to_string(vr.LastSceneVisible())});
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    const ImVec2 p0(origin.x + 8.0f, origin.y + 8.0f);
+    ImVec2 p1;
+    {
+        av::SecondaryFontScope sfs;
+        p1 = ImVec2(p0.x + ImGui::CalcTextSize(status.c_str()).x + 20.0f, p0.y + 24.0f);
+        dl->AddRectFilled(p0, p1,
+                          av::ColorOf(ImVec4(theme::kTitleBg.x, theme::kTitleBg.y,
+                                              theme::kTitleBg.z, 0.94f)), 3.0f);
+        dl->AddRect(p0, p1, av::ColorOf(theme::kBorder), 3.0f);
+        dl->AddText(ImGui::GetFont(), ImGui::GetFontSize(), ImVec2(p0.x + 10.0f, p0.y + 3.0f),
+                    av::ColorOf(theme::kText), status.c_str());
+        if (vr.LastSceneVisible() == 0 && !ctx.Primary().IsNull())
+            av::DrawTextEllipsified(dl, p0.x, p1.y + 4.0f, tr("vp.offscreen_hint"),
+                                    canvas.x - 16.0f, av::ColorOf(theme::kTextDim));
+    }
+    testhooks::Stash("scene.statusPill", p0, p1);
+}
+
+// 迷你轴向：X 向右（红）/ Y 向下（绿）——引擎 Y+ 即屏幕向下，与原型「Y 向上」相反是刻意的
+void SceneViewPanel::DrawMiniAxis(const ImVec2& origin, const ImVec2& canvas) {
+    using lemon::editor::loc::tr;
+    if (canvas.x < 120.0f || canvas.y < 120.0f) return;
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    const ImVec2 o(origin.x + 24.0f, origin.y + canvas.y - 70.0f); // 原点（画布左下）
+    const ImU32 colX = av::ColorOf(theme::kTextError), colY = av::ColorOf(theme::kTextOk);
+    dl->AddLine(o, ImVec2(o.x + 28.0f, o.y), colX, 2.0f);
+    dl->AddTriangleFilled(ImVec2(o.x + 36.0f, o.y), ImVec2(o.x + 28.0f, o.y - 4.0f),
+                          ImVec2(o.x + 28.0f, o.y + 4.0f), colX);
+    dl->AddLine(o, ImVec2(o.x, o.y + 28.0f), colY, 2.0f);
+    dl->AddTriangleFilled(ImVec2(o.x, o.y + 36.0f), ImVec2(o.x - 4.0f, o.y + 28.0f),
+                          ImVec2(o.x + 4.0f, o.y + 28.0f), colY);
+    {
+        av::SecondaryFontScope sfs;
+        dl->AddText(ImGui::GetFont(), ImGui::GetFontSize(),
+                    ImVec2(origin.x + 30.0f, origin.y + canvas.y - 27.0f),
+                    av::ColorOf(theme::kTextDim), tr("vp.world_label"));
+    }
+    testhooks::Stash("scene.miniAxis", ImVec2(origin.x + 20.0f, o.y - 4.0f),
+                     ImVec2(origin.x + 64.0f, o.y + 40.0f));
+}
+
+// 笔刷提示条（K7）：瓦片绘制态在画布底部居中；会压到左下迷你轴向时上移
+void SceneViewPanel::DrawBrushHint(bool active, const ImVec2& origin, const ImVec2& canvas) {
+    if (!active) return;
+    using lemon::editor::loc::tr;
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    ImVec2 p0, p1;
+    {
+        av::SecondaryFontScope sfs;
+        const char* txt = tr("tilemap.paint_hint");
+        const float w = ImGui::CalcTextSize(txt).x + 24.0f;
+        if (w > canvas.x - 16.0f) return; // 放不下不画
+        const float y = (canvas.x - w) * 0.5f < 72.0f ? canvas.y - 104.0f : canvas.y - 38.0f;
+        p0 = ImVec2(origin.x + (canvas.x - w) * 0.5f, origin.y + y);
+        p1 = ImVec2(p0.x + w, p0.y + 26.0f);
+        dl->AddRectFilled(p0, p1,
+                          av::ColorOf(ImVec4(theme::kTitleBg.x, theme::kTitleBg.y,
+                                              theme::kTitleBg.z, 0.95f)), 4.0f);
+        dl->AddRect(p0, p1, av::ColorOf(theme::kBorder), 4.0f);
+        dl->AddText(ImGui::GetFont(), ImGui::GetFontSize(), ImVec2(p0.x + 12.0f, p0.y + 4.0f),
+                    av::ColorOf(theme::kText), txt);
+    }
+    testhooks::Stash("scene.brushHint", p0, p1);
 }
 
 void SceneViewPanel::BeginGizmoDrag(EditorApp& app, Entity /*primary*/, Vec2 world,
@@ -1096,9 +1167,17 @@ void SceneViewPanel::DrawGizmoHandles(EditorApp& app, ViewportRenderer& vr, ecs:
         };
         arrow(true);
         arrow(false);
-        vr.PushOverlayQuad(c, Vec2{(active == AxisHint::Free ? 13.0f : 10.0f) * px,
-                                   (active == AxisHint::Free ? 13.0f : 10.0f) * px},
-                           0, kHandleColor, 902);
+        // M15 批⑥：中心块改空心方块（ADR-030 D6）。外沿与原实心块同占位（10px / Free 热 13px）、
+        // 描边 2px——1× 冒烟 handle≥20 钉板要求描边至少 2px（1.2px 时混色后仅 16 px 计入）；
+        // 原型为 8×8 / 1.2，此处按钉板取大，登记残差。命中半径不变
+        const float half = (active == AxisHint::Free ? 6.5f : 5.0f) * px;
+        const float lw = (active == AxisHint::Free ? 2.4f : 2.0f) * px;
+        const Vec2 cA{c.x - half, c.y - half}, cB{c.x + half, c.y - half};
+        const Vec2 cC{c.x + half, c.y + half}, cD{c.x - half, c.y + half};
+        vr.PushOverlayLine(cA, cB, kHandleColor, lw, 902);
+        vr.PushOverlayLine(cB, cC, kHandleColor, lw, 902);
+        vr.PushOverlayLine(cC, cD, kHandleColor, lw, 902);
+        vr.PushOverlayLine(cD, cA, kHandleColor, lw, 902);
     } else if (app.Tool() == EditTool::Select && app.Ctx().Selection().size() == 1) {
         // Godot 式 8 向手柄：白圈红点（4 角 + 4 边中点）；hover 放大（仅单选）
         const Vec2 h{s.x * 0.5f, s.y * 0.5f};
@@ -1211,24 +1290,76 @@ void GameViewPanel::OnGui(EditorApp& app) {
                               ImGuiWindowFlags_NoScrollWithMouse))
         return;
     ViewportRenderer& vr = app.Viewport();
-    // M4.7c：Aspect 下拉（Free/16:9/4:3/1:1）——替代固定 16:9 letterbox
+    // M15 批⑥（D5）：工具条单行——比例下拉 / 显示比例 / 分辨率 … Play 提示 / Ui 预览胶囊。
+    // 比例下拉的 ID / 选项 / tooltip 不变；Ui 预览开关语义不变（Play 中挂起），只换呈现。
     const char* aspects[] = {tr("vp.aspect_free"), "16:9", "4:3", "1:1"};
-    ImGui::SetNextItemWidth(88.0f);
+    const bool uiPrev = app.GameViewUiPreview();
+    const char* uiLabel = tr("vp.ui_preview");
+    const char* canvasHint = tr("vp.play_canvas_hint");
+    float pillW = 0.0f, hintW = 0.0f;
+    {
+        av::SecondaryFontScope sfs;
+        pillW = 10.0f + 6.0f + 8.0f + ImGui::CalcTextSize(uiLabel).x + 10.0f;
+        hintW = ImGui::CalcTextSize(canvasHint).x;
+    }
+    av::BeginBar(36.0f, true);
+    const float barX0 = ImGui::GetCursorPosX();
+    const float barRight = barX0 + ImGui::GetContentRegionAvail().x;
+    const float spacing = ImGui::GetStyle().ItemSpacing.x;
+    const ImVec2 barP0 = ImGui::GetCursorScreenPos();
+    const float pillX = barRight - pillW;
+    const float hintX = pillX - spacing - hintW;
+    // 1) 比例下拉
+    ImGui::SetNextItemWidth(96.0f);
     ImGui::Combo("##aspect", &aspectIdx_, aspects, 4);
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("vp.aspect_tooltip"));
+    testhooks::Stash("gv.aspect", ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
+    // 2) 「显示比例」+ 分辨率（上一帧画布点尺寸；首帧为 0 不画）
     ImGui::SameLine();
-    ImGui::TextDisabled("%s", tr("vp.aspect_label"));
-    // M10 批①（ADR-023 D5）：Ui 预览卡片——非 Play 也渲 origin=Edit 文档的编辑器
-    // 特权视图（双击 .rml 装载 / 改盘热重载即见效）。独立于 GameView Play 语义：
-    // Play 中本开关挂起（画面恒游戏帧，05 §2 修订注记），退出 Play 后即恢复生效。
-    // 状态存 EditorApp（冒烟程序化置位同一路径），###uipreview 锚定语言切换 ID 稳定
     {
-        bool uiPrev = app.GameViewUiPreview();
-        const std::string lbl = std::string(tr("vp.ui_preview")) + "###uipreview";
-        if (ImGui::Checkbox(lbl.c_str(), &uiPrev)) app.SetGameViewUiPreview(uiPrev);
-        if (ImGui::IsItemHovered())
-            ImGui::SetTooltip("%s", tr("vp.ui_preview_tooltip"));
+        av::SecondaryFontScope sfs;
+        ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 2.0f); // 13px 行在 26 行内居中
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextDisabled("%s", tr("vp.scale_label"));
     }
+    if (gvW_ > 0 && gvH_ > 0) {
+        ImGui::SameLine();
+        ImGui::AlignTextToFramePadding();
+        ImGui::Text("%u×%u", gvW_, gvH_);
+    }
+    // 3) 右对齐的 Play 提示（放不下就不画）
+    if (hintX >= ImGui::GetItemRectMax().x + spacing) {
+        ImGui::SameLine();
+        ImGui::SetCursorPosX(hintX);
+        av::SecondaryFontScope sfs;
+        ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 2.0f);
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextDisabled("%s", canvasHint);
+    }
+    // 4) Ui 预览胶囊开关（高 24，在 26 行内居中）
+    ImGui::SameLine();
+    ImGui::SetCursorPosX(pillX);
+    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 1.0f);
+    ImGui::PushID("uipreview");
+    const ImVec2 pp = ImGui::GetCursorScreenPos();
+    if (ImGui::InvisibleButton("##toggle", ImVec2(pillW, 24.0f))) app.SetGameViewUiPreview(!uiPrev);
+    const bool pillHover = ImGui::IsItemHovered();
+    testhooks::Stash("gv.ui_preview", ImGui::GetItemRectMin(), ImGui::GetItemRectMax(), pillHover);
+    ImGui::PopID();
+    if (pillHover) ImGui::SetTooltip("%s", tr("vp.ui_preview_tooltip"));
+    {
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        const ImVec2 p1(pp.x + pillW, pp.y + 24.0f);
+        dl->AddRectFilled(pp, p1, av::ColorOf(uiPrev ? theme::kAccentDim : theme::kBgMid), 3.0f);
+        dl->AddRect(pp, p1, av::ColorOf(uiPrev ? theme::kAccent : theme::kBorder), 3.0f);
+        dl->AddCircleFilled(ImVec2(pp.x + 13.0f, pp.y + 12.0f), 3.0f,
+                            av::ColorOf(uiPrev ? theme::kAccent : theme::kTextDim));
+        av::SecondaryFontScope sfs;
+        dl->AddText(ImGui::GetFont(), ImGui::GetFontSize(), ImVec2(pp.x + 24.0f, pp.y + 3.0f),
+                    av::ColorOf(uiPrev ? theme::kTextBright : theme::kText), uiLabel);
+    }
+    testhooks::Stash("gv.toolbar", barP0, ImGui::GetItemRectMax());
+    av::EndBar();
     ImGui::BeginChild("gv", ImVec2(0, 0), ImGuiChildFlags_None,
                       ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
     const ImVec2 avail = ImGui::GetContentRegionAvail();
@@ -1245,6 +1376,7 @@ void GameViewPanel::OnGui(EditorApp& app) {
             if (imgW / imgH > gameAspect) imgW = imgH * gameAspect;
             else imgH = imgW / gameAspect;
         }
+        gvW_ = (uint32_t)(imgW + 0.5f); gvH_ = (uint32_t)(imgH + 0.5f); // M15 批⑥：供下一帧工具条 / 角标读数
         void* tex = vr.EnsureRenderTarget(1, (uint32_t)(imgW * dpi),
                                           (uint32_t)(imgH * dpi), "gameRT");
         // 批③c（M7）：画布矩形上报（真实 RT 尺寸——EnsureRenderTarget 可能钳位）
@@ -1263,10 +1395,6 @@ void GameViewPanel::OnGui(EditorApp& app) {
         // §3.6 门控：聚焦（且悬停）时键鼠进 Play World；失焦不进
         app.SetGameViewFocused(ImGui::IsWindowFocused() && ImGui::IsWindowHovered());
         if (app.Ctx().Playing()) {
-            ImGui::SetCursorPos(ImVec2(6, 6));
-            ImGui::TextDisabled("%s", ImGui::IsWindowFocused() && ImGui::IsWindowHovered()
-                                         ? tr("vp.input_routed")
-                                         : tr("vp.click_to_focus"));
             // M5 批①：Game RT UI 数据桥——C# Lemon.Ui.Set 写 World.RtUi 定长槽，
             // Play 时叠画在游戏画面左上角；frac≥0 附进度条；M5 批④：color 非 0 时
             // 文本与进度条着色（ABGR）。M10 批⑤（ADR-023 D8）：本叠画 = 数据桥
@@ -1285,6 +1413,53 @@ void GameViewPanel::OnGui(EditorApp& app) {
                     ImGui::ProgressBar(slot.frac, ImVec2(120.0f, 10.0f), "");
                     if (colored) ImGui::PopStyleColor();
                 }
+            }
+        }
+        // M15 批⑥（D6）：画布叠字——以 gvMin 为基准、drawlist 屏幕坐标；不挪光标，
+        // 上方 RtUi 叠画（走 SetCursorPos）的位置不受影响
+        {
+            ImDrawList* dl = ImGui::GetWindowDrawList();
+            const bool playing = app.Ctx().Playing();
+            av::SecondaryFontScope sfs;
+            ImFont* font = ImGui::GetFont();
+            const float fs = ImGui::GetFontSize();
+            // Play 提示：图像左上 (10, 4)，文案逻辑不变
+            if (playing)
+                av::DrawTextEllipsified(dl, gvMin.x + 10.0f, gvMin.y + 4.0f,
+                                        ImGui::IsWindowFocused() && ImGui::IsWindowHovered()
+                                            ? tr("vp.input_routed")
+                                            : tr("vp.click_to_focus"),
+                                        imgW - 20.0f, av::ColorOf(theme::kTextDim));
+            // 右上 chip：Play 中 / Ui 预览态（accent 描边与文字）
+            const char* chip = playing ? tr("vp.playing_chip")
+                              : (app.GameViewUiPreview() ? tr("vp.ui_preview_chip") : nullptr);
+            if (chip) {
+                const float cw = ImGui::CalcTextSize(chip).x + 20.0f;
+                if (imgW >= cw + 16.0f) {
+                    const ImVec2 c0(gvMin.x + imgW - cw - 8.0f, gvMin.y + 8.0f);
+                    const ImVec2 c1(c0.x + cw, c0.y + 24.0f);
+                    const ImU32 accent = av::ColorOf(theme::kAccent);
+                    dl->AddRectFilled(c0, c1,
+                                      av::ColorOf(ImVec4(theme::kTitleBg.x, theme::kTitleBg.y,
+                                                          theme::kTitleBg.z, 0.94f)), 3.0f);
+                    dl->AddRect(c0, c1, accent, 3.0f);
+                    dl->AddText(font, fs, ImVec2(c0.x + 10.0f, c0.y + 3.0f), accent, chip);
+                    testhooks::Stash("gv.chip", c0, c1);
+                }
+            }
+            // 右下角标：宽×高 · 比例
+            {
+                static const char* const kAspectName[] = {"", "16:9", "4:3", "1:1"};
+                const char* aspectName =
+                    aspectIdx_ == 0 ? tr("vp.aspect_free") : kAspectName[aspectIdx_];
+                char buf[64];
+                std::snprintf(buf, sizeof(buf), "%u×%u · %s", gvW_, gvH_, aspectName);
+                const float tw = ImGui::CalcTextSize(buf).x;
+                const ImVec2 b0(gvMin.x + imgW - tw - 14.0f, gvMin.y + imgH - fs - 6.0f);
+                av::DrawTextEllipsified(dl, b0.x, b0.y, buf, tw + 8.0f,
+                                        av::ColorOf(theme::kTextDim));
+                testhooks::Stash("gv.cornerBadge", b0,
+                                 ImVec2(gvMin.x + imgW - 6.0f, gvMin.y + imgH - 6.0f));
             }
         }
     }

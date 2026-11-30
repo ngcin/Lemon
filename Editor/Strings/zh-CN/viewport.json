@@ -1,14 +1,18 @@
 {
   "vp.aspect_free": "自由",
   "vp.aspect_tooltip": "游戏视野宽高比（letterbox）",
-  "vp.aspect_label": "宽高比",
+  "vp.scale_label": "显示比例",
 
   "vp.ui_preview": "Ui 预览",
-  "vp.ui_preview_tooltip": "非 Play 实时预览 Ui 文档（双击 .rml 装载；改盘即热重载；键盘不注入）。独立于 Play 语义——Play 中本开关挂起",
+  "vp.ui_preview_tooltip": "不进入 Play 也能预览 UI 文档（Play 中不可用）",
 
   "vp.status_fmt": "缩放 {0}x  中心 ({1}, {2})  可见 {3}",
   "vp.offscreen_hint": "选中对象在视野外 —— 按 F 聚焦",
+  "vp.world_label": "世界",
+  "vp.play_canvas_hint": "Play 时即游戏画面",
 
-  "vp.input_routed": "输入已路由至 Play World（WASD/空格）",
-  "vp.click_to_focus": "点击聚焦后键鼠进游戏"
+  "vp.input_routed": "键鼠输入已进入游戏（WASD / 空格）",
+  "vp.click_to_focus": "点击聚焦后键鼠进游戏",
+  "vp.playing_chip": "Play · 运行中",
+  "vp.ui_preview_chip": "UI 预览 · 编辑文档"
 }

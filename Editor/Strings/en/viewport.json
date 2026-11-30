@@ -1,14 +1,18 @@
 {
   "vp.aspect_free": "Free",
   "vp.aspect_tooltip": "Game view aspect ratio (letterbox)",
-  "vp.aspect_label": "Aspect",
+  "vp.scale_label": "Scale",
 
   "vp.ui_preview": "Ui preview",
-  "vp.ui_preview_tooltip": "Live preview of Ui documents without Play (double-click .rml to load; file edits hot-reload; no keyboard). Independent of Play semantics — suspended while playing",
+  "vp.ui_preview_tooltip": "Preview UI documents without entering Play (unavailable during Play)",
 
   "vp.status_fmt": "zoom {0}x  center ({1}, {2})  visible {3}",
   "vp.offscreen_hint": "Selected object is off-screen — press F to focus",
+  "vp.world_label": "World",
+  "vp.play_canvas_hint": "Shows the game while playing",
 
-  "vp.input_routed": "Input routed to Play World (WASD/Space)",
-  "vp.click_to_focus": "Click to focus, then keyboard/mouse go to the game"
+  "vp.input_routed": "Input goes to the game (WASD/Space)",
+  "vp.click_to_focus": "Click to focus, then keyboard/mouse go to the game",
+  "vp.playing_chip": "Play · running",
+  "vp.ui_preview_chip": "UI preview · editing document"
 }
