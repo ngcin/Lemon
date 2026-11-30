@@ -604,11 +604,19 @@ void EditorApp::SmokeDragFrame(uint64_t frame) {
         } else if (frame == 25 && scenePanel_->LastRtW() > 0) {
             // 弧上点 → 屏幕点换算；弧心 = 移动段结束后的当前位置。
             // λ 内自取 SceneCam（cam 为帧内局部量，跨帧捕获会悬垂）
-            const Vec2 rotCenter =
+            Vec2 rotCenter =
                 ctx_.ActiveScene().Alive(g_dragSmoke.dragTarget) &&
                         ctx_.ActiveScene().Has<ecs::Transform2D>(g_dragSmoke.dragTarget)
                     ? ctx_.ActiveScene().Get<ecs::Transform2D>(g_dragSmoke.dragTarget).pos
                     : g_dragSmoke.dragBefore;
+            // 批⑤ 重锚：旋转 pivot 与 Run 同源（StartGizmoDrag = WorldBoundsOf 中心，
+            // 非 Transform.pos——精灵/子树偏置时两者有差，弧心错位会让 90° 断言
+            // 随视口几何漂 ~4°）。夹具按真 pivot 画弧 = 与视口尺寸解耦。
+            {
+                Vec2 bc, bs;
+                float br = 0.0f;
+                if (viewport_->WorldBoundsOf(ctx_, ctx_.Primary(), bc, bs, br)) rotCenter = bc;
+            }
             g_dragSmoke.arcWorldToPt = [&, rotCenter](float ang) {
                 const Vec2 w{rotCenter.x + 28.0f * std::cos(ang),
                              rotCenter.y + 28.0f * std::sin(ang)};
@@ -635,7 +643,11 @@ void EditorApp::SmokeDragFrame(uint64_t frame) {
             if (ctx_.ActiveScene().Alive(g_dragSmoke.dragTarget) &&
                 ctx_.ActiveScene().Has<ecs::Transform2D>(g_dragSmoke.dragTarget)) {
                 g_dragSmoke.rotAfter = ctx_.ActiveScene().Get<ecs::Transform2D>(g_dragSmoke.dragTarget).rot;
-                g_dragSmoke.rotPassed = std::fabs(g_dragSmoke.rotAfter - g_dragSmoke.rotBefore + 1.57079637f) < 0.06f;
+                // 批⑤ 重锚：注入点按 1 屏幕点量化（2× 屏 = 1.47 世界单位 @ rtH 980），
+                // 弧半径 ~19 点时单端 ±1 点 ≈ ±3°，两端最坏 ~6°——0.06 在视口高度
+                // 收窄 10px 后越线。0.10 rad ≈ 5.7° 仍能抓方向/比例级错误
+                //（符号反 = 3.14 / 半圈 = 1.57）。
+                g_dragSmoke.rotPassed = std::fabs(g_dragSmoke.rotAfter - g_dragSmoke.rotBefore + 1.57079637f) < 0.10f;
                 g_dragSmoke.dragPassed = g_dragSmoke.dragPassed && g_dragSmoke.rotPassed;
             }
         }

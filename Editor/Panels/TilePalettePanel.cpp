@@ -738,14 +738,7 @@ void TilePalettePanel::DrawTools(EditorApp& app, const ecs::TilemapLayer& layer,
 void TilePalettePanel::OnGui(EditorApp& app) {
     using loc::tr;
     using loc::trFmt;
-    bool winOpen = true;
-    const std::string title = std::string(tr("panel.tilepalette")) + "###" + Name();
-    if (!ImGui::Begin(title.c_str(), &winOpen, ImGuiWindowFlags_NoCollapse)) {
-        ImGui::End();
-        if (!winOpen) app.ClosePanel(Name());
-        return;
-    }
-    if (!winOpen) app.ClosePanel(Name());
+    if (!BeginPanelWindow(app, Name())) return;
     EditorContext& ctx = app.Ctx();
     TileBrushState& tb = ctx.TileBrush();
     tb.paletteFrame = ImGui::GetFrameCount(); // SceneView 可见性帧戳（D-④c）
@@ -792,7 +785,7 @@ void TilePalettePanel::OnGui(EditorApp& app) {
     if (!msg_.empty())
         ImGui::TextColored(msgOk_ ? theme::kTextOk : theme::kTextError, "%s",
                            msg_.c_str());
-    ImGui::End();
+    EndPanelWindow();
 }
 
 } // namespace lemon::editor

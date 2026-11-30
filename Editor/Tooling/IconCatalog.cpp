@@ -28,6 +28,7 @@ constexpr const char* kKeys[kIconCount] = {
     "clip",       "animset",    "stateMachine", "table", // 类型字形（后两枚补画）
     "tileset",    "font",       "assetScene", // 类型字形（后两枚补画）
     "eye",        "lock",       "lockOpen", // 图层行（批④ 并入图集）
+    "save",       "undo",       "redo",       "close",   "archive", // 框架 shell（批⑤）
 };
 static_assert(sizeof(kKeys) / sizeof(kKeys[0]) == kIconCount, "IconKey table size");
 

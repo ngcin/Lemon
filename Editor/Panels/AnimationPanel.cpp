@@ -2939,18 +2939,13 @@ void AnimationPanel::DrawRightArea(EditorApp& app, bool ro) {
 void AnimationPanel::OnGui(EditorApp& app) {
     using lemon::editor::loc::tr;
     using lemon::editor::loc::trFmt;
-    bool winOpen = true;
     keysFocused_ = false; // 先清（Begin 失败/窗口不绘制时不吃键——防陈旧 true 卡全局）
     // i18n 批3a：标题显示名走 tr；### 后段 = 窗口身份（停靠/ini 持久化不随语言变）
-    const std::string title = std::string(tr("panel.animation")) + "###" + Name();
-    if (!ImGui::Begin(title.c_str(), &winOpen, ImGuiWindowFlags_NoCollapse)) {
-        ImGui::End();
+    if (!BeginPanelWindow(app, Name(), ImGuiWindowFlags_NoCollapse)) {
         testhooks::Stash("animpanel.skip", ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
-        if (!winOpen) app.ClosePanel(Name()); // × 关面板（T3b-8）
         return;
     }
     testhooks::Stash("animpanel.begin", ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
-    if (!winOpen) app.ClosePanel(Name());
     // 批⑫ #67：Play 态不声明键捕获（AnimControllerPanel F26 同款）——HandleKeys
     // 在 ro 态直接早退，若仍按焦点声明，Play 中本面板持焦点时全局 Del/Ctrl+D
     // 让位却无人消费 = 快捷键死区（ro 即 ctx.Playing()，此处早于 ctx 声明直取）
@@ -3028,7 +3023,7 @@ void AnimationPanel::OnGui(EditorApp& app) {
     ImGui::BeginChild("##right", ImVec2(0, 0), ImGuiChildFlags_None);
     DrawRightArea(app, ro);
     ImGui::EndChild();
-    ImGui::End();
+    EndPanelWindow();
 }
 
 } // namespace lemon::editor

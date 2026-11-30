@@ -66,6 +66,12 @@ enum class IconKind : uint8_t {
     Eye,
     Lock,
     LockOpen,
+    // ---- M15 批⑤：框架 shell（工具栏左段 + 主菜单行内图标）----
+    Save,
+    Undo,
+    Redo,
+    Close,
+    Archive,
     Count
 };
 inline constexpr uint32_t kIconCount = (uint32_t)IconKind::Count;

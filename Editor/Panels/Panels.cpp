@@ -15,6 +15,36 @@
 #include "Tooling/Theme.h"
 
 namespace lemon::editor {
+
+std::string PanelTitleKey(const char* panelName) {
+    std::string key = "panel.";
+    for (const char* p = panelName; *p; ++p)
+        key.push_back(*p >= 'A' && *p <= 'Z' ? static_cast<char>(*p - 'A' + 'a') : *p);
+    return key;
+}
+
+std::string PanelWindowTitle(const char* panelName) {
+    return std::string(loc::tr(PanelTitleKey(panelName).c_str())) + "###" + panelName;
+}
+
+bool BeginPanelWindow(EditorApp& app, const char* panelName, ImGuiWindowFlags flags) {
+    bool winOpen = true;
+    const std::string title = PanelWindowTitle(panelName);
+    const bool visible = ImGui::Begin(title.c_str(), &winOpen, flags);
+    if (!winOpen) {
+        app.ClosePanel(panelName); // × 关闭 / 本帧内关闭 → 注册表开合落 false
+        if (visible) ImGui::End();
+        return false;
+    }
+    if (!visible) { // 被停靠页签遮住 / 折叠：Begin 仍要求配对 End
+        ImGui::End();
+        return false;
+    }
+    return true;
+}
+
+void EndPanelWindow() { ImGui::End(); }
+
 namespace {
 
 // -------------------------------------------------------------- Console ----
@@ -25,15 +55,7 @@ public:
     const char* Name() const override { return "Console"; }
     void OnGui(EditorApp& app) override {
         using lemon::editor::loc::tr;
-        bool winOpen = true;
-        // 标题 = 本地化显示名 + ###稳定 ID（窗口身份/停靠/ini 持久化不随语言变）
-        const std::string title = std::string(tr("panel.console")) + "###" + Name();
-        if (!ImGui::Begin(title.c_str(), &winOpen, ImGuiWindowFlags_NoCollapse)) {
-            ImGui::End();
-            if (!winOpen) app.ClosePanel(Name()); // × 关闭（T3b-8）
-            return;
-        }
-        if (!winOpen) app.ClosePanel(Name());
+        if (!BeginPanelWindow(app, Name())) return;
         std::vector<EditorLogLine> snap = app.Log().Snapshot();
         // 分级计数（徽标原料；环容量级遍历，每帧成本可忽略）
         uint32_t n[3] = {0, 0, 0};
@@ -112,7 +134,7 @@ public:
             ImGui::EndPopup();
         }
         ImGui::EndChild();
-        ImGui::End();
+        EndPanelWindow();
     }
 
 private:

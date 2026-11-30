@@ -2967,7 +2967,7 @@ void TestIconPipeline() {
     Expect(ok, ok ? "icon catalog self-check (all kinds render)" : err.c_str());
     for (uint32_t i = 0; i < editor::kIconCount; ++i)
         Expect(editor::IconKey((editor::IconKind)i) != nullptr, "icon kind mapped to ICONS key");
-    Expect(editor::kIconCount == 55, "icon kind count 55 (52 + layer eye/lock/lockOpen)");
+    Expect(editor::kIconCount == 60, "icon kind count 60 (55 + toolbar save/undo/redo/close/archive)");
 }
 #endif
 

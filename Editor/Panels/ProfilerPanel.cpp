@@ -19,15 +19,8 @@ namespace lemon::editor {
 
 void ProfilerPanel::OnGui(EditorApp& app) {
     using lemon::editor::loc::tr;
-    bool winOpen = true;
     // 标题 = 本地化显示名 + ###稳定 ID（窗口身份/停靠/ini 持久化不随语言变）
-    const std::string title = std::string(tr("panel.profiler")) + "###" + Name();
-    if (!ImGui::Begin(title.c_str(), &winOpen, ImGuiWindowFlags_NoCollapse)) {
-        ImGui::End();
-        if (!winOpen) app.ClosePanel(Name()); // × 关闭（T3b-8）
-        return;
-    }
-    if (!winOpen) app.ClosePanel(Name());
+    if (!BeginPanelWindow(app, Name())) return;
     EditorContext& ctx = app.Ctx();
 
     // 帧时间曲线（ImGui 自带 PlotLines；编辑器帧全量 ms）
@@ -119,7 +112,7 @@ void ProfilerPanel::OnGui(EditorApp& app) {
     if (ImGui::Button(tr("prof.reset_peaks"))) ctx.ActiveWorld().Pipeline().ResetProfiles();
     ImGui::SameLine();
     ImGui::Checkbox(tr("prof.gpu_col"), &showGpu_);
-    ImGui::End();
+    EndPanelWindow();
 }
 
 } // namespace lemon::editor

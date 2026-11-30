@@ -162,17 +162,11 @@ void DrawFlowArrows(ViewportRenderer& vr, const Camera2D& cam, const ecs::NavFie
 // -------------------------------------------------------------- SceneView --
 void SceneViewPanel::OnGui(EditorApp& app) {
     using lemon::editor::loc::tr;
-    bool winOpen = true;
     // 标题 = 本地化显示名 + ###稳定 ID（窗口身份/停靠/ini 持久化不随语言变）
-    const std::string title = std::string(tr("panel.scene")) + "###" + Name();
-    if (!ImGui::Begin(title.c_str(), &winOpen,
-                      ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoScrollbar |
-                          ImGuiWindowFlags_NoScrollWithMouse)) {
-        ImGui::End();
-        if (!winOpen) app.ClosePanel("Scene"); // × 关闭（T3b-8）
+    if (!BeginPanelWindow(app, Name(),
+                          ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoScrollbar |
+                              ImGuiWindowFlags_NoScrollWithMouse))
         return;
-    }
-    if (!winOpen) app.ClosePanel("Scene");
     EditorContext& ctx = app.Ctx();
     ViewportRenderer& vr = app.Viewport();
 
@@ -636,7 +630,7 @@ void SceneViewPanel::OnGui(EditorApp& app) {
     DrawToolPill(app, avail.x); // 右上角悬浮工具胶囊（自定光标位，不接角标行）
 
     ImGui::EndChild();
-    ImGui::End();
+    EndPanelWindow();
 }
 
 // ---- 悬浮工具胶囊（2026-11-25）----
@@ -1211,17 +1205,11 @@ void SceneViewPanel::DrawLightGizmos(EditorApp& app, ViewportRenderer& vr,
 // -------------------------------------------------------------- GameView --
 void GameViewPanel::OnGui(EditorApp& app) {
     using lemon::editor::loc::tr;
-    bool winOpen = true;
     // 标题 = 本地化显示名 + ###稳定 ID（窗口身份/停靠/ini 持久化不随语言变）
-    const std::string title = std::string(tr("panel.game")) + "###" + Name();
-    if (!ImGui::Begin(title.c_str(), &winOpen,
-                      ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoScrollbar |
-                          ImGuiWindowFlags_NoScrollWithMouse)) {
-        ImGui::End();
-        if (!winOpen) app.ClosePanel("Game"); // × 关闭（T3b-8）
+    if (!BeginPanelWindow(app, Name(),
+                          ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoScrollbar |
+                              ImGuiWindowFlags_NoScrollWithMouse))
         return;
-    }
-    if (!winOpen) app.ClosePanel("Game");
     ViewportRenderer& vr = app.Viewport();
     // M4.7c：Aspect 下拉（Free/16:9/4:3/1:1）——替代固定 16:9 letterbox
     const char* aspects[] = {tr("vp.aspect_free"), "16:9", "4:3", "1:1"};
@@ -1301,7 +1289,7 @@ void GameViewPanel::OnGui(EditorApp& app) {
         }
     }
     ImGui::EndChild();
-    ImGui::End();
+    EndPanelWindow();
 }
 
 } // namespace lemon::editor

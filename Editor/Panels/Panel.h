@@ -6,11 +6,26 @@
 
 #include <cstring>
 #include <memory>
+#include <string>
 #include <vector>
+
+#include "imgui.h"
 
 namespace lemon::editor {
 
 class EditorApp; // 前置：面板经 App 取共享状态（EditorContext 在 M4.1 成型前以此过渡）
+
+// ---- 面板窗口样板（M15 批⑤）----
+// 标题 = tr(PanelTitleKey(name)) + "###" + Name()：### 后段钉窗口身份，停靠 / ini /
+// dock 匹配不随语言漂。11 个面板曾各自拼标题 + 两段式 × 关闭回传，统一走下面两个
+// helper；Begin 失败 / × 关闭都由 BeginPanelWindow 收尾（调用方只判返回值）。
+std::string PanelTitleKey(const char* panelName);
+std::string PanelWindowTitle(const char* panelName);
+/// Begin 面板窗口；false = 本帧不绘制（已 End；× 关闭已回传 ClosePanel）。
+bool BeginPanelWindow(EditorApp& app, const char* panelName,
+                      ImGuiWindowFlags flags = ImGuiWindowFlags_NoCollapse);
+/// 与 BeginPanelWindow 配对（仅 Begin 返回 true 时调用）。
+void EndPanelWindow();
 
 class IEditorPanel {
 public:

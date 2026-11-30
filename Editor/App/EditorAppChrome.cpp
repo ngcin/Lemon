@@ -4,6 +4,7 @@
 #include "App/EditorApp.h"
 
 #include <algorithm>
+#include <cfloat>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -32,18 +33,29 @@
 namespace lemon::editor {
 
 namespace {
-// 面板显示名 key（panel.<小写名>；en 表兜底 = 原英文名——Name() 本身即英文）
-std::string PanelTitleKey(const char* panelName) {
-    std::string key = "panel.";
-    for (const char* p = panelName; *p; ++p)
-        key.push_back(*p >= 'A' && *p <= 'Z' ? static_cast<char>(*p - 'A' + 'a') : *p);
-    return key;
-}
 // trFmt 实参用的定点数 → 字符串（%.1f/%.0f 语义，替代 std::to_string 的 6 位小数）
 std::string Fixed(double v, int decimals) {
     char buf[32];
     std::snprintf(buf, sizeof(buf), "%.*f", decimals, v);
     return buf;
+}
+
+// 单行文本尾部省略（UTF-8 安全）：以当前 ImGui 字体绘制，返回实绘宽度。
+float TextEllipsized(ImDrawList* dl, ImVec2 pos, ImU32 col, const char* text, float maxW) {
+    ImFont* font = ImGui::GetFont();
+    const float size = ImGui::GetFontSize();
+    std::string s = text;
+    if (font->CalcTextSizeA(size, FLT_MAX, 0.0f, s.c_str()).x > maxW) {
+        while (!s.empty()) {
+            size_t i = s.size() - 1;
+            while (i > 0 && ((unsigned char)s[i] & 0xC0) == 0x80) --i;
+            s.erase(i);
+            if (font->CalcTextSizeA(size, FLT_MAX, 0.0f, (s + "…").c_str()).x <= maxW) break;
+        }
+        s += "…";
+    }
+    dl->AddText(font, size, pos, col, s.c_str());
+    return font->CalcTextSizeA(size, FLT_MAX, 0.0f, s.c_str()).x;
 }
 } // namespace
 
@@ -90,8 +102,12 @@ void EditorApp::BuildMenuBar() {
     using loc::tr;
     if (!ImGui::BeginMenuBar()) return;
     if (ImGui::BeginMenu(tr("menu.file"))) {
-        if (ImGui::MenuItem(tr("menu.new_scene"), nullptr, false, !playing_)) MenuNewScene();
-        if (ImGui::MenuItem(tr("menu.open_scene"), "Ctrl+O", false, !playing_)) MenuOpenScene();
+        if (ui::MenuItemIcon(*this, IconKind::AssetScene, tr("menu.new_scene"), nullptr, false,
+                             !playing_))
+            MenuNewScene();
+        if (ui::MenuItemIcon(*this, IconKind::FolderOpen, tr("menu.open_scene"), "Ctrl+O", false,
+                             !playing_))
+            MenuOpenScene();
         // M4.8-b：最近场景子菜单（文件名 + 当前标记；tooltip 全路径）
         if (ImGui::BeginMenu(tr("menu.recent_scenes"), !ctx_.RecentScenes().empty() && !playing_)) {
             namespace fsr = std::filesystem;
@@ -116,13 +132,18 @@ void EditorApp::BuildMenuBar() {
             "menu.save_scene_fmt",
             {ctx_.ScenePath().empty() ? std::string_view("")
                                       : std::string_view(tr("menu.save_scene_shortcut"))});
-        if (ImGui::MenuItem(saveLabel.c_str(), ctx_.ScenePath().empty() ? nullptr : "Ctrl+S",
-                            false, !playing_))
+        if (ui::MenuItemIcon(*this, IconKind::Save, saveLabel.c_str(),
+                             ctx_.ScenePath().empty() ? nullptr : "Ctrl+S", false, !playing_))
             MenuSaveScene();
-        if (ImGui::MenuItem(tr("menu.save_as"), nullptr, false, !playing_)) MenuSaveSceneAs();
+        if (ui::MenuItemIcon(*this, IconKind::Save, tr("menu.save_as"), nullptr, false, !playing_))
+            MenuSaveSceneAs();
         ImGui::Separator();
-        if (ImGui::MenuItem(tr("menu.new_project"), nullptr, false, !ctx_.Playing())) MenuNewProject();
-        if (ImGui::MenuItem(tr("menu.open_project"), nullptr, false, !ctx_.Playing())) MenuOpenProject();
+        if (ui::MenuItemIcon(*this, IconKind::Add, tr("menu.new_project"), nullptr, false,
+                             !ctx_.Playing()))
+            MenuNewProject();
+        if (ui::MenuItemIcon(*this, IconKind::FolderOpen, tr("menu.open_project"), nullptr, false,
+                             !ctx_.Playing()))
+            MenuOpenProject();
         if (ImGui::BeginMenu(tr("menu.recent_projects"), !recentProjects_.empty() && !ctx_.Playing())) {
             namespace fsr = std::filesystem;
             for (const std::string& p : recentProjects_) {
@@ -138,7 +159,7 @@ void EditorApp::BuildMenuBar() {
                 ImGui::PopID();
             }
             ImGui::Separator();
-            if (ImGui::MenuItem(tr("menu.clear_list"))) {
+            if (ui::MenuItemIcon(*this, IconKind::Delete, tr("menu.clear_list"))) {
                 recentProjects_.clear();
                 SaveRecentProjects(recentProjects_);
             }
@@ -146,35 +167,42 @@ void EditorApp::BuildMenuBar() {
         }
         ImGui::Separator();
         // S2 批②：打包入口（Package 按需面板；Play 中禁——与面板启动按钮同门控）
-        if (ImGui::MenuItem(tr("menu.package"), nullptr, false, !ctx_.Playing())) {
+        if (ui::MenuItemIcon(*this, IconKind::Archive, tr("menu.package"), nullptr, false,
+                             !ctx_.Playing())) {
             if (PanelRegistry::Entry* pe = panels_.FindEntry("Package")) pe->open = true;
         }
-        if (ImGui::MenuItem(tr("menu.exit"), nullptr, false, true)) RequestExit();
+        if (ui::MenuItemIcon(*this, IconKind::Close, tr("menu.exit"))) RequestExit();
         ImGui::EndMenu();
     }
     if (ImGui::BeginMenu(tr("menu.edit"))) {
         // M4.6 §4-8：接线真实可用性（快捷键 M4.2 起已通；Play 中禁用同快捷键）
-        if (ImGui::MenuItem(tr("menu.undo"), "Ctrl+Z", false, !ctx_.Playing() && ctx_.Undo().CanUndo()))
+        if (ui::MenuItemIcon(*this, IconKind::Undo, tr("menu.undo"), "Ctrl+Z", false,
+                             !ctx_.Playing() && ctx_.Undo().CanUndo()))
             ctx_.Undo().Undo();
-        if (ImGui::MenuItem(tr("menu.redo"), "Ctrl+Y", false, !ctx_.Playing() && ctx_.Undo().CanRedo()))
+        if (ui::MenuItemIcon(*this, IconKind::Redo, tr("menu.redo"), "Ctrl+Y", false,
+                             !ctx_.Playing() && ctx_.Undo().CanRedo()))
             ctx_.Undo().Redo();
         ImGui::EndMenu();
     }
     if (ImGui::BeginMenu(tr("menu.assets"))) {
-        if (ImGui::MenuItem(tr("menu.import_file"), nullptr, false, true)) MenuImportAsset();
-        if (ImGui::MenuItem(tr("menu.rescan_assets"), nullptr, false, true)) RescanAssets();
-        if (ImGui::MenuItem(tr("menu.sweep_orphan_metas"), nullptr, false, true)) MenuSweepOrphanMetas();
+        if (ui::MenuItemIcon(*this, IconKind::Import, tr("menu.import_file"))) MenuImportAsset();
+        if (ui::MenuItemIcon(*this, IconKind::Rotate, tr("menu.rescan_assets"))) RescanAssets();
+        if (ui::MenuItemIcon(*this, IconKind::Delete, tr("menu.sweep_orphan_metas")))
+            MenuSweepOrphanMetas();
         ImGui::Separator();
         { // 新建脚本（M4.6 §5-4）：模板 .cs → Game/ + 注册行 → 热重载排队
             std::string csproj, dll;
             const bool can =
                 !ctx_.Assets().ProjectRoot().empty() && FindGameProject(csproj, dll);
-            if (ImGui::MenuItem(tr("menu.new_script"), nullptr, false, can)) newScriptOpen_ = true;
+            if (ui::MenuItemIcon(*this, IconKind::AssetScript, tr("menu.new_script"), nullptr,
+                                 false, can))
+                newScriptOpen_ = true;
             if (!can && ImGui::IsItemHovered())
                 ImGui::SetTooltip("%s", tr("menu.new_script_tooltip"));
         }
         ImGui::Separator();
-        if (ImGui::MenuItem(tr("menu.rebuild_scripts"), nullptr, false, host_ != nullptr))
+        if (ui::MenuItemIcon(*this, IconKind::Rotate, tr("menu.rebuild_scripts"), nullptr, false,
+                             host_ != nullptr))
             MenuRebuildScripts();
         ImGui::Separator();
         ImGui::TextDisabled("%s", loc::trFmt("menu.project_fmt", {ctx_.Assets().ProjectRoot()}).c_str());
@@ -187,13 +215,13 @@ void EditorApp::BuildMenuBar() {
     if (ImGui::BeginMenu(tr("menu.gameobject"))) {
         // C1：创建三入口（+创建/空区右键/本菜单）都进结构轨——此前本菜单与
         // 空区右键漏推快照，创建后 Ctrl+Z 报"栈空"
-        if (ImGui::MenuItem(tr("menu.create_empty"))) {
+        if (ui::MenuItemIcon(*this, IconKind::Entity, tr("menu.create_empty"))) {
             const std::string before = ctx_.SnapshotSceneJson();
             ecs::Entity ne = ctx_.CreateEntity("Empty");
             ctx_.Select(ne, false);
             if (!ctx_.Playing()) ctx_.PushStructuralUndo("创建实体", before);
         }
-        if (ImGui::MenuItem(tr("menu.create_sprite"))) {
+        if (ui::MenuItemIcon(*this, IconKind::Sprite, tr("menu.create_sprite"))) {
             const std::string before = ctx_.SnapshotSceneJson();
             ecs::Entity ne = ctx_.CreateSpriteEntity("Sprite");
             ctx_.Select(ne, false);
@@ -205,14 +233,15 @@ void EditorApp::BuildMenuBar() {
         // 面板标题 = 本地化显示名 + ###稳定 ID（窗口身份/布局持久化/dock 匹配
         // 都锚定 ### 后段，切语言只换显示不改窗口身份）
         for (auto& e : panels_.Entries()) {
-            const std::string title = std::string(tr(PanelTitleKey(e.panel->Name()).c_str())) +
-                                      "###" + e.panel->Name();
-            ImGui::MenuItem(title.c_str(), nullptr, &e.open);
+            const std::string title = PanelWindowTitle(e.panel->Name());
+            ui::MenuItemIcon(*this, IconKind::Count, title.c_str(), nullptr, &e.open);
         }
         ImGui::Separator();
         // M6c 批③：Audio Mixer 按需工具窗（不进面板注册表——05 §3 冻结旁路形态）
-        ImGui::MenuItem(tr("menu.audio_mixer"), nullptr, &audioMixerOpen_);
-        ImGui::MenuItem(tr("menu.imgui_demo"), nullptr, &launchCopy_.demoWindow);
+        ui::MenuItemIcon(*this, IconKind::AssetAudio, tr("menu.audio_mixer"), nullptr,
+                         &audioMixerOpen_);
+        ui::MenuItemIcon(*this, IconKind::Count, tr("menu.imgui_demo"), nullptr,
+                         &launchCopy_.demoWindow);
         ImGui::Separator();
         // 语言子菜单（i18n）：即时生效（ImGui 每帧重取文案），选择即持久化
         if (ImGui::BeginMenu(tr("menu.language"))) {
@@ -230,7 +259,7 @@ void EditorApp::BuildMenuBar() {
         ImGui::EndMenu();
     }
     if (ImGui::BeginMenu(tr("menu.help"))) {
-        ImGui::MenuItem(tr("menu.about"), nullptr, &aboutOpen_);
+        ui::MenuItemIcon(*this, IconKind::Count, tr("menu.about"), nullptr, &aboutOpen_);
         ImGui::EndMenu();
     }
     ImGui::EndMenuBar();
@@ -238,43 +267,93 @@ void EditorApp::BuildMenuBar() {
 
 void EditorApp::BuildToolbar() {
     using loc::tr;
-    // M4.7a/b 图标工具栏：中 = Play/Pause/单步（水平居中）｜右 = Layout 下拉（M4.7d）。
-    // 原左段"Q/W/E/R + 网格显示/吸附"2026-11-25 迁入 Scene 画布右上角悬浮胶囊
-    // （SceneViewPanel::DrawToolPill）——鼠标从画布到工具不必再跑编辑器窗口左上。
-    // 图标 = 形状页（零新依赖），居中按按钮实宽精算。
+    // M15 批⑤（原型 D2 / ADR-030 S1）：工具栏 38px 三段——
+    //   左 = 撤销 / 重做 / 保存（接线既有命令，保存键带场景脏点）
+    //   中 = Play/Stop（78×28 带文字）+ Pause + Step，永远屏幕正中
+    //   右 = Layout 下拉（150×26）
+    // Play 中：中段右侧「Play 中」胶囊 + 左段与中段之间行内 banner.play_mode
+    //（P8：不新增横幅行；旧实现 SameLine 接在右对齐 Layout 之后 = 被裁掉）
     const bool playing = ctx_.Playing();
     const float x0 = ImGui::GetCursorPosX();
     const float avail = ImGui::GetContentRegionAvail().x;
+    const float top = ImGui::GetCursorPosY();
+    constexpr float kRowH = 28.0f;
+    constexpr float kPlayW = 78.0f;
+    constexpr float kLayoutW = 150.0f;
 
-    // ---- 中段：Play/Pause/单步（水平居中 ±2px）----
-    const ImGuiStyle& st = ImGui::GetStyle();
-    const float btnW = ui::IconButtonSize().x; // IconButton 实宽（显式定尺）。旧式按
-                                               // FramePadding 外推：每键多算 16×缩放 px，
-                                               // 整组比正中偏左（1× 下 24px）
-    const float centerW = btnW * 3.0f + st.ItemSpacing.x * 2.0f;
-    const float centerTarget = x0 + (avail - centerW) * 0.5f;
-    ImGui::SetCursorPosX(avail < centerW ? x0 : centerTarget); // 过窄贴左，不越界
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    const ImVec2 base = ImGui::GetWindowPos();
+    auto screen = [&](float x, float y) { return ImVec2(base.x + x, base.y + y); };
 
-    // 决议 D3：编辑态 Play 灰蓝/播放态 Stop 红调（图标底色承载态色）
+    auto toolButton = [&](IconKind icon, const char* id, bool enabled, const char* tip) {
+        ImGui::BeginDisabled(!enabled);
+        const bool clicked = ui::IconButton(*this, icon, id, false, ImVec2(16, 16));
+        ImGui::EndDisabled();
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+            ImGui::SetTooltip("%s", tip);
+        return clicked && enabled;
+    };
+
+    // ---- 左段：撤销 / 重做 / 保存 ----
+    const float leftY = top + (kRowH - 22.0f) * 0.5f;
+    ImGui::SetCursorPos(ImVec2(x0, leftY));
+    if (toolButton(IconKind::Undo, "##undo", !playing && ctx_.Undo().CanUndo(), tr("menu.undo")))
+        ctx_.Undo().Undo();
+    ImGui::SameLine(0.0f, 2.0f);
+    if (toolButton(IconKind::Redo, "##redo", !playing && ctx_.Undo().CanRedo(), tr("menu.redo")))
+        ctx_.Undo().Redo();
+    ImGui::SameLine(0.0f, 8.0f);
+    if (toolButton(IconKind::Save, "##save", !playing, tr("common.save"))) MenuSaveScene();
+    if (ctx_.dirty) {
+        const ImVec2 s = ImGui::GetItemRectMax();
+        dl->AddCircleFilled(ImVec2(s.x - 2.0f, s.y - ImGui::GetItemRectSize().y + 2.0f), 3.0f,
+                            ImGui::GetColorU32(theme::kTextWarn));
+    }
+    const float leftEnd = ImGui::GetItemRectMax().x - base.x;
+
+    // ---- 中段：Play/Stop + Pause + Step（水平居中；过窄时贴左段后）----
+    const float smallW = ui::IconButtonSize(ImVec2(18, 18)).x;
+    const float groupW = kPlayW + 8.0f + smallW + 8.0f + smallW;
+    const float rightStart = x0 + avail - kLayoutW;
+    float groupX = x0 + (avail - groupW) * 0.5f;
+    groupX = std::max(groupX, leftEnd + 16.0f);
+    if (groupX + groupW > rightStart - 8.0f)
+        groupX = std::max(leftEnd + 8.0f, rightStart - 8.0f - groupW);
+    const float groupY = top;
+    dl->AddRectFilled(screen(groupX - 4.0f, groupY - 2.0f),
+                      screen(groupX + groupW + 4.0f, groupY + kRowH + 2.0f),
+                      ImGui::GetColorU32(theme::kTitleBg), 4.0f);
+
+    ImGui::SetCursorPos(ImVec2(groupX, groupY));
     ImGui::PushStyleColor(ImGuiCol_Button,
                           playing ? theme::kPlayStop : theme::kAccentDim);
     ImGui::PushStyleColor(ImGuiCol_ButtonHovered,
                           playing ? theme::kPlayStop : theme::kAccentDim);
     ImGui::PushStyleColor(ImGuiCol_ButtonActive,
                           playing ? theme::kPlayStop : theme::kAccentDim);
-    if (ui::IconButton(*this, playing ? IconKind::Stop : IconKind::Play, "##play", false)) {
+    const bool playPressed = ImGui::Button("##play", ImVec2(kPlayW, kRowH));
+    ImGui::PopStyleColor(3);
+    if (ImGui::IsItemHovered())
+        ImGui::SetTooltip("%s", playing ? tr("tool.stop") : tr("tool.play"));
+    const ImVec2 prMin = ImGui::GetItemRectMin();
+    ui::DrawIconAt(*this, playing ? IconKind::Stop : IconKind::Play,
+                   ImVec2(prMin.x + 18.0f, prMin.y + kRowH * 0.5f), 16.0f,
+                   ImGui::GetColorU32(theme::kTextBright));
+    dl->AddText(ImGui::GetFont(), ImGui::GetFontSize(),
+                ImVec2(prMin.x + 32.0f, prMin.y + (kRowH - theme::FontPrimaryPx()) * 0.5f),
+                ImGui::GetColorU32(theme::kTextBright),
+                playing ? tr("tool.stop_label") : tr("tool.play_label"));
+    if (playPressed) {
         if (playing) {
             if (!StopPlay()) LEMON_WARN("Stop 后快照校验失败（编辑场景已按快照重建）");
         } else if (TryEnterPlay()) {
             tabFocusPending_ = 1;
         }
     }
-    ImGui::PopStyleColor(3);
-    if (ImGui::IsItemHovered())
-        ImGui::SetTooltip("%s", playing ? tr("tool.stop") : tr("tool.play"));
-    ImGui::SameLine();
+
+    ImGui::SetCursorPos(ImVec2(groupX + kPlayW + 8.0f, groupY + (kRowH - 24.0f) * 0.5f));
     ImGui::BeginDisabled(!playing);
-    if (ui::IconButton(*this, IconKind::Pause, "##pause", paused_)) {
+    if (ui::IconButton(*this, IconKind::Pause, "##pause", paused_, ImVec2(18, 18))) {
         paused_ = !paused_;
         // 2026-10-01 真人验收反馈：编辑器暂停此前只冻 sim、音频照响（"点暂停还有
         // 声"）。现联动 ADR-015 M4 挂起语义（循环/BGM 挂起、Ui 组免疫）；恢复时按
@@ -284,20 +363,48 @@ void EditorApp::BuildToolbar() {
         else
             audio_.SetPaused(ctx_.ActiveWorld().Audio().pausedStaged());
     }
-    if (ImGui::IsItemHovered())
-        ImGui::SetTooltip("%s", tr("tool.pause"));
-    ImGui::SameLine();
-    if (ui::IconButton(*this, IconKind::Step, "##step", false)) singleStep_ = true;
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("tool.pause"));
+    ImGui::SameLine(0.0f, 8.0f);
+    if (ui::IconButton(*this, IconKind::Step, "##step", false, ImVec2(18, 18)))
+        singleStep_ = true;
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("tool.step"));
     ImGui::EndDisabled();
 
-    // ---- 右段：Layout 下拉（M4.7d；右对齐；窄工具栏时让位不与中段重叠）----
-    ImGui::SameLine();
-    constexpr float kLayoutW = 150.0f;
-    const float rightX = x0 + avail - kLayoutW;
-    if (ImGui::GetCursorPosX() < rightX) {
-        ImGui::SetCursorPosX(rightX);
+    // ---- 右段：Layout 下拉（右对齐；窄窗让位）----
+    if (avail > 560.0f) {
+        ImGui::SetCursorPos(ImVec2(rightStart, top + (kRowH - 26.0f) * 0.5f));
+        ImGui::PushStyleVar(ImGuiStyleVar_FramePadding,
+                            ImVec2(theme::kPad, (26.0f - theme::FontPrimaryPx()) * 0.5f));
         BuildLayoutDropdown();
+        ImGui::PopStyleVar();
+    }
+
+    // ---- Play 态：胶囊 + 行内横幅（P8）----
+    if (playing) {
+        ImGui::PushFont(nullptr, theme::FontSecondaryPx());
+        const float chipY = groupY + (kRowH - 20.0f) * 0.5f;
+        const char* chipLabel = tr("status.play");
+        const float chipW = ImGui::CalcTextSize(chipLabel).x + 18.0f;
+        const float chipX = groupX + groupW + 18.0f;
+        if (chipX + chipW < rightStart - 8.0f) {
+            dl->AddRectFilled(screen(chipX, chipY), screen(chipX + chipW, chipY + 20.0f),
+                              ImGui::GetColorU32(theme::kPopupBg), 10.0f);
+            dl->AddRect(screen(chipX, chipY), screen(chipX + chipW, chipY + 20.0f),
+                        ImGui::GetColorU32(theme::kAccent), 10.0f);
+            dl->AddCircleFilled(screen(chipX + 9.0f, chipY + 10.0f), 3.0f,
+                                ImGui::GetColorU32(theme::kAccent));
+            dl->AddText(ImGui::GetFont(), ImGui::GetFontSize(),
+                        screen(chipX + 15.0f, chipY + (20.0f - ImGui::GetFontSize()) * 0.5f),
+                        ImGui::GetColorU32(theme::kTextBright), chipLabel);
+        }
+        const float bannerX = leftEnd + 16.0f;
+        const float bannerW = groupX - 16.0f - bannerX;
+        if (bannerW > 80.0f) {
+            const float bannerY = groupY + (kRowH - ImGui::GetFontSize()) * 0.5f;
+            TextEllipsized(dl, screen(bannerX, bannerY), ImGui::GetColorU32(theme::kAccent),
+                           tr("banner.play_mode"), bannerW);
+        }
+        ImGui::PopFont();
     }
 }
 
@@ -430,39 +537,108 @@ std::vector<std::string> EditorApp::ListSavedLayouts() const {
 
 void EditorApp::BuildStatusBar() {
     using loc::tr;
+    // M15 批⑤（原型 D10）：状态栏 26px 三段——
+    //   左 = 场景名 + 脏点 · 项目名（无项目红字）
+    //   中 = 选中 / 实体 / 精灵（status.mid_fmt）
+    //   右 = FPS · 分辨率 · 缩放 · 编译 · Play 胶囊（自右向左排）
     int pw = 0, ph = 0;
     window_->GetPixelSize(pw, ph);
-    ImGui::Text("%s%s", ctx_.SceneName().c_str(), ctx_.dirty ? " ●" : "");
-    ImGui::SameLine();
-    ImGui::TextDisabled("%s", loc::trFmt("status.info_fmt", {
-        Fixed(ui_->DisplayScale(), 1),
-        std::to_string(pw), std::to_string(ph),
-        Fixed(ImGui::GetIO().Framerate, 0),
-        std::to_string(ctx_.Selection().size()),
-        std::to_string(ctx_.Assets().SpriteAssetCount())}).c_str());
-    if (playing_) {
-        ImGui::SameLine();
-        ImGui::PushStyleColor(ImGuiCol_Text, theme::kAccent);
-        ImGui::TextUnformatted(tr("status.play")); // ▶
-        ImGui::PopStyleColor();
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    const ImVec2 p = ImGui::GetCursorScreenPos();
+    const float w = ImGui::GetContentRegionAvail().x;
+    const ImU32 cText = ImGui::GetColorU32(theme::kText);
+    const ImU32 cDim = ImGui::GetColorU32(theme::kTextDim);
+    const ImU32 cBright = ImGui::GetColorU32(theme::kTextBright);
+    const ImU32 cWarn = ImGui::GetColorU32(theme::kTextWarn);
+    const ImU32 cError = ImGui::GetColorU32(theme::kTextError);
+
+    // ---- 左段（主字号场景名 + 次级项目名）----
+    const std::string scene = ctx_.SceneName();
+    const float primaryY = p.y + (theme::kStatusH - theme::FontPrimaryPx()) * 0.5f;
+    dl->AddText(ImGui::GetFont(), theme::FontPrimaryPx(), ImVec2(p.x, primaryY), cText,
+                scene.c_str());
+    float x = p.x + ImGui::CalcTextSize(scene.c_str()).x;
+    if (ctx_.dirty) {
+        dl->AddCircleFilled(ImVec2(x + 6.0f, p.y + theme::kStatusH * 0.5f), 3.0f,
+                            ImGui::GetColorU32(theme::kTextWarn));
+        x += 12.0f;
     }
-    if (ctx_.Assets().ProjectRoot().empty()) { // M4.6 §4-1：无项目显式可见
-        ImGui::SameLine();
-        ImGui::PushStyleColor(ImGuiCol_Text, theme::kTextError);
-        ImGui::TextUnformatted(tr("status.no_project"));
-        ImGui::PopStyleColor();
+    x += 8.0f;
+
+    ImGui::PushFont(nullptr, theme::FontSecondaryPx());
+    const float secY = p.y + (theme::kStatusH - theme::FontSecondaryPx()) * 0.5f;
+    auto sec = [&](const std::string& s, float sx, ImU32 col) {
+        dl->AddText(ImGui::GetFont(), ImGui::GetFontSize(), ImVec2(sx, secY), col, s.c_str());
+    };
+    sec("·", x, cDim);
+    x += 12.0f;
+    const std::string root = ctx_.Assets().ProjectRoot();
+    if (root.empty()) {
+        const std::string np = tr("status.no_project");
+        sec(np, x, cError);
+        x += ImGui::CalcTextSize(np.c_str()).x;
+    } else {
+        const std::string project = std::filesystem::path(root).filename().string();
+        sec(project, x, cDim);
+        x += ImGui::CalcTextSize(project.c_str()).x;
     }
-    // 编译状态（M4.6 §5-5）：排队中橙字（构建阻塞期间屏幕留此帧）；完成后回显耗时
-    if (compileQueued_) {
-        ImGui::SameLine();
-        ImGui::PushStyleColor(ImGuiCol_Text, theme::kTextWarn);
-        ImGui::TextUnformatted(tr("status.compiling"));
-        ImGui::PopStyleColor();
-    } else if (lastBuildMs_ >= 0.0) {
-        ImGui::SameLine();
-        ImGui::TextDisabled("%s", loc::trFmt("status.last_build_fmt",
-                                             {Fixed(lastBuildMs_, 0)}).c_str());
+    const float leftEnd = x;
+
+    // ---- 右段（自右向左；Play 胶囊在最左）----
+    struct Seg {
+        std::string text;
+        ImU32 color;
+        bool chip = false;
+    };
+    std::vector<Seg> segs;
+    char buf[64];
+    std::snprintf(buf, sizeof(buf), "%d FPS", (int)ImGui::GetIO().Framerate);
+    segs.push_back({buf, cDim});
+    std::snprintf(buf, sizeof(buf), "%d×%d", pw, ph);
+    segs.push_back({buf, cDim});
+    segs.push_back({Fixed(ui_->DisplayScale(), 1) + "×", cDim});
+    if (compileQueued_)
+        segs.push_back({tr("status.compiling"), cWarn});
+    else if (lastBuildMs_ >= 0.0)
+        segs.push_back({loc::trFmt("status.last_build_fmt", {Fixed(lastBuildMs_, 0)}), cDim});
+    if (playing_) segs.push_back({tr("status.play"), cBright, true});
+
+    float rx = p.x + w;
+    for (size_t i = 0; i < segs.size(); ++i) {
+        const Seg& s = segs[i];
+        const float tw = ImGui::CalcTextSize(s.text.c_str()).x;
+        if (s.chip) {
+            const float cw = tw + 16.0f, ch = 17.0f;
+            const float cy = p.y + (theme::kStatusH - ch) * 0.5f;
+            rx -= cw;
+            dl->AddRectFilled(ImVec2(rx, cy), ImVec2(rx + cw, cy + ch),
+                              ImGui::GetColorU32(theme::kAccentDim), 8.5f);
+            dl->AddCircleFilled(ImVec2(rx + 8.0f, cy + ch * 0.5f), 3.0f,
+                                ImGui::GetColorU32(theme::kAccent));
+            dl->AddText(ImGui::GetFont(), ImGui::GetFontSize(),
+                        ImVec2(rx + 13.0f, cy + (ch - ImGui::GetFontSize()) * 0.5f), s.color,
+                        s.text.c_str());
+        } else {
+            rx -= tw;
+            sec(s.text, rx, s.color);
+        }
+        if (i + 1 < segs.size()) {
+            rx -= 12.0f;
+            sec("·", rx, cDim);
+            rx -= 8.0f;
+        }
     }
+    const float rightStart = rx;
+
+    // ---- 中段（居中；与左右段相撞时隐藏，窄窗优先保左右）----
+    const std::string mid = loc::trFmt(
+        "status.mid_fmt", {std::to_string(ctx_.Selection().size()),
+                           std::to_string(ctx_.ActiveScene().AliveCount()),
+                           std::to_string(ctx_.Assets().SpriteAssetCount())});
+    const float midW = ImGui::CalcTextSize(mid.c_str()).x;
+    const float midX = p.x + (w - midW) * 0.5f;
+    if (midX > leftEnd + 12.0f && midX + midW < rightStart - 12.0f) sec(mid, midX, cDim);
+    ImGui::PopFont();
 }
 
 void EditorApp::BuildNoProjectCard() {
@@ -636,6 +812,10 @@ void EditorApp::BuildUI() {
     ImGuiViewport* vp = ImGui::GetMainViewport();
     ImGui::SetNextWindowPos(vp->WorkPos);
     ImGui::SetNextWindowSize(vp->WorkSize);
+    // 菜单 28px（ADR-030 S1）：MenuBarHeight 在 Begin 内按 FramePadding 计算，
+    // 文本基线同靠它居中——Push 必须包住 Begin + BuildMenuBar。
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding,
+                        ImVec2(theme::kPad, (theme::kMenuH - theme::FontPrimaryPx()) * 0.5f));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
@@ -646,24 +826,15 @@ void EditorApp::BuildUI() {
                      ImGuiWindowFlags_NoNavFocus | ImGuiWindowFlags_MenuBar |
                      ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
     ImGui::PopStyleVar(3);
-
     BuildMenuBar();
+    ImGui::PopStyleVar();
 
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(6, 4));
-    if (ImGui::BeginChild("##Toolbar",
-                          ImVec2(0.0f, ImGui::GetFrameHeightWithSpacing() + 4.0f))) {
-        BuildToolbar();
-        if (playing_) { // Play 亮蓝横幅（§2.4；沙盒 M4.3 生效；M4.7a 旧橙改主题蓝）
-            ImGui::SameLine();
-            ImGui::PushStyleColor(ImGuiCol_Text, theme::kAccent);
-            ImGui::TextUnformatted(loc::tr("banner.play_mode"));
-            ImGui::PopStyleColor();
-        }
-    }
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(theme::kPad, 5.0f));
+    if (ImGui::BeginChild("##Toolbar", ImVec2(0.0f, theme::kToolbarH))) BuildToolbar();
     ImGui::EndChild();
     ImGui::PopStyleVar();
 
-    const float statusBarH = ImGui::GetFrameHeightWithSpacing();
+    const float statusBarH = theme::kStatusH;
     ImGuiID dock = ImGui::GetID("LemonDockSpace");
     if (forceDefaultLayout_) { // smoke-drag：忽略 ini 漂移，强制默认布局（一次）
         forceDefaultLayout_ = false;
@@ -677,14 +848,21 @@ void EditorApp::BuildUI() {
         pendingLayout_.clear();
     }
     if (ImGui::DockBuilderGetNode(dock) == nullptr) SetupDefaultLayout();
+    // 页签 30px：DockNodeCalcTabBarLayout 在当前 FramePadding 下取
+    // FontSize + 2×pad；只包 DockSpace，面板内控件恢复常规内距。
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding,
+                        ImVec2(theme::kPad, (theme::kTabsH - theme::FontPrimaryPx()) * 0.5f));
     ImGui::DockSpace(dock, ImVec2(0.0f, ImGui::GetContentRegionAvail().y - statusBarH),
                      ImGuiDockNodeFlags_None);
+    ImGui::PopStyleVar();
 
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(theme::kPad, 2.0f));
     if (ImGui::BeginChild("##StatusBar", ImVec2(0.0f, statusBarH),
                           ImGuiChildFlags_None,
                           ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse))
         BuildStatusBar();
     ImGui::EndChild();
+    ImGui::PopStyleVar();
     ImGui::End();
 
     for (auto& e : panels_.Entries())

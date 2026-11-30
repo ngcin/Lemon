@@ -1558,20 +1558,15 @@ void AnimControllerPanel::DrawCanvas(EditorApp& app, bool ro) {
 void AnimControllerPanel::OnGui(EditorApp& app) {
     using lemon::editor::loc::tr;
     using lemon::editor::loc::trFmt;
-    bool winOpen = true;
     keysFocused_ = false; // 先清（Begin 失败/窗口不绘制时不吃键——防陈旧 true 卡全局）
-    const std::string title = std::string(tr("panel.animcontroller")) + "###" + Name();
-    if (!ImGui::Begin(title.c_str(), &winOpen, ImGuiWindowFlags_NoCollapse)) {
-        ImGui::End();
+    if (!BeginPanelWindow(app, Name(), ImGuiWindowFlags_NoCollapse)) {
         // 冒烟探针（animpanel.skip 同款）：Begin 失败 = 窗口被停靠标签页遮住/
         // 折叠——OnGui 仍被拉起（渲染链活着），探针两键都认
         testhooks::Stash("animctrl.skip", ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
-        if (!winOpen) app.ClosePanel(Name());
         return;
     }
     // 冒烟探针（AnimationPanel animpanel.begin 同款）：Begin 成功 = 全量绘制路径
     testhooks::Stash("animctrl.begin", ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
-    if (!winOpen) app.ClosePanel(Name());
     // 键捕获仲裁（批⑩b）：焦点在本窗口上下文取（此后可能开子窗）；review F26——
     // 仅真可编辑态声明（坏档/空态/Play 态面板不消费任何键，却让全局 Del/Ctrl+Z
     // 让位 = 快捷键死区），判定延后到 edit_.ok/ro 就位处落 keysFocused_
@@ -1723,7 +1718,7 @@ void AnimControllerPanel::OnGui(EditorApp& app) {
         ImGui::EndChild();
     }
 
-    ImGui::End();
+    EndPanelWindow();
 }
 
 } // namespace lemon::editor

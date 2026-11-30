@@ -110,16 +110,11 @@ void HierarchyPanel::OnGui(EditorApp& app) {
         }
     };
     // 窗口标题本地化；### 后段（=Name()）保窗口身份/停靠/ini 不随语言变
-    const std::string title = std::string(tr("panel.hierarchy")) + "###" + Name();
-    bool winOpen = true;
-    if (!ImGui::Begin(title.c_str(), &winOpen,
-                      ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoScrollbar)) {
-        ImGui::End();
-        if (!winOpen) app.ClosePanel(Name()); // × 关闭（T3b-8）
+    if (!BeginPanelWindow(app, Name(),
+                          ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoScrollbar)) {
         probeAccum(); // 折叠帧也计（折叠时几乎为零——本身即归因信号）
         return;
     }
-    if (!winOpen) app.ClosePanel(Name());
     EditorContext& ctx = app.Ctx();
     ecs::Scene& scene = ctx.ActiveScene();
     // 批⑫ #32：场景代数锚（ActiveScene 指针——换场景/进出 Play 即切换）变化时
@@ -325,7 +320,7 @@ void HierarchyPanel::OnGui(EditorApp& app) {
         }
     }
     ImGui::EndChild();
-    ImGui::End();
+    EndPanelWindow();
     probeAccum();
 }
 

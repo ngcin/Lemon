@@ -37,18 +37,7 @@ void PackagePanel::OnGui(EditorApp& app) {
     PackageRunner& pkg = app.Pkg();
     const bool running = pkg.GetState() == PackageRunner::State::Running;
     const std::string root = app.Ctx().Assets().ProjectRoot();
-    bool winOpen = true;
-    const std::string title = std::string(tr("panel.package")) + "###" + Name();
-    if (!ImGui::Begin(title.c_str(), &winOpen, ImGuiWindowFlags_NoCollapse)) {
-        ImGui::End();
-        if (!winOpen) app.ClosePanel(Name());
-        return;
-    }
-    if (!winOpen) {
-        app.ClosePanel(Name());
-        ImGui::End();
-        return;
-    }
+    if (!BeginPanelWindow(app, Name())) return;
 
     // 首帧填默认输出目录（切项目后重开面板再评估——outDirFilled_ 失配 root 变更）
     if (!outDirFilled_ && !root.empty()) {
@@ -155,7 +144,7 @@ void PackagePanel::OnGui(EditorApp& app) {
     if (lines.empty()) ImGui::TextColored(theme::kTextDim, "%s", tr("package.log_empty"));
     ImGui::SetScrollHereY(1.0f); // 恒滚尾（打包看尾部；历史回看 = 滚轮拖动暂态）
     ImGui::EndChild();
-    ImGui::End();
+    EndPanelWindow();
 }
 
 } // namespace lemon::editor

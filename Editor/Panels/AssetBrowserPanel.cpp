@@ -278,26 +278,18 @@ AssetBrowserPanel::Metrics AssetBrowserPanel::MetricsFor(float bodyH) {
 void AssetBrowserPanel::OnGui(EditorApp& app) {
     using lemon::editor::loc::tr;
     keysFocused_ = false; // 先清（Begin 失败 / 窗口不绘制时不吃键——防陈旧 true 卡全局）
-    bool winOpen = true;
     // ### 后段钉窗口身份：标题随语言切换，停靠/ini 持久化不漂移。NoNavInputs：键位由本
     // 面板自带（方向键 = 移动焦点项），ImGui 的条目导航在整个资源窗口关闭——否则按方向键
     // 会把导航光标落到导航条的按钮上。检索框 / 就地重命名靠 SetKeyboardFocusHere 聚焦，
     // 不依赖条目导航（实测 navId 恒 0，输入框照常收键）
-    const std::string title = std::string(tr("panel.assets")) + "###" + Name();
     // 窗口零内边距：五区通栏贴边（导航条 / 树 / 内容 / 操作栏从面板体边缘起），子窗口自带
     // 内距。不这么做的话按外缘定位的光标会超出 WorkRect——ImGui 判为「用 SetCursorPos
     // 撑大窗口」报错
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
     const bool in =
-        ImGui::Begin(title.c_str(), &winOpen,
-                     ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoNavInputs);
+        BeginPanelWindow(app, Name(), ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoNavInputs);
     ImGui::PopStyleVar();
-    if (!in) {
-        ImGui::End();
-        if (!winOpen) app.ClosePanel(Name()); // × 关闭（T3b-8）
-        return;
-    }
-    if (!winOpen) app.ClosePanel(Name());
+    if (!in) return;
     AssetDatabase& db = app.Ctx().Assets();
 
     Layout L;
@@ -507,7 +499,7 @@ void AssetBrowserPanel::OnGui(EditorApp& app) {
     ImGui::Dummy(ImVec2(0.0f, 0.0f));
     // 键仲裁（上一帧值；EditorApp 快捷键先行一帧）
     keysFocused_ = ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows);
-    ImGui::End();
+    EndPanelWindow();
 
     // 浮动表格编辑器（主面板窗口作用域之外；按需工具窗）
     if (tableWinOpen_) DrawTableEditorWindow(app);

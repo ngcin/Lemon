@@ -9,6 +9,7 @@
 #include "Interaction/ViewportRenderer.h"
 #include "Tooling/Theme.h"
 #include "imgui.h"
+#include "imgui_internal.h" // MenuItemEx / ImGuiWindow::DC.MenuColumns（批⑤ 菜单行内图标）
 
 namespace lemon::editor::ui {
 
@@ -70,6 +71,33 @@ inline bool IconButton(EditorApp& app, IconKind k, const char* id, bool active,
         ImVec2(p.x + (s.x + iconSize.x) * 0.5f, p.y + (s.y + iconSize.y) * 0.5f), ImVec2(u0, v0),
         ImVec2(u1, v1), ImGui::ColorConvertFloat4ToU32(active ? theme::kTextBright : theme::kText));
     return clicked;
+}
+
+/// 菜单行内图标（M15 批⑤，ADR-030 P7）：`MenuItemEx` 预留图标列（4 空格宽），
+/// 返回后按 `MenuColumns.OffsetIcon` 贴纹理——ID / 命中 / 快捷键 / 勾选态全部沿用
+/// `MenuItemEx`。`IconKind::Count` = 只预留列不贴（同一菜单内标签列对齐）。
+inline bool MenuItemIcon(EditorApp& app, IconKind k, const char* label,
+                         const char* shortcut = nullptr, bool selected = false,
+                         bool enabled = true) {
+    const bool pressed = ImGui::MenuItemEx(label, "    ", shortcut, selected, enabled);
+    if (k == IconKind::Count) return pressed;
+    ImGuiWindow* window = ImGui::GetCurrentWindow();
+    const ImVec2 p = ImGui::GetItemRectMin();
+    const ImVec2 s = ImGui::GetItemRectSize();
+    const float sz = theme::FontPrimaryPx() * (16.0f / 22.0f); // 16 设计 px（主行高 22）
+    const float x = p.x + (float)window->DC.MenuColumns.OffsetIcon;
+    const float y = p.y + (s.y - sz) * 0.5f;
+    DrawIconAt(app, k, ImVec2(x + sz * 0.5f, y + sz * 0.5f), sz,
+               ImGui::GetColorU32(enabled ? theme::kText : theme::kTextDim));
+    return pressed;
+}
+
+inline bool MenuItemIcon(EditorApp& app, IconKind k, const char* label,
+                         const char* shortcut, bool* p_selected, bool enabled = true) {
+    const bool pressed = MenuItemIcon(app, k, label, shortcut,
+                                      p_selected != nullptr && *p_selected, enabled);
+    if (pressed && p_selected != nullptr) *p_selected = !*p_selected;
+    return pressed;
 }
 
 } // namespace lemon::editor::ui

@@ -1176,14 +1176,7 @@ void InspectorPanel::OnGui(EditorApp& app) {
     using lemon::editor::loc::tr;
     using lemon::editor::loc::trFmt;
     // 窗口标题本地化；### 后段（=Name()）保窗口身份/停靠/ini 不随语言变
-    const std::string title = std::string(tr("panel.inspector")) + "###" + Name();
-    bool winOpen = true;
-    if (!ImGui::Begin(title.c_str(), &winOpen, ImGuiWindowFlags_NoCollapse)) {
-        ImGui::End();
-        if (!winOpen) app.ClosePanel(Name()); // × 关闭（T3b-8；Window 菜单可重开）
-        return;
-    }
-    if (!winOpen) app.ClosePanel(Name());
+    if (!BeginPanelWindow(app, Name())) return;
     EditorContext& ctx = app.Ctx();
     // 批⑫ #28：帧号超时兜底——配对行上一帧没画（段折叠/滚出裁剪/切换选中）即清
     // 配对（结束沿只在释放后那一帧有效，行不画则永不可达；陈旧配对会让后续
@@ -1646,7 +1639,7 @@ void InspectorPanel::OnGui(EditorApp& app) {
         }
         ImGui::EndPopup();
     }
-    ImGui::End();
+    EndPanelWindow();
 }
 
 // 新建脚本落盘（2026-10-14 A 件二轮）：模板 .cs 写入 locRel（项目根相对；脚本
