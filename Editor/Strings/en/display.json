@@ -1,8 +1,8 @@
 {
   "display.Transform2D": "Transform2D",
-  "display.Transform2D.pos": "pos",
-  "display.Transform2D.rot": "rot",
-  "display.Transform2D.scale": "scale",
+  "display.Transform2D.pos": "Position",
+  "display.Transform2D.rot": "Rotation",
+  "display.Transform2D.scale": "Scale",
   "display.Velocity": "Velocity",
   "display.Velocity.v": "v",
   "display.Hierarchy": "Hierarchy",
@@ -23,7 +23,6 @@
   "display.SpriteRenderer.sortOrder": "sortOrder",
   "display.SpriteRenderer.sortingLayer": "sortingLayer",
   "display.SpriteRenderer.ysort": "Y Sort",
-  "display.SpriteRenderer.flags": "flags",
   "display.SpriteRenderer.spriteGuid": "spriteGuid",
   "display.Animator2D": "Animator2D",
   "display.Animator2D.clipId": "clipId",
@@ -198,5 +197,8 @@
   "display.FlowFollower": "FlowFollower",
   "display.FlowFollower.speed": "speed",
   "display.NavGoal": "NavGoal",
-  "display.NavBlocker": "NavBlocker"
+  "display.NavBlocker": "NavBlocker",
+  "display.SpriteRenderer.flipX": "Flip X",
+  "display.SpriteRenderer.flipY": "Flip Y",
+  "display.SpriteRenderer.enabled": "Enabled"
 }

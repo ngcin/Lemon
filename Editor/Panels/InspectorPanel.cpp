@@ -32,6 +32,8 @@
 #include "Scripting/ScriptFieldMeta.h" // M8.5 批③：manifest 字段描述表
 #include "Scripting/ScriptFieldValue.h"
 #include "Scripting/ScriptHost.h"      // 批③：Play 态 field_get/set 桥
+#include "Tooling/AssetView.h" // M15 批⑨：13px 次级字号 / 空态 / 截断文本
+#include "Tooling/Icons.h"     // M15 批⑨：组件头类型图标 / 添加组件加号
 #include "Tooling/TestHooks.h"
 #include "Tooling/Theme.h"
 #include "imgui.h"
@@ -98,6 +100,45 @@ const char* DisplayName(const char* comp, const char* field = nullptr) {
                                   : "display." + std::string(comp);
     const char* t = loc::tr(key.c_str());
     return std::strcmp(t, key.c_str()) == 0 ? (field ? field : comp) : t;
+}
+
+// M15 批⑨：组件头类型图标（无对应组件则回落通用件）
+IconKind CompTypeIcon(const char* typeName) {
+    if (!std::strcmp(typeName, "Transform2D")) return IconKind::Move;
+    if (!std::strcmp(typeName, "SpriteRenderer")) return IconKind::Sprite;
+    if (!std::strcmp(typeName, "Light2D")) return IconKind::Sun;
+    if (!std::strcmp(typeName, "Animator2D")) return IconKind::AssetController;
+    return IconKind::Entity;
+}
+
+/// M15 批⑨（D5）：字段标签 = 13px + kTextDim（标签 / 值两级字号）；仍是普通
+/// 文本项——调用方的 tooltip / label-scrub / 冒烟矩形照旧取 LastItemData
+void FieldLabel(const char* text) {
+    av::SecondaryFontScope fs;
+    ImGui::PushStyleColor(ImGuiCol_Text, theme::kTextDim);
+    ImGui::TextUnformatted(text);
+    ImGui::PopStyleColor();
+}
+
+/// M15 批⑨（T4）：ASCII 不区分大小写子串（非 ASCII 字节原样比较 = 中文原样搜）；
+/// 空 needle = 恒命中
+bool AsciiContainsNoCase(const char* hay, const char* needle) {
+    if (!needle || !*needle) return true;
+    for (const char* p = hay; *p; ++p) {
+        const char* a = p;
+        const char* b = needle;
+        while (*a && *b) {
+            const int ca = (unsigned char)*a < 0x80 ? std::tolower((unsigned char)*a)
+                                                    : (unsigned char)*a;
+            const int cb = (unsigned char)*b < 0x80 ? std::tolower((unsigned char)*b)
+                                                    : (unsigned char)*b;
+            if (ca != cb) break;
+            ++a;
+            ++b;
+        }
+        if (!*b) return true;
+    }
+    return false;
 }
 
 /// Team 下拉名（TeamTable 无名表——M4.4 teams.json 资产化后换真名）。
@@ -566,7 +607,8 @@ FieldResult DrawField(EditorApp& app, const ecs::ComponentMeta& meta, ecs::Entit
     ImGui::PushID(f.name);
     ImGui::TableNextRow();
     ImGui::TableNextColumn();
-    ImGui::TextUnformatted(DisplayName(compName, f.name)); // 显示名本地化（ID 用 PushID 原名）
+    // M15 批⑨（D5）：标签 13px + kTextDim（值列保持主字号）；行高仍由值列控件定
+    FieldLabel(DisplayName(compName, f.name)); // 显示名本地化（ID 用 PushID 原名）
     if (ed.tooltip && ImGui::IsItemHovered()) ImGui::SetTooltip("%s", ed.tooltip);
     // label-scrub（M4.7d）：数值字段的名字可拖（hover 下划线 + 双向箭头光标）；
     // dx 由下方数值分支消费，Shift = 浮点 ×0.1 微调。开始/结束沿经
@@ -887,7 +929,8 @@ void DrawYSortRow(EditorApp& app, const ecs::ComponentMeta& meta, ecs::SpriteRen
     ImGui::PushID("ysort");
     ImGui::TableNextRow();
     ImGui::TableNextColumn();
-    ImGui::TextUnformatted(DisplayName(meta.name, "ysort"));
+    // M15 批⑨（D5）：行标签跟字段列两级字号口径（勾选钩子仍在复选框上）
+    FieldLabel(DisplayName(meta.name, "ysort"));
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("insp.ysort_tip"));
     ImGui::TableNextColumn();
     bool on = (sr->flags & ecs::kSrYSort) != 0;
@@ -901,6 +944,78 @@ void DrawYSortRow(EditorApp& app, const ecs::ComponentMeta& meta, ecs::SpriteRen
     ImGui::PopID();
     anyActive |= ImGui::IsItemActive();
     anyDeactivated |= ImGui::IsItemDeactivated();
+}
+
+/// M15 批⑨（K6）：SpriteRenderer.flags 裸位域行拆具名复选框——「按 Y 排序」仍单行
+/// （DrawYSortRow 原样，钩子不动），本行 = 启用 / 翻转 X / 翻转 Y，同行排布。
+/// 位语义逐位不变（kSrEnabled / kSrFlipX / kSrFlipY），写回整字节；三个勾选各自
+/// active/deactivated 汇入属性轨（与 DrawYSortRow 同款 Undo 口径）。
+void DrawSpriteFlagsRow(EditorApp& app, const ecs::ComponentMeta& meta, ecs::SpriteRenderer* sr,
+                        bool& anyActive, bool& anyDeactivated) {
+    EditorContext& ctx = app.Ctx();
+    ImGui::PushID("sr_flags");
+    ImGui::TableNextRow();
+    ImGui::TableNextColumn(); // 名称列留空：勾选组贴值列起点（原型 spriteBody 行）
+    ImGui::TableNextColumn();
+    const ImVec2 cell = ImGui::GetCursorScreenPos();
+    uint8_t flags = sr->flags;
+    bool changed = false;
+    av::SecondaryFontScope fs;
+    ImGui::PushStyleColor(ImGuiCol_Text, theme::kTextDim);
+    // 三个勾选同行（原型相对序：启用 → 翻转 X → 翻转 Y）；间距按值列可用宽均分
+    //（原型 72/162 绝对间距在 25% 停靠宽 + 22px 名称列下会顶出面板——实测裁字）
+    const char* names[3] = {DisplayName(meta.name, "enabled"), DisplayName(meta.name, "flipX"),
+                            DisplayName(meta.name, "flipY")};
+    const float inner = ImGui::GetStyle().ItemInnerSpacing.x;
+    const float box = ImGui::GetFrameHeight();
+    float w[3];
+    for (int i = 0; i < 3; ++i) w[i] = box + inner + ImGui::CalcTextSize(names[i]).x;
+    const float avail = ImGui::GetContentRegionAvail().x;
+    float spacing = (avail - (w[0] + w[1] + w[2])) * 0.5f;
+    spacing = spacing < 2.0f ? 2.0f : (spacing > 24.0f ? 24.0f : spacing);
+    float x = cell.x;
+    // 启用（bit2）
+    bool en = (flags & ecs::kSrEnabled) != 0;
+    if (ImGui::Checkbox((std::string(names[0]) + "##v").c_str(), &en)) {
+        flags = en ? (uint8_t)(flags | ecs::kSrEnabled)
+                   : (uint8_t)(flags & (uint8_t)~ecs::kSrEnabled);
+        changed = true;
+    }
+    testhooks::Stash("SpriteRenderer.enabled", ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
+    anyActive |= ImGui::IsItemActive();
+    anyDeactivated |= ImGui::IsItemDeactivated();
+    // 翻转 X（bit0）
+    x += w[0] + spacing;
+    ImGui::SameLine();
+    ImGui::SetCursorScreenPos(ImVec2(x, cell.y));
+    bool flipX = (flags & ecs::kSrFlipX) != 0;
+    if (ImGui::Checkbox((std::string(names[1]) + "##v").c_str(), &flipX)) {
+        flags = flipX ? (uint8_t)(flags | ecs::kSrFlipX)
+                      : (uint8_t)(flags & (uint8_t)~ecs::kSrFlipX);
+        changed = true;
+    }
+    testhooks::Stash("SpriteRenderer.flipX", ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
+    anyActive |= ImGui::IsItemActive();
+    anyDeactivated |= ImGui::IsItemDeactivated();
+    // 翻转 Y（bit1）
+    x += w[1] + spacing;
+    ImGui::SameLine();
+    ImGui::SetCursorScreenPos(ImVec2(x, cell.y));
+    bool flipY = (flags & ecs::kSrFlipY) != 0;
+    if (ImGui::Checkbox((std::string(names[2]) + "##v").c_str(), &flipY)) {
+        flags = flipY ? (uint8_t)(flags | ecs::kSrFlipY)
+                      : (uint8_t)(flags & (uint8_t)~ecs::kSrFlipY);
+        changed = true;
+    }
+    testhooks::Stash("SpriteRenderer.flipY", ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
+    anyActive |= ImGui::IsItemActive();
+    anyDeactivated |= ImGui::IsItemDeactivated();
+    ImGui::PopStyleColor();
+    ImGui::PopID();
+    if (changed) {
+        sr->flags = flags;
+        ctx.MarkSceneDirty();
+    }
 }
 
 } // namespace
@@ -993,7 +1108,8 @@ void InspectorPanel::DrawScriptFieldRow(EditorApp& app, ecs::Entity e,
     ImGui::PushID(fd.name.c_str());
     ImGui::TableNextRow();
     ImGui::TableNextColumn();
-    ImGui::TextUnformatted(fd.name.c_str());
+    // M15 批⑨（D5）：脚本字段标签同组件字段 = 13px + kTextDim
+    FieldLabel(fd.name.c_str());
     if (!fd.tip.empty() && ImGui::IsItemHovered()) ImGui::SetTooltip("%s", fd.tip.c_str());
     ImGui::TableNextColumn();
     ImGui::SetNextItemWidth(-1);
@@ -1243,7 +1359,24 @@ void InspectorPanel::OnGui(EditorApp& app) {
             ImGui::End();
             return;
         }
-        ImGui::TextDisabled("%s", tr("insp.no_selection"));
+        // M15 批⑨（D5）：空态两行 + 快捷键第三行（EmptyState 吃掉剩余高度；第三行
+        // 按同款留白算式自绘在次行下，外层再给一行 13px 位）
+        const ImVec2 ec = ImGui::GetCursorScreenPos();
+        const float eavailW = ImGui::GetContentRegionAvail().x;
+        const float eavailH = ImGui::GetContentRegionAvail().y;
+        av::EmptyState(tr("insp.empty_title"), tr("insp.empty_hint"));
+        {
+            const float padRaw = (eavailH - 62.0f) * 0.35f;
+            const float top = ec.y + (padRaw < 6.0f ? 6.0f : (padRaw > 64.0f ? 64.0f : padRaw));
+            const float y = top + ImGui::GetTextLineHeightWithSpacing() +
+                            theme::FontSecondaryPx() + ImGui::GetStyle().ItemSpacing.y + 6.0f;
+            av::SecondaryFontScope fs;
+            const char* shortcuts = tr("insp.empty_shortcuts");
+            const float w = ImGui::CalcTextSize(shortcuts).x;
+            ImGui::GetWindowDrawList()->AddText(
+                ImVec2(ec.x + eavailW * 0.5f - w * 0.5f, y), av::ColorOf(theme::kTextDim),
+                shortcuts);
+        }
         ImGui::End();
         return;
     }
@@ -1263,22 +1396,72 @@ void InspectorPanel::OnGui(EditorApp& app) {
         ImGui::TextDisabled("id %llu  guid %016llx", (unsigned long long)e.id,
                             (unsigned long long)m->guid);
 
-        // Prefab 头栏（M4.md §3.9 最小集：Apply/Revert/Break；逐字段
-        // override 高亮 = 砍单候补 #1，M5）
+        // Prefab 条带（M15 批⑨ D5）：整行 28 高、kTableHead 圆角底；左 = 类型图标 +
+        // 源名（在源 accent / 缺失 error，缺失带后缀）；右 = 三动作右对齐 13px 文字钮
+        //（Unpack → Revert → Apply 自右向左）。动作 / Undo / 提前返回语义同旧栏。
         if (m->prefabId) {
             const AssetEntry* pf = ctx.Assets().FindByGuid(m->prefabId);
-            ImGui::PushStyleColor(ImGuiCol_Text, theme::kTextWarn);
-            ImGui::Text("%s", trFmt("insp.prefab_instance_fmt",
-                                    {pf ? std::string_view(pf->FileName().c_str())
-                                        : std::string_view(tr("insp.prefab_source_missing"))})
-                                  .c_str());
-            ImGui::PopStyleColor();
-            if (ImGui::Button(tr("insp.prefab_apply"))) { // 实例写回源（含子树）
+            const bool srcMissing = !pf || pf->missing;
+            const ImVec2 bp = ImGui::GetCursorScreenPos();
+            const float bw = ImGui::GetContentRegionAvail().x;
+            ImDrawList* dl = ImGui::GetWindowDrawList();
+            // 三动作量宽（13px；缺失时 Revert 位换成不可用文本）
+            float wApply = 0.0f, wRevert = 0.0f, wBreak = 0.0f;
+            {
+                av::SecondaryFontScope fs;
+                const float pad = 8.0f;
+                wApply = ImGui::CalcTextSize(tr("insp.prefab_apply")).x + pad * 2.0f;
+                wBreak = ImGui::CalcTextSize(tr("insp.prefab_break")).x + pad * 2.0f;
+                wRevert = srcMissing
+                              ? ImGui::CalcTextSize(tr("insp.prefab_revert_disabled")).x
+                              : ImGui::CalcTextSize(tr("insp.prefab_revert")).x + pad * 2.0f;
+            }
+            const float rightEdge = bp.x + bw - 8.0f;
+            const float gap = 8.0f;
+            const float xBreak = rightEdge - wBreak;
+            const float xRevert = xBreak - gap - wRevert;
+            const float xApply = xRevert - gap - wApply;
+            // 条底 + 左起类型图标 / 源名（16 设计 px = 主字号）
+            dl->AddRectFilled(bp, ImVec2(bp.x + bw, bp.y + 28.0f),
+                              av::ColorOf(theme::kTableHead), 3.0f);
+            const ImVec4 srcCol = srcMissing ? theme::kTextError : theme::kAccent;
+            ui::DrawIconAt(app, IconKind::AssetPrefab, ImVec2(bp.x + 16.0f, bp.y + 14.0f),
+                           16.0f, av::ColorOf(srcCol));
+            std::string srcName = pf ? pf->FileName()
+                                     : std::string(tr("insp.prefab_source_missing"));
+            if (pf && pf->missing) srcName += tr("insp.prefab_missing_suffix");
+            av::DrawTextEllipsified(dl, bp.x + 30.0f, bp.y + 3.0f, srcName,
+                                    xApply - bp.x - 38.0f, av::ColorOf(srcCol));
+            // 三动作（透明底文字钮）；动作在排版后按旧顺序执行
+            bool doApply = false, doRevert = false, doBreak = false;
+            {
+                av::SecondaryFontScope fs;
+                ImGui::PushStyleColor(ImGuiCol_Button, theme::kTransparent);
+                ImGui::PushStyleColor(ImGuiCol_ButtonHovered, theme::kBgHover);
+                ImGui::PushStyleColor(ImGuiCol_ButtonActive, theme::kBgActive);
+                ImGui::PushStyleColor(ImGuiCol_Text, theme::kText);
+                ImGui::PushStyleColor(ImGuiCol_Border, theme::kTransparent); // 文字钮无框
+                ImGui::SetCursorScreenPos(ImVec2(xApply, bp.y + 3.0f));
+                doApply = ImGui::Button(tr("insp.prefab_apply"), ImVec2(wApply, 22.0f));
+                if (srcMissing) {
+                    const char* off = tr("insp.prefab_revert_disabled");
+                    dl->AddText(ImVec2(xRevert + wRevert - ImGui::CalcTextSize(off).x,
+                                       bp.y + 7.5f),
+                                av::ColorOf(theme::kTextDim), off);
+                } else {
+                    ImGui::SetCursorScreenPos(ImVec2(xRevert, bp.y + 3.0f));
+                    doRevert = ImGui::Button(tr("insp.prefab_revert"), ImVec2(wRevert, 22.0f));
+                }
+                ImGui::SetCursorScreenPos(ImVec2(xBreak, bp.y + 3.0f));
+                doBreak = ImGui::Button(tr("insp.prefab_break"), ImVec2(wBreak, 22.0f));
+                ImGui::PopStyleColor(5);
+            }
+            ImGui::SetCursorScreenPos(ImVec2(bp.x, bp.y + 28.0f));
+            if (doApply) { // 实例写回源（含子树）
                 ctx.ApplyPrefabInstance(e);
                 ctx.MarkSceneDirty();
             }
-            ImGui::SameLine();
-            if (ImGui::Button(tr("insp.prefab_revert"))) { // 整体回到源资产态（destroy + 重建）
+            if (doRevert) { // 整体回到源资产态（destroy + 重建）
                 const std::string before = ctx.SnapshotSceneJson();
                 const bool ok = ctx.RevertPrefabInstance(e);
                 if (!ok) LEMON_WARN("Revert 失败（源资产缺失？）");
@@ -1288,8 +1471,7 @@ void InspectorPanel::OnGui(EditorApp& app) {
                 ImGui::End();
                 return;
             }
-            ImGui::SameLine();
-            if (ImGui::Button(tr("insp.prefab_break"))) { // 断链成普通实体
+            if (doBreak) { // 断链成普通实体
                 const std::string before = ctx.SnapshotSceneJson();
                 ctx.BreakPrefabInstance(e);
                 if (!ctx.Playing()) ctx.PushStructuralUndo("Prefab Break", before);
@@ -1621,13 +1803,46 @@ void InspectorPanel::OnGui(EditorApp& app) {
     }
 
     ImGui::Spacing();
-    if (ImGui::Button(tr("insp.add_component"), ImVec2(-1, 0))) ImGui::OpenPopup("add_comp");
+    // M15 批⑨（D5）：添加组件栏——全区宽 26 高、kBgMid 底、前置加号图标 + 文案。
+    // 按钮 ID 仍取原语言包文案（不改既有 ID）；文案由 drawlist 重画以避开居中布局。
+    static std::string addCompFilter; // 弹层搜索词（本批不新增面板成员；单实例足够）
+    ImGui::PushStyleColor(ImGuiCol_Button, theme::kBgMid);
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, theme::kBgHover);
+    ImGui::PushStyleColor(ImGuiCol_ButtonActive, theme::kBgActive);
+    {
+        ImVec4 noText = theme::kText;
+        noText.w = 0.0f; // 令牌派生透明：按钮自带文案不画（下由 drawlist 重画）
+        ImGui::PushStyleColor(ImGuiCol_Text, noText);
+    }
+    const bool addClicked = ImGui::Button(tr("insp.add_component"), ImVec2(-1.0f, 26.0f));
+    ImGui::PopStyleColor(4);
+    if (addClicked) {
+        addCompFilter.clear();
+        ImGui::OpenPopup("add_comp");
+    }
+    {
+        const ImVec2 bmin = ImGui::GetItemRectMin(), bmax = ImGui::GetItemRectMax();
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        ui::DrawIconAt(app, IconKind::Add,
+                       ImVec2(bmin.x + 16.0f, (bmin.y + bmax.y) * 0.5f), 16.0f,
+                       av::ColorOf(theme::kText));
+        dl->AddText(ImVec2(bmin.x + 30.0f, bmin.y + 2.0f), av::ColorOf(theme::kText),
+                    tr("insp.add_component"));
+    }
     if (ImGui::BeginPopup("add_comp")) {
+        ImGui::SetNextItemWidth(280.0f);
+        {
+            // M15 批⑨：弹层搜索框 13px（ASCII 不区分大小写过滤显示名）
+            av::SecondaryFontScope fs;
+            ImGui::InputTextWithHint("##add_comp_search", tr("insp.add_component_search_hint"),
+                                     &addCompFilter);
+        }
         for (uint16_t id = 0; id < reg.Count(); ++id) {
             const ComponentMeta& meta = reg.At(id);
             if (!meta.emplaceFn || !meta.hasFn) continue;
             if (ProtectedComponent(meta.name)) continue;
             if (meta.hasFn(ctx.ActiveScene(), e)) continue;
+            if (!AsciiContainsNoCase(DisplayName(meta.name), addCompFilter.c_str())) continue;
             if (ImGui::MenuItem(DisplayName(meta.name))) {
                 const std::string before = ctx.SnapshotSceneJson();
                 meta.emplaceFn(ctx.ActiveScene(), e);
@@ -1636,6 +1851,14 @@ void InspectorPanel::OnGui(EditorApp& app) {
                 if (!ctx.Playing())
                     ctx.PushStructuralUndo("添加组件", before);
             }
+        }
+        ImGui::Separator();
+        {
+            // 脚注 13px kTextDim（弹层操作提示）
+            av::SecondaryFontScope fs;
+            ImGui::PushStyleColor(ImGuiCol_Text, theme::kTextDim);
+            ImGui::TextUnformatted(tr("insp.add_component_hint"));
+            ImGui::PopStyleColor();
         }
         ImGui::EndPopup();
     }
@@ -1784,9 +2007,15 @@ void DrawAnimParamsBody(EditorApp& app, ecs::Entity e) {
         const assets::ControllerParamEdit& p = s_cache.params[i];
         ImGui::TableNextRow();
         ImGui::TableNextColumn();
-        ImGui::TextUnformatted(p.name.c_str());
-        ImGui::SameLine();
-        ImGui::TextDisabled(" %s", kKindNames[p.kind <= 2 ? p.kind : 0]);
+        {
+            // M15 批⑨（D5）：参数名 + 类型 = 13px kTextDim（与字段标签同口径）
+            av::SecondaryFontScope fs;
+            ImGui::PushStyleColor(ImGuiCol_Text, theme::kTextDim);
+            ImGui::TextUnformatted(p.name.c_str());
+            ImGui::SameLine();
+            ImGui::TextDisabled(" %s", kKindNames[p.kind <= 2 ? p.kind : 0]);
+            ImGui::PopStyleColor();
+        }
         ImGui::TableNextColumn();
         ImGui::PushID(p.name.c_str());
         ImGui::SetNextItemWidth(-1);
@@ -1857,7 +2086,36 @@ void InspectorPanel::DrawComponent(EditorApp& app, const ComponentMeta& meta, ec
         ImGui::GetStateStorage()->SetInt(ImGui::GetID(header.c_str()), 1);
         autoExpandCompId_ = -1; // 一次性
     }
+    // M15 批⑨（D5）：组件头 28 高（原型 compHeader hh=28）；只在此调用前后
+    // 临时改 FramePadding，字段表控件仍按外层 (4,2) 画
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(4, 3));
+    // 头底走本批条带 token（覆盖 ImGui 自带 Header 蓝调；× 按钮区随同一底色）；
+    // 边框转透明（原型 compHeader 无框线，只剩悬停 kTableHead 底）
+    ImGui::PushStyleColor(ImGuiCol_Header, theme::kBgDeep);
+    ImGui::PushStyleColor(ImGuiCol_HeaderHovered, theme::kTableHead);
+    ImGui::PushStyleColor(ImGuiCol_HeaderActive, theme::kTableHead);
+    ImGui::PushStyleColor(ImGuiCol_Border, theme::kTransparent);
     const bool expanded = ImGui::CollapsingHeader(header.c_str(), &open, headerFlags);
+    ImGui::PopStyleColor(4);
+    ImGui::PopStyleVar();
+    // M15 批⑨（D5）：组件头自绘——CollapsingHeader 仍管开合 / 命中 / 关闭 ×；
+    // 画完覆盖 ImGui 的三角与标题，重画 chevron + 类型图标 + 名称（右端留 28px 给 ×）
+    {
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        const ImVec2 p0 = ImGui::GetItemRectMin(), p1 = ImGui::GetItemRectMax();
+        const bool hov = ImGui::IsItemHovered();
+        const float right = p1.x - 28.0f;
+        dl->AddRectFilled(p0, ImVec2(right, p0.y + 28.0f),
+                          av::ColorOf(hov ? theme::kTableHead : theme::kBgDeep), 3.0f);
+        ui::DrawIconAt(app, expanded ? IconKind::ChevronDown : IconKind::ChevronRight,
+                       ImVec2(p0.x + 8.0f, p0.y + 14.0f), 16.0f,
+                       av::ColorOf(theme::kTextDim));
+        ui::DrawIconAt(app, CompTypeIcon(meta.name), ImVec2(p0.x + 28.0f, p0.y + 14.0f),
+                       16.0f, av::ColorOf(theme::kTextDim));
+        av::DrawTextEllipsified(dl, p0.x + 46.0f, p0.y + 3.0f, DisplayName(meta.name),
+                                right - p0.x - 52.0f,
+                                av::ColorOf(expanded ? theme::kTextBright : theme::kText));
+    }
     // M4.8-a 组件级重置：右键组件头 → removeFn+emplaceFn 恢复默认值（Unity
     // Reset Component 同语义）。Meta 除外（guid = 身份，重置会断场景引用）；
     // Transform2D 可重置 = 归零（Unity 同）。弹窗 ID 在 PushID(meta.name)
@@ -1903,6 +2161,9 @@ void InspectorPanel::DrawComponent(EditorApp& app, const ComponentMeta& meta, ec
             for (uint16_t i = 0; i < meta.fieldCount; ++i) {
                 const FieldMeta& f = meta.fields[i];
                 const FieldEditorMeta& ed = EdOf(meta, i);
+                // M15 批⑨（K6）：flags 裸位域行退役——具名复选框行在「按 Y 排序」
+                // 之后绘制（sortingLayer 分支），位语义与写回见 DrawSpriteFlagsRow
+                if (sprite && std::strcmp(f.name, "flags") == 0) continue;
                 const bool ySortGray =
                     sprite && std::strcmp(f.name, "sortOrder") == 0 &&
                     (sprite->flags & ecs::kSrYSort) != 0;
@@ -1924,8 +2185,10 @@ void InspectorPanel::DrawComponent(EditorApp& app, const ComponentMeta& meta, ec
                 }
                 anyActive |= ImGui::IsItemActive();
                 anyDeactivated |= ImGui::IsItemDeactivated();
-                if (sprite && std::strcmp(f.name, "sortingLayer") == 0)
+                if (sprite && std::strcmp(f.name, "sortingLayer") == 0) {
                     DrawYSortRow(app, meta, sprite, anyActive, anyDeactivated);
+                    DrawSpriteFlagsRow(app, meta, sprite, anyActive, anyDeactivated); // K6 具名位
+                }
             }
             // label-scrub 汇入属性轨（M4.7d）：进行中 = active（冻结空闲快照刷新），
             // 结束帧 = deactivated（提交 before/after，与控件拖拽同合并语义）。
