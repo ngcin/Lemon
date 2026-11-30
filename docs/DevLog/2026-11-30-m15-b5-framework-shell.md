@@ -66,7 +66,13 @@
 - **gate l1**：首跑 39/41——nsi-template（makensis 环境红，既有）+ final-acceptance fps 单点；隔离复跑 `--final --frames 900` minFps **53（≥45）** PASS，l2 复跑 final 亦绿。
 - **gate l2**：**PASS=47 / FAIL=1**——唯一红 = nsi-template（本机 makensis 3.13 环境；既有口径）；final-acceptance 复跑绿；金回放三档 **PASS=3 / mismatches=0**（sim-st 156s / sim-mt 90s / script 31s）；bench-td-flow 0.031·0.040ms；bench-survivor **fps=87**。rc=1 仅由 nsi 环境红。
 
-## 6. 坑
+## 6. 提交
+
+- 代码：`b1e83d1`（feat(editor): M15 批⑤ 框架 shell）
+- 文档：`f2a71b4`（docs(m15-b5): 批⑤ 收口台账）
+- 前置：`6aed241`（docs(m15-b14): 字体/字号设置范围拍板——工作区既有改动单独成提交，不混入本批）
+
+## 7. 坑
 
 1. **ImGui 菜单 / 页签高度没有独立 style var**：`MenuBarHeight = FontSize + 2×FramePadding.y`（Begin 时锁），`DockNodeCalcTabBarLayout` 同式；Push 必须包住 `Begin` / `DockSpace`，且菜单文本基线要同一 Push 范围（只包 Begin 会贴顶）。
 2. **Play 横幅旧实现是「右对齐后 SameLine」**：Layout 下拉把 cursor 推到最右，`SameLine` 后文本落在子窗口外；截帧证实后改为绝对位置绘制，别再回头用 SameLine。

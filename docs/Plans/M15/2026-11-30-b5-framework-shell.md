@@ -1,6 +1,6 @@
 # M15 批⑤ —— 框架 shell（菜单 / 工具栏 / 页签 / 状态栏 + 面板窗口样板）
 
-Status: **✅ 机器面 2026-11-30**（尺寸 28/38/30/26 落地 · 工具栏三段 + Play 胶囊/横幅 · 状态栏三段 · 11 面板样板收敛 · `IconKind` 60 枚 · 单测 36,163（+5）· check_alignment 678/678 · l0 9/9 · l2 47/48（仅 nsi 环境红）· 金回放三档零重录；视觉验收并入统一窗口）——开工令 = 用户「继续批⑤ 开工」；依据 [M15.md](./M15.md) §1 ⑤ / §5 · [批⓪ 方案](./2026-11-29-b0-plan-and-schedule.md) §5 ⑤ · [ADR-030](../../ADR/ADR-030-EditorUI-v3-Design-Baseline.md) S1 / D1–D3 / D10 / P5 / P7 / P8 · [text-parity-chrome.md](../../EditorUI/text-parity-chrome.md) · [prototype-shell.svg](../../EditorUI/prototype-shell.svg)。关键链：⓪ ✅ → ① ✅ → ② ✅ → ③ ✅ → ④ ✅ → **⑤ ✅** → ⑥。
+Status: **✅ 机器面 2026-11-30**（尺寸 28/38/30/26 落地 · 工具栏三段 + Play 胶囊/横幅 · 状态栏三段 · 11 面板样板收敛 · `IconKind` 60 枚 · 单测 36,163（+5）· check_alignment 678/678 · l0 9/9 · l2 47/48（仅 nsi 环境红）· 金回放三档零重录；视觉验收并入统一窗口；已提交 `b1e83d1`（代码）/ `f2a71b4`（文档））——开工令 = 用户「继续批⑤ 开工」；依据 [M15.md](./M15.md) §1 ⑤ / §5 · [批⓪ 方案](./2026-11-29-b0-plan-and-schedule.md) §5 ⑤ · [ADR-030](../../ADR/ADR-030-EditorUI-v3-Design-Baseline.md) S1 / D1–D3 / D10 / P5 / P7 / P8 · [text-parity-chrome.md](../../EditorUI/text-parity-chrome.md) · [prototype-shell.svg](../../EditorUI/prototype-shell.svg)。关键链：⓪ ✅ → ① ✅ → ② ✅ → ③ ✅ → ④ ✅ → **⑤ ✅** → ⑥。
 
 ## 1. 目标与范围
 
