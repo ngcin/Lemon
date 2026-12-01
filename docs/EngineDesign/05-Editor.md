@@ -62,7 +62,7 @@ v1 面板清单：
 
 > M4 决议（2026-09-19）：**面板集冻结为核心 7**（Hierarchy/Inspector/SceneView/GameView/AssetBrowser/Console/Profiler），上表 TilePalette/AnimationEditor/ParticleEditor/TeamEditor/DirectorEditor 后移 M5/M6；**窗口形态 = 单 OS 窗口 docking**（multi-viewport 与 GameView 分屏推 M5+）。见 M4.md §1/§8。
 > M4.7c 修订（2026-09-21）：GameView **Aspect 下拉**（Free/16:9/4:3/1:1 letterbox）已交付；分屏与 multi-viewport 维持 M5+。
-> M13 修订（2026-11-28，[ADR-028](../ADR/ADR-028-Viewport-And-Design-Resolution.md)，待实施）：Aspect 下拉增 **`Project (W×H)`**——有配置默认选它，无配置默认 Free；`Project` 相机半高 = 设计高/2，其余比例项沿用设计高只改宽高比。SceneView 的 1:1 参考半高跟随项目设计高（无配置仍 360）；Play/Ui 预览的 gameUi dp 参考高 = 设计高（无配置 720）。GameRT 仍按面板内显示矩形尺寸建——设计分辨率是参考不是强制渲染像素。
+> M13 修订（2026-11-28，[ADR-028](../ADR/ADR-028-Viewport-And-Design-Resolution.md)；**批② 已落地 2026-12-01**）：Aspect 下拉增 **`Project (W×H)`**——有配置默认选它，**无配置保持 16:9 旧默认**（2026-12-01 check-in；ADR-028 D7「Free（旧行为）」括注经批② 实施注记订正）；`Project` 相机半高 = 设计高/2，其余比例项沿用设计高只改宽高比。SceneView 的 1:1 参考半高跟随项目设计高（无配置仍 360）；Play/Ui 预览的 gameUi dp 参考高 = 设计高（无配置 720）。GameRT 仍按面板内显示矩形尺寸建——设计分辨率是参考不是强制渲染像素。
 > M5 批①（2026-09-22）：GameView **Game RT UI 通道**已交付——Play 时画 `World.RtUi` 定长 8 槽
 > （C# `Lemon.Ui.Set(key, text, frac)` 写入；左上角文本 + frac≥0 附进度条）。M8 完整 HUD
 > 前的最小形态；通道引擎级（World 持有，非编辑器私产——打包游戏同通道复用）。

@@ -140,7 +140,7 @@ void main() { oColor = texture(sampler2D(uAtlases[pcf.atlasIndex], uSamplers[pcf
 - **编辑器相机自愈**：resize/失焦恢复后自动校正 zoom 与焦点（Prowl2D `[ExecuteAlways]` 自愈教训）；编辑相机与游戏相机共用同一 Camera2D，仅输入来源不同（编辑器走真渲染管线，§1）。
 - **呈现模式**：FIFO 默认、IMMEDIATE 仅 bench；MoltenVK 无 MAILBOX 的现实纳入质量分级逻辑（M0 Go/No-Go 报告 §4）。
 
-> **2026-11-28 修订（[ADR-028](../ADR/ADR-028-Viewport-And-Design-Resolution.md)，M13 立项，待实施）**：相机参考视口由 `project.lemon` 可选的 `viewport{width,height,stretch}` 驱动——半高 = 设计高/2；`keep` 下相机宽高比固定为设计比、交换链内居中 letterbox 矩形（矩形外纯黑），`expand` = 现行为（半高固定、宽随窗口），`fill` = 拉伸。设计分辨率是**世界/UI 单位参考**，渲染仍走原生分辨率 + 视口矩形裁剪（不做整帧离屏缩放）。无该字段的既有工程行为不变；细节 D1–D10 见 ADR-028。
+> **2026-11-28 修订（[ADR-028](../ADR/ADR-028-Viewport-And-Design-Resolution.md)，M13；批①–② 已落地 2026-12-01）**：相机参考视口由 `project.lemon` 可选的 `viewport{width,height,stretch}` 驱动——半高 = 设计高/2；`keep` 下相机宽高比固定为设计比、交换链内居中 letterbox 矩形（矩形外纯黑），`expand` = 现行为（半高固定、宽随窗口），`fill` = 拉伸。设计分辨率是**世界/UI 单位参考**，渲染仍走原生分辨率 + 视口矩形裁剪（不做整帧离屏缩放）。无该字段的既有工程行为不变；细节 D1–D10 见 ADR-028。
 
 ## 4. Pass 结构与后处理链
 

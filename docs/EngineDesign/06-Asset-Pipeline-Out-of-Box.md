@@ -27,7 +27,7 @@ MyGame/                                   # 用户项目（升级永不触碰）
 ```
 
 - `project.lemon` 记录 `engineVersion`（语义化 + 最低兼容），编辑器启动校验并提示升级/迁移。
-  **2026-11-28 修订（[ADR-028](../ADR/ADR-028-Viewport-And-Design-Resolution.md)，M13 立项，待实施）**：新增顶层可选对象 `viewport { "width": int, "height": int, "stretch": "keep"|"expand"|"fill" }`——`width`/`height` 64–16384，`stretch` 缺省 `keep`；整块缺省 = 旧行为（1280×720、自由比例、无黑边）；任一项非法 = 整块忽略 + 单次 WARN 回落旧行为；不升 `schemaVersion`（纯可选增量）。向导 blank 与模板写入默认 `1280×720 keep`，模板重写携带该字段。
+  **2026-11-28 修订（[ADR-028](../ADR/ADR-028-Viewport-And-Design-Resolution.md)，M13；批①–③ 已落地 2026-12-01）**：新增顶层可选对象 `viewport { "width": int, "height": int, "stretch": "keep"|"expand"|"fill" }`——`width`/`height` 64–16384，`stretch` 缺省 `keep`；整块缺省 = 旧行为（1280×720、自由比例、无黑边）；任一项非法 = 整块忽略 + 单次 WARN 回落旧行为；不升 `schemaVersion`（纯可选增量）。向导 blank 与模板写入默认 `1280×720 keep`，模板重写携带该字段。
 - **2026-10-14 布局归一（用户拍板，Unity 式）**：脚本工程从顶层 `Game/` 并入
   `Assets/Scripts/`（csproj 随迁，SDK 递归 glob 不变）。`.cs` 进资产树 = 浏览器
   一等条目（新建/重命名/删除/移动/类型过滤）；`.csproj` 不入库不给 guid。挂载

@@ -29,6 +29,14 @@ SceneView/GameView 是真渲染管线渲到纹理贴进视口，**所见即实�
 
 默认布局 = 左 Hierarchy、右 Inspector、中央 Scene|Game、底部 Console|Assets（Profiler / Animation 同组隐藏页）。按需面板（Animation / AnimController / TilePalette / Build / 音频混音器）从「窗口」菜单打开（前三者也可双击对应资产），不占默认停靠位。
 
+## 设计分辨率与 GameView 比例
+
+GameView 工具条的「比例」下拉：`自由` / `16:9` / `4:3` / `1:1`；项目 `project.lemon` 声明
+`viewport` 时最前面多一项「项目（W×H）」并默认选中（模板与 blank 新项目默认 1280×720；
+无该字段的既有项目保持 16:9 旧默认）。比例只改画面宽高比，相机参考高恒 = 设计高 / 2
+（缩放 1 = 100%）；SceneView 的缩放基准与 Ui 预览 / Play 的 dp 参考高同样跟随设计高。
+设计分辨率是坐标与视野参考，GameView 的渲染分辨率仍随面板尺寸。
+
 ## Play / Stop 沙盒
 
 Play 运行在编辑器进程内的**独立 World**：Edit World（被编辑的数据）与 Play World

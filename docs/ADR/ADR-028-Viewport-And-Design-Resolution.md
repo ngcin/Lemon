@@ -1,7 +1,7 @@
 # ADR-028：项目视口与设计分辨率——project.lemon viewport 配置 + letterbox 适配
 
 - 日期：2026-11-28（用户当日「按推荐」整批追认；规划设计 = [M13 批⓪](../Plans/M13/2026-11-28-b0-viewport-design.md)）
-- 状态：**已采纳，待实施**（M13 批①–③ 待开工令；实施注记见文末）
+- 状态：**已采纳，已实施**（M13 批①–③ ✅ 机器面 2026-12-01；实施注记见文末）
 - 影响：[06-Asset §1](../EngineDesign/06-Asset-Pipeline-Out-of-Box.md)（`project.lemon` schema）· [02-Rendering §3.5](../EngineDesign/02-Rendering-Vulkan.md)（相机/视口/letterbox）· [05-Editor](../EngineDesign/05-Editor.md)（GameView Aspect 与 SceneView 基准）· [08 路线图 §0/§2](../EngineDesign/08-Development-Roadmap.md)（M13 行）· Manual 03-editor（Aspect 下拉）
 - 前置：[M13 批⓪ 规划设计](../Plans/M13/2026-11-28-b0-viewport-design.md)（现状盘点、方案草图、测试计划）
 
@@ -128,6 +128,7 @@
 - 待批①–③ 落地后按批补：ProjectFile/FitViewport/运行时/编辑器/向导模板/文档 Manual 的落地注与门禁数字。
 - **批①（2026-12-01）**：D1–D6 / S1–S3 落地（`ViewportFit` / `ProjectFile.viewport` / 运行时 letterbox / `--smoke-viewport` 运行时步）。
 - **批②（2026-12-01）**：D7 编辑器面落地——`EditorContext::ProjectViewport()`（OpenProjectPipeline 装载）+ GameView `Project (W×H)` 项/画布比/半高 + SceneView 参考半高 + gameUi dp + 编辑器 `--smoke-viewport`（960×720 夹具五项探针）。**D7「无配置默认 `Free`（旧行为）」括注订正**：代码事实（`GameViewPanel::aspectIdx_ = 1`，M4.7 起默认 16:9）与本 ADR「老项目零变化」不变量 / 批② 出口「既有编辑器冒烟无漂移」冲突，开工 check-in（2026-12-01）拍板——**无配置保持 16:9 旧默认**，有配置默认 `Project (W×H)`；本批按此实施。
+- **批③（2026-12-01）**：D8 落地——wizard blank 写默认 `viewport {1280,720,keep}`、模板复制携带（vs-survivor / tower-defense 两档 + 两生成器同源，`td-template regen` 逐字节）；`smoke-template` 增 `viewport(wiz/parse)` 双位锁 + `TestProjectWizard` blank/携带单测；D9 边界维持（无项目设置 UI）；Manual 02/03 与 02/05/06 落地注随批收口。
 - 关联实施批：[批① 数据+运行时](../Plans/M13/M13.md) · [批② 编辑器](../Plans/M13/M13.md) · [批③ 向导/模板/文档/收口](../Plans/M13/M13.md)。
 ## 附录（2026-12-01 追记，原文不改——[ADR-031](./ADR-031-Editor-Menu-Architecture-And-Command-Table.md) D10 落位修订）
 

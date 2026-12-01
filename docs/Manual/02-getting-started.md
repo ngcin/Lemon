@@ -6,7 +6,7 @@
 
 ```text
 MyGame/
-├── project.lemon        # 项目清单（引擎版本锚点/入口场景/项目 GUID）
+├── project.lemon        # 项目清单（引擎版本锚点/入口场景/设计分辨率/项目 GUID）
 ├── Assets/              # 资产源文件 + 同名 .meta（GUID 与导入设置）
 ├── Scenes/              # 场景文件（.scene）
 ├── Prefabs/             # Prefab 资产（.prefab）
@@ -24,9 +24,22 @@ MyGame/
   "name": "MyGame",
   "engineVersion": "0.5.0-m5",
   "guid": "8f3a...项目唯一号（存档隔离键）",
-  "entryScene": "Scenes/MainMenu.scene"
+  "entryScene": "Scenes/MainMenu.scene",
+  "viewport": { "width": 1280, "height": 720, "stretch": "keep" }
 }
 ```
+
+### 设计分辨率（viewport）
+
+`viewport` 是可选块（不写 = 旧行为：窗口 1280×720、视野随窗口宽高比、无黑边）：
+
+- `width` / `height`：设计分辨率（64–16384；世界/UI 单位，不强制渲染像素）。
+- `stretch`：`keep`（默认，等比居中 + 黑边）| `expand`（高度固定、可见宽度随窗口）| `fill`（拉伸铺满，非等比）。
+- 游戏窗口默认尺寸 = 设计分辨率；`keep` 下黑边区域不接收指针输入。
+- 编辑器 GameView 的比例下拉会出现「项目（W×H）」并默认选中（无配置的既有项目保持 16:9 默认）；SceneView 100% 缩放与 Ui 预览 / Play 的 dp 参考高同样跟随设计高。
+- 新建项目（blank 与模板）默认写入 `1280×720 keep`；`demo/` 下既有样例不带该字段，供对照旧行为。
+
+改分辨率 = 手改该块后重开项目 / 重跑运行时（本轮暂无项目设置界面）。
 
 ## 新建项目向导
 
