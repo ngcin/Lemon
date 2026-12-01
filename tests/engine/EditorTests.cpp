@@ -2635,6 +2635,55 @@ void TestEditorScriptFieldUndo() {
     Expect(found, "bag value survives save/load");
 }
 
+// ---- M14 批①（D-①-5）：瓦片集 Undo 资产轨——闭包持 guid + 前后文件文本，
+// apply = 写回 + 刷新资产库 + ResolveTilemap；不置场景 dirty；换场景清栈 ----
+void TestTilesetUndoTrack() {
+    namespace fs = std::filesystem;
+    using lemon::editor::EditorContext;
+    const fs::path root = fs::temp_directory_path() /
+                          ("lemon-test-tilesetundo-" + std::to_string(lemon::CurrentProcessId()));
+    std::error_code ec;
+    fs::remove_all(root, ec);
+    fs::create_directories(root / "Assets", ec);
+    const std::string textA =
+        "{\"schemaVersion\":1,\"cell\":[16,16],\"tiles\":[{\"sprite\":\"7e5900000000000a\",\"solid\":false,\"group\":0}]}\n";
+    const std::string textB =
+        "{\"schemaVersion\":1,\"cell\":[16,16],\"tiles\":[{\"sprite\":\"7e5900000000000a\",\"solid\":true,\"group\":0}]}\n";
+    auto writeFile = [&](const std::string& rel, const std::string& s) {
+        std::ofstream f(root / rel, std::ios::trunc);
+        f << s;
+        return (bool)f;
+    };
+    Expect(writeFile("Assets/t.tileset", textA) &&
+               writeFile("Assets/t.tileset.meta",
+                         "{\"guid\":\"7e59000000000042\",\"type\":\"tileset\"}\n"),
+           "tileset undo: fixture written");
+    auto readBack = [&] {
+        std::ifstream f(root / "Assets" / "t.tileset", std::ios::binary);
+        return std::string((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+    };
+    EditorContext ctx;
+    Expect(ctx.Assets().OpenProject(root.string(), /*spriteIdBase=*/100), "tileset undo: open project");
+    ctx.Assets().Rescan();
+    const lemon::editor::AssetEntry* e = ctx.Assets().FindByPath("Assets/t.tileset");
+    Expect(e && !e->missing, "tileset undo: tileset indexed");
+    const uint64_t guid = e ? e->guid : 0;
+    // 前向写盘（面板 WriteTileset 的 after）+ 入栈；资产轨不置场景 dirty
+    ctx.PushTilesetUndo("瓦片碰撞", guid, textA, textB);
+    Expect(writeFile("Assets/t.tileset", textB), "tileset undo: after text on disk");
+    Expect(ctx.Undo().CanUndo() && !ctx.dirty, "tileset undo: record pushed, scene not dirty");
+    Expect(ctx.Undo().Undo() && readBack() == textA, "tileset undo: undo restores exact before bytes");
+    Expect(ctx.Undo().Redo() && readBack() == textB, "tileset undo: redo restores exact after bytes");
+    Expect(!ctx.dirty, "tileset undo: still not dirty after apply");
+    // guid 查无：记录可应用（告警）但不写盘
+    ctx.PushTilesetUndo("x", 0xdeadbeefdeadbeefull, std::string("a"), std::string("b"));
+    Expect(ctx.Undo().Undo() && readBack() == textB, "tileset undo: unknown guid is a no-op");
+    // 换场景清栈（资产记录随之丢弃）
+    ctx.PushTilesetUndo("t", guid, textB, textA);
+    ctx.NewScene();
+    Expect(!ctx.Undo().CanUndo(), "tileset undo: scene switch clears asset records");
+    fs::remove_all(root, ec);
+}
 
 // ---- M11 批①：条目模型（资源面板 / 文件对话框共用件，ADR-024 D16）——选择语义 /
 // 键盘移动 / 排序 / 文件名校验与自动编号 ----
@@ -3375,6 +3424,9 @@ void RunEditorTests() {
 #endif
 #ifdef LEMON_EDITOR_CORE
     TestEditorScriptFieldUndo();
+#endif
+#ifdef LEMON_EDITOR_CORE
+    TestTilesetUndoTrack();
 #endif
 #ifdef LEMON_EDITOR_CORE
     TestWheelZoom();

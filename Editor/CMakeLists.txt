@@ -110,6 +110,7 @@ add_executable(lemon-editor
   Templates/VsTemplateGen.cpp
   Templates/TdTemplateGen.cpp
   Tooling/AssetView.cpp
+  Tooling/CellImage.cpp
   Tooling/FilePicker.cpp
   Tooling/Reveal.cpp
   Tooling/Theme.cpp)

@@ -1260,6 +1260,28 @@ void EditorContext::PushTilemapUndo(const char* name, uint32_t layerId,
     dirty = true;
 }
 
+void EditorContext::PushTilesetUndo(const char* name, uint64_t tilesetGuid,
+                                    std::string beforeText, std::string afterText) {
+    if (Playing()) return; // Play 中禁用（§2.4 同款）
+    undo_.Push({name, [this, guid = tilesetGuid, b = std::move(beforeText),
+                       a = std::move(afterText)](bool u) {
+                    const AssetEntry* e = assets_.FindByGuid(guid);
+                    if (!e || e->missing || e->type != AssetType::Tileset) {
+                        LEMON_WARN("瓦片集 Undo 目标不存在（guid %016llx）",
+                                   (unsigned long long)guid);
+                        return;
+                    }
+                    const std::string& text = u ? b : a;
+                    if (!WriteFileAtomic(assets_.AbsolutePath(*e), text.data(), text.size())) {
+                        LEMON_WARN("瓦片集 Undo 写盘失败：%s", e->relPath.c_str());
+                        return;
+                    }
+                    if (assetRescanHook_) assetRescanHook_();
+                    ResolveTilemap(ActiveScene());
+                    // 资产级：写入即落盘，不置 dirty
+                }});
+}
+
 void EditorContext::PushStructuralUndo(const char* name, const std::string& beforeJson) {
     if (Playing()) return;
     const std::string afterJson = SceneArchive::Save(ActiveScene());

@@ -42,6 +42,7 @@
 #include "Localization/Localization.h"
 #include "Panels/BuiltInPanels.h"
 #include "Tooling/AssetView.h" // M15 批⑩：工具条行 / 13px 字号 / 空态（AV 共用件）
+#include "Tooling/CellImage.h" // M14 批①：切片格缩略图采样参数（自本文件提炼共享）
 #include "Tooling/Icons.h"
 #include "Tooling/TestHooks.h"
 #include "Tooling/Theme.h"
@@ -50,6 +51,7 @@
 
 namespace lemon::editor {
 namespace {
+using ui::CellImageParams; // M14 批①：提炼到 Tooling/CellImage（三处调用点不动）
 constexpr float kStripEdgeMin = 40.0f, kStripEdgeMax = 128.0f; // 胶片带缩放域
 constexpr float kSegListWidth = 230.0f;   // 左列宽（v3：容纳搜索框）
 
@@ -118,35 +120,6 @@ void AnimationPanel::LoadFrom(const AssetDatabase& db, const AssetEntry& e) {
 }
 
 // ---------------------------------------------------------------- 预览 ----
-
-// 切片号/整图 → 页缩略图采样参数（DrawCellImage 与左列行小图共用）。成功时
-// tex 非空 + uv 区间 + aspect = 单元高宽比（ch/cw）；失败返回 false（画占位）。
-bool CellImageParams(EditorApp& app, const AssetEntry* sheet, uint32_t cell,
-                     void*& tex, ImVec2& uv0, ImVec2& uv1, float& aspect) {
-    // 切片号 → 页缩略图 UV（行优先换算）；未切片 = 全幅（T3b-1 整图引用）
-    const bool sliced = sheet && sheet->Sliced();
-    const bool valid = sheet && !sheet->missing && sheet->type == AssetType::Sprite &&
-                       (sliced ? cell < sheet->sliceCount : cell == 0);
-    tex = valid ? app.AssetGpu().Thumbnail(sheet->guid) : nullptr;
-    uint32_t w = 0, h = 0;
-    if (!tex || !valid || !app.AssetGpu().PageInfo(sheet->guid, w, h) || !w || !h)
-        return false;
-    uint32_t cw = w, ch = h;
-    if (sliced) {
-        const uint32_t cols = sheet->gridCols ? sheet->gridCols : 1;
-        const uint32_t rows = sheet->gridRows ? sheet->gridRows : 1;
-        cw = sheet->cellW ? sheet->cellW : w / cols;
-        ch = sheet->cellH ? sheet->cellH : h / rows;
-        const uint32_t cx = cell % cols, cy = cell / cols;
-        uv0 = ImVec2((float)(cx * cw) / (float)w, (float)(cy * ch) / (float)h);
-        uv1 = ImVec2((float)((cx + 1) * cw) / (float)w, (float)((cy + 1) * ch) / (float)h);
-    } else {
-        uv0 = ImVec2(0.0f, 0.0f);
-        uv1 = ImVec2(1.0f, 1.0f);
-    }
-    aspect = (float)ch / (float)cw;
-    return true;
-}
 
 void AnimationPanel::DrawCellImage(EditorApp& app, const AssetEntry* sheet, uint32_t cell,
                                    float edge, const char* idStr) {

@@ -3,10 +3,12 @@
 // M4.3 增 playWorld/editSnapshot（Play 沙盒）；M4.4 增 assets（AssetDatabase）。
 #pragma once
 
+#include <functional>
 #include <memory>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 #include "Assets/AssetDatabase.h"
@@ -231,6 +233,15 @@ public:
     /// 不再错层回写；0 = 首层兼容）。
     void PushTilemapUndo(const char* name, uint32_t layerId,
                          std::vector<TileCellChange> changes);
+    /// M14 批①（D-①-5，推翻 M9 S2 D-④f）：瓦片集资产轨——闭包持 guid + 前后两份
+    /// 文件文本；apply = 写回对应文本 + 刷新资产库（钩子）+ ResolveTilemap。
+    /// 资产级「写入即落盘」：不置场景 dirty；Play 中禁用；换场景 / EnterPlay 清栈
+    /// 时记录随之丢弃（文件已是最新）。
+    void PushTilesetUndo(const char* name, uint64_t tilesetGuid, std::string beforeText,
+                         std::string afterText);
+    /// 资产落盘后的刷新钩子（EditorApp 构造时装 RescanAssets——Undo 闭包在
+    /// EditorContext 内写盘后须经它刷新 DB hash，面板缓存键才会失效重读）
+    void SetAssetRescanHook(std::function<void()> hook) { assetRescanHook_ = std::move(hook); }
     /// M9 批④：TilePalette/SceneView 共享笔刷态（工具/选中瓦/目标/可见帧戳）
     TileBrushState& TileBrush() { return tileBrush_; }
 
@@ -293,6 +304,7 @@ private:
     uint64_t animEventsGuid_ = 0, animEventsHash_ = 0;
     bool animHotChanged_ = false; // M8 ⑮d：Play 态动画族热改横幅标志
     UndoStack undo_;
+    std::function<void()> assetRescanHook_; // M14 批①：资产轨写盘后的 DB 刷新钩子
     TileBrushState tileBrush_; // M9 批④：瓦片笔刷态（面板写/SceneView 读）
 };
 

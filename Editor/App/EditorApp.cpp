@@ -49,7 +49,10 @@ static ::lemon::ui::UiSubsystem* s_gameUiForHooks = nullptr;
 
 namespace lemon::editor {
 
-EditorApp::EditorApp() = default;
+EditorApp::EditorApp() {
+    // M14 批①：瓦片集 Undo 闭包写盘后经此刷新资产库（面板缓存键 = 文件 hash）
+    ctx_.SetAssetRescanHook([this] { RescanAssets(); });
+}
 EditorApp::~EditorApp()
 {
     StopAudioBaker(); // 批①：幂等——早退路径（--gen-vs-template 等）的线程收口兜底

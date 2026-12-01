@@ -1090,11 +1090,21 @@ public:
     }
     /// M12 批⑤b：活动层锁定/停用 = 绘制类工具禁用（黄字提示同源）
     bool PaintBlockedForTest(EditorApp& app) const;
+    // ---- M14 批① smoke-tile hooks（地形定义区 + 图集网格；全部走 UI 同一路径）----
+    bool AddTerrainForTest(EditorApp& app);
+    bool RemoveTerrainForTest(EditorApp& app, uint32_t idx);
+    bool SetTerrainPropsForTest(EditorApp& app, uint32_t idx, const std::string& name,
+                                uint32_t level, bool blocking);
+    bool AssignTerrainTileForTest(EditorApp& app, uint32_t idx, uint32_t code, uint32_t cell);
+    bool RecognizeStandardForTest(EditorApp& app, uint32_t base);
+    const std::vector<assets::TilesetTerrain>& TerrainsForTest() const { return data_.terrains; }
+    int PaletteColsForTest() const { return gridColsDrawn_; }
 
 private:
     /// 目标 tileset 解析/缓存键（guid+hash）失效重读；data_ + err 落定
     bool EnsureTileset(EditorApp& app);
-    bool WriteTileset(EditorApp& app, const assets::TilesetData& d, std::string& err);
+    bool WriteTileset(EditorApp& app, const assets::TilesetData& d, const char* undoName,
+                      std::string& err);
     bool CreateTilemap(EditorApp& app, uint32_t w, uint32_t h, uint32_t cell,
                        std::string& err);
     bool SetTileSolid(EditorApp& app, uint32_t tile, bool solid, std::string& err);
@@ -1105,6 +1115,15 @@ private:
                  std::string& err);
     bool SetTileGroup(EditorApp& app, uint32_t tile, uint32_t group, std::string& err);
     bool SetTileSprite(EditorApp& app, uint32_t tile, uint64_t spriteGuid, std::string& err);
+    /// M14 批①：地形定义写回（全部经 WriteTileset 入 Undo 资产轨）
+    bool AddTerrain(EditorApp& app, std::string& err);
+    bool RemoveTerrain(EditorApp& app, uint32_t idx, std::string& err);
+    bool SetTerrainProps(EditorApp& app, uint32_t idx, const std::string& name, uint32_t level,
+                         bool blocking, std::string& err);
+    bool AssignTerrainTile(EditorApp& app, uint32_t idx, uint32_t code, uint32_t cell,
+                           std::string& err);
+    bool RecognizeStandard(EditorApp& app, uint32_t base, std::string& err);
+    void DrawTerrainSection(EditorApp& app, bool playing);
     void DrawLayerBar(EditorApp& app);
     void DrawTools(EditorApp& app, const ecs::TilemapLayer& layer, bool playing);
     void DrawTileGrid(EditorApp& app);
@@ -1123,6 +1142,12 @@ private:
     uint64_t addSpriteGuid_ = 0;           // 添加表单态（打开「+」时重置）
     bool addSolid_ = false;
     int addGroup_ = 0;
+    // M14 批①：图集瓦片集 / 地形定义区
+    std::string loadedText_;   // EnsureTileset 读到的原始文件文本（Undo before）
+    int assignTerrain_ = -1;   // 选格态：待赋值的地形下标（-1 = 未进入）
+    uint32_t assignCode_ = 0;  // 选格态：待赋值的四角编码
+    int recognizeBase_ = 0;    // 「识别为标准布局」起点格
+    int gridColsDrawn_ = 0;    // 上帧调色板列数（图集模式 = gridCols）
 };
 
 // ---- Package（S2 批②：Windows 打包薄壳——VM 农场编排链编辑器面）----
