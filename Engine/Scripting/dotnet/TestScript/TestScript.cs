@@ -1599,10 +1599,15 @@ public sealed class FlakyBatchSystem : Lemon.IForEachSystem
 /// <summary>M9 批②：Lemon.Tilemap 查询门面验收（typeId 34，表尾注册同上约定）。
 /// M12 批③（ADR-027 D9）：两层夹具——Ground（id 1，碰撞）+ Deco（id 2，装饰层，
 /// (1,1) 有瓦 5、其余未画）；C++ 侧（script-tests TestTilemapChannel）预置。
+/// M14 批②a（ADR-029 D3）：第三层 Terrain（id 3，地形层，(1,1) 地形 7）。
+/// M14 批②b（ADR-029 D11）：C++ 侧预置手绘阻挡位 (1,1)，本探针跑运行时成批写。
 /// 输出：has dims L层数 t五格（首层墙/首层地/越界/deco 首层墙格/deco (1,1)）
-/// w三格 c格 p格 i三层名解析。帧1 读全 API 面 → Ui.Set("tmap") 压缩串后自毁；
-/// 无图场景由同探针二次运行断言降级（Info=false / GetTile=-1 / IsWalkable=true
-/// 真空可走 / 转换 (-1,-1) 哨兵 / L0 / i000）。</summary>
+/// w三格 c格 p格 i三层名解析 g四格（地形已设/未设/越界/普通层 id）b九格（阻挡
+/// 写返回值与即时可走性）。
+/// 帧1 读全 API 面 → Ui.Set("tmap") + Ui.Set("tmapg") + Ui.Set("tmapb")（三段独立
+/// 槽，RtUi 47 字符截断防线）压缩串后自毁；无图场景由同探针二次运行断言降级
+///（Info=false / GetTile=-1 / IsWalkable=true 真空可走 / 转换 (-1,-1) 哨兵 / L0 /
+/// i000 / 地形 0 / 阻挡写 0）。</summary>
 public sealed class TilemapProbeBehaviour : Lemon.LemonBehaviour
 {
     protected override void Update()
@@ -1623,12 +1628,35 @@ public sealed class TilemapProbeBehaviour : Lemon.LemonBehaviour
         int idGround = Lemon.Tilemap.LayerId("Ground"); // 1
         int idDeco = Lemon.Tilemap.LayerId("Deco");     // 2
         int idMissing = Lemon.Tilemap.LayerId("Nope");  // 0
+        // M14 批②a：地形查询四格（已设 / 未设 / 越界 / 普通层 id）
+        int gSet = Lemon.Tilemap.GetTerrain(1, 1);        // 7（首个地形层 Terrain）
+        int gUnset = Lemon.Tilemap.GetTerrain(0, 0);      // 0（未设置）
+        int gOob = Lemon.Tilemap.GetTerrain(-1, 0);       // 0（越界）
+        int gPlain = Lemon.Tilemap.GetTerrain(1, 1, 1);   // 0（Ground 是普通瓦片层）
         Lemon.Ui.Set("tmap",
             $"{(has ? 'T' : 'F')} {w}x{h}c{cell} L{layerCount}" +
             $" t{tWall}{tGround}{tOob}{tDecoWall}{tDeco}" +
             $" w{(wGround ? 'T' : 'F')}{(wWall ? 'T' : 'F')}{(wOutside ? 'T' : 'F')}" +
             $" c{cx}{cy} p{(int)px}{(int)py}" +
             $" i{idGround}{idDeco}{idMissing}",
+            -1f);
+        // RtUi 文本槽 48B 截断（47 字符）——地形段独立一槽（紧凑无分隔：
+        // g{已设}{未设}{越界}{普通层}），C++ 侧拼接两槽后对拍
+        Lemon.Ui.Set("tmapg", $"g{gSet}{gUnset}{gOob}{gPlain}", -1f);
+        // M14 批②b（ADR-029 D11）：运行时阻挡成批写——顺序执行，每步写后同帧读
+        //（同步落地）。C++ 侧预置手绘位 (1,1)：运行时清不清它（来源位独立）。
+        int bSet = Lemon.Tilemap.SetBlocked(0, 0, true);   // 1（真变）
+        bool wbSet = Lemon.Tilemap.IsWalkable(0, 0);       // false
+        int bClr = Lemon.Tilemap.SetBlocked(0, 0, false);  // 1
+        bool wbClr = Lemon.Tilemap.IsWalkable(0, 0);       // true
+        int bHand = Lemon.Tilemap.SetBlocked(1, 1, false); // 0（手绘位不受运行时清影响）
+        bool wbHand = Lemon.Tilemap.IsWalkable(1, 1);      // false
+        int bRectOn = Lemon.Tilemap.SetBlockedRect(0, 0, 2, 2, true);   // 3（(1,1) 已阻挡）
+        int bRectOff = Lemon.Tilemap.SetBlockedRect(0, 0, 2, 2, false); // 3
+        int bOob = Lemon.Tilemap.SetBlocked(9, 9, true);   // 0（越界）
+        Lemon.Ui.Set("tmapb",
+            $"b{bSet}{(wbSet ? 'T' : 'F')}{bClr}{(wbClr ? 'T' : 'F')}{bHand}" +
+            $"{(wbHand ? 'T' : 'F')}{bRectOn}{bRectOff}{bOob}",
             -1f);
         Lemon.Events.Push(Lemon.Interop.GameEvent.Custom, 1261, default, default);
         gameObject.Destroy();

@@ -3252,11 +3252,12 @@ void TestOp4AttachFields() {
 
 // ---- M9 批②：Lemon.Tilemap 查询门面端到端（vtable 三槽 + 场景作用域 + 降级）；
 // M12 批③：多层扩展（layerCount / 按层取瓦 / LayerId）----
-// Phase A：4×4 两层图（cell 32）——Ground（id 1，列 x=2 行 0..2 墙，碰撞）+
-// Deco（id 2，order 10，(1,1) 瓦 5、其余哨兵，不碰撞）。直接置派生字段（Resolver
-// 本体由 engine-tests 钉住；此处钉桥 + g_scene 作用域 + C# 全 API 面）。
+// Phase A：4×4 三层图（cell 32）——Ground（id 1，列 x=2 行 0..2 墙，碰撞）+
+// Deco（id 2，order 10，(1,1) 瓦 5、其余哨兵，不碰撞）+ Terrain（id 3，地形层，
+// (1,1) 地形 7、其余 0；M14 批②a）。直接置派生字段（Resolver 本体由 engine-tests
+// 钉住；此处钉桥 + g_scene 作用域 + C# 全 API 面）。
 // Phase B：无图场景同探针 → 降级口径（Info=false/GetTile=-1/IsWalkable=true/
-// 转换哨兵/L0/i000）。
+// 转换哨兵/L0/i000/地形 0）。
 void TestTilemapChannel() {
     using namespace lemon::ecs;
     auto timeResetFn = (void (*)())GetExport("lemon_time_reset");
@@ -3284,10 +3285,6 @@ void TestTilemapChannel() {
             tm->cell = 32;
             tm->chunksX = tm->chunksY = 1;
             tm->resolveEpoch = 1;
-            tm->collisionEpoch = 1;
-            tm->collisionActive = true;
-            tm->walkable.assign(16, 1);
-            tm->walkable[2] = tm->walkable[6] = tm->walkable[10] = 0; // (2,0..2) 墙
 
             TilemapLayer ground;
             ground.id = 1;
@@ -3319,9 +3316,37 @@ void TestTilemapChannel() {
             deco.chunkEpoch.assign(1, 1);
             deco.resolved = true;
 
+            // M14 批②a：地形层 id 3（(1,1) 地形 7；定义快照手种 id 7 / level 0）
+            TilemapLayer terrain;
+            terrain.id = 3;
+            terrain.name = "Terrain";
+            terrain.tilesetGuid = 0x7e59000000000003ull;
+            terrain.order = 20;
+            terrain.kind = TilemapLayerKind::Terrain;
+            terrain.collision = false;
+            terrain.enabled = true;
+            terrain.terrains.assign(16, 0);
+            terrain.terrains[1 * 4 + 1] = 7;
+            TerrainDefSnapshot tdef;
+            tdef.id = 7;
+            tdef.level = 0;
+            for (uint32_t i = 0; i < 16; ++i) tdef.tiles[i] = i;
+            terrain.terrainDefs.push_back(tdef);
+            terrain.resolved = true;
+
             tm->layers.push_back(std::move(ground));
             tm->layers.push_back(std::move(deco));
-            tm->nextLayerId = 3;
+            tm->layers.push_back(std::move(terrain));
+            tm->nextLayerId = 4;
+            // M14 批②b：墙改由 Ground tileSolid 合并派生（不再手种 walkable）——
+            // 先断言与原手种值（x=2 列三格 = 0）一致，再铺手绘阻挡位 (1,1)
+            Expect(tm->RebuildMergedWalkable(), "tilemap: fixture merge rebuild changes");
+            Expect(tm->walkable[2] == 0 && tm->walkable[6] == 0 && tm->walkable[10] == 0 &&
+                       tm->walkable[0] == 1 && tm->walkable[5] == 1,
+                   "tilemap: fixture rebuild matches hand-seeded walkable");
+            tm->blocked.assign(16, 0);
+            tm->blocked[1 * 4 + 1] = kBlockHand;
+            tm->RebuildMergedWalkable();
             s.SetTilemap(std::move(tm));
         }
         int sawDone = 0;
@@ -3333,18 +3358,29 @@ void TestTilemapChannel() {
         w.Step(0.25f);
         w.Step(0.25f);
         Expect(sawDone == 1, "tilemap: probe done (Custom 1261)");
+        // 三槽：tmap（既有 13 段）+ tmapg（M14 批②a 地形段）+ tmapb（批②b 阻挡段；
+        // RtUi 47 字符截断防线——各自独立槽）
         slotText.clear();
-        if (w.RtUi().Count() == 1) slotText = w.RtUi().At(0).text;
+        std::string gtext;
+        std::string btext;
+        for (uint32_t i = 0; i < w.RtUi().Count(); ++i) {
+            const RtUiSlot& slot = w.RtUi().At(i);
+            if (std::strcmp(slot.key, "tmap") == 0) slotText = slot.text;
+            if (std::strcmp(slot.key, "tmapg") == 0) gtext = slot.text;
+            if (std::strcmp(slot.key, "tmapb") == 0) btext = slot.text;
+        }
+        if (!gtext.empty()) slotText += " " + gtext;
+        if (!btext.empty()) slotText += " " + btext;
         std::printf("script-tests: [diag] tilemap slot: '%s'\n", slotText.c_str());
     };
 
     std::string withMap, noMap;
     RunPhase(true, withMap);
-    Expect(withMap == "T 4x4c32 L2 t10-1-15 wTFF c20 p8016 i120",
-           "tilemap: multi-layer full API (info/get/walk/convert/layer id)");
+    Expect(withMap == "T 4x4c32 L3 t10-1-15 wTFF c20 p8016 i120 g7000 b1F1T0F330",
+           "tilemap: multi-layer full API (info/get/walk/convert/layer id/terrain/blocked)");
     RunPhase(false, noMap);
-    Expect(noMap == "F 0x0c0 L0 t-1-1-1-1-1 wTTT c-1-1 p-1-1 i000",
-           "tilemap: no-map degradation (vacuous walkable + sentinels + L0)");
+    Expect(noMap == "F 0x0c0 L0 t-1-1-1-1-1 wTTT c-1-1 p-1-1 i000 g0000 b0T0T0T000",
+           "tilemap: no-map degradation (vacuous walkable + sentinels + L0 + terrain/blocked 0)");
     g_sh.ResetPlayDomain(); // 收尾自清（同上）
 }
 

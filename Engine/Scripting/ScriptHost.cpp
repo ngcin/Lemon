@@ -669,6 +669,35 @@ int32_t NativeTilemapLayerId(const char* name) {
     const ecs::TilemapLayer* layer = tm->LayerByName(name);
     return layer ? (int32_t)layer->id : 0;
 }
+int32_t NativeTilemapGetTerrain(int32_t x, int32_t y, uint32_t layerId) {
+    if (!g_scene) return 0;
+    const ecs::TilemapData* tm = g_scene->Tilemap();
+    if (!tm) return 0;
+    const ecs::TilemapLayer* layer =
+        layerId == 0 ? tm->FirstTerrainLayer() : tm->LayerById(layerId);
+    if (!layer || layer->kind != ecs::TilemapLayerKind::Terrain || !layer->resolved)
+        return 0;
+    if (x < 0 || y < 0 || (uint32_t)x >= tm->w || (uint32_t)y >= tm->h) return 0;
+    if (layer->terrains.size() != (size_t)tm->w * tm->h) return 0;
+    return (int32_t)layer->terrains[(size_t)y * tm->w + (uint32_t)x];
+}
+
+int32_t NativeTilemapSetBlocked(const int32_t* cells, int32_t count, int32_t set) {
+    // M14 批②b（ADR-029 D11 / D-②-8）：运行时阻挡成批写。越界下标跳过（不经
+    // SetBlockedRuntime 的逐个守卫——先收 in-range 再成批，返回值 = walkable 真变格数）
+    if (!g_scene || !cells || count <= 0) return 0;
+    ecs::TilemapData* tm = g_scene->Tilemap();
+    if (!tm) return 0;
+    const size_t n = (size_t)tm->w * tm->h;
+    std::vector<uint32_t> inRange;
+    inRange.reserve((size_t)count);
+    for (int32_t i = 0; i < count; ++i) {
+        if (cells[i] < 0 || (size_t)cells[i] >= n) continue;
+        inRange.push_back((uint32_t)cells[i]);
+    }
+    if (inRange.empty()) return 0;
+    return (int32_t)tm->SetBlockedRuntime(inRange.data(), (uint32_t)inRange.size(), set != 0);
+}
 
 const NativeApiVtable kNativeApi{NativeIsAlive,
                                  NativeHas,
@@ -731,7 +760,9 @@ const NativeApiVtable kNativeApi{NativeIsAlive,
                                  NativeTilemapInfo,
                                  NativeTilemapGetTile,
                                  NativeTilemapIsWalkable,
-                                 NativeTilemapLayerId};
+                                 NativeTilemapLayerId,
+                                 NativeTilemapGetTerrain,
+                                 NativeTilemapSetBlocked}; // M14 批②b：槽 64
 } // namespace
 
 void SetScriptIoHooks(const ScriptIoHooks& hooks) { g_scriptIo = hooks; }

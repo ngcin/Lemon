@@ -91,6 +91,12 @@ public unsafe struct NativeApi
     public delegate* unmanaged<int, int, uint, int> TilemapGetTile;            // 瓦片号（tileset 下标）；-1=无图/未解析/未画/越界/无此层
     public delegate* unmanaged<int, int, int> TilemapIsWalkable;               // 1=可走/0=墙·图外；无图/全失败=1（引擎钳制旁路口径）
     public delegate* unmanaged<byte*, int> TilemapLayerId;                     // 稳定 layerId（1 起）；0=无此层/空名/空宿主
+    // ---- M14 批②a（ADR-029 D3/D10：地形查询槽，62 → 63。表尾追加同上约定；
+    // 只读通道不入 StateHash，旧宿主 = null 判空降级）----
+    public delegate* unmanaged<int, int, uint, int> TilemapGetTerrain;         // 地形 id（≥1）；0=未设置/无图/未解析/越界/无地形层；layerId 0 = 首个地形层
+    // ---- M14 批②b（ADR-029 D11 / D-②-8：运行时阻挡成批写槽，63 → 64。表尾追加
+    // 同上约定；写通道同步落地（写后同帧 IsWalkable 即见新值）；旧宿主 = null 判空降级）----
+    public delegate* unmanaged<int*, int, int, int> TilemapSetBlocked;         // 运行时阻挡成批写：cells = 行主序格下标，set 1=置/0=清；返回 walkable 真变格数；空宿主/无图/未合并 = 0；越界下标跳过
 }
 
 /// <summary>场景档案快照（与 C++ lemon::scripting::SceneInfoC 逐字节一致；
@@ -133,6 +139,9 @@ internal static unsafe class Native
     /// 随后还原全表。测试串行独占域，Api 换装窗口无并发 tick。</summary>
     internal static unsafe int HandshakeSelfTest()
     {
+        // D-②-10 机器钉：C++ NativeApiVtable 同尺寸 static_assert（ScriptHost.h）——
+        // 加槽漏改一侧 = 该侧读位错乱，尺寸握手前先挡住（0 = 失败路径）
+        if (sizeof(NativeApi) != 64 * IntPtr.Size) return 0;
         NativeApi saved = Api;
         var buf = stackalloc byte[24]; // 仅 isAlive/hasComponent/readComponent 三槽
         Buffer.MemoryCopy(&saved, buf, 24, 24);
@@ -561,6 +570,13 @@ internal static unsafe class Native
 
     internal static int TilemapIsWalkable(int x, int y)
         => Api.TilemapIsWalkable != null ? Api.TilemapIsWalkable(x, y) : 1;
+
+    internal static int TilemapGetTerrain(int x, int y, uint layerId)
+        => Api.TilemapGetTerrain != null ? Api.TilemapGetTerrain(x, y, layerId) : 0;
+
+    // M14 批②b（ADR-029 D11）：运行时阻挡成批写；旧宿主 = null → 0（同步落地）
+    internal static int TilemapSetBlocked(int* cells, int count, bool set)
+        => Api.TilemapSetBlocked != null ? Api.TilemapSetBlocked(cells, count, set ? 1 : 0) : 0;
 
     internal static unsafe int TilemapLayerId(string name)
     {

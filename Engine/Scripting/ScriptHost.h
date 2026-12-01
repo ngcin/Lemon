@@ -217,7 +217,19 @@ struct NativeApiVtable {
                               uint32_t layerId); // 瓦片号（tileset 下标）；-1=无图/未解析/未画/越界/无此层
     int32_t (*tilemapIsWalkable)(int32_t x, int32_t y); // 1=可走/0=墙·图外；无图/全失败=1（引擎钳制旁路口径）
     int32_t (*tilemapLayerId)(const char* name);        // 稳定 layerId（1 起）；0=无此层/空名/空宿主
+    // ---- M14 批②a（ADR-029 D3/D10：地形查询槽，62 → 63；表尾追加同上约定。
+    //      只读通道不入 StateHash，基准场零调用 = 零漂移）----
+    int32_t (*tilemapGetTerrain)(int32_t x, int32_t y,
+                                 uint32_t layerId); // 地形 id（≥1）；0=未设置/无图/未解析/越界/无地形层；layerId 0 = 首个地形层
+    // ---- M14 批②b（ADR-029 D11 / D-②-8：运行时阻挡成批写槽，63 → 64；表尾追加
+    //      同上约定。写通道同步落地——写后同帧 IsWalkable 即见新值；基准场零调用 =
+    //      StateHash 零漂移）----
+    int32_t (*tilemapSetBlocked)(const int32_t* cells,
+                                 int32_t count, int32_t set); // 运行时阻挡成批写（ADR-029 D11）：cells = 行主序格下标，set 1=置/0=清 kBlockRuntime；返回 walkable 真变格数；空宿主/无图/未合并 = 0；越界下标跳过；同步落地
 };
+/// D-②-10 机器钉：C# NativeApi 同尺寸检查在 HandshakeSelfTest；加槽必须双侧同改
+static_assert(sizeof(NativeApiVtable) == 64 * sizeof(void*),
+              "NativeApiVtable slot count drift (M14 b2: 64)");
 
 /// 编辑器资产钩子（M4.4：编辑器宿主装配期经 SetEditorAssetHooks 注入；
 /// 纯运行时（打包游戏）不装 = 相关 native 入口返回 0，脚本侧无编辑器依赖）
