@@ -76,7 +76,8 @@ bool MoveLayerWithinSegment(ecs::TilemapData& tm, uint32_t layerId, int delta);
 uint32_t SetLayerTileset(ecs::TilemapData& tm, uint32_t layerId, uint64_t tilesetGuid,
                          size_t tileCount);
 
-/// 清空层：整层哨兵 + 受影响 chunk 代数 bump + 合并碰撞面重导；返回清掉的已画格数
+/// 清空层：整层哨兵 + 受影响 chunk 代数 bump + 合并碰撞面重导；返回清掉的已画格数。
+/// M14 批②a：地形层按 kind 走 terrains 全 0 + 全量重派生 + 各级显示 chunk 全 bump
 uint32_t ClearLayer(ecs::TilemapData& tm, uint32_t layerId);
 
 } // namespace lemon::editor::layers

@@ -61,6 +61,7 @@
 #include "ECS/SaveChannel.h"
 #include "ECS/Scene.h"
 #include "ECS/StateHash.h"
+#include "ECS/TerrainDerive.h" // M14 批②a：地形层清空夹具
 #include "ECS/World.h"
 #include "Scripting/ScriptBox.h"
 // --------------------------------------------------- M2 场景序列化(.scene) --
@@ -2501,6 +2502,66 @@ void TestTilemapLayerOps() {
     ys.Emplace<Transform2D>(bare, Transform2D{{0, 0}}); // 无 SpriteRenderer → 不计
     Expect(CountYSorted(ys) == 1, "layers: y-sorted count = enabled AND flagged only");
 }
+
+// M14 批②a（任务书 §2.9）：地形层上瓦片笔刷天然 no-op（tiles 恒空 →
+// TilemapPaintReady 闸门不满足）；ClearLayer 按 kind 清 terrains + 全量重派生 +
+// 各级显示 chunk 全 bump
+void TestTerrainLayerBrushNoop() {
+    using namespace lemon::editor;
+    using namespace lemon::editor::layers;
+    TilemapData tm;
+    tm.w = 3;
+    tm.h = 3;
+    tm.cell = 8;
+    tm.walkable.assign(9, 1);
+    tm.chunksX = 1;
+    tm.chunksY = 1;
+    tm.resolveEpoch = 5;
+    TilemapLayer layer;
+    layer.id = 1;
+    layer.name = "Terrain";
+    layer.kind = TilemapLayerKind::Terrain;
+    layer.order = 20;
+    layer.collision = false;
+    layer.enabled = true;
+    layer.resolved = true;
+    layer.terrains = {1, 0, 1, 0, 2, 0, 1, 0, 0};
+    TerrainDefSnapshot def;
+    def.id = 1;
+    def.level = 0;
+    for (uint32_t i = 0; i < 16; ++i) def.tiles[i] = i;
+    layer.terrainDefs.push_back(def);
+    tm.layers.push_back(std::move(layer));
+    DeriveTerrainDisplay(tm, tm.layers[0]);
+    uint32_t dcx = 0, dcy = 0;
+    tm.DisplayChunkCounts(tm.layers[0], dcx, dcy);
+    for (TerrainDisplayLevel& dl : tm.layers[0].displayLevels)
+        dl.chunkEpoch.assign((size_t)dcx * dcy, 5);
+
+    const std::vector<uint32_t> before = tm.layers[0].terrains;
+    Expect(!TilemapPaintReady(tm, tm.layers[0]),
+           "terrain brush: paint gate closed (tiles empty)");
+    const TilePaintResult cell = PaintCell(tm, tm.layers[0], 1, 1, 0);
+    Expect(cell.writes == 0 && cell.changed == 0, "terrain brush: PaintCell no-op");
+    const TilePaintResult rect = PaintRect(tm, tm.layers[0], 0, 0, 2, 2, 0);
+    Expect(rect.writes == 0 && rect.changed == 0, "terrain brush: PaintRect no-op");
+    const TilePaintResult flood = FloodFill(tm, tm.layers[0], 0, 0, 0);
+    Expect(flood.writes == 0 && flood.changed == 0, "terrain brush: FloodFill no-op");
+    Expect(tm.layers[0].terrains == before,
+           "terrain brush: terrains untouched by brushes");
+
+    Expect(ClearLayer(tm, 1) == 4, "terrain clear: counts set terrain cells");
+    bool allZero = true;
+    for (uint32_t id : tm.layers[0].terrains) allZero = allZero && id == 0;
+    Expect(allZero, "terrain clear: terrains all zero");
+    Expect(tm.layers[0].displayLevels.size() == 1 &&
+               tm.layers[0].displayLevels[0].chunkEpoch[0] > 5 && tm.resolveEpoch > 5,
+           "terrain clear: display chunk epochs bumped");
+    bool allEmpty = true;
+    for (uint32_t t : tm.layers[0].displayLevels[0].displayTiles)
+        allEmpty = allEmpty && t == kNoTile;
+    Expect(allEmpty, "terrain clear: display tiles all kNoTile after re-derive");
+}
 #endif
 
 // M12 批⑤a：图层选中与实体选中互斥 / 会话锁不落盘 / 未选中回落首层
@@ -3436,6 +3497,9 @@ void RunEditorTests() {
 #endif
 #ifdef LEMON_EDITOR_CORE
     TestTilemapLayerOps();
+#endif
+#ifdef LEMON_EDITOR_CORE
+    TestTerrainLayerBrushNoop(); // M14 批②a：地形层笔刷 no-op + ClearLayer 按 kind
 #endif
 #ifdef LEMON_EDITOR_CORE
     TestLayerSelectionModel();

@@ -30,6 +30,7 @@ add_library(lemon-engine STATIC
   ECS/Hierarchy.cpp
   ECS/AutotileRule.cpp
   ECS/TilemapAutotile.cpp
+  ECS/TerrainDerive.cpp
   ECS/NavField.cpp
   ECS/ClipTable.cpp
   ECS/ControllerTable.cpp

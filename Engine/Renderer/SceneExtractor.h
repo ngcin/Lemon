@@ -58,18 +58,27 @@ private:
     uint64_t lastSceneStamp_ = 0;
     uint64_t extractEpoch_ = 0; // 提取调用计数（差集判定：lastSeen != 当前纪元 → 释放）
 
-    // ---- tilemap chunk 通道（M9 批②，ADR-021 D1；M12 批③ 逐层——ADR-027 D1/D4：
-    //      消费侧状态按层分组（数组序 = layers[]）；内容侧代数住 TilemapLayer.
-    //      chunkEpoch；绑定 = 指针 + Scene::TilemapGen + 层数 三键防同址复用/换层）----
+    // ---- tilemap chunk 通道（M9 批②，ADR-021 D1；M12 批③ 逐层——ADR-027 D1/D4；
+    //      M14 批②a chunk 平面——ADR-029 D6：普通层一层一平面，地形层每个显示子层
+    //      一平面。内容侧代数住 chunkEpoch / displayLevels[k].chunkEpoch；绑定 =
+    //      指针 + Scene::TilemapGen + 平面描述（层/子层/尺寸）逐项比对，任一不同 =
+    //      整体销毁重建）----
     struct TileChunk {
         uint32_t epoch = 0;         // 已烘焙内容代数（0 = 未烘焙）
-        int16_t order = 0;          // 已烘焙排序值（层 order 改变 = 重烘）
+        int16_t order = 0;          // 已烘焙排序值（平面 order 改变 = 重烘）
         std::vector<uint32_t> rids; // 本 chunk 瓦 renderable（哨兵/悬空瓦不入列）
     };
-    std::vector<std::vector<TileChunk>> tileChunksByLayer_;
+    struct TilePlane {
+        uint32_t layer = 0;   // tilemap.layers[] 下标
+        int32_t sub = -1;     // −1 = 普通层；≥0 = displayLevels 下标（子层序 k）
+        uint32_t chunksX = 0, chunksY = 0;
+        int16_t order = 0;    // 烘焙排序值（地形子层 = layer.order + k 钳制）
+        std::vector<TileChunk> chunks;
+    };
+    std::vector<TilePlane> tilePlanes_;
+    std::vector<TilePlane> planeDescs_; // 每帧平面描述 scratch（容量只增，稳态零分配）
     const ecs::TilemapData* boundTilemap_ = nullptr;
     uint64_t boundTilemapGen_ = ~0ull; // 哨兵：强制首见绑定
-    uint32_t boundLayerCount_ = 0;
     uint32_t lastChunkRebuilds_ = 0;
 };
 

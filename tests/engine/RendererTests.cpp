@@ -1847,6 +1847,110 @@ void TestTilemapLayerRender() {
     Expect(rm.AliveCount() == 2 * 64 - 1, "layers: unresolved layer bakes nothing");
 }
 
+// ---- M14 批②a：地形 chunk 平面（ADR-029 D6）——半格偏移 / 空掩码零实例 /
+//      子层独立 order / 全平面共享预算 ----
+void TestTerrainChunkRender() {
+    using namespace lemon::ecs;
+    renderer::AtlasRegistry atlas;
+    atlas.RegisterAtlas(0, rhi::Texture{}, 64, 64);
+    const uint32_t spr = atlas.AddSprite(0, 0, 0, 16, 16);
+
+    auto makeTerrain = [&](uint32_t w, uint32_t h, int16_t order) {
+        auto tm = std::make_unique<TilemapData>();
+        tm->w = w;
+        tm->h = h;
+        tm->cell = 32;
+        tm->chunksX = (w + kTilemapChunk - 1) / kTilemapChunk;
+        tm->chunksY = (h + kTilemapChunk - 1) / kTilemapChunk;
+        TilemapLayer layer;
+        layer.id = 2;
+        layer.name = "Terrain";
+        layer.tilesetGuid = 7;
+        layer.kind = TilemapLayerKind::Terrain;
+        layer.order = order;
+        layer.collision = false;
+        layer.enabled = true;
+        layer.terrains.assign((size_t)w * h, 1);
+        TerrainDefSnapshot def;
+        def.id = 1;
+        def.level = 0;
+        for (uint32_t i = 0; i < 16; ++i) def.tiles[i] = 0;
+        layer.terrainDefs.push_back(def);
+        layer.tileSpriteIds = {spr};
+        layer.displayLevels.resize(1);
+        layer.displayLevels[0].level = 0;
+        layer.displayLevels[0].defIndex = 0;
+        layer.displayLevels[0].displayTiles.assign((size_t)(w + 1) * (h + 1), kNoTile);
+        uint32_t dcx = 0, dcy = 0;
+        tm->DisplayChunkCounts(layer, dcx, dcy);
+        layer.displayLevels[0].chunkEpoch.assign((size_t)dcx * dcy, 1);
+        layer.resolved = true;
+        tm->layers.push_back(std::move(layer));
+        return tm;
+    };
+
+    // 单平面：显示格 (1,1) 有实例 → 位置 = DisplayCellCenter(1,1) = (32,32)（不是
+    // 格心的 (48,48)，更不是 CellCenter 口径的 (64,64)）；码 0 格零实例
+    {
+        auto tm = makeTerrain(2, 2, 5);
+        tm->layers[0].displayLevels[0].displayTiles[1 * 3 + 1] = 0;
+        Scene s("terrain-chunk");
+        s.SetTilemap(std::move(tm));
+        renderer::RenderableManager rm;
+        renderer::SceneExtractor ex;
+        rm.ClearViewport();
+        ex.Extract(s, atlas, rm);
+        Expect(ex.LastChunkRebuilds() == 1, "terrain chunk: one display chunk baked");
+        Expect(rm.AliveCount() == 1,
+               "terrain chunk: only non-empty display cell builds an instance");
+        auto pk = rm.Extract(atlas, 1.0f);
+        Expect(pk.size() == 1, "terrain chunk: one packet visible");
+        Expect(pk[0].posX == 32.0f && pk[0].posY == 32.0f,
+               "terrain chunk: display cell (1,1) at (32,32) half-cell offset");
+        Expect(PktOrder(pk[0]) == 5, "terrain chunk: order = layer.order + 0");
+        Expect(pk[0].scaleX == 32.0f && pk[0].scaleY == 32.0f,
+               "terrain chunk: display quad world size = cell px");
+    }
+
+    // 普通 + 地形共存：40×24 普通层 6 chunk + 41×25 显示格 6 chunk = 12 chunk，
+    // 全平面共享 4/帧预算 → 4 / 4 / 4 / 0
+    {
+        auto tm = makeTerrain(40, 24, 4);
+        tm->layers[0].displayLevels[0].displayTiles[1 * 41 + 1] = 0;
+        TilemapLayer plain;
+        plain.id = 1;
+        plain.name = "Ground";
+        plain.tilesetGuid = 1;
+        plain.order = -32768;
+        plain.collision = false;
+        plain.enabled = true;
+        plain.tiles.assign((size_t)40 * 24, kNoTile);
+        plain.tileSpriteIds = {spr};
+        plain.chunkEpoch.assign((size_t)3 * 2, 1);
+        plain.resolved = true;
+        tm->layers.insert(tm->layers.begin(), std::move(plain));
+        Scene s("terrain-budget");
+        s.SetTilemap(std::move(tm));
+        renderer::RenderableManager rm;
+        renderer::SceneExtractor ex;
+        rm.ClearViewport();
+        ex.Extract(s, atlas, rm);
+        Expect(ex.LastChunkRebuilds() == 4,
+               "terrain chunk: shared budget first frame = 4 chunks");
+        ex.Extract(s, atlas, rm);
+        Expect(ex.LastChunkRebuilds() == 4,
+               "terrain chunk: shared budget second frame = 4 chunks");
+        ex.Extract(s, atlas, rm);
+        Expect(ex.LastChunkRebuilds() == 4,
+               "terrain chunk: shared budget third frame = 4 chunks");
+        ex.Extract(s, atlas, rm);
+        Expect(ex.LastChunkRebuilds() == 0,
+               "terrain chunk: all planes converge within budget");
+        Expect(rm.AliveCount() == 1,
+               "terrain chunk: plain kNoTile layer + single display cell = one instance");
+    }
+}
+
 } // namespace
 
 void RunRendererTests() {
@@ -1881,4 +1985,5 @@ void RunRendererTests() {
 #endif
     TestTilemapChunkRender(); // M9 批②：chunk 预算/垫底/几何/释放
     TestTilemapLayerRender(); // M12 批③：逐层 order/enabled/resolved/哨兵/重烘
+    TestTerrainChunkRender(); // M14 批②a：地形 chunk 平面/半格偏移/共享预算
 }

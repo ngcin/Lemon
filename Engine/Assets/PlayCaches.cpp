@@ -5,10 +5,12 @@
 // 抛 type_error 穿透 = terminate，违反「坏档红字跳过不炸 Play」契约，已删除）。
 #include "Assets/PlayCaches.h"
 
+#include <algorithm>
 #include <fstream>
 #include <iterator> // make_move_iterator（批⑪ any 边前置编译）
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 #include "Assets/AnimAsset.h"
@@ -17,6 +19,7 @@
 #include "Assets/TilesetAsset.h" // M9 批②：ParseTilesetJson
 #include "Core/Log.h"
 #include "ECS/Scene.h"
+#include "ECS/TerrainDerive.h" // M14 批②a：地形显示瓦全量派生
 #include "ECS/Tilemap.h"
 #include "ECS/World.h"
 
@@ -265,6 +268,9 @@ void BuildTableCache(ecs::World& world, const PlayCacheSource& src) {
 // 拒载（原整图拒载）。瓦级 sprite 悬空 = 该层 resolved=true（该瓦不渲染，碰撞仍依
 // solid——SpriteRefs 悬空不静默清零同款）。
 // M14 批①：图集瓦片集走 sliceBase + i 连号（ADR-029 D7），越界 = 悬空降级。
+// M14 批②a（ADR-029 D3）：层种类二分——普通层值域 / wedge 派生照旧；地形层断言
+// terrains 尺寸、地形 id 越定义域即该层拒载（与瓦片越域同款），terrainDefs 按
+// (level,id) 序快照 + displayLevels 全量派生（显示 chunk 代数按 DisplayChunkCounts）。
 TilemapResolveStats ResolveTilemap(ecs::Scene& scene, const PlayCacheSource& src) {
     TilemapResolveStats st;
     ecs::TilemapData* tm = scene.Tilemap();
@@ -283,8 +289,13 @@ TilemapResolveStats ResolveTilemap(ecs::Scene& scene, const PlayCacheSource& src
     });
 
     for (ecs::TilemapLayer& layer : tm->layers) {
-        LEMON_ASSERT(layer.tiles.size() == n,
-                     "tilemap layer grid must be sized by archive decode");
+        // M14 批②a：格数组按 kind 断言（地形层真值 = terrains；tiles 恒空）
+        if (layer.kind == ecs::TilemapLayerKind::Terrain)
+            LEMON_ASSERT(layer.terrains.size() == n,
+                         "tilemap terrain grid must be sized by archive decode");
+        else
+            LEMON_ASSERT(layer.tiles.size() == n,
+                         "tilemap layer grid must be sized by archive decode");
         // 重解析先落闸（失败不留旧解析态——派生快照全清，防旧 tileGroups 误用）
         layer.resolved = false;
         layer.tileSpriteIds.clear();
@@ -295,6 +306,8 @@ TilemapResolveStats ResolveTilemap(ecs::Scene& scene, const PlayCacheSource& src
         layer.maskToTile.clear();
         layer.emptyTile = UINT32_MAX;
         layer.chunkEpoch.clear();
+        layer.terrainDefs.clear();
+        layer.displayLevels.clear();
 
         const auto it = tilesetPaths.find(layer.tilesetGuid);
         std::string text;
@@ -315,15 +328,41 @@ TilemapResolveStats ResolveTilemap(ecs::Scene& scene, const PlayCacheSource& src
             continue;
         }
         bool outOfDomain = false;
-        for (uint32_t t : layer.tiles) {
-            if (t == ecs::kNoTile) continue; // 哨兵 = 未画（D4）
-            if (t >= ts.tiles.size()) {
+        if (layer.kind == ecs::TilemapLayerKind::Terrain) {
+            // M14 批②a：地形 id 值域（0 = 未设置，跳过）；按 id 升序下标表 + 二分
+            //（D4 禁哈希表）——id 不在 ts.terrains 定义域 = 该层拒载（同瓦片越域）
+            std::vector<std::pair<uint32_t, size_t>> defsById;
+            defsById.reserve(ts.terrains.size());
+            for (size_t i = 0; i < ts.terrains.size(); ++i)
+                defsById.emplace_back(ts.terrains[i].id, i);
+            std::sort(defsById.begin(), defsById.end(),
+                      [](const std::pair<uint32_t, size_t>& a,
+                         const std::pair<uint32_t, size_t>& b) { return a.first < b.first; });
+            for (uint32_t id : layer.terrains) {
+                if (id == 0) continue; // 未设置（D-②-11：空显示）
+                const auto hit = std::lower_bound(
+                    defsById.begin(), defsById.end(), id,
+                    [](const std::pair<uint32_t, size_t>& e, uint32_t v) {
+                        return e.first < v;
+                    });
+                if (hit != defsById.end() && hit->first == id) continue;
                 outOfDomain = true;
                 ++st.outOfDomain;
-                LEMON_WARN("tilemap 层 '%s'：瓦片号 %u 越 tileset 值域（%zu tiles）——"
-                           "该层拒载",
-                           layer.name.c_str(), t, ts.tiles.size());
+                LEMON_WARN("tilemap 层 '%s'：地形 id %u 越地形定义域——该层拒载",
+                           layer.name.c_str(), id);
                 break;
+            }
+        } else {
+            for (uint32_t t : layer.tiles) {
+                if (t == ecs::kNoTile) continue; // 哨兵 = 未画（D4）
+                if (t >= ts.tiles.size()) {
+                    outOfDomain = true;
+                    ++st.outOfDomain;
+                    LEMON_WARN("tilemap 层 '%s'：瓦片号 %u 越 tileset 值域（%zu tiles）——"
+                               "该层拒载",
+                               layer.name.c_str(), t, ts.tiles.size());
+                    break;
+                }
             }
         }
         if (outOfDomain) continue;
@@ -350,6 +389,37 @@ TilemapResolveStats ResolveTilemap(ecs::Scene& scene, const PlayCacheSource& src
                 layer.tileSpriteIds[i] = e ? e->spriteId : 0;
                 if (!e) ++st.danglingSprites;
             }
+        }
+        if (layer.kind == ecs::TilemapLayerKind::Terrain) {
+            // M14 批②a（ADR-029 D3）：地形定义快照按 (level 升序, id 升序)；显示瓦
+            // 全量派生后逐级分配显示 chunk 代数（resolveEpoch 同源，消费侧 epoch 差
+            // 判脏）；tileSolid/tileGroups/autotile/emptyTile 保持清空（仅普通层）
+            std::vector<uint32_t> orderIdx(ts.terrains.size());
+            for (size_t i = 0; i < orderIdx.size(); ++i) orderIdx[i] = (uint32_t)i;
+            std::sort(orderIdx.begin(), orderIdx.end(), [&ts](uint32_t a, uint32_t b) {
+                if (ts.terrains[a].level != ts.terrains[b].level)
+                    return ts.terrains[a].level < ts.terrains[b].level;
+                return ts.terrains[a].id < ts.terrains[b].id;
+            });
+            layer.terrainDefs.reserve(orderIdx.size());
+            for (uint32_t i : orderIdx) {
+                const TilesetTerrain& tr = ts.terrains[i];
+                ecs::TerrainDefSnapshot snap;
+                snap.id = tr.id;
+                snap.level = tr.level;
+                snap.blocking = tr.blocking;
+                for (uint32_t c = 0; c < kTilesetTerrainCodes; ++c)
+                    snap.tiles[c] = tr.tiles[c];
+                layer.terrainDefs.push_back(snap);
+            }
+            ecs::DeriveTerrainDisplay(*tm, layer);
+            uint32_t dcx = 0, dcy = 0;
+            tm->DisplayChunkCounts(layer, dcx, dcy);
+            const size_t dChunks = (size_t)dcx * dcy;
+            for (ecs::TerrainDisplayLevel& dl : layer.displayLevels)
+                dl.chunkEpoch.assign(dChunks, tm->resolveEpoch);
+            layer.resolved = true;
+            continue;
         }
         // 自动瓦片快照（落笔重算消费；tileGroups = 缺失邻居的连通判据）
         layer.tileSolid.resize(ts.tiles.size());

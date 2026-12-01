@@ -6,6 +6,7 @@
 #include "Components/CoreComponents.h" // Transform2D（视图与提取精灵段一致）
 #include "Components/RenderComponents.h"
 #include "ECS/Scene.h"
+#include "ECS/TerrainDerive.h" // M14 批②a：地形层清空后全量重派生
 
 namespace lemon::editor::layers {
 
@@ -201,6 +202,19 @@ uint32_t SetLayerTileset(ecs::TilemapData& tm, uint32_t layerId, uint64_t tilese
 uint32_t ClearLayer(ecs::TilemapData& tm, uint32_t layerId) {
     ecs::TilemapLayer* l = tm.LayerById(layerId);
     if (!l) return 0;
+    // M14 批②a（ADR-029 D3）：地形层清 terrains（全 0 = 未设置）+ 全量重派生
+    //（显示瓦全变 kNoTile）+ 各级显示 chunk 全 bump；普通层路径逐字不变
+    if (l->kind == ecs::TilemapLayerKind::Terrain) {
+        uint32_t painted = 0;
+        for (uint32_t id : l->terrains) painted += id != 0 ? 1u : 0u;
+        if (painted == 0) return 0;
+        std::fill(l->terrains.begin(), l->terrains.end(), 0);
+        ecs::DeriveTerrainDisplay(tm, *l);
+        for (ecs::TerrainDisplayLevel& dl : l->displayLevels)
+            for (uint32_t& e : dl.chunkEpoch) e = ++tm.resolveEpoch;
+        tm.RebuildMergedWalkable();
+        return painted;
+    }
     const uint32_t painted = CountPainted(*l);
     if (painted == 0) return 0;
     std::fill(l->tiles.begin(), l->tiles.end(), ecs::kNoTile);

@@ -129,6 +129,9 @@ TilesetData ParseTilesetJson(std::string_view text) {
             tr.name = jt.at("name").get<std::string>();
             if (jt.contains("level") && !ReadU32(jt.at("level"), tr.level))
                 return fail("tileset: terrain level not unsigned");
+            // M14 批②a（ADR-029 D2，D-②-4）：等级集内唯一——同等级子层序无定义
+            for (const TilesetTerrain& prev : out.terrains)
+                if (prev.level == tr.level) return fail("tileset: terrain level duplicate");
             if (jt.contains("blocking")) {
                 if (!jt.at("blocking").is_boolean())
                     return fail("tileset: terrain blocking not bool");

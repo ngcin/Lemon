@@ -57,11 +57,16 @@ struct TilemapResolveStats {
 };
 
 /// tilemap 逐层 tileset 解析 + 合并 walkable/chunk 派生（M9 批②；M12 批③ 多层，
-/// ADR-027 D1/D5/D6）。无 tilemap = no-op 零统计。失败分级：层级失败 = 该层
-/// resolved=false（不渲染不碰撞 + 红字带层名）；瓦级 sprite 悬空 = 该层 resolved
-/// true + 计数（渲染跳过该瓦，碰撞仍依 solid）。合并 walkable 只算「碰撞 ∧ 启用 ∧
-/// 已解析」层；无此类层 = 全可走 + 钳制旁路。幂等：重解析 bump resolveEpoch +
-/// 各层 chunkEpoch 全置；仅当合并碰撞面真变时 bump collisionEpoch 并清 nav。
+/// ADR-027 D1/D5/D6；M14 批②a 地形层，ADR-029 D3/D4）。无 tilemap = no-op 零统计。
+/// 失败分级：层级失败 = 该层 resolved=false（不渲染不碰撞 + 红字带层名）；瓦级
+/// sprite 悬空 = 该层 resolved true + 计数（渲染跳过该瓦，碰撞仍依 solid）。
+/// 地形层（kind == Terrain）：tileset 查找 / spriteId 快照与普通层共用；地形 id 越
+/// terrains 定义域 = 该层拒载（outOfDomain 计数）；成功则 terrainDefs 按 (level,id)
+/// 序快照 + displayLevels 全量派生（各级显示 chunk 代数 = resolveEpoch）。地形层
+/// tiles 恒空 → 合并碰撞 / 笔刷 / 提取器既有「tiles.size()==n」闸门天然跳过。
+/// 合并 walkable 只算「碰撞 ∧ 启用 ∧ 已解析」层；无此类层 = 全可走 + 钳制旁路。
+/// 幂等：重解析 bump resolveEpoch + 各层 chunkEpoch / 显示 chunkEpoch 全置；仅当
+/// 合并碰撞面真变时 bump collisionEpoch 并清 nav。
 /// 接线点 = 一切 SceneArchive 全量装载之后（编辑器 OpenScene/EnterPlay/ExitPlay/
 /// Recovery/结构Undo/换场 afterBuild；运行时初装/afterBuild——派生缓存不入档，
 /// 快照重建必须重解析）。

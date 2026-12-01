@@ -27,6 +27,7 @@
 #include "ECS/Scene.h"
 #include "ECS/SceneMembership.h"
 #include "ECS/StateHash.h"
+#include "ECS/TerrainDerive.h"
 #include "ECS/TilemapAutotile.h"
 #include "ECS/World.h"
 #include "Serialization/SceneArchive.h"
@@ -54,6 +55,50 @@ TilemapLayer MakeLayer(uint32_t id, const char* name, uint64_t tilesetGuid, int1
     layer.tiles = std::move(tiles);
     return layer;
 }
+
+/// M14 批②a：地形层夹具（terrains 为真值；tiles 恒空，collision 缺省 false）
+TilemapLayer MakeTerrainLayer(uint32_t id, const char* name, uint64_t tilesetGuid,
+                              int16_t order, bool enabled, std::vector<uint32_t> terrains) {
+    TilemapLayer layer;
+    layer.id = id;
+    layer.name = name;
+    layer.tilesetGuid = tilesetGuid;
+    layer.kind = TilemapLayerKind::Terrain;
+    layer.order = order;
+    layer.collision = false;
+    layer.enabled = enabled;
+    layer.terrains = std::move(terrains);
+    return layer;
+}
+
+/// 派生夹具：单地形定义（id 1 / level 0 / tiles[i] = i，显示瓦下标 = 四角码）
+struct TerrainFixture {
+    TilemapData tm;
+    TerrainFixture(uint32_t w, uint32_t h, std::vector<uint32_t> terrains) {
+        tm.w = w;
+        tm.h = h;
+        tm.cell = 32;
+        tm.layers.push_back(
+            MakeTerrainLayer(1, "Terrain", 0, 0, true, std::move(terrains)));
+        TilemapLayer& layer = tm.layers.front();
+        layer.resolved = true;
+        TerrainDefSnapshot def;
+        def.id = 1;
+        def.level = 0;
+        for (uint32_t i = 0; i < 16; ++i) def.tiles[i] = i;
+        layer.terrainDefs.push_back(def);
+        DeriveTerrainDisplay(tm, layer);
+        uint32_t dcx = 0, dcy = 0;
+        tm.DisplayChunkCounts(layer, dcx, dcy);
+        for (TerrainDisplayLevel& dl : layer.displayLevels)
+            dl.chunkEpoch.assign((size_t)dcx * dcy, 1);
+    }
+    TilemapLayer& Layer() { return tm.layers.front(); }
+    uint32_t Tile(int32_t vx, int32_t vy) const {
+        return tm.layers.front().displayLevels[0].displayTiles[(size_t)vy * (tm.w + 1) +
+                                                               (size_t)vx];
+    }
+};
 
 } // namespace
 
@@ -681,6 +726,11 @@ void TestTilesetSheetParse() {
     expectErr(kHead + R"([{"id":1,"name":"a","tiles":)" + kCodes16 +
                   R"(},{"id":1,"name":"b","tiles":)" + kCodes16 + "}]}",
               "tileset: terrain id duplicate", "tileset sheet: duplicate terrain id rejected");
+    // M14 批②a（D-②-4）：同等级重复拒载（同 level 子层序无定义）
+    expectErr(kHead + R"([{"id":1,"name":"a","level":0,"tiles":)" + kCodes16 +
+                  R"(},{"id":2,"name":"b","level":0,"tiles":)" + kCodes16 + "}]}",
+              "tileset: terrain level duplicate",
+              "tileset sheet: duplicate terrain level rejected");
     expectErr(kHead + R"([{"id":1,"tiles":)" + kCodes16 + "}]}",
               "tileset: terrain name not string", "tileset sheet: missing name rejected");
     expectErr(kHead + R"([{"id":1,"name":"g","level":-1,"tiles":)" + kCodes16 + "}]}",
@@ -2481,6 +2531,764 @@ void TestNavComponentsArchive() {
     Expect(hits == 1, "nav-archive: one follower after roundtrip");
 }
 
+// ==== M14 批②a：地形层（ADR-029 D1–D4；期望值按 TerrainDerive.h 公式手算）====
+
+void TestTerrainDeriveCases() {
+    // 公式：code = Σ [角等级 ≥ L] << i；c0=(vx−1,vy−1) c1=(vx,vy−1)
+    // c2=(vx−1,vy) c3=(vx,vy)；code 0 = kNoTile；夹具 tiles[i] = i（瓦号 = 码）。
+    // 单格 (2,2)：仅 c3 命中 → 显示 (2,2)=8；c2 → (3,2)=4；c1 → (2,3)=2；
+    // c0 → (3,3)=1；其余显示格四角全空。
+    {
+        std::vector<uint32_t> grid(25, 0);
+        grid[2 * 5 + 2] = 1;
+        TerrainFixture f(5, 5, grid);
+        Expect(f.Tile(2, 2) == 8, "terrain cases: single cell display(2,2) code 8");
+        Expect(f.Tile(3, 2) == 4, "terrain cases: single cell display(3,2) code 4");
+        Expect(f.Tile(2, 3) == 2, "terrain cases: single cell display(2,3) code 2");
+        Expect(f.Tile(3, 3) == 1, "terrain cases: single cell display(3,3) code 1");
+        Expect(f.Tile(0, 0) == kNoTile && f.Tile(2, 0) == kNoTile &&
+                   f.Tile(4, 4) == kNoTile,
+               "terrain cases: single cell unset display cells empty");
+        uint32_t nonEmpty = 0;
+        for (uint32_t t : f.Layer().displayLevels[0].displayTiles)
+            nonEmpty += t != kNoTile ? 1u : 0u;
+        Expect(nonEmpty == 4,
+               "terrain cases: single cell = four non-empty display cells");
+    }
+    // 一行 y=2（x 0..4）：显示 (2,2) 角 (1,1)(2,1) 空 + (1,2)(2,2) 满 → 12；
+    // 左端 (0,2) 仅 c3 → 8；右端 (5,2) 仅 c2 → 4；下邻 (2,3) 上两角满 → 3；
+    // 上邻 (2,1) 四角全空 = kNoTile。
+    {
+        std::vector<uint32_t> grid(25, 0);
+        for (uint32_t x = 0; x < 5; ++x) grid[2 * 5 + x] = 1;
+        TerrainFixture f(5, 5, grid);
+        Expect(f.Tile(2, 2) == 12, "terrain cases: row display(2,2) code 12");
+        Expect(f.Tile(0, 2) == 8, "terrain cases: row left edge code 8");
+        Expect(f.Tile(5, 2) == 4, "terrain cases: row right edge code 4");
+        Expect(f.Tile(2, 1) == kNoTile, "terrain cases: row upper neighbour empty");
+        Expect(f.Tile(2, 3) == 3, "terrain cases: row lower neighbour code 3");
+        uint32_t nonEmpty = 0;
+        for (uint32_t t : f.Layer().displayLevels[0].displayTiles)
+            nonEmpty += t != kNoTile ? 1u : 0u;
+        Expect(nonEmpty == 12, "terrain cases: row = 12 non-empty display cells");
+    }
+    // 2×2 块 (2..3,2..3)：内部格点 (3,3) 四角全满 → 15；外角 (4,4) 仅 c0 → 1；
+    // (2,2) 仅 c3 → 8；(2,3) c1+c3 → 10；(3,2) c2+c3 → 12。
+    {
+        std::vector<uint32_t> grid(25, 0);
+        for (uint32_t y = 2; y <= 3; ++y)
+            for (uint32_t x = 2; x <= 3; ++x) grid[y * 5 + x] = 1;
+        TerrainFixture f(5, 5, grid);
+        Expect(f.Tile(3, 3) == 15, "terrain cases: 2x2 block interior code 15");
+        Expect(f.Tile(2, 2) == 8, "terrain cases: 2x2 block top-left code 8");
+        Expect(f.Tile(4, 4) == 1, "terrain cases: 2x2 block bottom-right code 1");
+        Expect(f.Tile(2, 3) == 10, "terrain cases: 2x2 block left edge code 10");
+        Expect(f.Tile(3, 2) == 12, "terrain cases: 2x2 block top edge code 12");
+        uint32_t nonEmpty = 0;
+        for (uint32_t t : f.Layer().displayLevels[0].displayTiles)
+            nonEmpty += t != kNoTile ? 1u : 0u;
+        Expect(nonEmpty == 9, "terrain cases: 2x2 block = 9 non-empty display cells");
+    }
+    // 棋盘（(x+y) 偶 = 地形）：对角两例 code 6 / 9 同时出现。
+    {
+        std::vector<uint32_t> grid(25, 0);
+        for (uint32_t y = 0; y < 5; ++y)
+            for (uint32_t x = 0; x < 5; ++x) grid[y * 5 + x] = ((x + y) % 2 == 0) ? 1 : 0;
+        TerrainFixture f(5, 5, grid);
+        Expect(f.Tile(2, 2) == 9, "terrain cases: checkerboard diagonal code 9");
+        Expect(f.Tile(2, 1) == 6, "terrain cases: checkerboard diagonal code 6");
+    }
+    // 内角四例（全 1 底、挖掉显示格 (2,2) 的单个角）→ 15 去对应 bit：
+    // 清 (2,2)=c3 → 7；清 (2,1)=c1 → 13；清 (1,2)=c2 → 11；清 (1,1)=c0 → 14。
+    {
+        const uint32_t kClearX[4] = {2, 2, 1, 1};
+        const uint32_t kClearY[4] = {2, 1, 2, 1};
+        const uint32_t kWant[4] = {7, 13, 11, 14};
+        const char* kWhat[4] = {
+            "terrain cases: carved BR corner code 7",
+            "terrain cases: carved TR corner code 13",
+            "terrain cases: carved BL corner code 11",
+            "terrain cases: carved TL corner code 14",
+        };
+        for (int c = 0; c < 4; ++c) {
+            std::vector<uint32_t> grid(25, 1);
+            grid[kClearY[c] * 5 + kClearX[c]] = 0;
+            TerrainFixture f(5, 5, grid);
+            Expect(f.Tile(2, 2) == kWant[c], kWhat[c]);
+        }
+    }
+    // 竖排两格 (2,2)(2,3)：显示 (3,3) 命中 c0+c2 → 5（补齐 16 例最后一码）。
+    {
+        std::vector<uint32_t> grid(25, 0);
+        grid[2 * 5 + 2] = 1;
+        grid[3 * 5 + 2] = 1;
+        TerrainFixture f(5, 5, grid);
+        Expect(f.Tile(3, 3) == 5, "terrain cases: vertical pair left edge code 5");
+    }
+}
+
+void TestTerrainDeriveLevels() {
+    // 定义序 (level 升序, id 升序)：water(1,0) / dirt(2,1) / grass(3,2)；
+    // 5×5 全草，中央 (2,2) 泥土，(1,1) 水；夹具 tiles[i] = i。
+    TilemapData tm;
+    tm.w = 5;
+    tm.h = 5;
+    tm.cell = 32;
+    std::vector<uint32_t> grid(25, 3);
+    grid[2 * 5 + 2] = 2;
+    grid[1 * 5 + 1] = 1;
+    tm.layers.push_back(MakeTerrainLayer(1, "Terrain", 0, 0, true, grid));
+    TilemapLayer& layer = tm.layers.front();
+    layer.resolved = true;
+    auto addDef = [&layer](uint32_t id, uint32_t level) {
+        TerrainDefSnapshot def;
+        def.id = id;
+        def.level = level;
+        for (uint32_t i = 0; i < 16; ++i) def.tiles[i] = i;
+        layer.terrainDefs.push_back(def);
+    };
+    addDef(1, 0); // water
+    addDef(2, 1); // dirt
+    addDef(3, 2); // grass
+    DeriveTerrainDisplay(tm, layer);
+    uint32_t dcx = 0, dcy = 0;
+    tm.DisplayChunkCounts(layer, dcx, dcy);
+    for (TerrainDisplayLevel& dl : layer.displayLevels)
+        dl.chunkEpoch.assign((size_t)dcx * dcy, 1);
+    Expect(layer.displayLevels.size() == 3, "terrain levels: one display level per def");
+    auto tileAt = [&](int32_t vx, int32_t vy, uint32_t k) {
+        return layer.displayLevels[k].displayTiles[(size_t)vy * 6 + (size_t)vx];
+    };
+    // 显示 (1,1)：角 (0,0)(1,0)(0,1) 草（等级 2）、(1,1) 水（等级 0）。
+    // L0（water）四角全 ≥0 → 15；L1（dirt）草三角 ≥1、水 <1 → 0b0111 = 7；
+    // L2（grass）仅草三角 ≥2 → 0b0111 = 7。
+    Expect(TerrainCornerCode(tm, layer, 1, 1, 0) == 15,
+           "terrain levels: display(1,1) L0 corner code 15");
+    Expect(TerrainCornerCode(tm, layer, 1, 1, 1) == 7,
+           "terrain levels: display(1,1) L1 corner code 7");
+    Expect(TerrainCornerCode(tm, layer, 1, 1, 2) == 7,
+           "terrain levels: display(1,1) L2 corner code 7");
+    Expect(tileAt(1, 1, 0) == 15 && tileAt(1, 1, 1) == 7 && tileAt(1, 1, 2) == 7,
+           "terrain levels: display(1,1) tables match corner codes");
+    // 显示 (2,2)：角 (1,1) 水（0）、(2,1) 草（2）、(1,2) 草（2）、(2,2) 泥土（1）。
+    // L0 全 ≥0 → 15；L1 仅水 <1 → 0b1110 = 14；L2 仅两草 ≥2 → 0b0110 = 6。
+    Expect(TerrainCornerCode(tm, layer, 2, 2, 0) == 15,
+           "terrain levels: display(2,2) L0 corner code 15");
+    Expect(TerrainCornerCode(tm, layer, 2, 2, 1) == 14,
+           "terrain levels: display(2,2) L1 corner code 14");
+    Expect(TerrainCornerCode(tm, layer, 2, 2, 2) == 6,
+           "terrain levels: display(2,2) L2 corner code 6");
+    Expect(tileAt(2, 2, 0) == 15 && tileAt(2, 2, 1) == 14 && tileAt(2, 2, 2) == 6,
+           "terrain levels: display(2,2) tables match corner codes");
+}
+
+void TestTerrainIncrementalClosure() {
+    TilemapData tm;
+    tm.w = 20;
+    tm.h = 20;
+    tm.cell = 16;
+    tm.layers.push_back(MakeTerrainLayer(1, "Terrain", 0, 0, true,
+                                         std::vector<uint32_t>(400, 0)));
+    TilemapLayer& layer = tm.layers.front();
+    layer.resolved = true;
+    TerrainDefSnapshot def;
+    def.id = 1;
+    def.level = 0;
+    for (uint32_t i = 0; i < 16; ++i) def.tiles[i] = i;
+    layer.terrainDefs.push_back(def);
+    DeriveTerrainDisplay(tm, layer);
+    uint32_t dcx = 0, dcy = 0;
+    tm.DisplayChunkCounts(layer, dcx, dcy);
+    Expect(dcx == 2 && dcy == 2, "terrain incremental: 20x20 display grid = 2x2 chunks");
+    for (TerrainDisplayLevel& dl : layer.displayLevels)
+        dl.chunkEpoch.assign((size_t)dcx * dcy, 7);
+    tm.resolveEpoch = 7; // 增量 bump 从 7 起（快照代数口径）
+
+    // 改 (3,3)：闭包 = 显示 (3,3)(4,3)(3,4)(4,4) 全在 chunk 0 → 4 格真变 / 1 chunk
+    layer.terrains[3 * 20 + 3] = 1;
+    const TerrainDeriveUpdate up1 = DeriveTerrainDisplayAt(tm, layer, 3, 3);
+    Expect(up1.changedTiles == 4, "terrain incremental: closure changes 4 display tiles");
+    Expect(up1.bumpedChunks == 1, "terrain incremental: one chunk bumped");
+    Expect(layer.displayLevels[0].chunkEpoch[0] == 8,
+           "terrain incremental: touched chunk epoch bumped");
+    Expect(layer.displayLevels[0].chunkEpoch[1] == 7 &&
+               layer.displayLevels[0].chunkEpoch[2] == 7 &&
+               layer.displayLevels[0].chunkEpoch[3] == 7,
+           "terrain incremental: untouched chunk epochs unchanged");
+    {
+        TilemapData full = tm;
+        DeriveTerrainDisplay(full, full.layers.front());
+        Expect(full.layers.front().displayLevels[0].displayTiles ==
+                   layer.displayLevels[0].displayTiles,
+               "terrain incremental: result equals full re-derive (cell 3,3)");
+    }
+
+    // 改 (15,15)：闭包 4 显示格跨 4 chunk → 4 chunk 全部 bump（去重后计数）
+    layer.terrains[15 * 20 + 15] = 1;
+    const TerrainDeriveUpdate up2 = DeriveTerrainDisplayAt(tm, layer, 15, 15);
+    Expect(up2.changedTiles == 4, "terrain incremental: boundary closure changes 4 tiles");
+    Expect(up2.bumpedChunks == 4, "terrain incremental: four chunks bumped at boundary");
+    {
+        TilemapData full = tm;
+        DeriveTerrainDisplay(full, full.layers.front());
+        Expect(full.layers.front().displayLevels[0].displayTiles ==
+                   layer.displayLevels[0].displayTiles,
+               "terrain incremental: result equals full re-derive (cell 15,15)");
+    }
+
+    // 未全量建好 = 早退零更新（不改数据）
+    TilemapLayer raw = layer;
+    raw.displayLevels.clear();
+    const TerrainDeriveUpdate none = DeriveTerrainDisplayAt(tm, raw, 5, 5);
+    Expect(none.changedTiles == 0 && none.bumpedChunks == 0 && raw.displayLevels.empty(),
+           "terrain incremental: not fully derived = no-op");
+}
+
+void TestTerrainBorder() {
+    // 4×3 → 显示 5×4（20 格）→ ceil(5/16)×ceil(4/16) = 1×1 chunk；全图地形
+    {
+        std::vector<uint32_t> grid(12, 1);
+        TerrainFixture f(4, 3, grid);
+        Expect(f.Layer().displayLevels[0].displayTiles.size() == 20,
+               "terrain border: 4x3 display grid = 5x4");
+        uint32_t dcx = 0, dcy = 0;
+        f.tm.DisplayChunkCounts(f.Layer(), dcx, dcy);
+        Expect(dcx == 1 && dcy == 1 &&
+                   f.Layer().displayLevels[0].chunkEpoch.size() == 1,
+               "terrain border: display chunks = 1x1");
+        // 图外角 = 未设：左上 (0,0) 仅 c3 → 8；右上 (4,0) 仅 c2 → 4；
+        // 左下 (0,3) 仅 c1 → 2；右下 (4,3) 仅 c0 → 1；
+        // 上边 (2,0) c2+c3 → 12；下边 (2,3) c0+c1 → 3；左边 (0,2) c1+c3 → 10。
+        Expect(f.Tile(0, 0) == 8, "terrain border: top-left corner code 8");
+        Expect(f.Tile(4, 0) == 4, "terrain border: top-right corner code 4");
+        Expect(f.Tile(0, 3) == 2, "terrain border: bottom-left corner code 2");
+        Expect(f.Tile(4, 3) == 1, "terrain border: bottom-right corner code 1");
+        Expect(f.Tile(2, 0) == 12, "terrain border: top edge code 12");
+        Expect(f.Tile(2, 3) == 3, "terrain border: bottom edge code 3");
+        Expect(f.Tile(0, 2) == 10, "terrain border: left edge code 10");
+    }
+    // 20×20 → 显示 21×21 → 2×2 chunk
+    {
+        TerrainFixture f(20, 20, std::vector<uint32_t>(400, 1));
+        Expect(f.Layer().displayLevels[0].displayTiles.size() == 441,
+               "terrain border: 20x20 display grid = 21x21");
+        uint32_t dcx = 0, dcy = 0;
+        f.tm.DisplayChunkCounts(f.Layer(), dcx, dcy);
+        Expect(dcx == 2 && dcy == 2 &&
+                   f.Layer().displayLevels[0].chunkEpoch.size() == 4,
+               "terrain border: 20x20 display chunks = 2x2");
+    }
+}
+
+void TestTerrainDeterminism() {
+    auto build = []() {
+        auto tm = std::make_unique<TilemapData>();
+        tm->w = 6;
+        tm->h = 6;
+        tm->cell = 16;
+        std::vector<uint32_t> grid(36, 0);
+        for (uint32_t i = 0; i < 36; i += 5) grid[i] = 2;
+        tm->layers.push_back(MakeTerrainLayer(1, "Terrain", 9, 0, true, grid));
+        TilemapLayer& layer = tm->layers.front();
+        layer.resolved = true;
+        TerrainDefSnapshot def;
+        def.id = 2;
+        def.level = 0;
+        for (uint32_t i = 0; i < 16; ++i) def.tiles[i] = i;
+        layer.terrainDefs.push_back(def);
+        DeriveTerrainDisplay(*tm, layer);
+        return tm;
+    };
+    auto a = build();
+    auto b = build();
+    Expect(a->layers.front().displayLevels[0].displayTiles ==
+               b->layers.front().displayLevels[0].displayTiles,
+           "terrain determinism: independent derives byte-identical");
+    World w;
+    Scene& sa = w.CreateScene("terrain-det-a");
+    Scene& sb = w.CreateScene("terrain-det-b");
+    sa.SetTilemap(std::move(a));
+    sb.SetTilemap(std::move(b));
+    Expect(ComputeStateHash(sa) == ComputeStateHash(sb),
+           "terrain determinism: twin scenes hash-equal");
+}
+
+void TestTerrainArchiveRoundtrip() {
+    auto doc = [](const char* seg) {
+        return std::string(
+                   "{\"schemaVersion\":3,\"name\":\"t\",\"entities\":[],\"tilemap\":") +
+               seg + "}";
+    };
+    const std::string withTerrain = doc(
+        "{\"w\":2,\"h\":2,\"cell\":16,\"layers\":["
+        "{\"id\":1,\"name\":\"Ground\",\"tileset\":\"0123456789abcdef\","
+        "\"order\":-32768,\"collision\":true,\"enabled\":true,\"tiles\":\"4x0\"},"
+        "{\"id\":2,\"name\":\"Terrain\",\"kind\":\"terrain\","
+        "\"tileset\":\"0123456789abcdef\",\"order\":20,\"collision\":false,"
+        "\"enabled\":true,\"terrains\":\"0;1;0;1\"}]}");
+    World w;
+    Scene& s = w.CreateScene("terrain-archive");
+    Expect(SceneArchive::Load(s, withTerrain), "terrain archive: mixed doc loads");
+    Expect(s.HasTilemap() && s.Tilemap()->LayerCount() == 2,
+           "terrain archive: both layers land");
+    const TilemapLayer& l0 = s.Tilemap()->layers[0];
+    const TilemapLayer& l1 = s.Tilemap()->layers[1];
+    Expect(l0.kind == TilemapLayerKind::Tiles && l0.terrains.empty() &&
+               l0.tiles.size() == 4,
+           "terrain archive: tiles layer keeps tiles-only shape");
+    Expect(l1.kind == TilemapLayerKind::Terrain && l1.tiles.empty() &&
+               l1.terrains == std::vector<uint32_t>({0, 1, 0, 1}),
+           "terrain archive: terrain layer keeps terrains-only shape");
+    Expect(l1.order == 20 && !l1.collision && l1.enabled && l1.id == 2,
+           "terrain archive: terrain layer other fields land");
+    const std::string saved = SceneArchive::Save(s);
+    Expect(saved.find("\"kind\":\"terrain\"") != std::string::npos &&
+               saved.find("\"terrains\":") != std::string::npos,
+           "terrain archive: save emits kind + terrains");
+    Scene& s2 = w.CreateScene("terrain-archive-reload");
+    Expect(SceneArchive::Load(s2, saved), "terrain archive: saved doc reloads");
+    Expect(s2.Tilemap()->layers[1].kind == TilemapLayerKind::Terrain &&
+               s2.Tilemap()->layers[1].terrains == std::vector<uint32_t>({0, 1, 0, 1}),
+           "terrain archive: roundtrip preserves terrain layer");
+
+    // 普通层-only 档：输出不含 kind / terrains 子串（键集逐字不变）
+    auto plainTm = std::make_unique<TilemapData>();
+    plainTm->w = 2;
+    plainTm->h = 2;
+    plainTm->cell = 16;
+    plainTm->layers.push_back(MakeLayer(1, "Ground", 0x0123456789abcdefull, -32768, true,
+                                        true, {0, 1, 2, 3}));
+    Scene& sp = w.CreateScene("terrain-plain");
+    sp.SetTilemap(std::move(plainTm));
+    const std::string plainSaved = SceneArchive::Save(sp);
+    Expect(plainSaved.find("\"kind\"") == std::string::npos &&
+               plainSaved.find("\"terrains\"") == std::string::npos,
+           "terrain archive: plain-only save has no kind/terrains keys");
+
+    // kind 缺省 = Tiles
+    Scene& s3 = w.CreateScene("terrain-no-kind");
+    Expect(SceneArchive::Load(
+               s3, doc("{\"w\":1,\"h\":1,\"cell\":16,\"layers\":[{\"id\":1,"
+                       "\"name\":\"G\",\"tileset\":\"0123456789abcdef\",\"order\":0,"
+                       "\"collision\":false,\"enabled\":true,\"tiles\":\"1x0\"}]}")),
+           "terrain archive: kind-absent doc loads");
+    Expect(s3.Tilemap()->layers[0].kind == TilemapLayerKind::Tiles,
+           "terrain archive: kind absent = Tiles");
+
+    // 拒载族：地形层带 tiles / 普通层带 terrains / kind 非法 / 地形层缺 terrains
+    Scene& bad = w.CreateScene("terrain-bad");
+    const char* kBad[] = {
+        "{\"w\":1,\"h\":1,\"cell\":16,\"layers\":[{\"id\":1,\"name\":\"T\","
+        "\"kind\":\"terrain\",\"tileset\":\"0123456789abcdef\",\"order\":0,"
+        "\"collision\":false,\"enabled\":true,\"terrains\":\"1x0\",\"tiles\":\"1x0\"}]}",
+        "{\"w\":1,\"h\":1,\"cell\":16,\"layers\":[{\"id\":1,\"name\":\"G\","
+        "\"tileset\":\"0123456789abcdef\",\"order\":0,\"collision\":false,"
+        "\"enabled\":true,\"tiles\":\"1x0\",\"terrains\":\"1x0\"}]}",
+        "{\"w\":1,\"h\":1,\"cell\":16,\"layers\":[{\"id\":1,\"name\":\"G\","
+        "\"kind\":\"foo\",\"tileset\":\"0123456789abcdef\",\"order\":0,"
+        "\"collision\":false,\"enabled\":true,\"tiles\":\"1x0\"}]}",
+        "{\"w\":1,\"h\":1,\"cell\":16,\"layers\":[{\"id\":1,\"name\":\"T\","
+        "\"kind\":\"terrain\",\"tileset\":\"0123456789abcdef\",\"order\":0,"
+        "\"collision\":false,\"enabled\":true}]}",
+    };
+    for (const char* seg : kBad)
+        Expect(!SceneArchive::Load(bad, doc(seg)), "terrain archive: mixed-shape doc rejected");
+    Expect(!SceneArchive::ValidateParse(doc(kBad[2])),
+           "terrain archive: invalid kind rejected by preflight too");
+}
+
+void TestTerrainStateHash() {
+    // 普通层-only 2×2 夹具（1 层 / guid 99 / tiles 0..3）——改动前实测常量，
+    // 地形实现落地后必须逐位不变（普通层零新增哈希字节）
+    constexpr uint64_t kPlainHash = 14996094174539115153ull; // 改动前实测常量
+    World w;
+    Scene& s = w.CreateScene("terrain-hash");
+    auto tm = std::make_unique<TilemapData>();
+    tm->w = 2;
+    tm->h = 2;
+    tm->cell = 32;
+    tm->layers.push_back(MakeLayer(1, "Ground", 99, -32768, true, true, {0, 1, 2, 3}));
+    s.SetTilemap(std::move(tm));
+    const uint64_t plain = ComputeStateHash(s);
+    Expect(plain == kPlainHash, "terrain hash: plain-layer fixture unchanged (pre-M14 b2)");
+
+    TilemapLayer terrain;
+    terrain.id = 2;
+    terrain.name = "Terrain";
+    terrain.kind = TilemapLayerKind::Terrain;
+    terrain.tilesetGuid = 100;
+    terrain.terrains = {0, 0, 0, 0};
+    s.Tilemap()->layers.push_back(terrain);
+    const uint64_t withTerrain = ComputeStateHash(s);
+    Expect(withTerrain != plain, "terrain hash: terrain layer contributes");
+    s.Tilemap()->layers.back().terrains[2] = 1;
+    Expect(ComputeStateHash(s) != withTerrain, "terrain hash: terrain cell sensitive");
+    s.Tilemap()->layers.pop_back();
+    Expect(ComputeStateHash(s) == plain, "terrain hash: removing terrain restores plain");
+    Scene& bare = w.CreateScene("terrain-hash-bare");
+    const uint64_t bareHash = ComputeStateHash(bare);
+    s.ClearTilemap();
+    Expect(ComputeStateHash(s) == bareHash,
+           "terrain hash: removing tilemap restores empty-scene baseline");
+}
+
+void TestTerrainResolve() {
+    namespace fs = std::filesystem;
+    using lemon::assets::IndexedEntry;
+    const fs::path tmp = fs::temp_directory_path() /
+                         ("lemon-terrain-b2-" +
+                          std::to_string(lemon::CurrentProcessId()) + ".tileset");
+    // 定义故意乱序声明（id 3 level 2 / id 1 level 0 / id 2 level 1）——解析快照
+    // 必须按 (level 升序, id 升序) 重排
+    {
+        std::ofstream f(tmp, std::ios::trunc);
+        f << R"({"schemaVersion":1,"name":"t","cell":[16,16],"tiles":[)"
+             R"({"sprite":"7e5900000000000a"},{"sprite":"7e5900000000000b"},)"
+             R"({"sprite":"7e5900000000000c"},{"sprite":"7e5900000000000d"}],)"
+             R"("terrains":[)"
+             R"({"id":3,"name":"grass","level":2,"tiles":[0,1,2,3,0,1,2,3,0,1,2,3,0,1,2,3]},)"
+             R"({"id":1,"name":"water","level":0,"tiles":[3,2,1,0,3,2,1,0,3,2,1,0,3,2,1,0]},)"
+             R"({"id":2,"name":"dirt","level":1,"tiles":[1,1,2,2,1,1,2,2,1,1,2,2,1,1,2,2]}]})";
+    }
+    FakeTilemapSource src;
+    src.tilesetGuid = 0x7e59000000000001ull;
+    src.tilesetAbs = tmp.string();
+    IndexedEntry sa;
+    sa.guid = 0x7e5900000000000aull;
+    sa.spriteId = 41;
+    IndexedEntry sb;
+    sb.guid = 0x7e5900000000000bull;
+    sb.spriteId = 42;
+    IndexedEntry sc;
+    sc.guid = 0x7e5900000000000cull;
+    sc.spriteId = 43;
+    IndexedEntry sd;
+    sd.guid = 0x7e5900000000000dull;
+    sd.spriteId = 44;
+    src.sprites = {sa, sb, sc, sd};
+
+    Scene s("terrain-resolve");
+    auto tm = std::make_unique<TilemapData>();
+    tm->w = 3;
+    tm->h = 2;
+    tm->cell = 16;
+    tm->layers.push_back(
+        MakeTerrainLayer(1, "Terrain", src.tilesetGuid, 20, true, {0, 1, 2, 0, 3, 0}));
+    TilemapData* raw = tm.get();
+    s.SetTilemap(std::move(tm));
+    TilemapLayer& layer = raw->layers.front();
+
+    const auto st = lemon::assets::ResolveTilemap(s, src);
+    Expect(st.danglingTileset == 0 && st.outOfDomain == 0 && st.danglingSprites == 0,
+           "terrain resolve: clean stats");
+    Expect(layer.resolved && layer.tiles.empty(), "terrain resolve: layer resolved, tiles empty");
+    Expect(layer.terrainDefs.size() == 3 && layer.terrainDefs[0].id == 1 &&
+               layer.terrainDefs[1].id == 2 && layer.terrainDefs[2].id == 3,
+           "terrain resolve: defs snapshot sorted by (level,id)");
+    Expect(layer.terrainDefs[0].level == 0 && layer.terrainDefs[1].level == 1 &&
+               layer.terrainDefs[2].level == 2,
+           "terrain resolve: def levels ascend");
+    Expect(layer.terrainDefs[0].tiles[0] == 3 && layer.terrainDefs[2].tiles[15] == 3,
+           "terrain resolve: def tiles copied verbatim");
+    Expect(!layer.terrainDefs[0].blocking && !layer.terrainDefs[1].blocking &&
+               !layer.terrainDefs[2].blocking,
+           "terrain resolve: blocking snapshot (all false fixture)");
+    Expect(layer.displayLevels.size() == 3 && layer.displayLevels[0].level == 0 &&
+               layer.displayLevels[1].level == 1 && layer.displayLevels[2].level == 2,
+           "terrain resolve: one display level per def");
+    Expect(layer.displayLevels[0].displayTiles.size() == 12 &&
+               layer.displayLevels[0].chunkEpoch.size() == 1,
+           "terrain resolve: display grid (w+1)x(h+1) + display chunk epoch");
+    Expect(layer.tileSpriteIds == std::vector<uint32_t>({41, 42, 43, 44}),
+           "terrain resolve: sprite snapshot shared with tiles layers");
+
+    // 地形 id 越定义域（9 不在 {1,2,3}）→ 该层拒载 + 计数
+    layer.terrains[0] = 9;
+    const auto stOod = lemon::assets::ResolveTilemap(s, src);
+    Expect(stOod.outOfDomain == 1 && !layer.resolved && layer.displayLevels.empty() &&
+               layer.terrainDefs.empty(),
+           "terrain resolve: out-of-domain id rejects layer + clears derivation");
+    layer.terrains[0] = 0;
+
+    std::error_code ec;
+    fs::remove(tmp, ec);
+}
+
+} // namespace
+
+// ---- M14 批②b（ADR-029 D11 / D-②-2）：阻挡来源位平面 ----
+
+namespace {
+
+void TestBlockedArchive() {
+    // 4×4 普通层图：blocked[5]=kBlockHand → Save 含 "blocked"；Parse 回同；清掉后
+    // Save 不含 "blocked"；手写档解码值 2 → 拒（maxVal=1）；全零档 → blocked 保持空
+    World w;
+    Scene& s = w.CreateScene("blocked-archive");
+    auto tm = std::make_unique<TilemapData>();
+    tm->w = 4;
+    tm->h = 4;
+    tm->cell = 16;
+    tm->layers.push_back(MakeLayer(1, "Ground", 0x0123456789abcdefull, -32768, true, true,
+                                   std::vector<uint32_t>(16, 0)));
+    tm->blocked.assign(16, 0);
+    tm->blocked[5] = kBlockHand;
+    s.SetTilemap(std::move(tm));
+    const std::string saved = SceneArchive::Save(s);
+    Expect(saved.find("\"blocked\"") != std::string::npos,
+           "blocked archive: hand bit writes key");
+
+    World w2;
+    Scene& s2 = w2.CreateScene("blocked-load");
+    Expect(SceneArchive::Load(s2, saved), "blocked archive: loads");
+    Expect(s2.Tilemap() && s2.Tilemap()->blocked.size() == 16 &&
+               s2.Tilemap()->blocked[5] == kBlockHand,
+           "blocked archive: hand bit roundtrips (only hand source)");
+    Expect(SceneArchive::Save(s2) == saved, "blocked archive: Save fixed point");
+
+    // 清掉手绘位 → 不写键（运行时 / 地形位不入档）
+    s.Tilemap()->blocked[5] = 0;
+    Expect(SceneArchive::Save(s).find("\"blocked\"") == std::string::npos,
+           "blocked archive: no hand bit = key absent");
+
+    // 手写档：值 2 越 maxVal=1 → 拒载
+    auto doc = [](const std::string& blockedRle) {
+        return std::string("{\"schemaVersion\":3,\"name\":\"b\",\"entities\":[],"
+                           "\"tilemap\":{\"w\":2,\"h\":2,\"cell\":16,\"layers\":[") +
+               V3LayerJson(1, "Ground", "0123456789abcdef", 0, true, true, "4x0") +
+               "],\"blocked\":\"" + blockedRle + "\"}}";
+    };
+    Scene& bad = w.CreateScene("blocked-bad");
+    Expect(!SceneArchive::Load(bad, doc("2;0;0;0")),
+           "blocked archive: value > 1 rejected (maxVal=1)");
+    Expect(!SceneArchive::ValidateParse(doc("2;0;0;0")),
+           "blocked archive: invalid value rejected by preflight too");
+
+    // 全零档 → 保持空（不分配）
+    Scene& zero = w.CreateScene("blocked-zero");
+    Expect(SceneArchive::Load(zero, doc("4x0")), "blocked archive: all-zero key loads");
+    Expect(zero.Tilemap() && zero.Tilemap()->blocked.empty(),
+           "blocked archive: all-zero decodes to empty plane");
+}
+
+void TestBlockedMerge() {
+    // 4×4，Ground 碰撞 ∧ 已解析且瓦 0 非 solid（全可走）
+    TilemapData tm;
+    tm.w = 4;
+    tm.h = 4;
+    tm.cell = 16;
+    TilemapLayer ground =
+        MakeLayer(1, "Ground", 1, -32768, true, true, std::vector<uint32_t>(16, 0));
+    ground.resolved = true;
+    ground.tileSolid = {0};
+    tm.layers.push_back(std::move(ground));
+    Expect(tm.RebuildMergedWalkable() && tm.collisionActive && tm.collisionEpoch == 1,
+           "blocked merge: baseline rebuild");
+    const uint32_t e0 = tm.collisionEpoch;
+    tm.blocked.assign(16, 0);
+    tm.blocked[5] = kBlockHand;
+    Expect(tm.RebuildMergedWalkable() && tm.walkable[5] == 0 && tm.collisionEpoch == e0 + 1,
+           "blocked merge: hand bit blocks cell + bumps epoch");
+    Expect(!tm.RebuildMergedWalkable() && tm.collisionEpoch == e0 + 1,
+           "blocked merge: identical rebuild does not bump");
+    tm.blocked[5] = 0;
+    Expect(tm.RebuildMergedWalkable() && tm.walkable[5] == 1 && tm.collisionEpoch == e0 + 2,
+           "blocked merge: clearing hand bit unblocks + bumps");
+    Expect(tm.blocked.empty(), "blocked merge: all-zero plane released");
+
+    // 无参与层（collision=false）+ 手绘位 → collisionActive==true；清位重建 → false
+    TilemapData tm2;
+    tm2.w = 4;
+    tm2.h = 4;
+    tm2.cell = 16;
+    TilemapLayer decor =
+        MakeLayer(1, "Decor", 1, 0, false, true, std::vector<uint32_t>(16, 0));
+    decor.resolved = true;
+    tm2.layers.push_back(std::move(decor));
+    tm2.blocked.assign(16, 0);
+    tm2.blocked[5] = kBlockHand;
+    Expect(tm2.RebuildMergedWalkable() && tm2.collisionActive && tm2.walkable[5] == 0,
+           "blocked merge: hand bit alone activates collision");
+    tm2.blocked[5] = 0;
+    Expect(tm2.RebuildMergedWalkable() && !tm2.collisionActive && tm2.walkable[5] == 1,
+           "blocked merge: clearing last bit deactivates + releases");
+    Expect(tm2.blocked.empty(), "blocked merge: no-source plane released");
+}
+
+void TestBlockedPlanesIndependent() {
+    TilemapData tm;
+    tm.w = 4;
+    tm.h = 4;
+    tm.cell = 16;
+    TilemapLayer ground =
+        MakeLayer(1, "Ground", 1, -32768, true, true, std::vector<uint32_t>(16, 0));
+    ground.resolved = true;
+    ground.tileSolid = {0};
+    tm.layers.push_back(std::move(ground));
+    tm.RebuildMergedWalkable();
+    tm.blocked.assign(16, 0);
+    tm.blocked[5] = kBlockHand;
+    tm.RebuildMergedWalkable();
+    const uint32_t e0 = tm.collisionEpoch;
+
+    const uint32_t cell5[1] = {5};
+    Expect(tm.SetBlockedRuntime(cell5, 1, true) == 0 && tm.collisionEpoch == e0,
+           "blocked planes: runtime set on hand-blocked cell = 0, no bump");
+    Expect(tm.blocked[5] == (kBlockHand | kBlockRuntime),
+           "blocked planes: sources combine bitwise");
+    Expect(tm.SetBlockedRuntime(cell5, 1, false) == 0 && tm.walkable[5] == 0 &&
+               tm.blocked[5] == kBlockHand && tm.collisionEpoch == e0,
+           "blocked planes: runtime clear keeps hand block (walkable unchanged)");
+    tm.blocked[5] = 0;
+    Expect(tm.RebuildMergedWalkable() && tm.blocked.empty() && tm.walkable[5] == 1,
+           "blocked planes: hand clear releases plane");
+}
+
+void TestBlockedTerrainBit() {
+    // 4×4 地形层（参与碰撞）：(2,2) 地形 2 = blocking；其余地形 1 = 非阻挡
+    TilemapData tm;
+    tm.w = 4;
+    tm.h = 4;
+    tm.cell = 16;
+    TilemapLayer terrain;
+    terrain.id = 1;
+    terrain.name = "Terrain";
+    terrain.kind = TilemapLayerKind::Terrain;
+    terrain.collision = true;
+    terrain.enabled = true;
+    terrain.terrains.assign(16, 1);
+    terrain.terrains[2 * 4 + 2] = 2;
+    TerrainDefSnapshot d1;
+    d1.id = 1;
+    d1.level = 0;
+    d1.blocking = false;
+    TerrainDefSnapshot d2;
+    d2.id = 2;
+    d2.level = 1;
+    d2.blocking = true;
+    terrain.terrainDefs = {d1, d2};
+    terrain.resolved = true;
+    tm.layers.push_back(std::move(terrain));
+
+    Expect(tm.RebuildMergedWalkable(), "blocked terrain: first rebuild changes");
+    Expect(tm.collisionActive && (tm.blocked[10] & kBlockTerrain) && tm.walkable[10] == 0,
+           "blocked terrain: blocking def sets terrain bit + blocks cell");
+    Expect(tm.walkable[0] == 1 && !(tm.blocked[0] & kBlockTerrain),
+           "blocked terrain: non-blocking def stays walkable");
+
+    // 层不参与碰撞 → 地形位清、可走
+    tm.layers[0].collision = false;
+    Expect(tm.RebuildMergedWalkable(), "blocked terrain: collision off changes");
+    Expect(!tm.collisionActive && tm.blocked.empty() && tm.walkable[10] == 1,
+           "blocked terrain: non-participating layer clears bit (plane released)");
+
+    // 恢复参与 + 地形改非阻挡：单格重算与全量重建逐格同
+    tm.layers[0].collision = true;
+    tm.layers[0].terrains[10] = 1;
+    tm.RecomputeWalkableAt(2, 2);
+    std::vector<uint8_t> snapshot = tm.walkable;
+    tm.RebuildMergedWalkable();
+    Expect(snapshot == tm.walkable, "blocked terrain: cell recompute == full rebuild");
+
+    // 改回阻挡地形：单格重算置位 / 阻挡，仍与全量重建逐格同
+    tm.layers[0].terrains[10] = 2;
+    Expect(tm.RecomputeWalkableAt(2, 2) && tm.walkable[10] == 0 &&
+               (tm.blocked[10] & kBlockTerrain),
+           "blocked terrain: blocking recompute sets terrain bit + blocks");
+    snapshot = tm.walkable;
+    tm.RebuildMergedWalkable();
+    Expect(snapshot == tm.walkable, "blocked terrain: blocking recompute == full rebuild");
+}
+
+void TestBlockedHash() {
+    World w;
+    Scene& s = w.CreateScene("blocked-hash");
+    auto tm = std::make_unique<TilemapData>();
+    tm->w = 2;
+    tm->h = 2;
+    tm->cell = 32;
+    tm->layers.push_back(MakeLayer(1, "Ground", 99, -32768, true, true, {0, 1, 2, 3}));
+    s.SetTilemap(std::move(tm));
+    // 基线：blocked 空 → 零字节（既有哈希流逐位不变）
+    const uint64_t h0 = ComputeStateHash(s);
+    s.Tilemap()->blocked.assign(4, 0);
+    s.Tilemap()->blocked[1] = kBlockHand;
+    Expect(ComputeStateHash(s) != h0, "blocked hash: any bit changes hash");
+    // 清位重建 → 平面释放 → 回到基线
+    s.Tilemap()->blocked[1] = 0;
+    s.Tilemap()->RebuildMergedWalkable();
+    Expect(s.Tilemap()->blocked.empty() && ComputeStateHash(s) == h0,
+           "blocked hash: cleared + released restores baseline (zero bytes)");
+}
+
+void TestBlockedRuntimeWrite() {
+    auto make = [](World& w, const char* name) -> Scene& {
+        Scene& s = w.CreateScene(name);
+        auto tm = std::make_unique<TilemapData>();
+        tm->w = 4;
+        tm->h = 4;
+        tm->cell = 16;
+        TilemapLayer ground =
+            MakeLayer(1, "Ground", 1, -32768, true, true, std::vector<uint32_t>(16, 0));
+        ground.resolved = true;
+        ground.tileSolid = {0};
+        tm->layers.push_back(std::move(ground));
+        tm->RebuildMergedWalkable();
+        s.SetTilemap(std::move(tm));
+        return s;
+    };
+    World w;
+    Scene& s = make(w, "blocked-runtime");
+    TilemapData* tm = s.Tilemap();
+    const uint32_t e0 = tm->collisionEpoch;
+    const uint32_t cells3[3] = {0, 1, 2};
+    Expect(tm->SetBlockedRuntime(cells3, 3, true) == 3 && tm->collisionEpoch == e0 + 1,
+           "blocked runtime: batch of 3 returns 3 + epoch +1 exactly");
+    Expect(tm->walkable[0] == 0 && tm->walkable[1] == 0 && tm->walkable[2] == 0 &&
+               (tm->blocked[0] & kBlockRuntime) && (tm->blocked[1] & kBlockRuntime) &&
+               (tm->blocked[2] & kBlockRuntime),
+           "blocked runtime: cells blocked with runtime source bit");
+    Expect(tm->walkable[3] == 1, "blocked runtime: untouched cell stays walkable");
+
+    // 越界下标逐个跳过：{0, 99} → 只动 0
+    const uint32_t e1 = tm->collisionEpoch;
+    const uint32_t cellsOob[2] = {0, 99};
+    Expect(tm->SetBlockedRuntime(cellsOob, 2, false) == 1 && tm->walkable[0] == 1 &&
+               tm->walkable[1] == 0 && !(tm->blocked[0] & kBlockRuntime),
+           "blocked runtime: out-of-range index skipped (only 0 touched)");
+    Expect(tm->collisionEpoch == e1 + 1, "blocked runtime: one bump per batch");
+
+    // 守卫：nullptr / count 0 → 0 不动状态
+    const uint32_t e2 = tm->collisionEpoch;
+    Expect(tm->SetBlockedRuntime(nullptr, 3, true) == 0 &&
+               tm->SetBlockedRuntime(cells3, 0, true) == 0 && tm->collisionEpoch == e2,
+           "blocked runtime: nullptr/count 0 = no-op");
+
+    // 清完 → 平面释放
+    const uint32_t cellsRest[2] = {1, 2};
+    Expect(tm->SetBlockedRuntime(cellsRest, 2, false) == 2 && tm->blocked.empty(),
+           "blocked runtime: clearing all runtime bits releases plane");
+
+    // 孪生两世界同序列写入 → 每步 ComputeStateHash 同
+    World wa, wb;
+    Scene& sa = make(wa, "twin-a");
+    Scene& sb = make(wb, "twin-b");
+    auto both = [&](const uint32_t* cells, uint32_t n, bool set) {
+        Expect(sa.Tilemap()->SetBlockedRuntime(cells, n, set) ==
+                   sb.Tilemap()->SetBlockedRuntime(cells, n, set),
+               "blocked runtime twin: same return");
+        Expect(ComputeStateHash(sa) == ComputeStateHash(sb),
+               "blocked runtime twin: identical hash after write");
+    };
+    const uint32_t s1[3] = {0, 5, 10};
+    const uint32_t s2[2] = {5, 11};
+    const uint32_t s3[1] = {15};
+    both(s1, 3, true);
+    both(s2, 2, false);
+    both(s3, 1, true);
+    both(s1, 3, false);
+}
+
 } // namespace
 
 void RunTilemapTests() {
@@ -2505,6 +3313,20 @@ void RunTilemapTests() {
     TestTilemapDerivedQueries();
     TestTilemapResolve();
     TestTilemapResolveSheet();
+    TestTerrainDeriveCases();
+    TestTerrainDeriveLevels();
+    TestTerrainIncrementalClosure();
+    TestTerrainBorder();
+    TestTerrainDeterminism();
+    TestTerrainArchiveRoundtrip();
+    TestTerrainStateHash();
+    TestTerrainResolve();
+    TestBlockedArchive();
+    TestBlockedMerge();
+    TestBlockedPlanesIndependent();
+    TestBlockedTerrainBit();
+    TestBlockedHash();
+    TestBlockedRuntimeWrite();
     TestTilemapSceneV3Migration();
     TestTilemapLayerResolveDegrade();
     TestTilemapMergedWalkable();

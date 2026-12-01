@@ -86,6 +86,12 @@ uint64_t ComputeStateHash(Scene& scene) {
     // = w,h,cell,layerCount + 按数组序逐层 collision,enabled,tilesetGuid,tiles 原始
     // 字节（状态基非序列化基：同网格异 RLE 编码必须同哈希，D-①d）。图层名 / order /
     // id / 锁不入哈希；无层（空图）= 同样不写键（Save 亦不写段）。
+    // M14 批②a（ADR-029 D3，D-②-7）：地形层在 tiles 字节之后追加 tag=1(1B) +
+    // U64(格数) + terrains 原始字节；普通层零新增字节（既有场景哈希逐位不变）。
+    // 地形定义引用 = tilesetGuid + 格内 id（定义表 id/level/blocking 不入流）。
+    // M14 批②b（ADR-029 D11 / D-②-2 来源位平面）：层数组之后，blocked 任一位置位
+    // 才追加 tag=2(1B) + U64(size) + 原始字节（门 = 扫一遍，不依赖归一化）；空 /
+    // 全零 = 零字节（无阻挡场景逐位不变）。
     if (const TilemapData* tm = scene.Tilemap(); tm && !tm->layers.empty()) {
         h.U64(tm->w);
         h.U64(tm->h);
@@ -98,6 +104,25 @@ uint64_t ComputeStateHash(Scene& scene) {
             h.Bytes(&enabled, 1);
             h.U64(layer.tilesetGuid);
             h.Bytes(layer.tiles.data(), layer.tiles.size() * sizeof(uint32_t));
+            if (layer.kind == TilemapLayerKind::Terrain) {
+                const uint8_t tag = 1;
+                h.Bytes(&tag, 1);
+                h.U64(layer.terrains.size());
+                h.Bytes(layer.terrains.data(),
+                        layer.terrains.size() * sizeof(uint32_t));
+            }
+        }
+        bool anyBlock = false;
+        for (uint8_t b : tm->blocked)
+            if (b != 0) {
+                anyBlock = true;
+                break;
+            }
+        if (anyBlock) {
+            const uint8_t tag = 2;
+            h.Bytes(&tag, 1);
+            h.U64(tm->blocked.size());
+            h.Bytes(tm->blocked.data(), tm->blocked.size());
         }
     }
     return h.h;

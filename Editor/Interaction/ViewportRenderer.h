@@ -147,6 +147,8 @@ public:
     }
 
     uint32_t LastSceneVisible() const { return lastSceneVisible_; }
+    /// 上次提取的 tilemap chunk 重建数（M14 批②a：smoke-tilemap 采集前预算收敛断言）
+    uint32_t LastTilemapChunkRebuilds() const { return extractor_.LastChunkRebuilds(); }
     ProceduralAtlas& Assets() { return assets_; }
     /// 场景视口 RT（冒烟像素断言回读用；无效 = 面板折叠/未建）
     rhi::Texture SceneRenderTarget() const { return rts_[0].tex; }

@@ -33,13 +33,12 @@ void SceneExtractor::Extract(ecs::Scene& s, const AtlasRegistry& atlas,
         for (SlotMap& sl : blobBySlot_)
             if (sl.rid) rm.DestroyBlob(sl.rid);
         std::fill(blobBySlot_.begin(), blobBySlot_.end(), SlotMap{});
-        for (auto& chunkList : tileChunksByLayer_) // tilemap chunk 同款失效（M9 批②）
-            for (TileChunk& c : chunkList)
+        for (TilePlane& plane : tilePlanes_) // tilemap chunk 同款失效（M9 批②）
+            for (TileChunk& c : plane.chunks)
                 for (uint32_t rid : c.rids) rm.Destroy(rid);
-        tileChunksByLayer_.clear();
+        tilePlanes_.clear();
         boundTilemap_ = nullptr;
         boundTilemapGen_ = ~0ull;
-        boundLayerCount_ = 0;
         lastSceneStamp_ = stamp;
     }
 
@@ -108,39 +107,119 @@ void SceneExtractor::Extract(ecs::Scene& s, const AtlasRegistry& atlas,
     }
 
     // ---- tilemap chunk 通道（M9 批②，ADR-021 D1；M12 批③ 逐层——ADR-027 D1/D4/
-    //      D12：路径 A chunk 烘焙精灵实例；编辑器/运行时经本提取器同路径。脏判定 =
-    //      逐层 chunkEpoch ≠ 消费侧已烘代数；重建 ≤4/帧、层数组序 + chunk 下标序
-    //      （确定性）；瓦 quad 中心锚定、cell/nativePx 缩放（D-②f）；层 order 参与
-    //      精确排序；未画哨兵 / 悬空瓦不建 renderable；disabled / unresolved 层不烘焙）
+    //      D12；M14 批②a chunk 平面——ADR-029 D6：普通层一层一平面，地形层每个
+    //      显示子层一平面；编辑器/运行时经本提取器同路径。脏判定 = 平面 chunkEpoch
+    //      ≠ 消费侧已烘代数；重建 ≤4/帧（全平面共享）、层数组序 → 子层序升序 +
+    //      chunk 下标序（确定性）；普通层瓦 quad 中心锚定 CellCenter，地形层
+    //      DisplayCellCenter（半格偏移）；未画哨兵 / 悬空瓦不建 renderable；
+    //      disabled / unresolved 层不烘焙）
     const ecs::TilemapData* tm = s.Tilemap();
     const uint64_t tmGen = s.TilemapGen();
-    const uint32_t layerCount = tm ? tm->LayerCount() : 0;
+    // 每帧平面描述（层数组序 → 子层序升序）：层 pointer/gen 或描述逐项（含数量）
+    // 不同 → 整体销毁重建；仅 order 变化不重建（逐 chunk order 比对触发单平面重烘）。
+    planeDescs_.clear();
+    if (tm) {
+        planeDescs_.reserve(tm->layers.size() + tm->TerrainPlaneCount());
+        for (uint32_t li = 0; li < tm->LayerCount(); ++li) {
+            const ecs::TilemapLayer& layer = tm->layers[li];
+            if (layer.kind == ecs::TilemapLayerKind::Terrain) {
+                uint32_t dcx = 0, dcy = 0;
+                tm->DisplayChunkCounts(layer, dcx, dcy);
+                for (int32_t k = 0; k < (int32_t)layer.displayLevels.size(); ++k) {
+                    // D-②-5：子层必须占独立 order（LIFO 空闲表下同级靠池序不可靠）
+                    const int16_t ord = (int16_t)std::clamp<int32_t>(
+                        (int32_t)layer.order + k, -32768, 32767);
+                    TilePlane d;
+                    d.layer = li;
+                    d.sub = k;
+                    d.chunksX = dcx;
+                    d.chunksY = dcy;
+                    d.order = ord;
+                    planeDescs_.push_back(std::move(d));
+                }
+            } else {
+                TilePlane d;
+                d.layer = li;
+                d.sub = -1;
+                d.chunksX = tm->chunksX;
+                d.chunksY = tm->chunksY;
+                d.order = layer.order;
+                planeDescs_.push_back(std::move(d));
+            }
+        }
+    }
     // review 2026-11-10（M9-b5-R1）：ResolveTilemap 失败只置逐层 resolved=false，不
     // bump Scene::TilemapGen——若只在「指针+gen 变化」时清理，旧 chunk rids 会继续画。
-    // 失效态（无图 / 未解析 / 层数变化）统一销毁；恢复解析时 chunkEpoch 代数已 bump，
-    // 自然全量重烘。层序变化走逐 chunk order 比对（不依赖内容代数）。
-    if (!tm || tm != boundTilemap_ || tmGen != boundTilemapGen_ ||
-        layerCount != boundLayerCount_) {
-        for (auto& chunkList : tileChunksByLayer_)
-            for (TileChunk& c : chunkList)
+    // 失效态（无图 / 未解析 / 平面数或尺寸变化）统一销毁；恢复解析时 chunkEpoch
+    // 代数已 bump，自然全量重烘。
+    bool planesSame = tm == boundTilemap_ && tmGen == boundTilemapGen_ &&
+                      planeDescs_.size() == tilePlanes_.size();
+    if (planesSame) {
+        for (size_t i = 0; i < planeDescs_.size(); ++i) {
+            const TilePlane& a = tilePlanes_[i];
+            const TilePlane& d = planeDescs_[i];
+            if (a.layer != d.layer || a.sub != d.sub || a.chunksX != d.chunksX ||
+                a.chunksY != d.chunksY) {
+                planesSame = false;
+                break;
+            }
+        }
+    }
+    if (!planesSame) {
+        for (TilePlane& plane : tilePlanes_)
+            for (TileChunk& c : plane.chunks)
                 for (uint32_t rid : c.rids) rm.Destroy(rid);
-        tileChunksByLayer_.clear();
+        tilePlanes_.clear();
         boundTilemap_ = tm;
         boundTilemapGen_ = tmGen;
-        boundLayerCount_ = layerCount;
+        for (TilePlane& d : planeDescs_) {
+            TilePlane p;
+            p.layer = d.layer;
+            p.sub = d.sub;
+            p.chunksX = d.chunksX;
+            p.chunksY = d.chunksY;
+            p.order = d.order;
+            tilePlanes_.push_back(std::move(p));
+        }
+    } else {
+        for (size_t i = 0; i < planeDescs_.size(); ++i)
+            tilePlanes_[i].order = planeDescs_[i].order;
     }
     lastChunkRebuilds_ = 0;
-    if (tm && layerCount > 0) {
-        if (tileChunksByLayer_.size() != layerCount) tileChunksByLayer_.resize(layerCount);
-        const uint32_t nch = tm->chunksX * tm->chunksY;
+    if (tm && !tilePlanes_.empty()) {
         const size_t cellCount = (size_t)tm->w * tm->h;
         uint32_t budget = kChunkRebuildBudget;
-        for (uint32_t li = 0; li < layerCount && budget > 0; ++li) {
-            const ecs::TilemapLayer& layer = tm->layers[li];
-            std::vector<TileChunk>& chunks = tileChunksByLayer_[li];
-            const bool usable =
-                layer.enabled && layer.resolved && nch > 0 && layer.tiles.size() == cellCount &&
-                layer.chunkEpoch.size() == (size_t)nch;
+        for (TilePlane& plane : tilePlanes_) {
+            if (budget == 0) break;
+            const ecs::TilemapLayer& layer = tm->layers[plane.layer];
+            const bool isTerrain = plane.sub >= 0;
+            const uint32_t sw = isTerrain ? tm->w + 1 : tm->w;
+            const uint32_t sh = isTerrain ? tm->h + 1 : tm->h;
+            const size_t nch = (size_t)plane.chunksX * plane.chunksY;
+            const std::vector<uint32_t>* src = nullptr;
+            const std::vector<uint32_t>* epochs = nullptr;
+            bool usable = layer.enabled && layer.resolved && nch > 0;
+            if (usable) {
+                if (isTerrain) {
+                    const uint32_t k = (uint32_t)plane.sub;
+                    usable = k < layer.displayLevels.size() &&
+                             layer.displayLevels[k].displayTiles.size() ==
+                                 (size_t)sw * sh &&
+                             layer.displayLevels[k].chunkEpoch.size() == nch;
+                    if (usable) {
+                        src = &layer.displayLevels[k].displayTiles;
+                        epochs = &layer.displayLevels[k].chunkEpoch;
+                    }
+                } else {
+                    usable = layer.tiles.size() == cellCount &&
+                             layer.chunkEpoch.size() == nch;
+                    if (usable) {
+                        src = &layer.tiles;
+                        epochs = &layer.chunkEpoch;
+                    }
+                }
+            }
+            std::vector<TileChunk>& chunks = plane.chunks;
             if (!usable) {
                 for (TileChunk& c : chunks)
                     for (uint32_t rid : c.rids) rm.Destroy(rid);
@@ -155,19 +234,18 @@ void SceneExtractor::Extract(ecs::Scene& s, const AtlasRegistry& atlas,
             }
             for (uint32_t ci = 0; ci < nch && budget > 0; ++ci) {
                 TileChunk& c = chunks[ci];
-                if (c.epoch != 0 && c.epoch == layer.chunkEpoch[ci] &&
-                    c.order == layer.order)
+                if (c.epoch != 0 && c.epoch == (*epochs)[ci] && c.order == plane.order)
                     continue;
                 for (uint32_t rid : c.rids) rm.Destroy(rid);
                 c.rids.clear();
-                const uint32_t x0 = (ci % tm->chunksX) * ecs::kTilemapChunk;
-                const uint32_t y0 = (ci / tm->chunksX) * ecs::kTilemapChunk;
-                const uint32_t x1 = std::min(x0 + ecs::kTilemapChunk, tm->w);
-                const uint32_t y1 = std::min(y0 + ecs::kTilemapChunk, tm->h);
+                const uint32_t x0 = (ci % plane.chunksX) * ecs::kTilemapChunk;
+                const uint32_t y0 = (ci / plane.chunksX) * ecs::kTilemapChunk;
+                const uint32_t x1 = std::min(x0 + ecs::kTilemapChunk, sw);
+                const uint32_t y1 = std::min(y0 + ecs::kTilemapChunk, sh);
                 for (uint32_t y = y0; y < y1; ++y) {
                     for (uint32_t x = x0; x < x1; ++x) {
-                        const uint32_t tile = layer.tiles[(size_t)y * tm->w + x];
-                        // 哨兵 = 未画；越域防御：resolved 蕴含 tiles 值 < tileset 数
+                        const uint32_t tile = (*src)[(size_t)y * sw + x];
+                        // 哨兵 = 未画；越域防御：resolved 蕴含瓦值 < tileset 数
                         //（ResolveTilemap 二级校验），手工构造/陈旧缓存的坏值在此跳过
                         if (tile == ecs::kNoTile || tile >= layer.tileSpriteIds.size())
                             continue;
@@ -178,13 +256,16 @@ void SceneExtractor::Extract(ecs::Scene& s, const AtlasRegistry& atlas,
                             {.spriteId = spriteId,
                              .colorBits = 0xFFFFFFFFu,
                              .sortingLayer = 0,
-                             .order = layer.order,
+                             .order = plane.order,
                              .blend = (uint8_t)BlendKind::Alpha,
                              .filter = (uint8_t)FilterKind::Linear,
                              .flags = 0});
                         float px, py;
-                        tm->CellCenter((int32_t)x, (int32_t)y, px, py);
-                        rm.SetAll(rid, spriteId, 0xFFFFFFFFu, 0, layer.order,
+                        if (isTerrain)
+                            tm->DisplayCellCenter((int32_t)x, (int32_t)y, px, py);
+                        else
+                            tm->CellCenter((int32_t)x, (int32_t)y, px, py);
+                        rm.SetAll(rid, spriteId, 0xFFFFFFFFu, 0, plane.order,
                                   Vec2{px, py}, 0.0f,
                                   Vec2{(float)tm->cell / spr.widthPx,
                                        (float)tm->cell / spr.heightPx},
@@ -193,8 +274,8 @@ void SceneExtractor::Extract(ecs::Scene& s, const AtlasRegistry& atlas,
                         c.rids.push_back(rid);
                     }
                 }
-                c.epoch = layer.chunkEpoch[ci];
-                c.order = layer.order;
+                c.epoch = (*epochs)[ci];
+                c.order = plane.order;
                 ++lastChunkRebuilds_;
                 --budget;
             }

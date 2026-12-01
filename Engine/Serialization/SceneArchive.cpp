@@ -397,10 +397,32 @@ std::string SceneArchive::Save(Scene& scene) {
             l["order"] = (int)layer.order;
             l["collision"] = layer.collision;
             l["enabled"] = layer.enabled;
-            l["tiles"] = TilemapCodec::Encode(layer.tiles);
+            // M14 批②a（ADR-029 D3）：地形层写 kind + terrains，不写 tiles；
+            // 普通层键集逐字不变（增量键缺省不写纪律）
+            if (layer.kind == ecs::TilemapLayerKind::Terrain) {
+                l["kind"] = "terrain";
+                l["terrains"] = TilemapCodec::Encode(layer.terrains);
+            } else {
+                l["tiles"] = TilemapCodec::Encode(layer.tiles);
+            }
             layers.push_back(std::move(l));
         }
         seg["layers"] = std::move(layers);
+        // M14 批②b（ADR-029 D11 / D-②-2）：阻挡层仅手绘位入档（u32 RLE 0/1 窄化，
+        // 解码 maxVal = 1）；全零（无手绘位）不写键 = 旧档键集逐字不变
+        const size_t nCells = (size_t)tm->w * tm->h;
+        bool hasHand = false;
+        for (size_t i = 0; i < tm->blocked.size() && i < nCells; ++i)
+            if (tm->blocked[i] & ecs::kBlockHand) {
+                hasHand = true;
+                break;
+            }
+        if (hasHand) {
+            std::vector<uint32_t> hand(nCells, 0);
+            for (size_t i = 0; i < nCells; ++i)
+                hand[i] = (tm->blocked[i] & ecs::kBlockHand) ? 1u : 0u;
+            seg["blocked"] = TilemapCodec::Encode(hand);
+        }
         doc["tilemap"] = std::move(seg);
     }
     return doc.dump();
@@ -493,9 +515,12 @@ ecs::Entity SceneArchive::LoadEntityTree(Scene& scene, const std::string& jsonTe
 
 namespace {
 
-/// tilemap 段解析+校验（ADR-021 S2 → M12 批③ / ADR-027 S2 v3）。结构校验级：
-/// 字段齐全/类型/维度钳/RLE 长度/层 id 非零互异/name 非空唯一/order int16/tileset
-/// 非零 hex；值域 < tileset.tiles 数的第二级在解析期（ResolveTilemap，逐层降级）。
+/// tilemap 段解析+校验（ADR-021 S2 → M12 批③ / ADR-027 S2 v3；M14 批②a kind 二分；
+/// M14 批②b 阻挡层 "blocked"）。
+/// 结构校验级：字段齐全/类型/维度钳/RLE 长度/层 id 非零互异/name 非空唯一/order
+/// int16/tileset 非零 hex/kind 值域（缺省 = tiles）/两 kind 格数组互斥（地形层须有
+/// terrains 且不得有 tiles，普通层反之）；值域 < tileset.tiles 数的第二级在解析期
+///（ResolveTilemap，逐层降级；地形 id 定义域同链）。
 /// 失败已告警。ParseSceneDoc 预检 / Apply / Staged::Parse 共用单源。
 bool ParseTilemapSeg(const Json& seg, TilemapData& out) {
     if (!seg.is_object()) {
@@ -607,19 +632,88 @@ bool ParseTilemapSeg(const Json& seg, TilemapData& out) {
         }
         layer.collision = l.at("collision").get<bool>();
         layer.enabled = l.at("enabled").get<bool>();
-        if (!l.contains("tiles") || !l.at("tiles").is_string()) {
-            LEMON_WARN("scene tilemap: layers[%zu] tiles RLE missing or not string", i);
-            return false;
+        // M14 批②a（ADR-029 D3）：kind 缺省 / "tiles" = 普通层；"terrain" = 地形层；
+        // 其他值拒载。两 kind 格数组互斥（地形层不得有 tiles、普通层不得有 terrains）。
+        if (l.contains("kind")) {
+            if (!l.at("kind").is_string()) {
+                LEMON_WARN("scene tilemap: layers[%zu] kind invalid", i);
+                return false;
+            }
+            const std::string kind = l.at("kind").get<std::string>();
+            if (kind == "terrain") {
+                layer.kind = TilemapLayerKind::Terrain;
+            } else if (kind != "tiles") {
+                LEMON_WARN("scene tilemap: layers[%zu] kind invalid", i);
+                return false;
+            }
         }
-        if (!TilemapCodec::Decode(l.at("tiles").get<std::string>(), (size_t)w * h,
-                                  UINT32_MAX, layer.tiles)) {
-            LEMON_WARN("scene tilemap: layers[%zu] tiles RLE invalid (len != %ux%u or bad "
-                       "run)",
-                       i, w, h);
-            return false;
+        if (layer.kind == TilemapLayerKind::Terrain) {
+            if (l.contains("tiles")) {
+                LEMON_WARN("scene tilemap: layers[%zu] terrain layer must not have tiles",
+                           i);
+                return false;
+            }
+            if (!l.contains("terrains") || !l.at("terrains").is_string()) {
+                LEMON_WARN("scene tilemap: layers[%zu] terrains RLE missing or not string",
+                           i);
+                return false;
+            }
+            if (!TilemapCodec::Decode(l.at("terrains").get<std::string>(), (size_t)w * h,
+                                      UINT32_MAX, layer.terrains)) {
+                LEMON_WARN(
+                    "scene tilemap: layers[%zu] terrains RLE invalid (len != %ux%u or bad "
+                    "run)",
+                    i, w, h);
+                return false;
+            }
+        } else {
+            if (l.contains("terrains")) {
+                LEMON_WARN("scene tilemap: layers[%zu] tiles layer must not have terrains",
+                           i);
+                return false;
+            }
+            if (!l.contains("tiles") || !l.at("tiles").is_string()) {
+                LEMON_WARN("scene tilemap: layers[%zu] tiles RLE missing or not string", i);
+                return false;
+            }
+            if (!TilemapCodec::Decode(l.at("tiles").get<std::string>(), (size_t)w * h,
+                                      UINT32_MAX, layer.tiles)) {
+                LEMON_WARN(
+                    "scene tilemap: layers[%zu] tiles RLE invalid (len != %ux%u or bad "
+                    "run)",
+                    i, w, h);
+                return false;
+            }
         }
         if (layer.id > maxId) maxId = layer.id;
         parsed.layers.push_back(std::move(layer));
+    }
+    // M14 批②b（ADR-029 D11 / D-②-2）：tilemap 级阻挡层 "blocked" = 仅手绘位
+    //（u32 RLE 0/1 窄化；缺省键 = 无手绘位 = 保持空；解码全零同空）
+    if (seg.contains("blocked")) {
+        if (!seg.at("blocked").is_string()) {
+            LEMON_WARN("scene tilemap: blocked RLE missing or not string");
+            return false;
+        }
+        std::vector<uint32_t> tmp;
+        if (!TilemapCodec::Decode(seg.at("blocked").get<std::string>(), (size_t)w * h, 1,
+                                  tmp)) {
+            LEMON_WARN(
+                "scene tilemap: blocked RLE invalid (len != %ux%u or value > 1 or bad run)",
+                w, h);
+            return false;
+        }
+        bool any = false;
+        for (uint32_t v : tmp)
+            if (v != 0) {
+                any = true;
+                break;
+            }
+        if (any) {
+            parsed.blocked.assign((size_t)w * h, 0);
+            for (size_t i = 0; i < tmp.size(); ++i)
+                if (tmp[i] == 1) parsed.blocked[i] |= ecs::kBlockHand;
+        }
     }
     // D2：nextLayerId = max(id)+1（只增不复用；id 耗尽理论不可达 = 新层发号返回 0）
     parsed.nextLayerId = maxId == UINT32_MAX ? UINT32_MAX : maxId + 1;

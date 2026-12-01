@@ -12,7 +12,8 @@
 // group 无符号 / empty 值域 < tiles 数 / maskToTile 恰 256 项且值域 < tiles 数 /
 // 表值与 47 类等价类规则一致且指向 autotile 组瓦（批③，ADR-021 S1）/
 // sheet sprite 恰 16 位 hex 非零 / sheet 与 tiles sprite 一致 /
-// terrain id ≥ 1 且集内唯一 / terrain tiles 恰 16 项且值域 < tiles 数（M14 批①）。
+// terrain id ≥ 1 且集内唯一 / terrain level 集内唯一（M14 批②a）/ terrain tiles
+// 恰 16 项且值域 < tiles 数（M14 批①）。
 // 场景 tiles 值域 < tiles 数的第二级校验随批② 解析期（批① D-①b 分级）。
 #pragma once
 

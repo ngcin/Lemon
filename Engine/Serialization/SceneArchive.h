@@ -9,6 +9,10 @@
 // layers:[{id,name,tileset,order,collision,enabled,tiles}]}}；v2 单层段迁移为
 // {id:1,name:"Ground",order:-32768,collision:true,enabled:true}（画面与碰撞不变）。
 // layers 为空等价于无 tilemap。迁移链逐级（v1→v2→v3；v1→v3 直通）。
+// M14 批②a（ADR-029 D3）：地形层写 "kind":"terrain" + "terrains"（u32 RLE），
+// 不写 "tiles"；普通层不写 "kind"/"terrains"（键集与 v3 逐字不变，schema 仍 3）。
+// M14 批②b（ADR-029 D11）：tilemap 级增 "blocked"（u32 RLE 0/1，仅手绘位；
+// 无手绘位不写键；解码全零保持空）。
 // 格式：{"schemaVersion":3, "name":"...", "entities":[{"components":{…},
 //   "scripts":[{"guid":…,"class":"…","fields":{…}}]}]}
 //   * 组件按注册表 name 匹配；未知组件名 = 新版档旧引擎 → 跳过并告警（前向兼容）；
