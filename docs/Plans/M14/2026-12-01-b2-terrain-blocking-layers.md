@@ -1,6 +1,6 @@
 # M14 批② —— 引擎数据面：地形层（②a）+ 阻挡层（②b）
 
-Status: **✅ 机器面 2026-12-02**（2026-12-01 开工；[收口 DevLog](../../DevLog/2026-12-02-m14-b2-terrain-blocking-layers.md)：单测 **37,202（+155）** / script-tests 2,159 / `--smoke-tilemap` 13 → 17 项 / vtable 62 → 64 / **l2 rc=0**（回归 full 54/54 · bench 全过 · 金回放四档 4/4）/ bench-tilemap-layers 与 bench-combat-50k 同会话 A/B 零回退；≈ 2.5k 改动行（超 2k 上限，超出全在测试与夹具）；已拷回主树；**已提交 `d584554` / `8503805` / `7ce7ebc`（代码三笔，2026-12-02 用户「提交吧」）+ docs 随后一笔**。开工记录：用户开工令「批②开工，你负责分配和审核，执行：deepseek-implementer」；开工 check-in 三问未获答复 → **§5 裁决点全部按主会话推荐先行、收口时一并追认**（M13 批② / M15 批⑯ 先例），批文件内逐条标「推荐、待追认」，不当成已拍板）。执行 = **独立 worktree `build/worktrees/m14-b2`**（detached @ `8e7b21f` = main HEAD；主树在途 M9 S8 未提交改动不混入，批① 先例）+ 主会话两段任务书（TB-②a → TB-②b，串行）+ `deepseek-implementer`，主会话逐行审核；提交单元 (a)–(d) 见 §8。范围与判据 = [M14.md §2 批②](./M14.md)；设计基准 = [ADR-029](../../ADR/ADR-029-Dual-Grid-Terrain-Layers-And-Sheet-Tilesets.md) D1–D6 / D10 / D11 + [双网格 spike §2](../../Reports/2026-11-28-dual-grid-spike.md) 第 2–5 条（派生规则原样落地）。
+Status: **✅ 机器面 2026-12-02**（2026-12-01 开工；[收口 DevLog](../../DevLog/2026-12-02-m14-b2-terrain-blocking-layers.md)：单测 **37,202（+155）** / script-tests 2,159 / `--smoke-tilemap` 13 → 17 项 / vtable 62 → 64 / **l2 rc=0**（回归 full 54/54 · bench 全过 · 金回放四档 4/4）/ bench-tilemap-layers 与 bench-combat-50k 同会话 A/B 零回退；≈ 2.5k 改动行（超 2k 上限，超出全在测试与夹具）；已拷回主树；**已提交 `d584554` / `8503805` / `7ce7ebc`（代码三笔，2026-12-02 用户「提交吧」）+ docs 随后一笔**。开工记录：用户开工令「批②开工，你负责分配和审核，执行：deepseek-implementer」；开工 check-in 三问未获答复 → §5 裁决点按主会话推荐先行（M13 批② / M15 批⑯ 先例）→ **D-②-1..12 已追认 2026-12-02（零翻案，[追认 DevLog](../../DevLog/2026-12-02-m14-b2-ratify.md)）**）。执行 = **独立 worktree `build/worktrees/m14-b2`**（detached @ `8e7b21f` = main HEAD；主树在途 M9 S8 未提交改动不混入，批① 先例）+ 主会话两段任务书（TB-②a → TB-②b，串行）+ `deepseek-implementer`，主会话逐行审核；提交单元 (a)–(d) 见 §8。范围与判据 = [M14.md §2 批②](./M14.md)；设计基准 = [ADR-029](../../ADR/ADR-029-Dual-Grid-Terrain-Layers-And-Sheet-Tilesets.md) D1–D6 / D10 / D11 + [双网格 spike §2](../../Reports/2026-11-28-dual-grid-spike.md) 第 2–5 条（派生规则原样落地）。
 
 ## 1. 目标与范围
 
@@ -206,7 +206,7 @@ int32_t (*tilemapSetBlocked)(const int32_t* cells, int32_t count, int32_t set); 
 
 **冒烟扩展 B**（15 → 17 项）：夹具 `"blocked"` 键置 (20,18) 一格；`blockedHandWalk` = 编辑态 `WalkableAt(20,18)==false ∧ collisionActive`；`blockedPlayMerge` = Play 态同判 + `nav.walkable` 同步（既有 f71 首建后取）。
 
-## 5. 裁决点（**全部 = 主会话推荐、待用户追认**；开工 check-in 未获答复，按推荐先行）
+## 5. 裁决点（**D-②-1..12 已追认 2026-12-02（零翻案，[追认 DevLog](../../DevLog/2026-12-02-m14-b2-ratify.md)）**；开工 check-in 未获答复 → 按推荐先行 → 用户事后追认）
 
 | 编号 | 决策 | 推荐 | 备选与代价 |
 |---|---|---|---|
