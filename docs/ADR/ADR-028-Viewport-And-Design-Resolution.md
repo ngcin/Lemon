@@ -126,6 +126,8 @@
 ## 实施注记
 
 - 待批①–③ 落地后按批补：ProjectFile/FitViewport/运行时/编辑器/向导模板/文档 Manual 的落地注与门禁数字。
+- **批①（2026-12-01）**：D1–D6 / S1–S3 落地（`ViewportFit` / `ProjectFile.viewport` / 运行时 letterbox / `--smoke-viewport` 运行时步）。
+- **批②（2026-12-01）**：D7 编辑器面落地——`EditorContext::ProjectViewport()`（OpenProjectPipeline 装载）+ GameView `Project (W×H)` 项/画布比/半高 + SceneView 参考半高 + gameUi dp + 编辑器 `--smoke-viewport`（960×720 夹具五项探针）。**D7「无配置默认 `Free`（旧行为）」括注订正**：代码事实（`GameViewPanel::aspectIdx_ = 1`，M4.7 起默认 16:9）与本 ADR「老项目零变化」不变量 / 批② 出口「既有编辑器冒烟无漂移」冲突，开工 check-in（2026-12-01）拍板——**无配置保持 16:9 旧默认**，有配置默认 `Project (W×H)`；本批按此实施。
 - 关联实施批：[批① 数据+运行时](../Plans/M13/M13.md) · [批② 编辑器](../Plans/M13/M13.md) · [批③ 向导/模板/文档/收口](../Plans/M13/M13.md)。
 ## 附录（2026-12-01 追记，原文不改——[ADR-031](./ADR-031-Editor-Menu-Architecture-And-Command-Table.md) D10 落位修订）
 
