@@ -1,0 +1,281 @@
+/* skilltree.rcss — 技能树静态原型（Game UI · 静态视觉批①；零引擎改动）
+ *
+ * 分层：本文件 = L2 组件（配色/尺寸/状态），屏幕几何（树容器原点/画布）在
+ *      skilltree.rml 的内联 <style>。图标 = skilltree.png 单图集，<img rect>
+ *      切片 + image-color 着色（引擎贴图桥原生能力，零新机制）。
+ *
+ * 状态即 class：.n-red/.n-dim/.n-teal/.n-green/.n-purple/.n-blue/.n-pink/
+ *      .n-gold/.n-white + .selected。批②接 C# 时只推 SetClass/SetText。
+ */
+
+body {
+    /* 本屏色板（token 前缀 st-，避免与 uikit.rcss 的 c-* 撞车） */
+    --st-bg:        #14100d;
+    --st-ink:       #f0e6d6;
+    --st-gold:      #e8b458;
+    --st-gold-dim:  #8a6a32;
+    --st-line:      #7a5a32;
+    --st-red:       #d95a4e;
+    --st-teal:      #58d6a8;
+    --st-green:     #7ae08a;
+    --st-purple:    #a48ce8;
+    --st-blue:      #7fb0ff;
+    --st-pink:      #f08aa8;
+
+    background: var(--st-bg);
+    color: var(--st-ink);
+}
+
+#backdrop {
+    position: absolute;
+    left: 0; top: 0;
+    width: 100%; height: 100%;
+    background: #1a1310;
+    pointer-events: none;
+}
+
+/* ---------------------------------------------------------------- 顶部资源 -- */
+
+#currencies {
+    position: absolute;
+    left: 26dp; top: 16dp;
+    display: flex;
+}
+.chip {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    width: 100dp;
+    height: 36dp;
+    margin-right: 12dp;
+    background: #1c1410;
+    border: 2dp var(--st-gold-dim);
+    border-radius: 6dp;
+}
+.chip.wide { width: 126dp; }
+.chip-ico  { width: 20dp; height: 20dp; margin-left: 10dp; margin-right: 8dp; }
+.chip-num  { font-size: 18dp; color: #f5ecdd; }
+
+/* 图标着色（单张白色图集，按语义 tint） */
+.ico-gold      { image-color: #e8b458; }
+.ico-gold-dim  { image-color: #8a6a32; }
+.ico-purple    { image-color: #a48ce8; }
+.ico-red       { image-color: #d95a4e; }
+.ico-teal      { image-color: #58d6a8; }
+.ico-green     { image-color: #7ae08a; }
+.ico-blue      { image-color: #7fb0ff; }
+.ico-pink      { image-color: #f08aa8; }
+.ico-white     { image-color: #dfe6ee; }
+.ico-dim       { image-color: #7a6a5a; }
+
+/* ---------------------------------------------------------------- 左侧分类 -- */
+
+#menu {
+    position: absolute;
+    left: 26dp; top: 104dp;
+    width: 210dp;
+}
+.menu-row {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    width: 210dp;
+    height: 42dp;
+    margin-bottom: 14dp;
+    padding-left: 12dp;
+    background: #1b1410;
+    border: 2dp #4a3a2e;
+    border-radius: 5dp;
+    color: #8a7a6a;
+    transition: border-color 0.12s quadratic-out, background-color 0.12s quadratic-out;
+}
+.menu-row:hover { border-color: #b98a4a; background: #241a13; }
+.menu-row.active {
+    border-color: #9a7bd6;
+    background: #221a2e;
+    color: #e6d9ff;
+}
+.menu-row.hot {
+    border-color: #b98a4a;
+    background: #241a12;
+    color: #f0d8a8;
+}
+.menu-ico  { width: 18dp; height: 18dp; margin-right: 10dp; }
+.menu-coin { width: 17dp; height: 17dp; margin-right: 8dp; }
+.menu-label { font-size: 15dp; }
+.menu-price { font-size: 15dp; color: #c9b48f; }
+.menu-row.locked .menu-ico { opacity: 0.55; }
+
+/* ---------------------------------------------------------------- 详情卡 -- */
+
+#detail {
+    position: absolute;
+    right: 26dp;
+    top: 76dp;
+    width: 300dp;
+    height: 120dp;
+    box-sizing: border-box;
+    background: #2a1d15;
+    border: 2dp #d8a94e;
+    border-radius: 6dp;
+}
+.d-title {
+    position: absolute;
+    left: 0; top: 12dp;
+    width: 296dp;
+    text-align: center;
+    font-size: 16dp;
+    color: #f0d8a8;
+}
+.d-value {
+    position: absolute;
+    left: 0; top: 40dp;
+    width: 296dp;
+    text-align: center;
+    font-size: 17dp;
+}
+.v-cur   { color: #e8e8e8; }
+.v-arrow { color: #8a7a6a; margin-left: 8dp; margin-right: 8dp; }
+.v-next  { color: #6fe08a; }
+.d-split {
+    position: absolute;
+    left: 0; top: 78dp;
+    width: 296dp;
+    height: 38dp;
+    box-sizing: border-box;
+    border-top: 1dp var(--st-line);
+    display: flex;
+}
+.d-cell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 50%;
+    height: 37dp;
+    font-size: 16dp;
+    color: #e8dcc8;
+}
+.d-count { border-left: 1dp var(--st-line); }
+.d-coin  { width: 18dp; height: 18dp; margin-right: 6dp; }
+
+/* ---------------------------------------------------------------- 技能树 -- */
+
+#tree { position: absolute; }
+#edges, #nodes {
+    position: absolute;
+    left: 0; top: 0;
+    width: 100%; height: 100%;
+}
+#edges { pointer-events: none; }
+
+/* 连线：绝对定位细条 + rotate（transform-origin 左中 = 起点锚在节点中心） */
+.edge {
+    position: absolute;
+    height: 2dp;
+    border-radius: 1dp;
+    transform-origin: 0 50%;
+}
+.e-fire   { background: #b85a50; }
+.e-dim    { background: #54402e; }
+.e-gold   { background: #c49a52; }
+.e-teal   { background: #4a9f86; }
+.e-purple { background: #6f63b0; }
+.e-blue   { background: #6a8fc9; }
+.e-white  { background: #c8d2dc; }
+.e-green  { background: #66a86e; }
+
+.node {
+    position: absolute;
+    box-sizing: border-box;
+    width: 46dp;
+    height: 46dp;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #120e0c;
+    border: 2dp #4a3a2e;
+    border-radius: 8dp;
+    cursor: pointer;
+    transition: border-color 0.12s quadratic-out, background-color 0.12s quadratic-out;
+}
+.node.round { border-radius: 23dp; }
+.node.oct   { border-radius: 14dp; }
+.node.key {
+    width: 54dp;
+    height: 54dp;
+    border-width: 3dp;
+    border-radius: 27dp;
+    background: #0f1a16;
+}
+.node.hub {
+    width: 58dp;
+    height: 58dp;
+    border-radius: 12dp;
+    background: #121a26;
+}
+
+.node .icon { width: 26dp; height: 26dp; }
+.node.key .icon { width: 32dp; height: 32dp; }
+.node.hub .icon { width: 34dp; height: 34dp; }
+
+/* 状态色：边框 + 图标 tint（白图集 → image-color） */
+.node.n-red    { border-color: #c9494f; }
+.node.n-red    .icon { image-color: #e0655d; }
+.node.n-dim    { border-color: #8c3a36; opacity: 0.72; }
+.node.n-dim    .icon { image-color: #8c4a44; }
+.node.n-teal   { border-color: #54d6a8; }
+.node.n-teal   .icon { image-color: #6ff0c0; }
+.node.n-green  { border-color: #62d97a; }
+.node.n-green  .icon { image-color: #7ae08a; }
+.node.n-purple { border-color: #8b7ad0; }
+.node.n-purple .icon { image-color: #a99bf0; }
+.node.n-blue   { border-color: #6aa8ff; }
+.node.n-blue   .icon { image-color: #8ec2ff; }
+.node.n-pink   { border-color: #e07a9a; }
+.node.n-pink   .icon { image-color: #ff9ab6; }
+.node.n-gold   { border-color: #d8a94e; }
+.node.n-gold   .icon { image-color: #f0c46a; }
+.node.n-white  { border-color: #cfd6e0; }
+.node.n-white  .icon { image-color: #e8eef5; }
+
+.node:hover {
+    border-color: #ffd45e;
+    background: #241a14;
+}
+.node:hover .icon { image-color: #ffe9b0; }
+.node.selected {
+    border-color: #ffd45e;
+}
+.node.selected .icon { image-color: #9ef0b4; }
+
+/* 选中环（节点衬底的兄弟元素——不参与节点 flex） */
+.ring {
+    position: absolute;
+    width: 56dp;
+    height: 56dp;
+    box-sizing: border-box;
+    border: 2dp #ffd45e;
+    border-radius: 28dp;
+    animation: ringpulse 1.8s infinite;
+    pointer-events: none;
+}
+.ring2 {
+    width: 64dp;
+    border-radius: 32dp;
+    height: 64dp;
+    border-width: 1dp;
+    opacity: 0.22;
+}
+.cursor {
+    position: absolute;
+    width: 20dp;
+    height: 20dp;
+    image-color: #ffd45e;
+    pointer-events: none;
+}
+
+@keyframes ringpulse {
+    0%   { opacity: 1; }
+    50%  { opacity: 0.35; }
+    100% { opacity: 1; }
+}

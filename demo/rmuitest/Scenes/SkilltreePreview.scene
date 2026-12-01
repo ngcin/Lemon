@@ -1,0 +1,34 @@
+{
+  "entities": [
+    {
+      "components": {
+        "Meta": {
+          "guid": 11329352080225256457,
+          "layer": 0,
+          "prefabId": 0,
+          "tag": "UI_Skilltree",
+          "team": 0
+        },
+        "Transform2D": {
+          "pos": [
+            0.0,
+            0.0
+          ],
+          "rot": 0.0,
+          "scale": [
+            1.0,
+            1.0
+          ]
+        },
+        "UIDocument": {
+          "modal": 0,
+          "reserved": 0,
+          "showOnStart": 1,
+          "sourceAssetGuid": 9103797948311928848
+        }
+      }
+    }
+  ],
+  "name": "SkilltreePreview",
+  "schemaVersion": 2
+}
