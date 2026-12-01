@@ -127,3 +127,6 @@
 
 - 待批①–③ 落地后按批补：ProjectFile/FitViewport/运行时/编辑器/向导模板/文档 Manual 的落地注与门禁数字。
 - 关联实施批：[批① 数据+运行时](../Plans/M13/M13.md) · [批② 编辑器](../Plans/M13/M13.md) · [批③ 向导/模板/文档/收口](../Plans/M13/M13.md)。
+## 附录（2026-12-01 追记，原文不改——[ADR-031](./ADR-031-Editor-Menu-Architecture-And-Command-Table.md) D10 落位修订）
+
+D9「项目设置 UI 单独立下一批」的菜单落位自此修订：原写法「File → 项目设置弹窗」→ **「项目 → 项目设置…」**（ADR-031 D1 新增「项目」顶层的直接后果）。菜单项已随 M15 批⑮ 建出并置灰；设置对话框本体仍依本 ADR D9 另立批，依赖 M13 批①（`project.lemon` 读写面 + `viewport` 字段）。

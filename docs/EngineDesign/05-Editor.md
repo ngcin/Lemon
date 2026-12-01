@@ -30,6 +30,8 @@ struct IEditorPanel {
 // PanelRegistry：反射注册，编辑器启动扫描注册表构建菜单/默认布局
 ```
 
+> **2026-12-01 修订（[ADR-031](../ADR/ADR-031-Editor-Menu-Architecture-And-Command-Table.md)，M15 批⑮）**：上行「扫描注册表构建菜单」自此改为**命令表驱动**——菜单与快捷键的单一真源 = `Editor/App/CommandTable.{h,cpp}`（稳定 ID + 文案键 + 图标 + chord + 闸门类别；运行时接线 `EditorCommands.cpp`），ImGui 仍是唯一渲染器（菜单树是数据；将来系统菜单栏只是多一个渲染端，ADR-031 D9 插槽）。主菜单 = 七顶层（文件/编辑/资源/实体/**项目**/窗口/帮助）；窗口菜单由面板注册表的**「组」属性**（`IEditorPanel::Group() → Core/Tool`）驱动分组渲染，不手写顺序。面板清单与职责本表不变——变化只在菜单信息架构与命令接线。
+
 v1 面板清单：
 
 | 面板 | 职责 | 来源/说明 |
