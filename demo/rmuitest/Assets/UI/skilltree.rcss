@@ -1,11 +1,17 @@
-/* skilltree.rcss — 技能树静态原型（Game UI · 静态视觉批①；零引擎改动）
+/* skilltree.rcss — 技能树交互原型（M9 S8 · Game UI）
  *
  * 分层：本文件 = L2 组件（配色/尺寸/状态），屏幕几何（树容器原点/画布）在
  *      skilltree.rml 的内联 <style>。图标 = skilltree.png 单图集，<img rect>
  *      切片 + image-color 着色（引擎贴图桥原生能力，零新机制）。
  *
- * 状态即 class：.n-red/.n-dim/.n-teal/.n-green/.n-purple/.n-blue/.n-pink/
- *      .n-gold/.n-white + .selected。批②接 C# 时只推 SetClass/SetText。
+ * 状态 = 单 class（state-hidden / state-inactive / state-active / state-maxed）
+ *      + 附加 selected / affordable；批② C# 只推 SetClass/SetText。
+ *
+ * 后端已知限制（S7 实测，勿踩）：
+ *   - 无 CompileShader：渐变/滤镜不渲染；box-shadow 白块 → 纯色 + 边框。
+ *   - border 简写只吃 `<width> <color>`（写 solid 会 Pending substitution）。
+ *   - border-radius 用 dp 长度（百分比解析报错）。
+ *   - transition 用秒 + RmlUi 曲线名（quadratic-out），不吃 ms/ease-out。
  */
 
 body {
@@ -155,8 +161,47 @@ body {
     font-size: 16dp;
     color: #e8dcc8;
 }
-.d-count { border-left: 1dp var(--st-line); }
+.d-count {
+    flex-direction: column;
+    border-left: 1dp var(--st-line);
+}
+.d-count span {
+    display: block;
+    width: 100%;
+    text-align: center;
+    line-height: 16dp;
+}
+#d-rank  { font-size: 14dp; color: #e8dcc8; }
+#d-state { font-size: 12dp; color: #c9b48f; }
+#d-state.bad  { color: #e06555; }
+#d-state.good { color: #6fe08a; }
+#d-cost-cell.bad { color: #e06555; }
 .d-coin  { width: 18dp; height: 18dp; margin-right: 6dp; }
+
+/* ---------------------------------------------------------------- Toast -- */
+
+#toast {
+    position: absolute;
+    left: 440dp; top: 62dp;
+    width: 400dp;
+    height: 30dp;
+    display: none;
+    text-align: center;
+    font-size: 14dp;
+    color: #f0d8a8;
+    background: #2a1d15;
+    border: 1dp var(--st-gold-dim);
+    border-radius: 4dp;
+}
+#toast.show { display: block; }
+#toast.bad {
+    border-color: #a8564e;
+    color: #e06555;
+}
+#toast-text {
+    display: block;
+    padding-top: 6dp;
+}
 
 /* ---------------------------------------------------------------- 技能树 -- */
 
@@ -184,6 +229,10 @@ body {
 .e-white  { background: #c8d2dc; }
 .e-green  { background: #66a86e; }
 
+.edge.state-hidden { display: none; }
+.edge.state-dim    { background: #5a4a3c; }
+/* state-active：保留学校色（无覆盖规则） */
+
 .node {
     position: absolute;
     box-sizing: border-box;
@@ -196,7 +245,8 @@ body {
     border: 2dp #4a3a2e;
     border-radius: 8dp;
     cursor: pointer;
-    transition: border-color 0.12s quadratic-out, background-color 0.12s quadratic-out;
+    transition: border-color 0.12s quadratic-out, background-color 0.12s quadratic-out,
+                transform 0.08s quadratic-out;
 }
 .node.round { border-radius: 23dp; }
 .node.oct   { border-radius: 14dp; }
@@ -214,15 +264,13 @@ body {
     background: #121a26;
 }
 
-.node .icon { width: 26dp; height: 26dp; }
+.node .icon { width: 26dp; height: 26dp; cursor: pointer; }
 .node.key .icon { width: 32dp; height: 32dp; }
 .node.hub .icon { width: 34dp; height: 34dp; }
 
 /* 状态色：边框 + 图标 tint（白图集 → image-color） */
 .node.n-red    { border-color: #c9494f; }
 .node.n-red    .icon { image-color: #e0655d; }
-.node.n-dim    { border-color: #8c3a36; opacity: 0.72; }
-.node.n-dim    .icon { image-color: #8c4a44; }
 .node.n-teal   { border-color: #54d6a8; }
 .node.n-teal   .icon { image-color: #6ff0c0; }
 .node.n-green  { border-color: #62d97a; }
@@ -238,41 +286,82 @@ body {
 .node.n-white  { border-color: #cfd6e0; }
 .node.n-white  .icon { image-color: #e8eef5; }
 
+/* 四态（放在学校色之后：同特异度靠后胜） */
+.node.state-hidden { display: none; }
+.node.state-inactive {
+    border-color: #5a5248;
+    background: #14110e;
+}
+.node.state-inactive .icon { image-color: #6f665c; }
+.node.state-inactive.affordable { border-color: #8a7a68; }
+.node.state-active { border-width: 3dp; }
+.node.key.state-active { border-width: 4dp; }
+.node.state-maxed {
+    border-color: #ffd45e;
+    border-width: 3dp;
+}
+.node.key.state-maxed { border-width: 4dp; }
+
 .node:hover {
     border-color: #ffd45e;
     background: #241a14;
 }
 .node:hover .icon { image-color: #ffe9b0; }
-.node.selected {
+.node:active {
     border-color: #ffd45e;
+    background: #2a1d16;
+    transform: scale(0.96);
 }
-.node.selected .icon { image-color: #9ef0b4; }
 
-/* 选中环（节点衬底的兄弟元素——不参与节点 flex） */
+/* 选中环 + 光标（节点子元素；只有 .selected 显示） */
+.ring, .cursor { display: none; pointer-events: none; }
 .ring {
     position: absolute;
-    width: 56dp;
-    height: 56dp;
     box-sizing: border-box;
+    width: 56dp; height: 56dp;
+    left: -7dp; top: -7dp;
     border: 2dp #ffd45e;
     border-radius: 28dp;
     animation: ringpulse 1.8s infinite;
-    pointer-events: none;
 }
 .ring2 {
-    width: 64dp;
-    border-radius: 32dp;
-    height: 64dp;
+    width: 64dp; height: 64dp;
+    left: -11dp; top: -11dp;
     border-width: 1dp;
+    border-radius: 32dp;
     opacity: 0.22;
+    animation: none;
 }
+.node.key .ring {
+    width: 64dp; height: 64dp;
+    left: -8dp; top: -8dp;
+    border-radius: 32dp;
+}
+.node.key .ring2 {
+    width: 72dp; height: 72dp;
+    left: -12dp; top: -12dp;
+    border-radius: 36dp;
+}
+.node.hub .ring {
+    width: 68dp; height: 68dp;
+    left: -7dp; top: -7dp;
+    border-radius: 34dp;
+}
+.node.hub .ring2 {
+    width: 76dp; height: 76dp;
+    left: -11dp; top: -11dp;
+    border-radius: 38dp;
+}
+.node.selected .ring { display: block; }
 .cursor {
     position: absolute;
-    width: 20dp;
-    height: 20dp;
+    width: 20dp; height: 20dp;
+    left: 34dp; top: 34dp;
     image-color: #ffd45e;
-    pointer-events: none;
 }
+.node.key .cursor { left: 42dp; top: 42dp; }
+.node.hub .cursor { left: 46dp; top: 46dp; }
+.node.selected .cursor { display: block; }
 
 @keyframes ringpulse {
     0%   { opacity: 1; }

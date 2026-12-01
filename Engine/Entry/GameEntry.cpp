@@ -1800,6 +1800,27 @@ int main(int argc, char** argv) {
         }
         ui.Update();
 
+        // M9 S8：游戏 UI cursor 名 → SDL 系统光标（pointer/text/default；对象缓存）。
+        // 编辑器 GameView 走 ImGui 映射（ApplyGameUiCursor），两宿主共用引擎存名。
+        {
+            static SDL_Cursor* uiCursors[3] = {nullptr, nullptr, nullptr};
+            static int uiCursorKind = -1;
+            const char* cursorName = ui.MouseCursorName();
+            int kind = 0;
+            if (cursorName && std::strcmp(cursorName, "pointer") == 0) kind = 1;
+            else if (cursorName && std::strcmp(cursorName, "text") == 0) kind = 2;
+            if (kind != uiCursorKind) {
+                if (!uiCursors[kind]) {
+                    const SDL_SystemCursor id = kind == 1 ? SDL_SYSTEM_CURSOR_POINTER
+                                               : kind == 2 ? SDL_SYSTEM_CURSOR_TEXT
+                                                           : SDL_SYSTEM_CURSOR_DEFAULT;
+                    uiCursors[kind] = SDL_CreateSystemCursor(id);
+                }
+                if (uiCursors[kind]) SDL_SetCursor(uiCursors[kind]);
+                uiCursorKind = kind;
+            }
+        }
+
         // ---- 渲染（D8 A 案：sprite pass + RmlUi pass 同一动态渲染块直画 swapchain）----
         rhi::AcquireResult acq = device->AcquireNextImage();
         if (acq.deviceLost || acq.needsRecreate) {

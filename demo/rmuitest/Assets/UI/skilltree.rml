@@ -1,10 +1,10 @@
 <rml>
 <head>
-<!-- 技能树静态原型（Game UI · 静态视觉批①；零引擎改动）
+<!-- 技能树交互原型（M9 S8 · Game UI；布局/边 id 由 tools/gen-skilltree-layout.py 生成）
      设计画布 1280×720dp；节点/连线坐标为设计期常量（树容器原点 430,126）。
      图标 = skilltree.png 单图集（<img rect> 切片 + image-color 着色）。
-     交互位已留：节点 data-event="skill-pick"（批②接 C# 技能数据）。
-     预览：双击本资产装载 → GameView 工具栏开「Ui 预览」；或场景挂 UIDocument 进 Play。 -->
+     交互：data-event="skill-pick"；初始仅 n-hub 可见选中，其余 state-hidden。
+     预览：双击本资产装载 → GameView 工具栏开「Ui 预览」；或 Scenes/SkilltreePreview.scene 进 Play。 -->
 <title>skilltree</title>
 <link type="text/rcss" rel="stylesheet" href="uikit.rcss"/>
 <link type="text/rcss" rel="stylesheet" href="skilltree.rcss"/>
@@ -21,15 +21,15 @@
 <div id="currencies">
   <div class="chip wide">
     <img class="chip-ico ico-gold" src="skilltree.png" rect="0 0 128 128"/>
-    <span class="chip-num">199</span>
+    <span id="gold-num" class="chip-num">199</span>
   </div>
   <div class="chip">
     <img class="chip-ico ico-purple" src="skilltree.png" rect="128 0 128 128"/>
-    <span class="chip-num">0</span>
+    <span id="gem-num" class="chip-num">0</span>
   </div>
   <div class="chip">
     <img class="chip-ico ico-red" src="skilltree.png" rect="256 0 128 128"/>
-    <span class="chip-num">0</span>
+    <span id="star-num" class="chip-num">0</span>
   </div>
 </div>
 
@@ -62,189 +62,303 @@
   </div>
 </div>
 
-<!-- 右上详情卡（选中/悬停项） -->
+<!-- 右上详情卡：初始 = 指挥中枢（无存档开局） -->
 <div id="detail">
-  <div class="d-title">导弹伤害:</div>
-  <div class="d-value"><span class="v-cur">0%</span><span class="v-arrow">&gt;</span><span class="v-next">50%</span></div>
+  <div id="d-title" class="d-title">指挥中枢</div>
+  <div class="d-value"><span id="v-cur" class="v-cur">未激活</span><span id="v-arrow" class="v-arrow">&gt;</span><span id="v-next" class="v-next">激活</span></div>
   <div class="d-split">
-    <div class="d-cell"><img class="d-coin" src="skilltree.png" rect="0 0 128 128"/><span class="d-cost">150</span></div>
-    <div class="d-cell d-count"><span>0 / 3</span></div>
+    <div id="d-cost-cell" class="d-cell"><img class="d-coin" src="skilltree.png" rect="0 0 128 128"/><span id="d-cost" class="d-cost">0</span></div>
+    <div id="d-count" class="d-cell d-count"><span id="d-rank">0 / 1</span><span id="d-state">点击激活</span></div>
   </div>
 </div>
 
+<!-- 顶部中间：事件/阻断 Toast -->
+<div id="toast"><span id="toast-text">技能树已启动</span></div>
+
 <div id="tree">
-  <!-- 连线层（旋转细条；节点层覆盖线端） -->
+  <!-- 连线层（旋转细条；节点层覆盖线端；初始全隐） -->
   <div id="edges">
-      <div class="edge e-fire" style="left: 99dp; top: 32dp; width: 66.0dp; transform: rotate(0.00deg);"/>
-      <div class="edge e-fire" style="left: 165dp; top: 32dp; width: 66.0dp; transform: rotate(0.00deg);"/>
-      <div class="edge e-fire" style="left: 231dp; top: 32dp; width: 66.0dp; transform: rotate(0.00deg);"/>
-      <div class="edge e-fire" style="left: 165dp; top: 32dp; width: 66.0dp; transform: rotate(90.00deg);"/>
-      <div class="edge e-fire" style="left: 165dp; top: 98dp; width: 66.0dp; transform: rotate(90.00deg);"/>
-      <div class="edge e-fire" style="left: 165dp; top: 164dp; width: 93.3dp; transform: rotate(45.00deg);"/>
-      <div class="edge e-fire" style="left: 231dp; top: 32dp; width: 66.0dp; transform: rotate(90.00deg);"/>
-      <div class="edge e-fire" style="left: 231dp; top: 98dp; width: 66.0dp; transform: rotate(90.00deg);"/>
-      <div class="edge e-fire" style="left: 231dp; top: 164dp; width: 66.0dp; transform: rotate(90.00deg);"/>
-      <div class="edge e-fire" style="left: 297dp; top: 32dp; width: 66.0dp; transform: rotate(90.00deg);"/>
-      <div class="edge e-fire" style="left: 297dp; top: 98dp; width: 66.0dp; transform: rotate(90.00deg);"/>
-      <div class="edge e-fire" style="left: 297dp; top: 164dp; width: 66.0dp; transform: rotate(90.00deg);"/>
-      <div class="edge e-fire" style="left: 165dp; top: 98dp; width: 66.0dp; transform: rotate(0.00deg);"/>
-      <div class="edge e-fire" style="left: 231dp; top: 98dp; width: 66.0dp; transform: rotate(0.00deg);"/>
-      <div class="edge e-fire" style="left: 165dp; top: 164dp; width: 66.0dp; transform: rotate(0.00deg);"/>
-      <div class="edge e-fire" style="left: 231dp; top: 164dp; width: 66.0dp; transform: rotate(0.00deg);"/>
-      <div class="edge e-blue" style="left: 231dp; top: 230dp; width: 66.0dp; transform: rotate(0.00deg);"/>
-      <div class="edge e-blue" style="left: 297dp; top: 230dp; width: 93.3dp; transform: rotate(45.00deg);"/>
-      <div class="edge e-blue" style="left: 363dp; top: 296dp; width: 93.3dp; transform: rotate(135.00deg);"/>
-      <div class="edge e-white" style="left: 363dp; top: 296dp; width: 208.7dp; transform: rotate(161.57deg);"/>
-      <div class="edge e-gold" style="left: 363dp; top: 296dp; width: 93.3dp; transform: rotate(-45.00deg);"/>
-      <div class="edge e-fire" style="left: 33dp; top: 296dp; width: 66.0dp; transform: rotate(0.00deg);"/>
-      <div class="edge e-fire" style="left: 99dp; top: 296dp; width: 66.0dp; transform: rotate(0.00deg);"/>
-      <div class="edge e-fire" style="left: 33dp; top: 296dp; width: 66.0dp; transform: rotate(90.00deg);"/>
-      <div class="edge e-dim" style="left: 99dp; top: 296dp; width: 66.0dp; transform: rotate(90.00deg);"/>
-      <div class="edge e-dim" style="left: 33dp; top: 362dp; width: 66.0dp; transform: rotate(0.00deg);"/>
-      <div class="edge e-fire" style="left: 99dp; top: 362dp; width: 66.0dp; transform: rotate(0.00deg);"/>
-      <div class="edge e-fire" style="left: 165dp; top: 296dp; width: 66.0dp; transform: rotate(90.00deg);"/>
-      <div class="edge e-fire" style="left: 165dp; top: 362dp; width: 66.0dp; transform: rotate(90.00deg);"/>
-      <div class="edge e-white" style="left: 231dp; top: 428dp; width: 66.0dp; transform: rotate(0.00deg);"/>
-      <div class="edge e-purple" style="left: 297dp; top: 428dp; width: 66.0dp; transform: rotate(0.00deg);"/>
-      <div class="edge e-blue" style="left: 297dp; top: 362dp; width: 66.0dp; transform: rotate(90.00deg);"/>
-      <div class="edge e-blue" style="left: 297dp; top: 362dp; width: 93.3dp; transform: rotate(45.00deg);"/>
-      <div class="edge e-purple" style="left: 297dp; top: 428dp; width: 66.0dp; transform: rotate(90.00deg);"/>
-      <div class="edge e-purple" style="left: 297dp; top: 494dp; width: 66.0dp; transform: rotate(90.00deg);"/>
-      <div class="edge e-purple" style="left: 363dp; top: 494dp; width: 66.0dp; transform: rotate(90.00deg);"/>
-      <div class="edge e-purple" style="left: 297dp; top: 560dp; width: 66.0dp; transform: rotate(0.00deg);"/>
-      <div class="edge e-purple" style="left: 297dp; top: 494dp; width: 66.0dp; transform: rotate(0.00deg);"/>
-      <div class="edge e-purple" style="left: 363dp; top: 428dp; width: 66.0dp; transform: rotate(90.00deg);"/>
-      <div class="edge e-fire" style="left: 165dp; top: 428dp; width: 66.0dp; transform: rotate(0.00deg);"/>
-      <div class="edge e-gold" style="left: 429dp; top: 164dp; width: 66.0dp; transform: rotate(0.00deg);"/>
-      <div class="edge e-dim" style="left: 429dp; top: 164dp; width: 66.0dp; transform: rotate(90.00deg);"/>
-      <div class="edge e-gold" style="left: 495dp; top: 164dp; width: 66.0dp; transform: rotate(90.00deg);"/>
-      <div class="edge e-gold" style="left: 429dp; top: 230dp; width: 66.0dp; transform: rotate(0.00deg);"/>
-      <div class="edge e-green" style="left: 495dp; top: 230dp; width: 66.0dp; transform: rotate(90.00deg);"/>
-      <div class="edge e-green" style="left: 495dp; top: 296dp; width: 66.0dp; transform: rotate(0.00deg);"/>
-      <div class="edge e-gold" style="left: 495dp; top: 296dp; width: 66.0dp; transform: rotate(90.00deg);"/>
-      <div class="edge e-gold" style="left: 495dp; top: 362dp; width: 66.0dp; transform: rotate(90.00deg);"/>
-      <div class="edge e-gold" style="left: 495dp; top: 428dp; width: 66.0dp; transform: rotate(0.00deg);"/>
-      <div class="edge e-green" style="left: 561dp; top: 296dp; width: 93.3dp; transform: rotate(135.00deg);"/>
+      <div id="e-n-cross-n-ammo" class="edge e-fire state-hidden" style="left: 99dp; top: 32dp; width: 66.0dp; transform: rotate(0.00deg);"/>
+      <div id="e-n-ammo-n-mplus" class="edge e-fire state-hidden" style="left: 165dp; top: 32dp; width: 66.0dp; transform: rotate(0.00deg);"/>
+      <div id="e-n-mplus-n-missile" class="edge e-fire state-hidden" style="left: 231dp; top: 32dp; width: 66.0dp; transform: rotate(0.00deg);"/>
+      <div id="e-n-ammo-n-orb" class="edge e-fire state-hidden" style="left: 165dp; top: 32dp; width: 66.0dp; transform: rotate(90.00deg);"/>
+      <div id="e-n-orb-n-grenade" class="edge e-fire state-hidden" style="left: 165dp; top: 98dp; width: 66.0dp; transform: rotate(90.00deg);"/>
+      <div id="e-n-grenade-n-ammo2" class="edge e-fire state-hidden" style="left: 165dp; top: 164dp; width: 93.3dp; transform: rotate(45.00deg);"/>
+      <div id="e-n-mplus-n-moct" class="edge e-fire state-hidden" style="left: 231dp; top: 32dp; width: 66.0dp; transform: rotate(90.00deg);"/>
+      <div id="e-n-moct-n-burst" class="edge e-fire state-hidden" style="left: 231dp; top: 98dp; width: 66.0dp; transform: rotate(90.00deg);"/>
+      <div id="e-n-burst-n-ammo2" class="edge e-fire state-hidden" style="left: 231dp; top: 164dp; width: 66.0dp; transform: rotate(90.00deg);"/>
+      <div id="e-n-missile-n-missile2" class="edge e-fire state-hidden" style="left: 297dp; top: 32dp; width: 66.0dp; transform: rotate(90.00deg);"/>
+      <div id="e-n-missile2-n-mplus2" class="edge e-fire state-hidden" style="left: 297dp; top: 98dp; width: 66.0dp; transform: rotate(90.00deg);"/>
+      <div id="e-n-mplus2-n-cannon" class="edge e-fire state-hidden" style="left: 297dp; top: 164dp; width: 66.0dp; transform: rotate(90.00deg);"/>
+      <div id="e-n-orb-n-moct" class="edge e-fire state-hidden" style="left: 165dp; top: 98dp; width: 66.0dp; transform: rotate(0.00deg);"/>
+      <div id="e-n-moct-n-missile2" class="edge e-fire state-hidden" style="left: 231dp; top: 98dp; width: 66.0dp; transform: rotate(0.00deg);"/>
+      <div id="e-n-grenade-n-burst" class="edge e-fire state-hidden" style="left: 165dp; top: 164dp; width: 66.0dp; transform: rotate(0.00deg);"/>
+      <div id="e-n-burst-n-mplus2" class="edge e-fire state-hidden" style="left: 231dp; top: 164dp; width: 66.0dp; transform: rotate(0.00deg);"/>
+      <div id="e-n-ammo2-n-cannon" class="edge e-blue state-hidden" style="left: 231dp; top: 230dp; width: 66.0dp; transform: rotate(0.00deg);"/>
+      <div id="e-n-cannon-n-hub" class="edge e-blue state-hidden" style="left: 297dp; top: 230dp; width: 93.3dp; transform: rotate(45.00deg);"/>
+      <div id="e-n-hub-n-ammo3" class="edge e-blue state-hidden" style="left: 363dp; top: 296dp; width: 93.3dp; transform: rotate(135.00deg);"/>
+      <div id="e-n-hub-n-fireorb" class="edge e-white state-hidden" style="left: 363dp; top: 296dp; width: 208.7dp; transform: rotate(161.57deg);"/>
+      <div id="e-n-hub-n-plant3" class="edge e-gold state-hidden" style="left: 363dp; top: 296dp; width: 93.3dp; transform: rotate(-45.00deg);"/>
+      <div id="e-n-fire1-n-fire2" class="edge e-fire state-hidden" style="left: 33dp; top: 296dp; width: 66.0dp; transform: rotate(0.00deg);"/>
+      <div id="e-n-fire2-n-fire3" class="edge e-fire state-hidden" style="left: 99dp; top: 296dp; width: 66.0dp; transform: rotate(0.00deg);"/>
+      <div id="e-n-fire1-n-fire4" class="edge e-fire state-hidden" style="left: 33dp; top: 296dp; width: 66.0dp; transform: rotate(90.00deg);"/>
+      <div id="e-n-fire2-n-fire5" class="edge e-dim state-hidden" style="left: 99dp; top: 296dp; width: 66.0dp; transform: rotate(90.00deg);"/>
+      <div id="e-n-fire4-n-fire5" class="edge e-dim state-hidden" style="left: 33dp; top: 362dp; width: 66.0dp; transform: rotate(0.00deg);"/>
+      <div id="e-n-fire5-n-fireorb" class="edge e-fire state-hidden" style="left: 99dp; top: 362dp; width: 66.0dp; transform: rotate(0.00deg);"/>
+      <div id="e-n-fire3-n-fireorb" class="edge e-fire state-hidden" style="left: 165dp; top: 296dp; width: 66.0dp; transform: rotate(90.00deg);"/>
+      <div id="e-n-fireorb-n-fireburst" class="edge e-fire state-hidden" style="left: 165dp; top: 362dp; width: 66.0dp; transform: rotate(90.00deg);"/>
+      <div id="e-n-bolorb-n-bolburst" class="edge e-white state-hidden" style="left: 231dp; top: 428dp; width: 66.0dp; transform: rotate(0.00deg);"/>
+      <div id="e-n-bolburst-n-bolkey" class="edge e-purple state-hidden" style="left: 297dp; top: 428dp; width: 66.0dp; transform: rotate(0.00deg);"/>
+      <div id="e-n-ammo3-n-bolburst" class="edge e-blue state-hidden" style="left: 297dp; top: 362dp; width: 66.0dp; transform: rotate(90.00deg);"/>
+      <div id="e-n-ammo3-n-bolkey" class="edge e-blue state-hidden" style="left: 297dp; top: 362dp; width: 93.3dp; transform: rotate(45.00deg);"/>
+      <div id="e-n-bolburst-n-bolt1" class="edge e-purple state-hidden" style="left: 297dp; top: 428dp; width: 66.0dp; transform: rotate(90.00deg);"/>
+      <div id="e-n-bolt1-n-bolt3" class="edge e-purple state-hidden" style="left: 297dp; top: 494dp; width: 66.0dp; transform: rotate(90.00deg);"/>
+      <div id="e-n-bolt2-n-bolt4" class="edge e-purple state-hidden" style="left: 363dp; top: 494dp; width: 66.0dp; transform: rotate(90.00deg);"/>
+      <div id="e-n-bolt3-n-bolt4" class="edge e-purple state-hidden" style="left: 297dp; top: 560dp; width: 66.0dp; transform: rotate(0.00deg);"/>
+      <div id="e-n-bolt1-n-bolt2" class="edge e-purple state-hidden" style="left: 297dp; top: 494dp; width: 66.0dp; transform: rotate(0.00deg);"/>
+      <div id="e-n-bolkey-n-bolt2" class="edge e-purple state-hidden" style="left: 363dp; top: 428dp; width: 66.0dp; transform: rotate(90.00deg);"/>
+      <div id="e-n-fireburst-n-bolorb" class="edge e-fire state-hidden" style="left: 165dp; top: 428dp; width: 66.0dp; transform: rotate(0.00deg);"/>
+      <div id="e-n-plant1-n-plant2" class="edge e-gold state-hidden" style="left: 429dp; top: 164dp; width: 66.0dp; transform: rotate(0.00deg);"/>
+      <div id="e-n-plant1-n-plant3" class="edge e-dim state-hidden" style="left: 429dp; top: 164dp; width: 66.0dp; transform: rotate(90.00deg);"/>
+      <div id="e-n-plant2-n-plant4" class="edge e-gold state-hidden" style="left: 495dp; top: 164dp; width: 66.0dp; transform: rotate(90.00deg);"/>
+      <div id="e-n-plant3-n-plant4" class="edge e-gold state-hidden" style="left: 429dp; top: 230dp; width: 66.0dp; transform: rotate(0.00deg);"/>
+      <div id="e-n-plant4-n-heart1" class="edge e-green state-hidden" style="left: 495dp; top: 230dp; width: 66.0dp; transform: rotate(90.00deg);"/>
+      <div id="e-n-heart1-n-skull1" class="edge e-green state-hidden" style="left: 495dp; top: 296dp; width: 66.0dp; transform: rotate(0.00deg);"/>
+      <div id="e-n-heart1-n-magnet" class="edge e-gold state-hidden" style="left: 495dp; top: 296dp; width: 66.0dp; transform: rotate(90.00deg);"/>
+      <div id="e-n-magnet-n-idol" class="edge e-gold state-hidden" style="left: 495dp; top: 362dp; width: 66.0dp; transform: rotate(90.00deg);"/>
+      <div id="e-n-idol-n-heart2" class="edge e-gold state-hidden" style="left: 495dp; top: 428dp; width: 66.0dp; transform: rotate(0.00deg);"/>
+      <div id="e-n-skull1-n-magnet" class="edge e-green state-hidden" style="left: 561dp; top: 296dp; width: 93.3dp; transform: rotate(135.00deg);"/>
   </div>
-  <!-- 节点层：先画选中环（衬底），再节点，最后光标 -->
+  <!-- 节点层：环/光标为节点子元素（.selected 才显示） -->
   <div id="nodes">
-    <span class="ring" style="left: 467dp; top: 137dp;"/>
-    <span class="ring ring2" style="left: 463dp; top: 133dp;"/>
-      <div id="n-cross" class="node n-red" style="left: 76dp; top: 10dp;" data-event="skill-pick">
+      <div id="n-cross" class="node n-red state-hidden" style="left: 76dp; top: 10dp;" data-event="skill-pick">
+        <span class="ring"/>
+        <span class="ring ring2"/>
         <img class="icon" src="skilltree.png" rect="384 128 128 128"/>
+        <img class="cursor" src="skilltree.png" rect="768 0 128 128"/>
       </div>
-      <div id="n-ammo" class="node n-red" style="left: 142dp; top: 10dp;" data-event="skill-pick">
+      <div id="n-ammo" class="node n-red state-hidden" style="left: 142dp; top: 10dp;" data-event="skill-pick">
+        <span class="ring"/>
+        <span class="ring ring2"/>
         <img class="icon" src="skilltree.png" rect="256 128 128 128"/>
+        <img class="cursor" src="skilltree.png" rect="768 0 128 128"/>
       </div>
-      <div id="n-mplus" class="node n-red" style="left: 208dp; top: 10dp;" data-event="skill-pick">
+      <div id="n-mplus" class="node n-red state-hidden" style="left: 208dp; top: 10dp;" data-event="skill-pick">
+        <span class="ring"/>
+        <span class="ring ring2"/>
         <img class="icon" src="skilltree.png" rect="128 128 128 128"/>
+        <img class="cursor" src="skilltree.png" rect="768 0 128 128"/>
       </div>
-      <div id="n-missile" class="node n-red" style="left: 274dp; top: 10dp;" data-event="skill-pick">
+      <div id="n-missile" class="node n-red state-hidden" style="left: 274dp; top: 10dp;" data-event="skill-pick">
+        <span class="ring"/>
+        <span class="ring ring2"/>
         <img class="icon" src="skilltree.png" rect="0 128 128 128"/>
+        <img class="cursor" src="skilltree.png" rect="768 0 128 128"/>
       </div>
-      <div id="n-orb" class="node n-red" style="left: 142dp; top: 76dp;" data-event="skill-pick">
+      <div id="n-orb" class="node n-red state-hidden" style="left: 142dp; top: 76dp;" data-event="skill-pick">
+        <span class="ring"/>
+        <span class="ring ring2"/>
         <img class="icon" src="skilltree.png" rect="640 128 128 128"/>
+        <img class="cursor" src="skilltree.png" rect="768 0 128 128"/>
       </div>
-      <div id="n-moct" class="node n-red oct" style="left: 208dp; top: 76dp;" data-event="skill-pick">
+      <div id="n-moct" class="node n-red oct state-hidden" style="left: 208dp; top: 76dp;" data-event="skill-pick">
+        <span class="ring"/>
+        <span class="ring ring2"/>
         <img class="icon" src="skilltree.png" rect="0 128 128 128"/>
+        <img class="cursor" src="skilltree.png" rect="768 0 128 128"/>
       </div>
-      <div id="n-missile2" class="node n-red" style="left: 274dp; top: 76dp;" data-event="skill-pick">
+      <div id="n-missile2" class="node n-red state-hidden" style="left: 274dp; top: 76dp;" data-event="skill-pick">
+        <span class="ring"/>
+        <span class="ring ring2"/>
         <img class="icon" src="skilltree.png" rect="0 128 128 128"/>
+        <img class="cursor" src="skilltree.png" rect="768 0 128 128"/>
       </div>
-      <div id="n-grenade" class="node n-red round" style="left: 142dp; top: 142dp;" data-event="skill-pick">
+      <div id="n-grenade" class="node n-red round state-hidden" style="left: 142dp; top: 142dp;" data-event="skill-pick">
+        <span class="ring"/>
+        <span class="ring ring2"/>
         <img class="icon" src="skilltree.png" rect="768 128 128 128"/>
+        <img class="cursor" src="skilltree.png" rect="768 0 128 128"/>
       </div>
-      <div id="n-burst" class="node n-red" style="left: 208dp; top: 142dp;" data-event="skill-pick">
+      <div id="n-burst" class="node n-red state-hidden" style="left: 208dp; top: 142dp;" data-event="skill-pick">
+        <span class="ring"/>
+        <span class="ring ring2"/>
         <img class="icon" src="skilltree.png" rect="512 128 128 128"/>
+        <img class="cursor" src="skilltree.png" rect="768 0 128 128"/>
       </div>
-      <div id="n-mplus2" class="node n-red" style="left: 274dp; top: 142dp;" data-event="skill-pick">
+      <div id="n-mplus2" class="node n-red state-hidden" style="left: 274dp; top: 142dp;" data-event="skill-pick">
+        <span class="ring"/>
+        <span class="ring ring2"/>
         <img class="icon" src="skilltree.png" rect="128 128 128 128"/>
+        <img class="cursor" src="skilltree.png" rect="768 0 128 128"/>
       </div>
-      <div id="n-ammo2" class="node n-white" style="left: 208dp; top: 208dp;" data-event="skill-pick">
+      <div id="n-ammo2" class="node n-white state-hidden" style="left: 208dp; top: 208dp;" data-event="skill-pick">
+        <span class="ring"/>
+        <span class="ring ring2"/>
         <img class="icon" src="skilltree.png" rect="256 128 128 128"/>
+        <img class="cursor" src="skilltree.png" rect="768 0 128 128"/>
       </div>
-      <div id="n-cannon" class="node n-blue" style="left: 274dp; top: 208dp;" data-event="skill-pick">
+      <div id="n-cannon" class="node n-blue state-hidden" style="left: 274dp; top: 208dp;" data-event="skill-pick">
+        <span class="ring"/>
+        <span class="ring ring2"/>
         <img class="icon" src="skilltree.png" rect="896 0 128 128"/>
+        <img class="cursor" src="skilltree.png" rect="768 0 128 128"/>
       </div>
-      <div id="n-hub" class="node n-blue hub" style="left: 334dp; top: 268dp;" data-event="skill-pick">
+      <div id="n-hub" class="node n-blue hub state-inactive selected affordable" style="left: 334dp; top: 268dp;" data-event="skill-pick">
+        <span class="ring"/>
+        <span class="ring ring2"/>
         <img class="icon" src="skilltree.png" rect="896 0 128 128"/>
+        <img class="cursor" src="skilltree.png" rect="768 0 128 128"/>
       </div>
-      <div id="n-fire1" class="node n-red" style="left: 10dp; top: 274dp;" data-event="skill-pick">
+      <div id="n-fire1" class="node n-red state-hidden" style="left: 10dp; top: 274dp;" data-event="skill-pick">
+        <span class="ring"/>
+        <span class="ring ring2"/>
         <img class="icon" src="skilltree.png" rect="896 128 128 128"/>
+        <img class="cursor" src="skilltree.png" rect="768 0 128 128"/>
       </div>
-      <div id="n-fire2" class="node n-red" style="left: 76dp; top: 274dp;" data-event="skill-pick">
+      <div id="n-fire2" class="node n-red state-hidden" style="left: 76dp; top: 274dp;" data-event="skill-pick">
+        <span class="ring"/>
+        <span class="ring ring2"/>
         <img class="icon" src="skilltree.png" rect="896 128 128 128"/>
+        <img class="cursor" src="skilltree.png" rect="768 0 128 128"/>
       </div>
-      <div id="n-fire3" class="node n-red" style="left: 142dp; top: 274dp;" data-event="skill-pick">
+      <div id="n-fire3" class="node n-red state-hidden" style="left: 142dp; top: 274dp;" data-event="skill-pick">
+        <span class="ring"/>
+        <span class="ring ring2"/>
         <img class="icon" src="skilltree.png" rect="896 128 128 128"/>
+        <img class="cursor" src="skilltree.png" rect="768 0 128 128"/>
       </div>
-      <div id="n-fire4" class="node n-dim round" style="left: 10dp; top: 340dp;" data-event="skill-pick">
+      <div id="n-fire4" class="node n-red round state-hidden" style="left: 10dp; top: 340dp;" data-event="skill-pick">
+        <span class="ring"/>
+        <span class="ring ring2"/>
         <img class="icon" src="skilltree.png" rect="896 128 128 128"/>
+        <img class="cursor" src="skilltree.png" rect="768 0 128 128"/>
       </div>
-      <div id="n-fire5" class="node n-dim" style="left: 76dp; top: 340dp;" data-event="skill-pick">
+      <div id="n-fire5" class="node n-red state-hidden" style="left: 76dp; top: 340dp;" data-event="skill-pick">
+        <span class="ring"/>
+        <span class="ring ring2"/>
         <img class="icon" src="skilltree.png" rect="896 128 128 128"/>
+        <img class="cursor" src="skilltree.png" rect="768 0 128 128"/>
       </div>
-      <div id="n-fireorb" class="node n-teal key" style="left: 138dp; top: 336dp;" data-event="skill-pick">
+      <div id="n-fireorb" class="node n-teal key state-hidden" style="left: 138dp; top: 336dp;" data-event="skill-pick">
+        <span class="ring"/>
+        <span class="ring ring2"/>
         <img class="icon" src="skilltree.png" rect="640 128 128 128"/>
+        <img class="cursor" src="skilltree.png" rect="768 0 128 128"/>
       </div>
-      <div id="n-fireburst" class="node n-red" style="left: 142dp; top: 406dp;" data-event="skill-pick">
+      <div id="n-fireburst" class="node n-red state-hidden" style="left: 142dp; top: 406dp;" data-event="skill-pick">
+        <span class="ring"/>
+        <span class="ring ring2"/>
         <img class="icon" src="skilltree.png" rect="512 128 128 128"/>
+        <img class="cursor" src="skilltree.png" rect="768 0 128 128"/>
       </div>
-      <div id="n-ammo3" class="node n-white" style="left: 274dp; top: 340dp;" data-event="skill-pick">
+      <div id="n-ammo3" class="node n-white state-hidden" style="left: 274dp; top: 340dp;" data-event="skill-pick">
+        <span class="ring"/>
+        <span class="ring ring2"/>
         <img class="icon" src="skilltree.png" rect="256 128 128 128"/>
+        <img class="cursor" src="skilltree.png" rect="768 0 128 128"/>
       </div>
-      <div id="n-bolorb" class="node n-white" style="left: 208dp; top: 406dp;" data-event="skill-pick">
+      <div id="n-bolorb" class="node n-white state-hidden" style="left: 208dp; top: 406dp;" data-event="skill-pick">
+        <span class="ring"/>
+        <span class="ring ring2"/>
         <img class="icon" src="skilltree.png" rect="640 128 128 128"/>
+        <img class="cursor" src="skilltree.png" rect="768 0 128 128"/>
       </div>
-      <div id="n-bolburst" class="node n-red" style="left: 274dp; top: 406dp;" data-event="skill-pick">
+      <div id="n-bolburst" class="node n-red state-hidden" style="left: 274dp; top: 406dp;" data-event="skill-pick">
+        <span class="ring"/>
+        <span class="ring ring2"/>
         <img class="icon" src="skilltree.png" rect="512 128 128 128"/>
+        <img class="cursor" src="skilltree.png" rect="768 0 128 128"/>
       </div>
-      <div id="n-bolkey" class="node n-teal key" style="left: 336dp; top: 402dp;" data-event="skill-pick">
+      <div id="n-bolkey" class="node n-teal key state-hidden" style="left: 336dp; top: 402dp;" data-event="skill-pick">
+        <span class="ring"/>
+        <span class="ring ring2"/>
         <img class="icon" src="skilltree.png" rect="0 256 128 128"/>
+        <img class="cursor" src="skilltree.png" rect="768 0 128 128"/>
       </div>
-      <div id="n-bolt1" class="node n-purple" style="left: 274dp; top: 472dp;" data-event="skill-pick">
+      <div id="n-bolt1" class="node n-purple state-hidden" style="left: 274dp; top: 472dp;" data-event="skill-pick">
+        <span class="ring"/>
+        <span class="ring ring2"/>
         <img class="icon" src="skilltree.png" rect="0 256 128 128"/>
+        <img class="cursor" src="skilltree.png" rect="768 0 128 128"/>
       </div>
-      <div id="n-bolt2" class="node n-purple" style="left: 340dp; top: 472dp;" data-event="skill-pick">
+      <div id="n-bolt2" class="node n-purple state-hidden" style="left: 340dp; top: 472dp;" data-event="skill-pick">
+        <span class="ring"/>
+        <span class="ring ring2"/>
         <img class="icon" src="skilltree.png" rect="0 256 128 128"/>
+        <img class="cursor" src="skilltree.png" rect="768 0 128 128"/>
       </div>
-      <div id="n-bolt3" class="node n-purple" style="left: 274dp; top: 538dp;" data-event="skill-pick">
+      <div id="n-bolt3" class="node n-purple state-hidden" style="left: 274dp; top: 538dp;" data-event="skill-pick">
+        <span class="ring"/>
+        <span class="ring ring2"/>
         <img class="icon" src="skilltree.png" rect="0 256 128 128"/>
+        <img class="cursor" src="skilltree.png" rect="768 0 128 128"/>
       </div>
-      <div id="n-bolt4" class="node n-purple" style="left: 340dp; top: 538dp;" data-event="skill-pick">
+      <div id="n-bolt4" class="node n-purple state-hidden" style="left: 340dp; top: 538dp;" data-event="skill-pick">
+        <span class="ring"/>
+        <span class="ring ring2"/>
         <img class="icon" src="skilltree.png" rect="0 256 128 128"/>
+        <img class="cursor" src="skilltree.png" rect="768 0 128 128"/>
       </div>
-      <div id="n-boot" class="node n-red" style="left: 406dp; top: 76dp;" data-event="skill-pick">
+      <div id="n-boot" class="node n-red state-hidden" style="left: 406dp; top: 76dp;" data-event="skill-pick">
+        <span class="ring"/>
+        <span class="ring ring2"/>
         <img class="icon" src="skilltree.png" rect="512 256 128 128"/>
+        <img class="cursor" src="skilltree.png" rect="768 0 128 128"/>
       </div>
-      <div id="n-plant1" class="node n-dim" style="left: 406dp; top: 142dp;" data-event="skill-pick">
+      <div id="n-plant1" class="node n-green state-hidden" style="left: 406dp; top: 142dp;" data-event="skill-pick">
+        <span class="ring"/>
+        <span class="ring ring2"/>
         <img class="icon" src="skilltree.png" rect="384 256 128 128"/>
+        <img class="cursor" src="skilltree.png" rect="768 0 128 128"/>
       </div>
-      <div id="n-plant2" class="node n-green selected" style="left: 472dp; top: 142dp;" data-event="skill-pick">
+      <div id="n-plant2" class="node n-green state-hidden" style="left: 472dp; top: 142dp;" data-event="skill-pick">
+        <span class="ring"/>
+        <span class="ring ring2"/>
         <img class="icon" src="skilltree.png" rect="384 256 128 128"/>
+        <img class="cursor" src="skilltree.png" rect="768 0 128 128"/>
       </div>
-      <div id="n-plant3" class="node n-green" style="left: 406dp; top: 208dp;" data-event="skill-pick">
+      <div id="n-plant3" class="node n-green state-hidden" style="left: 406dp; top: 208dp;" data-event="skill-pick">
+        <span class="ring"/>
+        <span class="ring ring2"/>
         <img class="icon" src="skilltree.png" rect="384 256 128 128"/>
+        <img class="cursor" src="skilltree.png" rect="768 0 128 128"/>
       </div>
-      <div id="n-plant4" class="node n-green" style="left: 472dp; top: 208dp;" data-event="skill-pick">
+      <div id="n-plant4" class="node n-green state-hidden" style="left: 472dp; top: 208dp;" data-event="skill-pick">
+        <span class="ring"/>
+        <span class="ring ring2"/>
         <img class="icon" src="skilltree.png" rect="384 256 128 128"/>
+        <img class="cursor" src="skilltree.png" rect="768 0 128 128"/>
       </div>
-      <div id="n-heart1" class="node n-pink" style="left: 472dp; top: 274dp;" data-event="skill-pick">
+      <div id="n-heart1" class="node n-pink state-hidden" style="left: 472dp; top: 274dp;" data-event="skill-pick">
+        <span class="ring"/>
+        <span class="ring ring2"/>
         <img class="icon" src="skilltree.png" rect="128 256 128 128"/>
+        <img class="cursor" src="skilltree.png" rect="768 0 128 128"/>
       </div>
-      <div id="n-skull1" class="node n-green" style="left: 538dp; top: 274dp;" data-event="skill-pick">
+      <div id="n-skull1" class="node n-green state-hidden" style="left: 538dp; top: 274dp;" data-event="skill-pick">
+        <span class="ring"/>
+        <span class="ring ring2"/>
         <img class="icon" src="skilltree.png" rect="256 256 128 128"/>
+        <img class="cursor" src="skilltree.png" rect="768 0 128 128"/>
       </div>
-      <div id="n-magnet" class="node n-gold" style="left: 472dp; top: 340dp;" data-event="skill-pick">
+      <div id="n-magnet" class="node n-gold state-hidden" style="left: 472dp; top: 340dp;" data-event="skill-pick">
+        <span class="ring"/>
+        <span class="ring ring2"/>
         <img class="icon" src="skilltree.png" rect="640 256 128 128"/>
+        <img class="cursor" src="skilltree.png" rect="768 0 128 128"/>
       </div>
-      <div id="n-idol" class="node n-gold" style="left: 472dp; top: 406dp;" data-event="skill-pick">
+      <div id="n-idol" class="node n-gold state-hidden" style="left: 472dp; top: 406dp;" data-event="skill-pick">
+        <span class="ring"/>
+        <span class="ring ring2"/>
         <img class="icon" src="skilltree.png" rect="0 384 128 128"/>
+        <img class="cursor" src="skilltree.png" rect="768 0 128 128"/>
       </div>
-      <div id="n-heart2" class="node n-pink" style="left: 538dp; top: 406dp;" data-event="skill-pick">
+      <div id="n-heart2" class="node n-pink state-hidden" style="left: 538dp; top: 406dp;" data-event="skill-pick">
+        <span class="ring"/>
+        <span class="ring ring2"/>
         <img class="icon" src="skilltree.png" rect="128 256 128 128"/>
+        <img class="cursor" src="skilltree.png" rect="768 0 128 128"/>
       </div>
-    <img class="cursor" src="skilltree.png" rect="768 0 128 128" style="left: 508dp; top: 178dp;"/>
   </div>
 </div>
 </body>

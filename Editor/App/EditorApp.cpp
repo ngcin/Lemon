@@ -885,7 +885,10 @@ int EditorApp::Run(const EditorLaunch& launch) {
             singleStep_ = false;
             UpdateGameCameraFollow();
             FeedGameUiInput(); // 批③c（M7）：鼠标/键盘喂入 + IME 锚点换算（Update 前）
-            if (gameUi_) gameUi_->Update(); // 批③a：UI 帧逻辑（World 步进后、渲染前）
+            if (gameUi_) {
+                gameUi_->Update(); // 批③a：UI 帧逻辑（World 步进后、渲染前）
+                ApplyGameUiCursor(); // M9 S8：cursor 名已在 Update 内刷新
+            }
             // 批③c review P2：画布/焦点是"上一帧面板绘制上报、本帧头部消费"的一帧
             // 延迟数据——消费后即失效。GameView 关闭（OnGui 不再跑）时残值原本会
             // 一直喂鼠标/键盘/IME 到错误位置；面板若仍开着，帧尾 BuildUI 会重新上报。
@@ -925,6 +928,7 @@ int EditorApp::Run(const EditorLaunch& launch) {
             if (gvUiPreview_ && gameUi_) {
                 FeedGameUiInput();
                 gameUi_->Update();
+                ApplyGameUiCursor();
                 // 消费后失效（Play 分支同款纪律——面板关闭残值防喂错位）
                 gvCanvasValid_ = false;
                 gvCanvasHovered_ = false;

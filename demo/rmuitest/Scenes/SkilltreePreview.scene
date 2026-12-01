@@ -26,7 +26,13 @@
           "showOnStart": 1,
           "sourceAssetGuid": 9103797948311928848
         }
-      }
+      },
+      "scripts": [
+        {
+          "class": "SkillTreeController",
+          "guid": 0
+        }
+      ]
     }
   ],
   "name": "SkilltreePreview",

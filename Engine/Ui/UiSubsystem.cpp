@@ -120,6 +120,13 @@ struct LemonSystemInterface final : Rml::SystemInterface {
     std::chrono::steady_clock::time_point t0 = std::chrono::steady_clock::now();
     void* sdlWindow = nullptr;        // SDL_Window*（文本输入候选窗定位；空 = 降级）
     float imeOx = 0, imeOy = 0, imeSx = 1, imeSy = 1; // 画布像素 → 窗口点换算（EditorApp 喂）
+    std::string mouseCursor;          // RmlUi cursor 属性名（M9 S8：编辑器/运行时映射 OS 光标）
+
+    // M9 S8：RmlUi 在 hover 元素 cursor 变化时回调；引擎只存名，宿主决定 OS 表现
+    // （编辑器 GameView → 宿主 UI 光标；独立运行时 → SDL_SetCursor）。
+    void SetMouseCursor(const Rml::String& cursor_name) override {
+        mouseCursor = cursor_name.c_str();
+    }
 
     double GetElapsedTime() override {
         return std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
@@ -212,6 +219,9 @@ struct UiSubsystem::Impl {
     std::deque<UiEventC> events;      // 事件出队（Update 期由文档监听器产入）
     uint32_t contractErrors = 0;      // 响亮失败计数（smoke 断言零）
     bool pointerInside = false;
+    // M9 S8：Hover 边沿（GetHoverElement 每帧 diff，不挂 mouseover/out 监听——
+    // 后者父子切换会重复 enter/leave；Context 的 hover 元素是唯一真值）。
+    std::string hoverKey, hoverDoc, hoverEv;
     // M10 批②（ADR-023 D1）：绑定 op 累计（应用数 / 未命中数——分离计数，
     // 稳态 Δop=0 与"未命中恰 N 例"两断言源）
     uint32_t bindOps = 0;
@@ -309,30 +319,20 @@ struct UiSubsystem::Impl {
         return nullptr;
     }
 
-    // 事件身份解析：target 沿父链上行——
+    // 事件身份解析（M9 S8 提取——Click/Change/Submit 与 Hover 共用）：
     //   data-event → 语义名；data-template 容器 → "容器id/条目data-key"；否则首个
-    //   非空 id。Change 另带控件值（payload）。
-    void OnRmlEvent(Rml::Event& e) {
-        UiEventKind kind;
-        switch (e.GetId()) {
-        case Rml::EventId::Click: kind = UiEventKind::Click; break;
-        case Rml::EventId::Change: kind = UiEventKind::Change; break;
-        case Rml::EventId::Submit: kind = UiEventKind::Submit; break;
-        default: return; // Hover 留位（M5 波2）
-        }
-        Rml::Element* target = e.GetTargetElement();
-        if (!target) return;
+    //   非空 id。Change 另带控件值（payload，调用侧填）。
+    bool BuildEventIdentity(Rml::Element* target, Doc*& d, std::string& docName,
+                            std::string& evName, std::string& key) {
+        d = nullptr;
+        docName.clear();
+        evName.clear();
+        key.clear();
+        if (!target) return false;
         Rml::ElementDocument* ownerDoc = target->GetOwnerDocument();
-        std::string docName;
-        Doc* d = DocByPtr(ownerDoc, &docName);
-        if (!d) return; // 非托管文档（编辑器侧另建）不进队列
+        d = DocByPtr(ownerDoc, &docName);
+        if (!d) return false; // 非托管文档（编辑器侧另建）不进队列
 
-        UiEventC ev{};
-        ev.kind = (uint8_t)kind;
-        ev.modal = d->modal ? 1 : 0;
-        std::snprintf(ev.doc, sizeof(ev.doc), "%s", docName.c_str());
-
-        std::string evName;
         Rml::Element* container = nullptr;
         Rml::Element* p = target;
         while (p && p != ownerDoc) {
@@ -348,15 +348,37 @@ struct UiSubsystem::Impl {
             // 条目行：target 上行到容器直接子（克隆根，挂 data-key）
             Rml::Element* row = target;
             while (row && row->GetParentNode() != container) row = row->GetParentNode();
-            const Rml::String key = row ? row->GetAttribute<Rml::String>("data-key", "")
-                                        : Rml::String();
-            std::snprintf(ev.key, sizeof(ev.key), "%s/%s", container->GetId().c_str(),
-                          key.c_str());
+            const Rml::String rowKey = row ? row->GetAttribute<Rml::String>("data-key", "")
+                                           : Rml::String();
+            key = container->GetId().c_str();
+            key += "/";
+            key += rowKey.c_str();
         } else {
             p = target;
             while (p && p != ownerDoc && p->GetId().empty()) p = p->GetParentNode();
-            std::snprintf(ev.key, sizeof(ev.key), "%s", p ? p->GetId().c_str() : "");
+            if (p && p != ownerDoc) key = p->GetId().c_str();
         }
+        return true;
+    }
+
+    void OnRmlEvent(Rml::Event& e) {
+        UiEventKind kind;
+        switch (e.GetId()) {
+        case Rml::EventId::Click: kind = UiEventKind::Click; break;
+        case Rml::EventId::Change: kind = UiEventKind::Change; break;
+        case Rml::EventId::Submit: kind = UiEventKind::Submit; break;
+        default: return; // Hover 走 UpdateHover（GetHoverElement diff，非监听器）
+        }
+        Rml::Element* target = e.GetTargetElement();
+        Doc* d = nullptr;
+        std::string docName, evName, key;
+        if (!BuildEventIdentity(target, d, docName, evName, key)) return;
+
+        UiEventC ev{};
+        ev.kind = (uint8_t)kind;
+        ev.modal = d->modal ? 1 : 0;
+        std::snprintf(ev.doc, sizeof(ev.doc), "%s", docName.c_str());
+        std::snprintf(ev.key, sizeof(ev.key), "%s", key.c_str());
         std::snprintf(ev.ev, sizeof(ev.ev), "%s",
                       kind == UiEventKind::Submit ? "submit" : evName.c_str());
         if (kind == UiEventKind::Change) {
@@ -365,6 +387,41 @@ struct UiSubsystem::Impl {
                 std::snprintf(ev.payload, sizeof(ev.payload), "%s", fc->GetValue().c_str());
         }
         if (events.size() < 256) events.push_back(ev); // 低频点击级；溢出丢弃防洪水
+    }
+
+    // M9 S8：Hover 边沿。RmlUi 的 Context::GetHoverElement 是 hover 真值——每帧
+    // diff 一次，只在 data-event/id 身份变化时产 enter/leave；父子切换（icon/ring
+    // 继承同一 data-event）不会重复。payload = "enter"/"leave"，ev = data-event。
+    void UpdateHover() {
+        if (!ctx) return;
+        Rml::Element* h = pointerInside ? ctx->GetHoverElement() : nullptr;
+        Doc* hd = nullptr;
+        std::string docName, evName, key;
+        if (h && !BuildEventIdentity(h, hd, docName, evName, key)) {
+            docName.clear();
+            evName.clear();
+            key.clear();
+        }
+        if (key == hoverKey && docName == hoverDoc) return;
+
+        auto push = [&](const std::string& dn, const std::string& evn,
+                        const std::string& k, const char* payload) {
+            Doc* d = LookupDoc(dn.c_str());
+            if (!d || k.empty()) return;
+            UiEventC ev{};
+            ev.kind = (uint8_t)UiEventKind::Hover;
+            ev.modal = d->modal ? 1 : 0;
+            std::snprintf(ev.doc, sizeof(ev.doc), "%s", dn.c_str());
+            std::snprintf(ev.key, sizeof(ev.key), "%s", k.c_str());
+            std::snprintf(ev.ev, sizeof(ev.ev), "%s", evn.c_str());
+            std::snprintf(ev.payload, sizeof(ev.payload), "%s", payload);
+            if (events.size() < 256) events.push_back(ev);
+        };
+        if (!hoverKey.empty()) push(hoverDoc, hoverEv, hoverKey, "leave");
+        if (!key.empty()) push(docName, evName, key, "enter");
+        hoverKey = key;
+        hoverDoc = docName;
+        hoverEv = evName;
     }
 
     // ---- M2 应用面 ----
@@ -1397,6 +1454,10 @@ uint32_t UiSubsystem::PendingEventCount() const {
     return impl_ ? (uint32_t)impl_->events.size() : 0;
 }
 
+const char* UiSubsystem::MouseCursorName() const {
+    return impl_ ? impl_->sys.mouseCursor.c_str() : "";
+}
+
 // ------------------------------------------------------- 批③c：M7 输入 ----
 void UiSubsystem::SetPointer(int x, int y, bool inside) {
     if (!impl_ || !impl_->ctx) return;
@@ -1451,6 +1512,7 @@ void UiSubsystem::Update() {
         ReloadAllDocuments();
     }
     impl_->ctx->Update();
+    impl_->UpdateHover(); // M9 S8：hover 边沿（GetHoverElement diff）
 }
 
 void UiSubsystem::Render(rhi::CommandList& cl, uint32_t rtW, uint32_t rtH, uint32_t vpX,

@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -119,6 +120,19 @@ void EditorApp::FeedGameUiInput() {
             gvKeyWasDown_[idx] = down;
         }
     }
+}
+
+// M9 S8：GameView 内 hover 元素的 RmlUi cursor 名 → ImGui 系统光标。RmlUi 的
+// cursor 属性由 Context::Update 驱动 SystemInterface::SetMouseCursor（引擎存名）；
+// 只在指针位于 GameView 画布时映射，编辑器其它区域仍走 ImGui 自己的光标。
+void EditorApp::ApplyGameUiCursor() {
+    if (!gameUi_ || !gvCanvasHovered_) return;
+    const char* cursor = gameUi_->MouseCursorName();
+    if (!cursor || !cursor[0]) return;
+    if (std::strcmp(cursor, "pointer") == 0)
+        ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+    else if (std::strcmp(cursor, "text") == 0)
+        ImGui::SetMouseCursor(ImGuiMouseCursor_TextInput);
 }
 
 // 批③b 贴图桥解析器（RmlUi JoinPath 解析后的绝对路径 → 项目精灵资产 → 图集页）。

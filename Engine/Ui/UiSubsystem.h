@@ -135,6 +135,9 @@ public:
     bool AnyModalShown() const;
     /// 事件探针：待派发事件数（冒烟/诊断）
     uint32_t PendingEventCount() const;
+    /// M9 S8：当前 RmlUi cursor 名（"pointer"/"text"/…；空 = 默认）——宿主映射
+    /// OS 光标（编辑器宿主 / 独立运行时 SDL），引擎不直接碰窗口层。
+    const char* MouseCursorName() const;
 
     // --------------------------------------------- 批③c：M7 输入喂入 ----
     /// 鼠标位（画布像素坐标，即 ctx 坐标——③a 定：ctx 尺寸 = gameRT 物理像素）；

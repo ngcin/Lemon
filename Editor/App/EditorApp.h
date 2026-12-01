@@ -435,6 +435,8 @@ private:
     /// 批③c（M7）：鼠标/键盘/文本输入喂入游戏 UI + InputState 让出门（Play 段、
     /// gameUi_->Update() 前每帧）
     void FeedGameUiInput();
+    /// M9 S8：GameView hover + RmlUi cursor 名 → ImGui 手型/I-beam（Update 后调用）
+    void ApplyGameUiCursor();
     void LoadProjectFonts(); // 批③b：Assets/ 下字体文件 → RmlUi fallback 注册
     /// M10 批④（ADR-023 D6）：locale 表喂 gameUi_（Assets/tables/locale.tab →
     /// {{tr:}} 装载期替换数据源）。hash 变更门（RefreshAnimEventRegistry 同款）+

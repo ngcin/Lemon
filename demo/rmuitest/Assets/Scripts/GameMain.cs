@@ -11,5 +11,6 @@ public static class GameMain
         Lemon.Behaviours.Register<UiKitHud>();
         Lemon.Behaviours.Register<UiKitDialog>();
         Lemon.Behaviours.Register<UiKitItems>();
+        Lemon.Behaviours.Register<SkillTreeController>();
     }
 }
