@@ -1,7 +1,7 @@
 # ADR-029：双网格地形层 + 整图瓦片集——画地形不画瓦（dual-grid terrain layers & sheet tilesets）
 
 - 日期：2026-11-28（五路只读调研同日完成并归档；**决策点 D1–D5 用户 2026-11-28 拍板「按推荐」**，本文 D1–D13 为权威文本；注意本文决策编号与拍板决策点编号 D1–D5 不是同一套——拍板 D1/D2/D3 对应本文 D1/D2/D3，拍板 D4「先 spike」对应本文 D10，拍板 D5「首批工具范围」对应本文 D9）；**2026-11-29 修订：增补 D11–D13**（设计讨论后用户拍板「调整吧，但是先不开批①」）；**2026-12-01 修订：旧档兼容不承诺（1.0 前），见文末修订注记**
-- 状态：**已采纳，批⓪ 机器面 ✅ 2026-11-28**（实施 = [M14](../Plans/M14/M14.md)；批⓪ = 设计定形 + 调研归档 + 双网格 spike，[批文件](../Plans/M14/2026-11-28-b0-design-and-spike.md)、[spike 报告](../Reports/2026-11-28-dual-grid-spike.md)；spike 观感已确认 2026-11-29（用户：先这样，UI 接入时再精修）；**批① 🚧 开工 2026-12-01**——用户开工令 + D-①-1..8 按推荐追认，独立 worktree 执行，落地注见 D7）。前置 = [ADR-021](./ADR-021-Tilemap-Data-Rendering-Navigation.md) / [ADR-027](./ADR-027-Tilemap-Layers.md)（同日各追加修订注记）。
+- 状态：**已采纳，批⓪ 机器面 ✅ 2026-11-28**（实施 = [M14](../Plans/M14/M14.md)；批⓪ = 设计定形 + 调研归档 + 双网格 spike，[批文件](../Plans/M14/2026-11-28-b0-design-and-spike.md)、[spike 报告](../Reports/2026-11-28-dual-grid-spike.md)；spike 观感已确认 2026-11-29（用户：先这样，UI 接入时再精修）；**批① ✅ 2026-12-01 / 批② ✅ 机器面 2026-12-02**——地形层 + 阻挡层引擎数据面，[批文件](../Plans/M14/2026-12-01-b2-terrain-blocking-layers.md)，落地注见 D7 与文末）。前置 = [ADR-021](./ADR-021-Tilemap-Data-Rendering-Navigation.md) / [ADR-027](./ADR-027-Tilemap-Layers.md)（同日各追加修订注记）。
 - 影响：[ADR-021](./ADR-021-Tilemap-Data-Rendering-Navigation.md)（「瓦为真值、单 tileset 单 autotile 组」模型增补地形层，修订注记）· [ADR-027](./ADR-027-Tilemap-Layers.md)（`layers[]` 增地形层种类，修订注记）· [ADR-018](./ADR-018-Script-Boundary-Vtable-Split-Placeholder.md)（槽位 62 → 64 预计：地形查询 + 阻挡写，批② 定）· [06-Asset](../EngineDesign/06-Asset-Pipeline-Out-of-Box.md) / [05-Editor](../EngineDesign/05-Editor.md) / [03-ECS](../EngineDesign/03-ECS-Runtime.md) / [02-Rendering](../EngineDesign/02-Rendering-Vulkan.md) / [Manual 15](../Manual/15-tilemap.md)（分册修订随批①②③落地注，本批不动）
 - 调研依据：[瓦片地图创作体验升级 · 调研总纲](../Reports/2026-11-28-tilemap-authoring-research.md)（五路详细报告见其 §2 索引表）
 
@@ -118,3 +118,12 @@ M9/M12 交付了瓦片地图（chunk 烘焙、47 类自动瓦、多层 + 图层�
 - **设计不变**：增量键仍是落地写法（最省事）；`tiles[]` append-only 保留为**运行期不变量**（场景存瓦下标，删改中间瓦会改坏已有地图——与兼容无关）。
 - **不变**：金回放纪律（防确定性漂移；有意改哈希序时按 `tests/replay-golden/README.md` 规程重录）。
 - **落地**：批① [批文件](../Plans/M14/2026-12-01-b1-sheet-tilesets.md) D-①-9（去掉金样本任务与逐位不变判据）；[M14.md](../Plans/M14/M14.md) §4；事件 = [DevLog](../DevLog/2026-12-01-m14-baseline-cancel-compat-policy.md)。
+
+### 2026-12-02 批② 落地注记（地形层 + 阻挡层引擎数据面；裁决点 D-②-1..12 按推荐先行、待追认）
+
+- **D3 形状**：地形层 = `layers[]` 增 `kind:"terrain"` + `terrains`（u32 RLE，0 = 未设置），与 `tiles` 互斥，schemaVersion 维持 3；地形定义逐层快照 `(level 升序, id 升序)`，每等级一显示子层（`displayTiles` (w+1)×(h+1) + 显示 chunk 代数）；派生 = `TerrainDerive` 纯函数（整数 / 排序下标二分 / 无哈希表；增量闭包 4 显示格）。StateHash = 地形层 tiles 字节后追加 tag 1 + 原始字节；「地形定义引用」= `tilesetGuid` + 格内 id（定义表不入流，与 `tileSolid` 同口径）。未设格 = 空显示（D2「等级 0 满铺」读作「作者画了才显示」）。`.tileset` 新校验：地形 `level` 集内唯一。
+- **D5 / D11 合成式（留批② 定，落地 = 叠加式来源位）**：`walkable = !solid ∧ blocked==0`，阻挡只加不解；`TilemapData::blocked` **一格一字节来源位**——手绘(1) 唯一存档位 / prefab 脚占地(2) 预留 / 运行时脚本(4) / 地形定义 blocking(8) 解析合并期派生；`collisionActive = 任一参与层 ∨ blocked 有位`；写后 `collisionEpoch` 真变恰 +1，流场门控沿用；`"blocked"` 键缺省不写，哈希 tag 2 门 = 任一位。枢纽 §5「阻挡层多写入方」口径由此 closes：各写各的位，移除无歧义。
+- **D6 渲染**：`SceneExtractor` 改 chunk 平面列表——地形层每显示子层一平面，位置 `DisplayCellCenter = (vx·cell, vy·cell)`（`CellCenter` 零改，SDK `CellToWorld` 不漂移）；子层 `order = layer.order + k`（`RenderableManager::Create` 取 `free_.back()` LIFO 空闲表，同 order 靠池序叠放不可靠）；预算 4/帧全平面共享。编辑器 hover / 流场箭头仍按格心——批③ 视口对齐项。
+- **D10 / SDK 记账**：vtable **62 → 64**——槽 63 `tilemapGetTerrain(x,y,layerId)`（0 = 首个地形层）、槽 64 `tilemapSetBlocked(cells,n,set)`（成批、同步落地、返回 walkable 真变格数）；双侧尺寸钉 = C++ `static_assert` + C# `HandshakeSelfTest`；距拆表线 72 余 8（[ADR-018](./ADR-018-Script-Boundary-Vtable-Split-Placeholder.md)）。
+- **门禁**：金回放新增第 4 档 `tilemap`（`bench-td-flow --record/--replay`，夹具走真合并路径 + 固定帧序门格置清；`tests/replay-golden/m14-b2-tilemap.rpl`），旧三档零重录；l2 rc=0；bench 不回退。[收口 DevLog](../DevLog/2026-12-02-m14-b2-terrain-blocking-layers.md)。
+- **不变**：47 类冻结；运行时写地形 / 瓦片仍不做；chunk 预算口径沿用 ADR-027 D12。

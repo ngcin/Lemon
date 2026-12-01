@@ -263,6 +263,8 @@ public readonly struct Transform               // 视图结构：逐属性访问
 
 > **2026-11-27 修订（[ADR-027 D9](../ADR/ADR-027-Tilemap-Layers.md)，[批③](../Plans/M12/2026-11-28-b3-multilayer-data.md) 2026-11-28 已落地）**：`Lemon.Tilemap` 随多层瓦片扩展——`TryGetInfo` 增 `layerCount` 出参、`GetTile` 增 `layerId` 参数（两参重载保留 = 数组首层）、新增 `LayerId(name)`；native vtable 61 → 62（拆表线 72）。`IsWalkable` 签名与语义不变（多碰撞层合并）。另 `SpriteRenderer.YSort` 属性已实施（[ADR-026 D3](../ADR/ADR-026-Sprite-Sort-Exact-Order.md)，M12 批② 2026-11-28：读写 flags bit3，不进布局表；struct 属性取副本后须 `SetComponent` 写回）。
 
+> **2026-12-02 修订（[ADR-029 D3/D10/D11](../ADR/ADR-029-Dual-Grid-Terrain-Layers-And-Sheet-Tilesets.md)，[M14 批②](../Plans/M14/2026-12-01-b2-terrain-blocking-layers.md) 已落地）**：`Lemon.Tilemap` 增两槽，native vtable **62 → 64**（拆表线 72，余 8）——`GetTerrain(x, y[, layerId])`（地形 id ≥ 1；0 = 未设置 / 无图 / 未解析 / 越界 / 非地形层；`layerId ≤ 0` = 首个地形层）与 `SetBlocked(ReadOnlySpan<int> cells, bool)` / `SetBlocked(x, y, bool)` / `SetBlockedRect(x, y, w, h, bool)`（运行时阻挡成批写 `kBlockRuntime` 来源位：同步落地——写后同帧 `IsWalkable` 即见新值；返回 walkable 真变格数；越界 / 溢出守卫；手绘 / prefab / 地形位不受影响）。**运行时写地形 / 瓦片仍不做**（ADR-029 Non-goals）。本批起槽数有机器钉：`ScriptHost.h` `static_assert` + `NativeApi.cs::HandshakeSelfTest` 同尺寸检查，加槽漏改一侧即红。
+
 ### 3.1 协程替代：async/await + C++ 定时器（ADR-009 基调——表面像 Unity，机器走 C++）
 
 - Unity `StartCoroutine/WaitForSeconds` → C# `async/await` + **Lemon 主线程同步上下文**（Prowl2D `Tasks/MainThreadContext` 思想）：

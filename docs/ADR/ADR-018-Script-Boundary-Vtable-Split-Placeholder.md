@@ -16,4 +16,6 @@ C++/C# 边界现以单张手工双侧逐字节镜像的 vtable 通信（56→59 
 - 槽位数 ≥ 72，或
 - 发生一次因双侧 vtable 不同步产生的回归。
 
+> **2026-12-02 记账（[M14 批②](../Plans/M14/2026-12-01-b2-terrain-blocking-layers.md)，[ADR-029 D10/D11](./ADR-029-Dual-Grid-Terrain-Layers-And-Sheet-Tilesets.md)）**：表尾追加两槽——63 `tilemapGetTerrain`（地形查询）+ 64 `tilemapSetBlocked`（阻挡成批写），**现 64 槽，距拆表线 72 余 8**。本批起加机器钉：`ScriptHost.h` `static_assert(sizeof(NativeApiVtable)==64*sizeof(void*))` + `NativeApi.cs::HandshakeSelfTest` 同尺寸检查（此前槽数只活在注释里，错位只靠逐槽端到端测试抓）。
+
 触发即转正式 ADR 流程（推翻/修订既定边界设计，按仓库规矩须 ADR）。

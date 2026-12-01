@@ -170,6 +170,8 @@ Neighbors(pos, radius, cb)                  // 分离力专用（迭代器形式
 >
 > **2026-11-27 修订（[ADR-027](../ADR/ADR-027-Tilemap-Layers.md)，[批③](../Plans/M12/2026-11-28-b3-multilayer-data.md) 2026-11-28 数据面已落地；[ADR-021 D5](../ADR/ADR-021-Tilemap-Data-Rendering-Navigation.md) 推翻）**：tilemap 演进为**多层**——`TilemapData.layers[]`（每层独立 tileset / order / 碰撞开关 / 启用开关），一格可走 = 所有「参与碰撞 ∧ 启用 ∧ 已解析」层在该格都非 solid；某层 tileset 缺失只降级该层。擦除改写「未画」哨兵 `kNoTile = UINT32_MAX`（未画格可走、不建渲染实例）。实施进度见 [M12](../Plans/M12/M12.md)。
 
+> **M14 批② 地形层 + 阻挡层注（2026-12-02，[ADR-029 D1–D5/D11](../ADR/ADR-029-Dual-Grid-Terrain-Layers-And-Sheet-Tilesets.md)，[批文件](../Plans/M14/2026-12-01-b2-terrain-blocking-layers.md)）**：`TilemapLayer` 增层种类 `kind{Tiles, Terrain}`——地形层真值 = `terrains`（每格地形 id，0 = 未设置），与 `tiles` 互斥；显示瓦 = `TerrainDerive` 纯函数派生（`terrainDefs` 按 (level,id) 序快照，每等级一显示子层；增量闭包 4 显示格），**派生不入档不入哈希**。`TilemapData` 增 `blocked`：**一格一字节来源位**（手绘 1 唯一存档位 / prefab 2 预留 / 运行时 4 / 地形定义 blocking 8 合并期派生）；合并 = 叠加式 `walkable = !solid ∧ blocked==0`（`MergedAt` 单源供整图重建 / 单格重算 / `SetBlockedRuntime` 成批写共用），`collisionActive = 任一参与层 ∨ blocked 有位`，`collisionEpoch` 真变恰 +1 → NavSignature / 流场门控零改。StateHash：地形层 tiles 字节后追加 tag 1 + 原始字节；阻挡在层数组后追加 tag 2（门 = 任一位）；**普通层与无阻挡零新增字节**（三旧档零重录实证；新档 `tilemap` 见 09 §6.8）。
+
 ## 7. 寻路：FlowField 为主，A* 为辅
 
 - **FlowField 流场**（塔防/ARPG 怪群主路径）：目标点/目标集合 → 一次 BFS 积分场 → 万怪各自采样方向向量 O(1)；场更新摊销（目标移动超阈值才重算，≤ 4 次/秒分帧）。网格分辨率 = Tilemap cell。

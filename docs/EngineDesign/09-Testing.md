@@ -231,6 +231,8 @@ RESULT 行判读：`sim avg ≤ 8ms`（08 §3 判据）；`alive` 稳定在 n �
 `tests/replay-golden/`（换代规程见其 README），ci-daily 末尾逐步回放比对——
 跨版本"零重录/零漂移"不再依赖本机 build 目录留存与人工手跑。
 
+> **2026-12-02 第四档 `tilemap`（[M14 批②](../Plans/M14/2026-12-01-b2-terrain-blocking-layers.md)，[ADR-029](../ADR/ADR-029-Dual-Grid-Terrain-Layers-And-Sheet-Tilesets.md)）**：前三档零 tilemap 实例，地形层 / 阻挡层 / 流场确定性另立一档钉住——`bench-td-flow --record/--replay`（`LREPLAY1` + 逐帧 `h`，录制器移植自 bench-sim），夹具改走真合并路径（墙 / 柱 = 手绘阻挡位 + 地形层 blocking 区 + `RebuildMergedWalkable`），固定帧 f∈{60,180,300,420,540} 对 7 个门格 `SetBlockedRuntime` 交替置清 → `collisionEpoch` 真变 → 流场下一窗口重建 → 1000 follower 轨迹随之变化。金档 `m14-b2-tilemap.rpl`（`--followers 1000 --frames 600 --threads 1`，seed 20261109，600 行哈希，<1s）；`tools/replay-golden.sh` 默认四档，`gate.sh` 的 sim / serial / full / gold 四行带跑。旧三档本批零重录（哈希对无 tilemap 场景零新增字节）。
+
 > **零重录先例（M5 批①，2026-09-22）**：管线**中插**新系统（PickupSystem #9）而
 > 既有基准场景无其驱动组件（Collectible/XpProgress 皆空）→ 系统空转 → 状态哈希流
 > 不变 → **批⓪金档原样 `--replay` 三档 mismatches=0**（sim mt/st + script）。即：

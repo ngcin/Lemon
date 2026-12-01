@@ -109,6 +109,8 @@ static_assert(sizeof(SpriteBatchKey) == 24 && std::is_trivially_copyable_v<Sprit
 >
 > **2026-11-28 追记（[批④](../Plans/M12/2026-11-28-b4-multilayer-render-collision.md)）**：多层成本重测完成（[DevLog §4/§5](../DevLog/2026-11-28-m12-b4-multilayer-render-collision.md)）——96²×3 稳态准备 0.83ms / 128²×3 1.93ms / 256²×3 9.87ms；视口剔除只省输出与排序（1.93→1.35ms），准备段仍扫全部已烘槽位。**视口外 chunk 跳过本段不做**；触发 = 已烘瓦数 > 64k 或准备段 > 2ms/帧，第一杠杆 = 预算随层数放大（4×层数，上限 16）。
 
+> **M14 批② 地形显示子层注（2026-12-02，[ADR-029 D6](../ADR/ADR-029-Dual-Grid-Terrain-Layers-And-Sheet-Tilesets.md)，[批文件](../Plans/M14/2026-12-01-b2-terrain-blocking-layers.md)）**：tilemap chunk 通道由「逐层 chunk 列表」推广为 **chunk 平面列表**（`SceneExtractor::tilePlanes_`）——普通层一层一平面（位置 `CellCenter`，逐字不变）；地形层每个显示子层一平面，位置 `DisplayCellCenter(vx,vy) = (vx·cell, vy·cell)`（显示格以地形格点为中心 = 半格偏移；**`CellCenter` 零改**，SDK `CellToWorld` 与编辑器 hover 不漂移），子层 `order = layer.order + k`（`RenderableManager::Create` 取 `free_.back()` LIFO 空闲表，重烘后同 order 池序翻乱，叠放不可靠），显示网格 (w+1)×(h+1)、显示 chunk `ceil((w+1)/16)×ceil((h+1)/16)`，空掩码显示格不建实例。预算 4 chunk/帧**全平面共享**（ADR-027 D12 触发口径沿用；地形层首铺时间 ∝ 子层数——登记不动）。`bench-tilemap-layers` 三档 A/B 逐位同（[收口 DevLog](../DevLog/2026-12-02-m14-b2-terrain-blocking-layers.md) §2）。
+
 ### 3.4 Sprite 着色器（GLSL 草案）
 
 ```glsl
