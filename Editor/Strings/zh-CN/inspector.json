@@ -88,6 +88,15 @@
   "insp.comp_menu_hint": "右键组件头 = 重置 / 全部折叠 / 全部展开",
   "insp.add_component_search_hint": "搜索组件…",
   "insp.add_component_hint": "双击添加 · Esc 关闭",
+  "insp.cat.core": "核心",
+  "insp.cat.rendering": "渲染",
+  "insp.cat.animation": "动画",
+  "insp.cat.ai_movement": "AI 与移动",
+  "insp.cat.combat": "战斗",
+  "insp.cat.progression": "成长与物品",
+  "insp.cat.level_flow": "关卡与流程",
+  "insp.cat.ui_audio": "UI 与音频",
+  "insp.cat.other": "其他",
   "insp.prefab_revert_disabled": "Revert 不可用",
   "insp.prefab_missing_suffix": "（缺失）"
 }

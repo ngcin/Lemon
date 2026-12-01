@@ -92,6 +92,23 @@ struct ArraySegMeta {
     uint16_t elemFieldCount;
 };
 
+/// 组件分类（M15 批⑯）：检查器「添加组件」弹层按此分组折叠——纯显示层分组依据，
+/// 不进序列化 / 状态哈希流，与登记序 id 无关。枚举序 = 弹层分组序；Other 为未归类
+/// 兜底须保持最末（弹层隐藏空组）。内置组件登记时须显式归类（EcsTests
+/// TestComponentCategories 逐项核对，漏归类即红）。
+enum class ComponentCategory : uint8_t {
+    Core,        // 核心：层级 / 速度等通用结构
+    Rendering,   // 渲染：精灵 / 粒子 / 光照 / 阴影 / 排序覆盖
+    Animation,   // 动画：剪辑播放 / 状态机 / 参数槽
+    AiMovement,  // AI 与移动：移动 / 巡逻 / 追击 / 逃离 / 导航 / 群聚
+    Combat,      // 战斗：生命 / 射击 / 弹道 / 陷阱 / 触发 / 击退 / 属性
+    Progression, // 成长与物品：状态效果 / 背包 / 装备 / 经验 / 拾取 / 增量
+    LevelFlow,   // 关卡与流程：刷怪 / 波次
+    UiAudio,     // UI 与音频：文档 / 音源
+    Other,       // 其他：未归类兜底（内置组件不得落此；弹层空组隐藏）
+    Count
+};
+
 struct ComponentMeta {
     const char* name;      // "Transform2D"（序列化键，改名 = 格式变更）
     uint16_t id;           // 登记序（运行时索引）
@@ -131,6 +148,9 @@ struct ComponentMeta {
     // 金档哈希逐位不变）；false = 池空时组件名不入流、在场时名+实体 id 照常入流
     //——新增组件登记不得改变既有场景哈希流（零重录，见 M9 批⑤ D-⑤e）
     bool hashWhenEmpty = true;
+    // 分类（M15 批⑯；仅显示层：检查器「添加组件」弹层分组，不进序列化 / 哈希流）。
+    // 默认 Other 兜底——内置组件须在 REGISTER* 登记处显式归类
+    ComponentCategory category = ComponentCategory::Other;
 };
 
 class ComponentRegistry {

@@ -56,6 +56,8 @@ v1 面板清单：
 
 > **2026-11-29 修订（[ADR-030](../ADR/ADR-030-EditorUI-v3-Design-Baseline.md)，M15，待实施；落地 = 批⑧ / ⑨）**：上表 Hierarchy / Inspector 两行的呈现按 EditorUI v3 原型（[`docs/EditorUI/`](../EditorUI/)）重做——**层级行自绘**（行高 24、缩进 12 + 14×级、类型图标、圆角选中底 + 2px 左条、场景根行、搜索命中着色与结果计数）与**组件头自绘**（悬停 ⋯、字段标签 13px / 值 16px、底部「添加组件」常驻）。**交互语义不动**：`TreeNodeEx` 的开合状态与命中、`ImGuiListClipper`、拖放父子、键盘导航、重命名、`CollapsingHeader` 的折叠记忆与右键菜单全部保留——自绘只在渲染层，与交互语义分离、可单独回退；M12 批⑤ 的瓦片地图组 / 层行随迁（§7 注）。`SpriteRenderer.flags` 按位拆具名复选框（翻转 X / 翻转 Y / 启用 / 按 Y 排序），**数据不动**。M4.7 §4「不追像素级复刻」自此修订为「层级行 / 组件头按原型自绘，其余套皮」。
 
+> **2026-12-01 修订（M15 批⑯，✅ 已实施）**：「添加组件」弹层由登记序平铺改为**按组件分类分组折叠**（`ComponentMeta::category`，见 03 §3 注）：默认收起 + 组名 + 右端可添加计数，点击组头就地展开（组头 = `TreeNode`，不关弹层），每次打开重置为收起；空组隐藏；搜索非空时跨分类平铺（Unity 同款）。「零编辑器代码」承诺不变——新组件只在登记处多声明一个分类，漏声明由单测拦。原型 [`panels.mjs`](../EditorUI/panels.mjs) ⑤ 列已同步；[批文件](../Plans/M15/2026-12-01-b16-add-component-categories.md)。
+
 > **图标管线（同 ADR-030 K3，✅ 已实施 2026-11-30 批④）**：图标源 = 原型 SVG 路径（`ui.mjs` `ICONS`，16 栅格 / 1.5 描边，**84 键**含补画 12）+ 自写光栅化器（`Editor/Tooling/IconRaster.h`，批④a 机器验收；不引新库、不登记 THIRD_PARTY / 07）；烘焙口径 64px / ss=4 / sw=1.5，**60 槽**单横条（批④ 55 + 批⑤ 5），本机实测 **24.8 ms / 55 枚**（启动一次；批⑤ 新增 5 枚同页，耗时随启动一次性烘）；`IconKind` **60 枚** = 重画 40 + 补画 12 + 图层 3 + 批⑤ 5（[icon-map.md](../EditorUI/icon-map.md)）；三套封装（`Icons.h` `DrawIcon` / `AssetView` `DrawIconAt` / 直接取纹理）已合一——`Icons.h` 为唯一绘制出口。M4.7 D1 的「16 枚最小集」口径自此退役，「自绘 + 零新库」不变；质量不够换 lunasvg 时登记 THIRD_PARTY / 07。
 
 > M4 决议（2026-09-19）：**面板集冻结为核心 7**（Hierarchy/Inspector/SceneView/GameView/AssetBrowser/Console/Profiler），上表 TilePalette/AnimationEditor/ParticleEditor/TeamEditor/DirectorEditor 后移 M5/M6；**窗口形态 = 单 OS 窗口 docking**（multi-viewport 与 GameView 分屏推 M5+）。见 M4.md §1/§8。

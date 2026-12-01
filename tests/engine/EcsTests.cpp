@@ -229,6 +229,72 @@ void TestVerifyWorldAutoRegistersCatalog() {
     Expect(ComponentRegistry::Instance().Count() == 38, "world ctor auto-registers catalog");
 }
 
+// M15 批⑯：组件分类——检查器「添加组件」弹层按 ComponentMeta::category 分组折叠。
+// 期望表逐项核对登记归属：新增组件漏归类 → 默认 Other → 此处红，逼登记处补分类
+//（登记处即分类处，不另设编辑器侧映射表）。同时核对：默认值 = Other、Other 在内置
+// 目录内恒空（兜底只服务测试 / 外部登记）、具名分类均非空（枚举不留空壳组）、
+// 登记序 id 契约不因分类而动。
+void TestComponentCategories() {
+    RegisterAllComponents();
+    auto& reg = ComponentRegistry::Instance();
+    // 默认归类 = Other（REGISTER* 不传分类时的兜底；弹层空组隐藏）
+    Expect(ComponentMeta{}.category == ComponentCategory::Other,
+           "component meta default category is Other");
+
+    struct Row {
+        const char* name;
+        ComponentCategory cat;
+    };
+    static constexpr Row kRows[] = {
+        {"Transform2D", ComponentCategory::Core},     {"Velocity", ComponentCategory::Core},
+        {"Hierarchy", ComponentCategory::Core},       {"Meta", ComponentCategory::Core},
+        {"DestroyQueueTag", ComponentCategory::Core}, {"SpriteRenderer", ComponentCategory::Rendering},
+        {"Animator2D", ComponentCategory::Animation}, {"ParticleEmitterRef", ComponentCategory::Rendering},
+        {"SortingOverride", ComponentCategory::Rendering}, {"Health", ComponentCategory::Combat},
+        {"Mover", ComponentCategory::AiMovement},     {"Patrol", ComponentCategory::AiMovement},
+        {"Chase", ComponentCategory::AiMovement},     {"Flee", ComponentCategory::AiMovement},
+        {"Shooter", ComponentCategory::Combat},       {"Projectile", ComponentCategory::Combat},
+        {"Spawner", ComponentCategory::LevelFlow},    {"Hazard", ComponentCategory::Combat},
+        {"Collectible", ComponentCategory::Progression}, {"Trigger2D", ComponentCategory::Combat},
+        {"Knockback", ComponentCategory::Combat},     {"Stats", ComponentCategory::Combat},
+        {"StatusEffects", ComponentCategory::Progression}, {"Inventory", ComponentCategory::Progression},
+        {"Equipment", ComponentCategory::Progression}, {"XpProgress", ComponentCategory::Progression},
+        {"IncrementalState", ComponentCategory::Progression}, {"WaveDirector", ComponentCategory::LevelFlow},
+        {"AnimGraph", ComponentCategory::Animation},  {"AnimParams", ComponentCategory::Animation},
+        {"UIDocument", ComponentCategory::UiAudio},   {"AudioSource", ComponentCategory::UiAudio},
+        {"Light2D", ComponentCategory::Rendering},    {"BlobShadow2D", ComponentCategory::Rendering},
+        {"FlowFollower", ComponentCategory::AiMovement}, {"NavGoal", ComponentCategory::AiMovement},
+        {"NavBlocker", ComponentCategory::AiMovement}, {"SwarmAgent", ComponentCategory::AiMovement},
+    };
+    int perCat[(int)ComponentCategory::Count] = {};
+    for (const Row& r : kRows) {
+        const ComponentMeta* m = reg.Find(r.name);
+        Expect(m != nullptr, "category table names exist in catalog");
+        if (!m) continue;
+        const bool ok = m->category == r.cat;
+        if (!ok)
+            std::fprintf(stderr, "  %s → category %d (want %d)\n", r.name, (int)m->category,
+                         (int)r.cat);
+        Expect(ok, "component category matches table (see stderr line above)");
+        ++perCat[(int)m->category];
+    }
+    Expect(sizeof(kRows) / sizeof(kRows[0]) == reg.Count(),
+           "category table covers whole catalog (new component → add a row)");
+    constexpr int kNamed = (int)ComponentCategory::Other; // 具名分类数（Other 之前）
+    for (int c = 0; c < kNamed; ++c) {
+        char what[64];
+        std::snprintf(what, sizeof(what), "category #%d non-empty", c);
+        Expect(perCat[c] > 0, what);
+    }
+    Expect(perCat[(int)ComponentCategory::Other] == 0,
+           "built-ins never fall into Other (explicit category at REGISTER site)");
+    // 登记序 = id 契约，分类只是旁挂字段：首 / 中 / 尾抽查
+    Expect(std::string_view(reg.At(0).name) == "Transform2D" &&
+               std::string_view(reg.At(28).name) == "AnimGraph" &&
+               std::string_view(reg.At(37).name) == "SwarmAgent",
+           "registration order untouched by categorization");
+}
+
 void TestSceneArchive() {
     RegisterAllComponents();
     World world;
@@ -2868,6 +2934,7 @@ void RunEcsTests() {
     TestWorldServices();
     TestComponentRegistry();
     TestVerifyWorldAutoRegistersCatalog();
+    TestComponentCategories(); // M15 批⑯：分类归属逐项核对 + Other 恒空
     TestSceneArchive();
     TestScriptFieldBagArchive(); // M8.5 批②：脚本字段袋 + scripts[].fields 往返
     TestScriptFieldMetaAndBagValues(); // M8.5 批③：manifest 解析 + 袋值读写

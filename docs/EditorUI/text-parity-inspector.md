@@ -6,12 +6,13 @@
 
 ## inspector
 
-> 91 键：实体头 / Prefab 条 / 脚本段 / 添加组件 / 动画参数 / 图层页。组件标题与字段标签在 [text-parity-display.md](./text-parity-display.md)。
+> 100 键：实体头 / Prefab 条 / 脚本段 / 添加组件（含分组名）/ 动画参数 / 图层页。组件标题与字段标签在 [text-parity-display.md](./text-parity-display.md)。
 
-### 保留（91 键）
+### 保留（100 键）
 
 `insp.internal`, `insp.none`, `insp.sprite_builtin_fmt`, `insp.clear_ref`, `insp.clip_dangling_fmt`, `insp.open_in_anim`, `insp.null_ref`, `insp.select_entity`, `insp.reset_field_tip_fmt`, `insp.no_selection`, `insp.prefab_instance_fmt`, `insp.prefab_source_missing`, `insp.prefab_apply`, `insp.prefab_revert`, `insp.script`, `insp.script_none`, `insp.script_attached`, `insp.script_no_asset`, `insp.script_resolved`, `insp.add_script`, `insp.add_script_tooltip_fmt`, `insp.script_field_default`, `insp.script_asset_none`, `insp.new_script`, `insp.new_script_name_label`, `insp.new_script_loc_label`, `insp.new_script_preview_label`, `insp.new_script_pick_dir`, `insp.new_script_bad_path`, `insp.new_script_create`, `insp.new_script_cancel`, `insp.new_script_bad_name`, `insp.new_script_keyword_name`, `insp.new_script_exists`, `insp.add_component`, `insp.collapse_all`, `insp.expand_all`, `insp.prefab_info_fmt`, `insp.prefab_none`, `insp.prefab_dangling_fmt`, `insp.animparams.badctrl_fmt`, `insp.animparams.fire`, `insp.layer_side_above`, `insp.layer_side_below`, `insp.layer_section`, `insp.layer_position`, `insp.layer_order`, `insp.layer_move_up`, `insp.layer_move_down`, `insp.layer_collision`, `insp.layer_enabled`, `insp.layer_locked`, `insp.layer_locked_note`, `insp.layer_stats_fmt`, `insp.layer_clear`, `insp.layer_delete`, `insp.layer_clear_title`, `insp.layer_clear_body`, `insp.layer_clear_btn`
 , `insp.clip_none`, `insp.guid_dangling_fmt`, `insp.clipset_none`, `insp.controller_none`, `insp.rml_none`, `insp.audio_none`, `insp.play_banner`, `insp.prefab_break`, `insp.script_tooltip`, `insp.script_unresolved`, `insp.no_script_host`, `insp.script_field_default_tip`, `insp.new_script_prompt`, `insp.reset_component`, `insp.animparams.noctrl`, `insp.animparams.edit_hint`, `insp.ysort_tip`, `insp.layer_info_fmt`, `insp.layer_ysort_fmt`, `insp.multi_sel_fmt`, `insp.multi_primary_fmt`, `insp.script_slot_fmt`, `insp.script_dup_type`, `insp.script_slots_hint_fmt`, `insp.empty_title`, `insp.empty_hint`, `insp.empty_shortcuts`, `insp.comp_menu_hint`, `insp.add_component_search_hint`, `insp.add_component_hint`, `insp.prefab_revert_disabled`, `insp.prefab_missing_suffix`
+, `insp.cat.core`, `insp.cat.rendering`, `insp.cat.animation`, `insp.cat.ai_movement`, `insp.cat.combat`, `insp.cat.progression`, `insp.cat.level_flow`, `insp.cat.ui_audio`, `insp.cat.other`
 
 ### 改文案（0 键）
 

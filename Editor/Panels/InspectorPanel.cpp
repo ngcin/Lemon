@@ -102,6 +102,24 @@ const char* DisplayName(const char* comp, const char* field = nullptr) {
     return std::strcmp(t, key.c_str()) == 0 ? (field ? field : comp) : t;
 }
 
+/// M15 批⑯：组件分类显示名（「添加组件」弹层组头；键 insp.cat.*，zh/en 同键）。
+/// 枚举序即弹层分组序（ComponentRegistry.h）
+const char* CategoryLabel(ecs::ComponentCategory c) {
+    switch (c) {
+        case ecs::ComponentCategory::Core:        return loc::tr("insp.cat.core");
+        case ecs::ComponentCategory::Rendering:   return loc::tr("insp.cat.rendering");
+        case ecs::ComponentCategory::Animation:   return loc::tr("insp.cat.animation");
+        case ecs::ComponentCategory::AiMovement:  return loc::tr("insp.cat.ai_movement");
+        case ecs::ComponentCategory::Combat:      return loc::tr("insp.cat.combat");
+        case ecs::ComponentCategory::Progression: return loc::tr("insp.cat.progression");
+        case ecs::ComponentCategory::LevelFlow:   return loc::tr("insp.cat.level_flow");
+        case ecs::ComponentCategory::UiAudio:     return loc::tr("insp.cat.ui_audio");
+        case ecs::ComponentCategory::Other:       return loc::tr("insp.cat.other");
+        case ecs::ComponentCategory::Count:       break;
+    }
+    return "";
+}
+
 // M15 批⑨：组件头类型图标（无对应组件则回落通用件）
 IconKind CompTypeIcon(const char* typeName) {
     if (!std::strcmp(typeName, "Transform2D")) return IconKind::Move;
@@ -1835,6 +1853,8 @@ void InspectorPanel::OnGui(EditorApp& app) {
     // M15 批⑨（D5）：添加组件栏——全区宽 26 高、kBgMid 底、前置加号图标 + 文案。
     // 按钮 ID 仍取原语言包文案（不改既有 ID）；文案由 drawlist 重画以避开居中布局。
     static std::string addCompFilter; // 弹层搜索词（本批不新增面板成员；单实例足够）
+    // M15 批⑯：分类组展开态（显式镜像 TreeNode 存储值；每次打开弹层清零 = 默认收起）
+    static bool addCompCatOpen[(int)ecs::ComponentCategory::Count] = {};
     ImGui::PushStyleColor(ImGuiCol_Button, theme::kBgMid);
     ImGui::PushStyleColor(ImGuiCol_ButtonHovered, theme::kBgHover);
     ImGui::PushStyleColor(ImGuiCol_ButtonActive, theme::kBgActive);
@@ -1847,6 +1867,7 @@ void InspectorPanel::OnGui(EditorApp& app) {
     ImGui::PopStyleColor(4);
     if (addClicked) {
         addCompFilter.clear();
+        for (bool& o : addCompCatOpen) o = false;
         ImGui::OpenPopup("add_comp");
     }
     {
@@ -1866,12 +1887,21 @@ void InspectorPanel::OnGui(EditorApp& app) {
             ImGui::InputTextWithHint("##add_comp_search", tr("insp.add_component_search_hint"),
                                      &addCompFilter);
         }
+        // M15 批⑯：按 ComponentMeta::category 分组折叠——默认收起（每次打开重置，
+        // 弹层恒为一屏内的组行）+ 组名 + 右对齐可添加计数；搜索态跨分类平铺
+        //（登记序，Unity 同款）。空组（已全部挂载 / 受保护）不显示。
+        // 本帧可添加项按登记序收集，分桶视图与平铺视图共用同一过滤
+        static std::vector<const ComponentMeta*> addable; // 复用容量：弹层每帧免分配
+        addable.clear();
         for (uint16_t id = 0; id < reg.Count(); ++id) {
             const ComponentMeta& meta = reg.At(id);
             if (!meta.emplaceFn || !meta.hasFn) continue;
             if (ProtectedComponent(meta.name)) continue;
             if (meta.hasFn(ctx.ActiveScene(), e)) continue;
             if (!AsciiContainsNoCase(DisplayName(meta.name), addCompFilter.c_str())) continue;
+            addable.push_back(&meta);
+        }
+        const auto drawItem = [&](const ComponentMeta& meta) {
             if (ImGui::MenuItem(DisplayName(meta.name))) {
                 const std::string before = ctx.SnapshotSceneJson();
                 meta.emplaceFn(ctx.ActiveScene(), e);
@@ -1879,6 +1909,43 @@ void InspectorPanel::OnGui(EditorApp& app) {
                 ctx.MarkSceneDirty(); // 新登记组件零编辑器代码即出现在此（验收点）
                 if (!ctx.Playing())
                     ctx.PushStructuralUndo("添加组件", before);
+            }
+        };
+        if (!addCompFilter.empty()) {
+            for (const ComponentMeta* m : addable) drawItem(*m);
+        } else {
+            constexpr int kCatCount = (int)ecs::ComponentCategory::Count;
+            for (int c = 0; c < kCatCount; ++c) {
+                int n = 0;
+                for (const ComponentMeta* m : addable) n += ((int)m->category == c);
+                if (n == 0) continue;
+                // 组头：TreeNode 整行可点且不关弹层（弹层内只有 MenuItem / Selectable
+                // 点击会关）；SetNextItemOpen(Always) 以显式状态驱动，点击 / 键盘切换经
+                // 返回值回写。### 后段固定 ID，不随语言变
+                ImGui::SetNextItemOpen(addCompCatOpen[c], ImGuiCond_Always);
+                const std::string label =
+                    std::string(CategoryLabel((ecs::ComponentCategory)c)) + "###cat_" +
+                    std::to_string(c);
+                addCompCatOpen[c] =
+                    ImGui::TreeNodeEx(label.c_str(), ImGuiTreeNodeFlags_SpanAvailWidth);
+                {
+                    // 右端可添加计数：13px kTextDim（drawlist 画，不参与行内布局）
+                    const ImVec2 hmin = ImGui::GetItemRectMin(), hmax = ImGui::GetItemRectMax();
+                    char nbuf[16];
+                    std::snprintf(nbuf, sizeof(nbuf), "%d", n);
+                    const float fs = theme::FontSecondaryPx();
+                    const float tw =
+                        ImGui::GetFont()->CalcTextSizeA(fs, FLT_MAX, 0.0f, nbuf).x;
+                    ImGui::GetWindowDrawList()->AddText(
+                        ImGui::GetFont(), fs,
+                        ImVec2(hmax.x - tw - 8.0f, hmin.y + (hmax.y - hmin.y - fs) * 0.5f),
+                        av::ColorOf(theme::kTextDim), nbuf);
+                }
+                if (addCompCatOpen[c]) {
+                    for (const ComponentMeta* m : addable)
+                        if ((int)m->category == c) drawItem(*m);
+                    ImGui::TreePop();
+                }
             }
         }
         ImGui::Separator();

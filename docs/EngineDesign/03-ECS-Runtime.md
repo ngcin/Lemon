@@ -95,6 +95,8 @@ struct IncrementalState { double rate, multiplier; double cached; };     // 增�
 
 > 组件增减走"组件注册表"（反射元数据：字段名/类型/范围/编辑器控件），Inspector 与序列化全部由注册表驱动（见 05 §5），**新增组件零编辑器代码**。
 
+> **2026-12-01 注（M15 批⑯）**：注册表增 `ComponentMeta::category`（`ComponentCategory`：Core / Rendering / Animation / AiMovement / Combat / Progression / LevelFlow / UiAudio / Other）——**仅显示层分组依据**（检查器「添加组件」弹层折叠组），不进序列化 / 状态哈希流、与登记序 id 无关；在 `REGISTER*` 登记处声明，内置目录不得落 `Other`（`EcsTests` `TestComponentCategories` 逐项核对）。它是本节四组（Core / Render / Behavior / Gameplay）的**显示层细分**（Behavior 按用途拆 AI 与移动 / 战斗 / 关卡与流程，Gameplay 拆战斗 Stats / 成长与物品，Animator2D 独立成动画组），不改变本节的分组原则。归属表 = [批文件 §3](../Plans/M15/2026-12-01-b16-add-component-categories.md)。
+
 ## 4. 系统管线（FixedTick 60Hz 执行序）
 
 | # | 系统 | 读 | 写 | 并行 | 说明 |

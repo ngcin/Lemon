@@ -443,26 +443,36 @@ export function inspectorBody(w, h, o = {}) {
     { label: '重置组件', icon: 'reset' }, '-', { label: '全部折叠', icon: 'chevU' }, { label: '全部展开', icon: 'chevD' },
   ], 186);
   if (o.addCompPopup) {
-    const pw = 320, ph = 360, px = w - pw - 8, py = h - ph - 40;
+    // 按组件分类分组折叠：默认收起 + 组名 + 右端「可添加」计数；搜索态跨分类平铺。
+    // 跟引擎 add_comp 现状：排除已挂载（meta.hasFn → continue）与受保护组件
+    //（Transform2D / Meta / DestroyQueueTag）。样本实体已挂 Transform2D / SpriteRenderer /
+    // Health / Light2D / Animator2D / Trigger2D / ParticleEmitterRef / StatusEffects，
+    // 故计数与子项均为注册表中未挂的真实组件名。下图展开末组「UI 与音频」示意子项
+    // 缩进（高度须落在面板主体内：py = 502 − ph − 40 ≥ 0）；空组不显示（「其他」在
+    // 内置目录内恒空，故不画）。
+    const groups = [
+      ['核心', 1], ['渲染', 2], ['动画', 2], ['AI 与移动', 8], ['战斗', 6],
+      ['成长与物品', 5], ['关卡与流程', 2],
+      ['UI 与音频', 2, [['AudioSource', 'audio', '#5CCDC4'], ['UIDocument', 'ui', '#9D88E6']]],
+    ];
+    const pw = 320, rows = groups.reduce((n, g) => n + 1 + (g[2] ? g[2].length : 0), 0);
+    const ph = 42 + rows * 26 + 30, px = w - pw - 8, py = h - ph - 40;
     rect(px + 2, py + 3, pw, ph, { fill: '#000000', op: 0.35, r: 4 });
     rect(px, py, pw, ph, { fill: T.menuBg, r: 3, stroke: T.border });
     field(px + 8, py + 8, pw - 16, '搜索组件…', { icon: 'search', h: 26, focused: true });
     let ly = py + 42;
-    // 列表跟引擎 add_comp 现状：排除已挂载（meta.hasFn → continue）与受保护组件
-    //（Transform2D / Meta / DestroyQueueTag）。样本实体已挂 Transform2D / SpriteRenderer /
-    // Health / Light2D / Animator2D / Trigger2D / ParticleEmitterRef / StatusEffects，
-    // 故下列全部为注册表中未挂的真实组件名。搜索式列表 = D5 已登记的设计变化。
-    const items = [
-      ['Mover', 'move', T.textDim], ['Stats', 'sliders', T.textDim], ['Spawner', 'box', T.ok],
-      ['Hazard', 'warn', T.warn], '-', ['AudioSource', 'audio', '#5CCDC4'], ['UIDocument', 'ui', '#9D88E6'],
-      ['BlobShadow2D', 'image', T.textDim], ['FlowFollower', 'move', T.textDim],
-    ];
-    items.forEach((it, i) => {
-      if (it === '-') { line(px + 8, ly, px + pw - 8, ly); ly += 6; return; }
-      if (i === 0) rect(px + 4, ly, pw - 8, 26, { fill: T.bgHover, r: 3 });
-      icon(it[1], px + 12, ly + 5, 16, it[2], 1.4);
-      text(px + 36, ly + 18, it[0], { size: 16, fill: T.text });
+    groups.forEach(([label, n, kids], gi) => {
+      if (gi === 0) rect(px + 4, ly, pw - 8, 26, { fill: T.bgHover, r: 3 }); // 组头整行悬停示意
+      icon(kids ? 'chevD' : 'chevR', px + 12, ly + 5, 16, T.textDim, 1.5);
+      text(px + 36, ly + 18, label, { size: 16, fill: T.text });
+      const cnt = String(n);
+      text(px + pw - 12 - tw(cnt, 13), ly + 18, cnt, { size: 13, fill: T.textDim });
       ly += 26;
+      (kids || []).forEach((it) => {
+        icon(it[1], px + 32, ly + 5, 16, it[2], 1.4);
+        text(px + 56, ly + 18, it[0], { size: 16, fill: T.text });
+        ly += 26;
+      });
     });
     line(px + 8, py + ph - 30, px + pw - 8, py + ph - 30);
     text(px + 12, py + ph - 12, '双击添加 · Esc 关闭', { size: 13, fill: T.textDim });

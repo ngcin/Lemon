@@ -466,43 +466,38 @@ void ReservePool(Scene& s, uint32_t n) {
     s.Pool<C>().reserve(n);
 }
 
-#define REGISTER(Name, fields)                                                       \
+// 登记即归类（M15 批⑯）：cat = ComponentCategory 枚举值，检查器「添加组件」弹层按
+// 它分组折叠；登记序 = 组件 id 契约不动，分组不靠登记顺序
+#define REGISTER(Name, fields, cat)                                                   \
     reg.Register({#Name, 0, (uint16_t)(sizeof(fields) / sizeof(FieldMeta)),           \
                   (uint32_t)sizeof(Name), fields, nullptr, nullptr,                   \
                   HasComponent<Name>, EmplaceComponent<Name>, ReadComponent<Name>,    \
                   GetComponent<Name>,                                                \
                   ForEachComponent<Name>, RemoveComponent<Name>,                      \
                   CountComponent<Name>, ForEachComponentRange<Name>,                  \
-                  ConstructDefault<Name>, PoolDataBase<Name>, ReservePool<Name>});
+                  ConstructDefault<Name>, PoolDataBase<Name>, ReservePool<Name>,      \
+                  true, cat});
 // 零字段标签组件（批⑦ CI 热修⑤）：fields=nullptr + count=0——零长数组是
 // GCC/clang 扩展（MSVC C2466），消费端一律按 count 循环，nullptr 不可达
-#define REGISTER_TAG(Name)                                                            \
+#define REGISTER_TAG(Name, cat)                                                       \
     reg.Register({#Name, 0, 0, (uint32_t)sizeof(Name), nullptr, nullptr, nullptr,     \
                   HasComponent<Name>, EmplaceComponent<Name>, ReadComponent<Name>,    \
                   GetComponent<Name>,                                                \
                   ForEachComponent<Name>, RemoveComponent<Name>,                      \
                   CountComponent<Name>, ForEachComponentRange<Name>,                  \
-                  ConstructDefault<Name>, PoolDataBase<Name>, ReservePool<Name>});
+                  ConstructDefault<Name>, PoolDataBase<Name>, ReservePool<Name>,      \
+                  true, cat});
 // 零字段 tag + 空池名不入哈希（M9 批⑤）：登记新组件不得改变既有场景哈希流
 //（金档零重录，ADR-021「零重录结构性保证」的机制补全）；在场时名+实体 id 照常入流。
-#define REGISTER_TAG_PRESENT(Name)                                                    \
+#define REGISTER_TAG_PRESENT(Name, cat)                                               \
     reg.Register({#Name, 0, 0, (uint32_t)sizeof(Name), nullptr, nullptr, nullptr,     \
                   HasComponent<Name>, EmplaceComponent<Name>, ReadComponent<Name>,    \
                   GetComponent<Name>,                                                \
                   ForEachComponent<Name>, RemoveComponent<Name>,                      \
                   CountComponent<Name>, ForEachComponentRange<Name>,                  \
                   ConstructDefault<Name>, PoolDataBase<Name>, ReservePool<Name>,      \
-                  false});
-#define REGISTER_ED(Name, fields, ed)                                                \
-    reg.Register({#Name, 0, (uint16_t)(sizeof(fields) / sizeof(FieldMeta)),           \
-                  (uint32_t)sizeof(Name), fields, ed, nullptr,                        \
-                  HasComponent<Name>, EmplaceComponent<Name>, ReadComponent<Name>,    \
-                  GetComponent<Name>,                                                \
-                  ForEachComponent<Name>, RemoveComponent<Name>,                      \
-                  CountComponent<Name>, ForEachComponentRange<Name>,                  \
-                  ConstructDefault<Name>, PoolDataBase<Name>, ReservePool<Name>});
-// 带字段 + 空池名不入哈希（M9 批⑤：FlowFollower 首例；语义同 REGISTER_TAG_PRESENT）
-#define REGISTER_ED_PRESENT(Name, fields, ed)                                        \
+                  false, cat});
+#define REGISTER_ED(Name, fields, ed, cat)                                            \
     reg.Register({#Name, 0, (uint16_t)(sizeof(fields) / sizeof(FieldMeta)),           \
                   (uint32_t)sizeof(Name), fields, ed, nullptr,                        \
                   HasComponent<Name>, EmplaceComponent<Name>, ReadComponent<Name>,    \
@@ -510,24 +505,36 @@ void ReservePool(Scene& s, uint32_t n) {
                   ForEachComponent<Name>, RemoveComponent<Name>,                      \
                   CountComponent<Name>, ForEachComponentRange<Name>,                  \
                   ConstructDefault<Name>, PoolDataBase<Name>, ReservePool<Name>,      \
-                  false});
-#define REGISTER_SEG(Name, fields, seg)                                              \
+                  true, cat});
+// 带字段 + 空池名不入哈希（M9 批⑤：FlowFollower 首例；语义同 REGISTER_TAG_PRESENT）
+#define REGISTER_ED_PRESENT(Name, fields, ed, cat)                                    \
+    reg.Register({#Name, 0, (uint16_t)(sizeof(fields) / sizeof(FieldMeta)),           \
+                  (uint32_t)sizeof(Name), fields, ed, nullptr,                        \
+                  HasComponent<Name>, EmplaceComponent<Name>, ReadComponent<Name>,    \
+                  GetComponent<Name>,                                                \
+                  ForEachComponent<Name>, RemoveComponent<Name>,                      \
+                  CountComponent<Name>, ForEachComponentRange<Name>,                  \
+                  ConstructDefault<Name>, PoolDataBase<Name>, ReservePool<Name>,      \
+                  false, cat});
+#define REGISTER_SEG(Name, fields, seg, cat)                                          \
     reg.Register({#Name, 0, (uint16_t)(sizeof(fields) / sizeof(FieldMeta)),           \
                   (uint32_t)sizeof(Name), fields, nullptr, &seg,                      \
                   HasComponent<Name>, EmplaceComponent<Name>, ReadComponent<Name>,    \
                   GetComponent<Name>,                                                \
                   ForEachComponent<Name>, RemoveComponent<Name>,                      \
                   CountComponent<Name>, ForEachComponentRange<Name>,                  \
-                  ConstructDefault<Name>, PoolDataBase<Name>, ReservePool<Name>});
+                  ConstructDefault<Name>, PoolDataBase<Name>, ReservePool<Name>,      \
+                  true, cat});
 // M5 批②：编辑器元数据 + 数组段并持（WaveDirector 首例）
-#define REGISTER_ED_SEG(Name, fields, ed, seg)                                       \
+#define REGISTER_ED_SEG(Name, fields, ed, seg, cat)                                   \
     reg.Register({#Name, 0, (uint16_t)(sizeof(fields) / sizeof(FieldMeta)),           \
                   (uint32_t)sizeof(Name), fields, ed, &seg,                           \
                   HasComponent<Name>, EmplaceComponent<Name>, ReadComponent<Name>,    \
                   GetComponent<Name>,                                                \
                   ForEachComponent<Name>, RemoveComponent<Name>,                      \
                   CountComponent<Name>, ForEachComponentRange<Name>,                  \
-                  ConstructDefault<Name>, PoolDataBase<Name>, ReservePool<Name>});
+                  ConstructDefault<Name>, PoolDataBase<Name>, ReservePool<Name>,      \
+                  true, cat});
 
 } // namespace
 
@@ -537,46 +544,55 @@ void RegisterAllComponents() {
     registered = true;
 
     auto& reg = ComponentRegistry::Instance();
-    REGISTER_ED(Transform2D, kTransform2D, kEdTransform2D)
-    REGISTER(Velocity, kVelocity)
-    REGISTER_ED(Hierarchy, kHierarchy, kEdHierarchy)
-    REGISTER_ED(Meta, kMeta, kEdMeta)
-    REGISTER_TAG(DestroyQueueTag)
-    REGISTER_ED(SpriteRenderer, kSpriteRenderer, kEdSpriteRenderer)
-    REGISTER_ED(Animator2D, kAnimator2D, kEdAnimator2D)
-    REGISTER_ED(ParticleEmitterRef, kParticleEmitterRef, kEdParticleEmitterRef)
-    REGISTER(SortingOverride, kSortingOverride)
-    REGISTER_ED(Health, kHealth, kEdHealth)
-    REGISTER_ED(Mover, kMover, kEdMover)
-    REGISTER_ED(Patrol, kPatrol, kEdPatrol)
-    REGISTER_ED(Chase, kChase, kEdChase)
-    REGISTER_ED(Flee, kFlee, kEdFlee)
-    REGISTER_ED(Shooter, kShooter, kEdShooter)
-    REGISTER_ED(Projectile, kProjectile, kEdProjectile)
-    REGISTER_ED(Spawner, kSpawner, kEdSpawner)
-    REGISTER_ED(Hazard, kHazard, kEdHazard)
-    REGISTER_ED(Collectible, kCollectible, kEdCollectible)
-    REGISTER_ED(Trigger2D, kTrigger2D, kEdTrigger2D)
-    REGISTER_ED(Knockback, kKnockback, kEdKnockback)
-    REGISTER_ED(Stats, kStats, kEdStats)
-    REGISTER_SEG(StatusEffects, kStatusEffects, kStatusEffectsSeg)
-    REGISTER_SEG(Inventory, kInventory, kInventorySeg)
-    REGISTER_SEG(Equipment, kEquipment, kEquipmentSeg)
-    REGISTER_ED(XpProgress, kXpProgress, kEdXpProgress)
-    REGISTER(IncrementalState, kIncrementalState)
-    REGISTER_ED_SEG(WaveDirector, kWaveDirector, kEdWaveDirector, kWaveDirectorSeg)
-    REGISTER_ED(AnimGraph, kAnimGraph, kEdAnimGraph) // T3d 批①：id 28（表尾追加）
-    REGISTER(AnimParams, kAnimParams)                // T3d 批②：id 29（全 RT 槽，无编辑面）
-    REGISTER_ED(UIDocument, kUIDocument, kEdUIDocument) // M6b 批③d 前置：id 30（表尾追加）
-    REGISTER_ED(AudioSource, kAudioSource, kEdAudioSource) // M6c 批②：id 31（表尾追加）
-    REGISTER_ED(Light2D, kLight2D, kEdLight2D)             // M8 批①：id 32（表尾追加）
-    REGISTER_ED(BlobShadow2D, kBlobShadow2D, kEdBlobShadow2D) // M8 批①：id 33（表尾追加）
+    // 分类归属（M15 批⑯；检查器「添加组件」弹层分组，枚举序见 ComponentRegistry.h）
+    REGISTER_ED(Transform2D, kTransform2D, kEdTransform2D, ComponentCategory::Core)
+    REGISTER(Velocity, kVelocity, ComponentCategory::Core)
+    REGISTER_ED(Hierarchy, kHierarchy, kEdHierarchy, ComponentCategory::Core)
+    REGISTER_ED(Meta, kMeta, kEdMeta, ComponentCategory::Core)
+    REGISTER_TAG(DestroyQueueTag, ComponentCategory::Core)
+    REGISTER_ED(SpriteRenderer, kSpriteRenderer, kEdSpriteRenderer, ComponentCategory::Rendering)
+    REGISTER_ED(Animator2D, kAnimator2D, kEdAnimator2D, ComponentCategory::Animation)
+    REGISTER_ED(ParticleEmitterRef, kParticleEmitterRef, kEdParticleEmitterRef,
+                ComponentCategory::Rendering)
+    REGISTER(SortingOverride, kSortingOverride, ComponentCategory::Rendering)
+    REGISTER_ED(Health, kHealth, kEdHealth, ComponentCategory::Combat)
+    REGISTER_ED(Mover, kMover, kEdMover, ComponentCategory::AiMovement)
+    REGISTER_ED(Patrol, kPatrol, kEdPatrol, ComponentCategory::AiMovement)
+    REGISTER_ED(Chase, kChase, kEdChase, ComponentCategory::AiMovement)
+    REGISTER_ED(Flee, kFlee, kEdFlee, ComponentCategory::AiMovement)
+    REGISTER_ED(Shooter, kShooter, kEdShooter, ComponentCategory::Combat)
+    REGISTER_ED(Projectile, kProjectile, kEdProjectile, ComponentCategory::Combat)
+    REGISTER_ED(Spawner, kSpawner, kEdSpawner, ComponentCategory::LevelFlow)
+    REGISTER_ED(Hazard, kHazard, kEdHazard, ComponentCategory::Combat)
+    REGISTER_ED(Collectible, kCollectible, kEdCollectible, ComponentCategory::Progression)
+    REGISTER_ED(Trigger2D, kTrigger2D, kEdTrigger2D, ComponentCategory::Combat)
+    REGISTER_ED(Knockback, kKnockback, kEdKnockback, ComponentCategory::Combat)
+    REGISTER_ED(Stats, kStats, kEdStats, ComponentCategory::Combat)
+    REGISTER_SEG(StatusEffects, kStatusEffects, kStatusEffectsSeg, ComponentCategory::Progression)
+    REGISTER_SEG(Inventory, kInventory, kInventorySeg, ComponentCategory::Progression)
+    REGISTER_SEG(Equipment, kEquipment, kEquipmentSeg, ComponentCategory::Progression)
+    REGISTER_ED(XpProgress, kXpProgress, kEdXpProgress, ComponentCategory::Progression)
+    REGISTER(IncrementalState, kIncrementalState, ComponentCategory::Progression)
+    REGISTER_ED_SEG(WaveDirector, kWaveDirector, kEdWaveDirector, kWaveDirectorSeg,
+                    ComponentCategory::LevelFlow)
+    // T3d 批①：id 28（表尾追加）
+    REGISTER_ED(AnimGraph, kAnimGraph, kEdAnimGraph, ComponentCategory::Animation)
+    // T3d 批②：id 29（全 RT 槽，无编辑面）
+    REGISTER(AnimParams, kAnimParams, ComponentCategory::Animation)
+    // M6b 批③d 前置：id 30（表尾追加）
+    REGISTER_ED(UIDocument, kUIDocument, kEdUIDocument, ComponentCategory::UiAudio)
+    // M6c 批②：id 31（表尾追加）
+    REGISTER_ED(AudioSource, kAudioSource, kEdAudioSource, ComponentCategory::UiAudio)
+    // M8 批①：id 32 / 33（表尾追加）
+    REGISTER_ED(Light2D, kLight2D, kEdLight2D, ComponentCategory::Rendering)
+    REGISTER_ED(BlobShadow2D, kBlobShadow2D, kEdBlobShadow2D, ComponentCategory::Rendering)
     // M9 批⑤：导航三件（id 34–36 表尾追加；空池免哈希变体 = 金档零重录）
-    REGISTER_ED_PRESENT(FlowFollower, kFlowFollower, kEdFlowFollower) // id 34
-    REGISTER_TAG_PRESENT(NavGoal)                                    // id 35
-    REGISTER_TAG_PRESENT(NavBlocker)                                 // id 36
+    REGISTER_ED_PRESENT(FlowFollower, kFlowFollower, kEdFlowFollower,
+                        ComponentCategory::AiMovement) // id 34
+    REGISTER_TAG_PRESENT(NavGoal, ComponentCategory::AiMovement) // id 35
+    REGISTER_TAG_PRESENT(NavBlocker, ComponentCategory::AiMovement) // id 36
     // ADR-025 D1：SwarmAgent 空池不入哈希（既有场/金档零重录；在场时名+字段照常入流）
-    REGISTER_ED_PRESENT(SwarmAgent, kSwarmAgent, nullptr)             // id 37
+    REGISTER_ED_PRESENT(SwarmAgent, kSwarmAgent, nullptr, ComponentCategory::AiMovement) // id 37
 }
 
 } // namespace lemon::ecs

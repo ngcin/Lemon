@@ -88,6 +88,15 @@
   "insp.comp_menu_hint": "Right-click a component header: Reset / Collapse All / Expand All",
   "insp.add_component_search_hint": "Search components...",
   "insp.add_component_hint": "Double-click to add · Esc to close",
+  "insp.cat.core": "Core",
+  "insp.cat.rendering": "Rendering",
+  "insp.cat.animation": "Animation",
+  "insp.cat.ai_movement": "AI & Movement",
+  "insp.cat.combat": "Combat",
+  "insp.cat.progression": "Progression",
+  "insp.cat.level_flow": "Level & Flow",
+  "insp.cat.ui_audio": "UI & Audio",
+  "insp.cat.other": "Other",
   "insp.prefab_revert_disabled": "Revert unavailable",
   "insp.prefab_missing_suffix": "(missing)"
 }
