@@ -22,6 +22,7 @@
 #include "Tooling/Icons.h"
 #include "Tooling/Theme.h"
 #include "Components/CoreComponents.h"
+#include "Components/UiComponents.h" // ecs::UIDocument（批⑮ UIDocument 创建模态上移）
 #include "Core/Log.h"
 #include "EditorContext.h"
 #include "Platform/Window.h"
@@ -101,18 +102,64 @@ void EditorApp::SetupDefaultLayout() {
 }
 
 void EditorApp::BuildMenuBar() {
-    using loc::tr;
+    // M15 批⑮（ADR-031 D4）：菜单树是数据（CommandTable.cpp），ImGui 仍是唯一
+    // 渲染器——结构与动作不再手写在本函数；新增条目/快捷键只改命令表一处。
     if (!ImGui::BeginMenuBar()) return;
-    if (ImGui::BeginMenu(tr("menu.file"))) {
-        if (ui::MenuItemIcon(*this, IconKind::AssetScene, tr("menu.new_scene"), nullptr, false,
-                             !playing_))
-            MenuNewScene();
-        if (ui::MenuItemIcon(*this, IconKind::FolderOpen, tr("menu.open_scene"), "Ctrl+O", false,
-                             !playing_))
-            MenuOpenScene();
+    DrawMenuNodes(commands::MenuTree());
+    ImGui::EndMenuBar();
+}
+
+void EditorApp::DrawMenuNodes(std::span<const commands::MenuNode> nodes) {
+    using loc::tr;
+    for (const commands::MenuNode& n : nodes) {
+        switch (n.kind) {
+            case commands::NodeKind::Command: {
+                if (const commands::Command* c = commands::FindCommand(n.commandId))
+                    DrawCommandMenuItem(*c);
+                else
+                    LEMON_ASSERT(false, "菜单树引用未知命令 ID：%s", n.commandId);
+                break;
+            }
+            case commands::NodeKind::Submenu:
+                if (ImGui::BeginMenu(tr(n.labelKey))) {
+                    DrawMenuNodes(
+                        std::span<const commands::MenuNode>{n.children, (size_t)n.childCount});
+                    ImGui::EndMenu();
+                }
+                break;
+            case commands::NodeKind::Separator:
+                ImGui::Separator();
+                break;
+            case commands::NodeKind::Label: // 组头（窗口菜单 核心‖工具，D2/D-E）
+                ImGui::TextDisabled("%s", tr(n.labelKey));
+                break;
+            case commands::NodeKind::PanelToggle:
+                if (n.toggle == commands::PanelToggleTarget::AudioMixer) {
+                    // M6c 批③：Audio Mixer 按需工具窗（05 §3 冻结旁路形态，不在注册表）
+                    ui::MenuItemIcon(*this, IconKind::AssetAudio, tr(n.labelKey), nullptr,
+                                     &audioMixerOpen_);
+                } else if (PanelRegistry::Entry* pe = panels_.FindEntry(n.panelName)) {
+                    // 面板标题 = 本地化显示名 + ###稳定 ID（窗口身份/布局持久化/dock
+                    // 匹配都锚定 ### 后段，切语言只换显示不改窗口身份）
+                    const std::string title = PanelWindowTitle(n.panelName);
+                    ui::MenuItemIcon(*this, IconKind::Count, title.c_str(), nullptr, &pe->open);
+                }
+                break;
+            case commands::NodeKind::RecentList:
+                DrawRecentListMenu(n.list);
+                break;
+        }
+    }
+}
+
+// 最近场景 / 最近项目动态列表（D4 DynamicList；代码体自原 BuildMenuBar 原样搬家）
+void EditorApp::DrawRecentListMenu(commands::RecentListKind kind) {
+    using loc::tr;
+    namespace fsr = std::filesystem;
+    if (kind == commands::RecentListKind::Scenes) {
         // M4.8-b：最近场景子菜单（文件名 + 当前标记；tooltip 全路径）
-        if (ImGui::BeginMenu(tr("menu.recent_scenes"), !ctx_.RecentScenes().empty() && !playing_)) {
-            namespace fsr = std::filesystem;
+        if (ImGui::BeginMenu(tr("menu.recent_scenes"),
+                             !ctx_.RecentScenes().empty() && !playing_)) {
             const std::vector<std::string>& recents = ctx_.RecentScenes();
             for (size_t i = 0; i < recents.size(); ++i) {
                 const std::string& p = recents[i];
@@ -129,147 +176,28 @@ void EditorApp::BuildMenuBar() {
             }
             ImGui::EndMenu();
         }
-        ImGui::Separator();
-        const std::string saveLabel = loc::trFmt(
-            "menu.save_scene_fmt",
-            {ctx_.ScenePath().empty() ? std::string_view("")
-                                      : std::string_view(tr("menu.save_scene_shortcut"))});
-        if (ui::MenuItemIcon(*this, IconKind::Save, saveLabel.c_str(),
-                             ctx_.ScenePath().empty() ? nullptr : "Ctrl+S", false, !playing_))
-            MenuSaveScene();
-        if (ui::MenuItemIcon(*this, IconKind::Save, tr("menu.save_as"), nullptr, false, !playing_))
-            MenuSaveSceneAs();
-        ImGui::Separator();
-        if (ui::MenuItemIcon(*this, IconKind::Add, tr("menu.new_project"), nullptr, false,
-                             !ctx_.Playing()))
-            MenuNewProject();
-        if (ui::MenuItemIcon(*this, IconKind::FolderOpen, tr("menu.open_project"), nullptr, false,
-                             !ctx_.Playing()))
-            MenuOpenProject();
-        if (ImGui::BeginMenu(tr("menu.recent_projects"), !recentProjects_.empty() && !ctx_.Playing())) {
-            namespace fsr = std::filesystem;
-            for (const std::string& p : recentProjects_) {
-                ImGui::PushID(p.c_str());
-                std::error_code ec;
-                // 可点性 = 根下有 project.lemon（目录被删/手滑改名 → 灰显可辨）
-                const bool usable =
-                    fsr::is_regular_file(fsr::path(p) / "project.lemon", ec);
-                if (ImGui::MenuItem(fsr::path(p).filename().string().c_str(), p.c_str(), false,
-                                    usable && !ctx_.dirty)) {
-                    if (OpenProjectInSession(p)) LEMON_LOG("已打开最近项目：%s", p.c_str());
-                }
-                ImGui::PopID();
+        return;
+    }
+    if (ImGui::BeginMenu(tr("menu.recent_projects"),
+                         !recentProjects_.empty() && !ctx_.Playing())) {
+        for (const std::string& p : recentProjects_) {
+            ImGui::PushID(p.c_str());
+            std::error_code ec;
+            // 可点性 = 根下有 project.lemon（目录被删/手滑改名 → 灰显可辨）
+            const bool usable = fsr::is_regular_file(fsr::path(p) / "project.lemon", ec);
+            if (ImGui::MenuItem(fsr::path(p).filename().string().c_str(), p.c_str(), false,
+                                usable && !ctx_.dirty)) {
+                if (OpenProjectInSession(p)) LEMON_LOG("已打开最近项目：%s", p.c_str());
             }
-            ImGui::Separator();
-            if (ui::MenuItemIcon(*this, IconKind::Delete, tr("menu.clear_list"))) {
-                recentProjects_.clear();
-                SaveRecentProjects(recentProjects_);
-            }
-            ImGui::EndMenu();
+            ImGui::PopID();
         }
         ImGui::Separator();
-        // S2 批②：打包入口（Package 按需面板；Play 中禁——与面板启动按钮同门控）
-        if (ui::MenuItemIcon(*this, IconKind::Archive, tr("menu.package"), nullptr, false,
-                             !ctx_.Playing())) {
-            if (PanelRegistry::Entry* pe = panels_.FindEntry("Package")) pe->open = true;
-        }
-        ImGui::Separator();
-        // M15 批⑭：编辑器首选项（字体族 + 全局缩放；v1 重启生效）
-        if (ui::MenuItemIcon(*this, IconKind::AssetFont, tr("menu.preferences"), nullptr, false))
-            OpenPreferences();
-        ImGui::Separator();
-        if (ui::MenuItemIcon(*this, IconKind::Close, tr("menu.exit"))) RequestExit();
-        ImGui::EndMenu();
-    }
-    if (ImGui::BeginMenu(tr("menu.edit"))) {
-        // M4.6 §4-8：接线真实可用性（快捷键 M4.2 起已通；Play 中禁用同快捷键）
-        if (ui::MenuItemIcon(*this, IconKind::Undo, tr("menu.undo"), "Ctrl+Z", false,
-                             !ctx_.Playing() && ctx_.Undo().CanUndo()))
-            ctx_.Undo().Undo();
-        if (ui::MenuItemIcon(*this, IconKind::Redo, tr("menu.redo"), "Ctrl+Y", false,
-                             !ctx_.Playing() && ctx_.Undo().CanRedo()))
-            ctx_.Undo().Redo();
-        ImGui::EndMenu();
-    }
-    if (ImGui::BeginMenu(tr("menu.assets"))) {
-        if (ui::MenuItemIcon(*this, IconKind::Import, tr("menu.import_file"))) MenuImportAsset();
-        if (ui::MenuItemIcon(*this, IconKind::Rotate, tr("menu.rescan_assets"))) RescanAssets();
-        if (ui::MenuItemIcon(*this, IconKind::Delete, tr("menu.sweep_orphan_metas")))
-            MenuSweepOrphanMetas();
-        ImGui::Separator();
-        { // 新建脚本（M4.6 §5-4）：模板 .cs → Game/ + 注册行 → 热重载排队
-            std::string csproj, dll;
-            const bool can =
-                !ctx_.Assets().ProjectRoot().empty() && FindGameProject(csproj, dll);
-            if (ui::MenuItemIcon(*this, IconKind::AssetScript, tr("menu.new_script"), nullptr,
-                                 false, can))
-                newScriptOpen_ = true;
-            if (!can && ImGui::IsItemHovered())
-                ImGui::SetTooltip("%s", tr("menu.new_script_tooltip"));
-        }
-        ImGui::Separator();
-        if (ui::MenuItemIcon(*this, IconKind::Rotate, tr("menu.rebuild_scripts"), nullptr, false,
-                             host_ != nullptr))
-            MenuRebuildScripts();
-        ImGui::Separator();
-        ImGui::TextDisabled("%s", loc::trFmt("menu.project_fmt", {ctx_.Assets().ProjectRoot()}).c_str());
-        ImGui::TextDisabled("%s", loc::trFmt("menu.assets_stat_fmt", {
-            std::to_string((uint32_t)ctx_.Assets().Entries().size()),
-            std::to_string(ctx_.Assets().SpriteAssetCount()),
-            std::to_string(ctx_.Assets().HealthIssues())}).c_str());
-        ImGui::EndMenu();
-    }
-    if (ImGui::BeginMenu(tr("menu.gameobject"))) {
-        // C1：创建三入口（+创建/空区右键/本菜单）都进结构轨——此前本菜单与
-        // 空区右键漏推快照，创建后 Ctrl+Z 报"栈空"
-        if (ui::MenuItemIcon(*this, IconKind::Entity, tr("menu.create_empty"))) {
-            const std::string before = ctx_.SnapshotSceneJson();
-            ecs::Entity ne = ctx_.CreateEntity("Empty");
-            ctx_.Select(ne, false);
-            if (!ctx_.Playing()) ctx_.PushStructuralUndo("创建实体", before);
-        }
-        if (ui::MenuItemIcon(*this, IconKind::Sprite, tr("menu.create_sprite"))) {
-            const std::string before = ctx_.SnapshotSceneJson();
-            ecs::Entity ne = ctx_.CreateSpriteEntity("Sprite");
-            ctx_.Select(ne, false);
-            if (!ctx_.Playing()) ctx_.PushStructuralUndo("创建实体", before);
+        if (ui::MenuItemIcon(*this, IconKind::Delete, tr("menu.clear_list"))) {
+            recentProjects_.clear();
+            SaveRecentProjects(recentProjects_);
         }
         ImGui::EndMenu();
     }
-    if (ImGui::BeginMenu(tr("menu.window"))) {
-        // 面板标题 = 本地化显示名 + ###稳定 ID（窗口身份/布局持久化/dock 匹配
-        // 都锚定 ### 后段，切语言只换显示不改窗口身份）
-        for (auto& e : panels_.Entries()) {
-            const std::string title = PanelWindowTitle(e.panel->Name());
-            ui::MenuItemIcon(*this, IconKind::Count, title.c_str(), nullptr, &e.open);
-        }
-        ImGui::Separator();
-        // M6c 批③：Audio Mixer 按需工具窗（不进面板注册表——05 §3 冻结旁路形态）
-        ui::MenuItemIcon(*this, IconKind::AssetAudio, tr("menu.audio_mixer"), nullptr,
-                         &audioMixerOpen_);
-        ui::MenuItemIcon(*this, IconKind::Count, tr("menu.imgui_demo"), nullptr,
-                         &launchCopy_.demoWindow);
-        ImGui::Separator();
-        // 语言子菜单（i18n）：即时生效（ImGui 每帧重取文案），选择即持久化
-        if (ImGui::BeginMenu(tr("menu.language"))) {
-            for (const std::string& lang : loc::AvailableLanguages()) {
-                if (ImGui::MenuItem(loc::LanguageDisplayName(lang), nullptr,
-                                    lang == loc::CurrentLanguage())) {
-                    loc::SetLanguage(lang);
-                    EditorSettings s = LoadEditorSettings();
-                    s.language = lang;
-                    SaveEditorSettings(s);
-                }
-            }
-            ImGui::EndMenu();
-        }
-        ImGui::EndMenu();
-    }
-    if (ImGui::BeginMenu(tr("menu.help"))) {
-        ui::MenuItemIcon(*this, IconKind::Count, tr("menu.about"), nullptr, &aboutOpen_);
-        ImGui::EndMenu();
-    }
-    ImGui::EndMenuBar();
 }
 
 void EditorApp::BuildToolbar() {
@@ -354,11 +282,8 @@ void EditorApp::BuildToolbar() {
                 ImGui::GetColorU32(theme::kTextBright),
                 playing ? tr("tool.stop_label") : tr("tool.play_label"));
     if (playPressed) {
-        if (playing) {
-            if (!StopPlay()) LEMON_WARN("Stop 后快照校验失败（编辑场景已按快照重建）");
-        } else if (TryEnterPlay()) {
-            tabFocusPending_ = 1;
-        }
+        // M15 批⑮：Play/Stop 切换上移 TogglePlay（编辑菜单 ⌘P / Ctrl+P 同源）
+        TogglePlay();
     }
 
     ImGui::SetCursorPos(ImVec2(groupX + kPlayW + theme::S(8.0f),
@@ -366,14 +291,8 @@ void EditorApp::BuildToolbar() {
     ImGui::BeginDisabled(!playing);
     if (ui::IconButton(*this, IconKind::Pause, "##pause", paused_,
                        ImVec2(theme::S(18.0f), theme::S(18.0f)))) {
-        paused_ = !paused_;
-        // 2026-10-01 真人验收反馈：编辑器暂停此前只冻 sim、音频照响（"点暂停还有
-        // 声"）。现联动 ADR-015 M4 挂起语义（循环/BGM 挂起、Ui 组免疫）；恢复时按
-        // 游戏最后 staged 意图回设（游戏自身暂停屏在场则保持挂起，不越权解挂）。
-        if (paused_)
-            audio_.SetPaused(true);
-        else
-            audio_.SetPaused(ctx_.ActiveWorld().Audio().pausedStaged());
+        // M15 批⑮：暂停/继续上移 TogglePause（编辑菜单同源；ADR-015 挂起联动在动作内）
+        TogglePause();
     }
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("tool.pause"));
     ImGui::SameLine(0.0f, theme::S(8.0f));
@@ -617,6 +536,10 @@ void EditorApp::BuildStatusBar() {
         segs.push_back({tr("status.compiling"), cWarn});
     else if (lastBuildMs_ >= 0.0)
         segs.push_back({loc::trFmt("status.last_build_fmt", {Fixed(lastBuildMs_, 0)}), cDim});
+    // M15 批⑮ D7：资源菜单灰字唯一的别无落点信息——资产库健康问题数（K>0 才出现，
+    // 警示色）；精灵数中段已有，「项目：<路径>」行删除不另开入口
+    if (const uint32_t issues = (uint32_t)ctx_.Assets().HealthIssues())
+        segs.push_back({loc::trFmt("status.issues_fmt", {std::to_string(issues)}), cWarn});
     if (playing_) segs.push_back({tr("status.play"), cBright, true});
 
     float rx = p.x + w;
@@ -711,92 +634,16 @@ void EditorApp::BuildNoProjectCard() {
 void EditorApp::BuildShortcuts() {
     // §2.3 键位：输入框聚焦（WantTextInput）时全部屏蔽（IME 冒烟检查项）
     if (ImGui::GetIO().WantTextInput) return;
-    // 键仲裁（动画工作台 v3）：持有焦点的面板声明捕获时，实体级 Delete/Ctrl+D
-    // 跳过——这两键在 Animation 面板内是帧操作，双触发会顺手删掉场景选中实体；
-    // 批⑩b 追加撤销位：持本地撤销栈的面板（AnimController）吃 Ctrl+Z/Y
-    bool panelCapturesKeys = false;
-    bool panelCapturesUndo = false;
-    for (auto& e : panels_.Entries())
-        if (e.open) {
-            if (e.panel->CapturesGlobalKeys()) panelCapturesKeys = true;
-            if (e.panel->CapturesUndoKeys()) panelCapturesUndo = true;
-            if (panelCapturesKeys && panelCapturesUndo) break;
-        }
+    // Q/W/E/R 视图工具键：无菜单入口，不进命令表（ADR-031 D3 口径），原位留守
     if (!picker_.IsOpen()) {
-        if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_S) && !playing_) MenuSaveScene();
-        if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_O) && !playing_) MenuOpenScene();
-        if (!panelCapturesKeys && ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_D)) {
-            // C8：按"选中子树的根"复制（祖先也在选中集内的跳过，同 CopySelection
-            // 过滤——此前只取 Primary 单体，选父子链只得根；DuplicateEntity 已
-            // 子树化）。根先收集再复制：迭代 Selection() 中调 Select() 会改选择
-            // 集容器（追加触发重分配 = 迭代器失效）。结构轨快照同前
-            const std::string before = ctx_.SnapshotSceneJson();
-            ecs::Scene& s = ctx_.ActiveScene();
-            std::vector<ecs::Entity> roots;
-            for (ecs::Entity e : ctx_.Selection()) {
-                if (e.IsNull() || !s.Alive(e)) continue;
-                bool ancestorSelected = false;
-                for (ecs::Entity a = e;;) {
-                    const ecs::Hierarchy* h = s.TryGet<ecs::Hierarchy>(a);
-                    if (!h || h->parent.IsNull() || !s.Alive(h->parent)) break;
-                    a = h->parent;
-                    if (ctx_.IsSelected(a)) {
-                        ancestorSelected = true;
-                        break;
-                    }
-                }
-                if (!ancestorSelected) roots.push_back(e);
-            }
-            bool any = false;
-            for (ecs::Entity e : roots) {
-                ecs::Entity copy = ctx_.DuplicateEntity(e);
-                if (!copy.IsNull()) {
-                    ctx_.Select(copy, any);
-                    any = true;
-                }
-            }
-            if (any && !ctx_.Playing()) ctx_.PushStructuralUndo("复制实体", before);
-        }
-        // M4.6 §5-1：复制/粘贴（Edit 态专属——Undo 结构轨在 Play 禁用）；Ctrl+D 保留
-        if (!ctx_.Playing() && ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_C))
-            CopySelection();
-        if (!ctx_.Playing() && ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_V))
-            PasteClipboard();
-        if (!panelCapturesKeys && ImGui::IsKeyPressed(ImGuiKey_Delete, false)) {
-            // 结构轨：删除前快照（此前漏推——Del 键删完 Ctrl+Z 无效，与右键
-            // "删除 (Del)" 菜单不对称；smoke-ui 真人链路抓到）
-            const std::string before = ctx_.SnapshotSceneJson();
-            // 先拷贝再迭代：DestroyEntityTree 内部 PruneSelection 会换掉
-            // selection_ 底层缓冲（局部 keep 交换后析构），range-for 缓存的
-            // begin/end 即失效——多选删除偶发漏删（与 Ctrl+D 路径同型的漏修）
-            const std::vector<ecs::Entity> sel = ctx_.Selection();
-            bool any = false;
-            for (ecs::Entity e : sel) {
-                ctx_.DestroyEntityTree(e);
-                any = true;
-            }
-            ctx_.ClearSelection();
-            if (any && !ctx_.Playing()) ctx_.PushStructuralUndo("删除实体", before);
-        }
         if (ImGui::IsKeyPressed(ImGuiKey_Q)) tool_ = EditTool::Select;
         if (ImGui::IsKeyPressed(ImGuiKey_W)) tool_ = EditTool::Move;
         if (ImGui::IsKeyPressed(ImGuiKey_E)) tool_ = EditTool::Rotate;
         if (ImGui::IsKeyPressed(ImGuiKey_R)) tool_ = EditTool::Scale;
-        if (!ctx_.Playing() && !panelCapturesUndo &&
-            ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_Z)) {
-            if (!ctx_.Undo().Undo()) LEMON_LOG("Undo：栈空");
-        }
-        if (!ctx_.Playing() && !panelCapturesUndo &&
-            ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_Y))
-            ctx_.Undo().Redo();
-        if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_P)) {
-            if (ctx_.Playing()) {
-                StopPlay();
-            } else if (TryEnterPlay()) {
-                tabFocusPending_ = 1;
-            }
-        }
     }
+    // 其余全部查表分发（M15 批⑮ ADR-031 D3：保存/打开/复制实体/复制/粘贴/删除/
+    // 撤销/重做/Play——内联分支退役；闸门语义见 EditorCommands.cpp，验收 3 兜底）
+    DispatchCommandShortcuts();
 }
 
 void EditorApp::BuildUI() {
@@ -1254,7 +1101,43 @@ void EditorApp::BuildPickersAndModals() {
                      "", {".ttf", ".ttc"});
     }
 
+    DrawUiDocPickModal();
     DrawRecoveryModal();
+}
+
+// UIDocument 创建模态（M15 批⑮ 自 HierarchyPanel 上移——「实体」顶层菜单与层级
+// 弹窗/右键调同一命令（P2），面板关着也能走通；原 T4 逻辑逐行搬家）。弹窗 ID =
+// 本地化标题（OpenPopup/BeginPopupModal 同帧同字符串共用，先例照旧）
+void EditorApp::DrawUiDocPickModal() {
+    using loc::tr;
+    const char* uiPickId = tr("hier.ui_pick_title");
+    if (uiDocPickOpen_) {
+        uiDocPickOpen_ = false;
+        ImGui::OpenPopup(uiPickId);
+    }
+    if (!ImGui::BeginPopupModal(uiPickId, nullptr, ImGuiWindowFlags_AlwaysAutoResize)) return;
+    ImGui::TextUnformatted(tr("hier.ui_pick_body"));
+    ImGui::Separator();
+    bool any = false;
+    for (const auto& en : ctx_.Assets().Entries()) {
+        if (en.type != AssetType::Rml || en.missing) continue;
+        any = true;
+        if (ImGui::Selectable(en.relPath.c_str())) {
+            const std::string before = ctx_.SnapshotSceneJson();
+            ecs::Entity ne = ctx_.CreateEntity("UIDocument");
+            ecs::UIDocument& ud = ctx_.ActiveScene().Emplace<ecs::UIDocument>(ne);
+            ud.sourceAssetGuid = en.guid;
+            ctx_.Select(ne, false);
+            ctx_.MarkSceneDirty();
+            if (!ctx_.Playing()) ctx_.PushStructuralUndo("创建 UI Document", before);
+            LEMON_LOG("创建 UIDocument 实体（%s）——进 Play 声明式装载", en.relPath.c_str());
+            ImGui::CloseCurrentPopup();
+        }
+    }
+    if (!any) ImGui::TextDisabled("%s", tr("hier.ui_pick_empty"));
+    ImGui::Separator();
+    if (ImGui::Button(tr("common.cancel"))) ImGui::CloseCurrentPopup();
+    ImGui::EndPopup();
 }
 
 // ---------------------------------------------------------------------------
@@ -1366,6 +1249,25 @@ void EditorApp::BuildPreferencesModal() {
             prefsDraft_.uiScale = preset;
     }
     ImGui::TextDisabled("%s", tr("pref.scale_hint"));
+
+    ImGui::Separator();
+    // ---- 语言（M15 批⑮ D6：自「窗口 → 语言」迁入；沿用原语义——即时生效
+    //（ImGui 每帧重取文案）+ 选择即持久化，不走本模态的 draft/保存流）----
+    ImGui::TextUnformatted(tr("pref.language_label"));
+    {
+        int langIdx = 0;
+        for (const std::string& lang : loc::AvailableLanguages()) {
+            if (langIdx > 0) ImGui::SameLine();
+            if (ImGui::RadioButton(loc::LanguageDisplayName(lang),
+                                   lang == loc::CurrentLanguage())) {
+                loc::SetLanguage(lang);
+                EditorSettings s = LoadEditorSettings();
+                s.language = lang;
+                SaveEditorSettings(s);
+            }
+            ++langIdx;
+        }
+    }
     ImGui::TextDisabled("%s", tr("pref.restart_hint"));
 
     ImGui::Separator();

@@ -169,56 +169,11 @@ void HierarchyPanel::OnGui(EditorApp& app) {
     ImGui::SameLine();
     if (ImGui::Button(tr("hier.create"))) ImGui::OpenPopup("create_entity");
     if (ImGui::BeginPopup("create_entity")) {
-        // M15 批⑧（D7）：菜单行内图标（真实快捷键由文案键拆出、第二实参右对齐）
-        if (ui::MenuItemIcon(app, IconKind::Entity, tr("hier.create_empty"))) {
-            const std::string before = ctx.SnapshotSceneJson();
-            ecs::Entity ne = ctx.CreateEntity("Empty");
-            ctx.Select(ne, false);
-            if (!ctx.Playing()) ctx.PushStructuralUndo("创建实体", before);
-        }
-        if (ui::MenuItemIcon(app, IconKind::Sprite, tr("hier.create_sprite"))) {
-            const std::string before = ctx.SnapshotSceneJson();
-            ecs::Entity ne = ctx.CreateSpriteEntity("Sprite");
-            ctx.Select(ne, false);
-            if (!ctx.Playing()) ctx.PushStructuralUndo("创建实体", before);
-        }
-        if (ui::MenuItemIcon(app, IconKind::AssetRml, tr("hier.create_ui_doc"))) // 批③d 前置 T4
-            uiDocPickOpen_ = true; // 先选 .rml 再建实体（取消 = 不建）
-        ImGui::EndPopup();
-    }
-
-    // 批③d 前置 T4：UI Document 创建弹窗——列项目内 .rml 资产，选中即建实体挂
-    // UIDocument（guid 真源）；取消/空列表 = 不建实体（防"空 UI 实体"堆积）。
-    // 弹窗 ID = 本地化标题（OpenPopup/BeginPopupModal 同帧同字符串共用）
-    const char* uiPickId = tr("hier.ui_pick_title");
-    if (uiDocPickOpen_) {
-        uiDocPickOpen_ = false;
-        ImGui::OpenPopup(uiPickId);
-    }
-    if (ImGui::BeginPopupModal(uiPickId, nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
-        ImGui::TextUnformatted(tr("hier.ui_pick_body"));
-        ImGui::Separator();
-        bool any = false;
-        for (const auto& en : ctx.Assets().Entries()) {
-            if (en.type != AssetType::Rml || en.missing) continue;
-            any = true;
-            if (ImGui::Selectable(en.relPath.c_str())) {
-                const std::string before = ctx.SnapshotSceneJson();
-                ecs::Entity ne = ctx.CreateEntity("UIDocument");
-                ecs::UIDocument& ud = ctx.ActiveScene().Emplace<ecs::UIDocument>(ne);
-                ud.sourceAssetGuid = en.guid;
-                ctx.Select(ne, false);
-                ctx.MarkSceneDirty();
-                if (!ctx.Playing()) ctx.PushStructuralUndo("创建 UI Document", before);
-                LEMON_LOG("创建 UIDocument 实体（%s）——进 Play 声明式装载",
-                          en.relPath.c_str());
-                ImGui::CloseCurrentPopup();
-            }
-        }
-        if (!any)
-            ImGui::TextDisabled("%s", tr("hier.ui_pick_empty"));
-        ImGui::Separator();
-        if (ImGui::Button(tr("common.cancel"))) ImGui::CloseCurrentPopup();
+        // M15 批⑮（P2 消重）：三件创建与「实体」顶层菜单同源命令表（动作/文案/
+        // 图标内聚 EditorApp::DrawCommandMenuItem；UIDocument 选择模态随命令上移）
+        app.DrawCommandMenuItemById("entity.create_empty");
+        app.DrawCommandMenuItemById("entity.create_sprite");
+        app.DrawCommandMenuItemById("entity.create_ui_doc");
         ImGui::EndPopup();
     }
 
@@ -311,22 +266,10 @@ void HierarchyPanel::OnGui(EditorApp& app) {
     // 只见"创建"两项（C5/C6 手测"没有摘根/删除"的真因；无渲染 imgui 最小程序
     // 复现：不带 flag 时 node_ctx=0/hierarchy_bg=1，带 flag 反转）
     if (ImGui::BeginPopupContextWindow("hierarchy_bg", ImGuiPopupFlags_NoOpenOverItems)) {
-        // C1：空区创建进 Undo（对齐"+ 创建"弹窗三行快照写法——此前漏推，
-        // 创建后 Ctrl+Z 报"栈空"）
-        if (ui::MenuItemIcon(app, IconKind::Entity, tr("hier.ctx_create_empty"))) {
-            const std::string before = ctx.SnapshotSceneJson();
-            ecs::Entity ne = ctx.CreateEntity("Empty");
-            ctx.Select(ne, false);
-            if (!ctx.Playing()) ctx.PushStructuralUndo("创建实体", before);
-        }
-        if (ui::MenuItemIcon(app, IconKind::Sprite, tr("hier.ctx_create_sprite"))) {
-            const std::string before = ctx.SnapshotSceneJson();
-            ecs::Entity ne = ctx.CreateSpriteEntity("Sprite");
-            ctx.Select(ne, false);
-            if (!ctx.Playing()) ctx.PushStructuralUndo("创建实体", before);
-        }
-        if (ui::MenuItemIcon(app, IconKind::AssetRml, tr("hier.ctx_create_ui_doc"))) // 批③d 前置 T4（空区右键同 "+ 创建"）
-            uiDocPickOpen_ = true;
+        // M15 批⑮（P2 消重）：空区右键与「+ 创建」弹窗、「实体」菜单三处同源命令表
+        app.DrawCommandMenuItemById("entity.create_empty");
+        app.DrawCommandMenuItemById("entity.create_sprite");
+        app.DrawCommandMenuItemById("entity.create_ui_doc");
         ImGui::EndPopup();
     }
     // C2：点空白清选（干净左击 = 非拖拽收尾、不落在任何条目上；与 SceneView

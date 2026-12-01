@@ -22,8 +22,10 @@ endif()
 # 依赖 ImGui vendored 的 imstb_truetype 单头（非 ImGui API，不引入 imgui.h）。
 add_library(lemon-editor-core STATIC
   EditorContext.cpp
+  App/CommandTable.cpp
   App/EditorSettings.cpp
   App/FontStack.cpp
+  Localization/Localization.cpp
   Assets/AssetDatabase.cpp
   Assets/AssetGpuCache.cpp
   Assets/FileWatcher.cpp
@@ -69,6 +71,7 @@ add_executable(lemon-editor
   App/EditorApp.cpp
   App/EditorAppActions.cpp
   App/EditorAppChrome.cpp
+  App/EditorCommands.cpp
   App/EditorAppScripts.cpp
   App/EditorAppSmoke.cpp
   App/EditorAppSmokeTpl.cpp
@@ -92,7 +95,6 @@ add_executable(lemon-editor
   App/EditorAppScriptReload.cpp
   App/RecentProjects.cpp
   App/ImGuiBackend.cpp
-  Localization/Localization.cpp
   Panels/Panels.cpp
   Panels/AnimationPanel.cpp
   Panels/AnimControllerPanel.cpp

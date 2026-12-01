@@ -27,6 +27,10 @@ bool BeginPanelWindow(EditorApp& app, const char* panelName,
 /// 与 BeginPanelWindow 配对（仅 Begin 返回 true 时调用）。
 void EndPanelWindow();
 
+/// 窗口菜单分组（M15 批⑮ ADR-031 D2/D4）：核心 = 默认布局主力面板；工具 = 按
+/// 需工作台。窗口菜单按组渲染（组头 + 组间分隔线），组内序 = 注册序。
+enum class PanelGroup : uint8_t { Core, Tool };
+
 class IEditorPanel {
 public:
     virtual ~IEditorPanel() = default;
@@ -36,6 +40,8 @@ public:
     virtual void OnGui(EditorApp& app) = 0;
     /// 默认布局中的开关（Window 菜单可切换；有 ini 时以 ini 恢复为准）
     virtual bool OpenByDefault() const { return true; }
+    /// 窗口菜单分组（M15 批⑮；默认核心组，按需工作台覆写 Tool）
+    virtual PanelGroup Group() const { return PanelGroup::Core; }
     /// 键盘捕获声明（动画工作台 v3）：返回 true = 本面板正持有键盘焦点，要消费
     /// Delete/Ctrl+D 等与全局实体操作同名的键——EditorApp 据此跳过实体级分发，
     /// 防"删帧顺手删实体"双触发。焦点 = 面板 OnGui 内记录的上一帧值（本帧

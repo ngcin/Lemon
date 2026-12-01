@@ -110,7 +110,8 @@ private:
     ecs::Entity renaming_{};    // 重命名中的实体（Null = 无）
     bool renameFocus_ = false; // 重命名输入框首帧聚焦
     std::string renameBuf_;
-    bool uiDocPickOpen_ = false; // 批③d 前置 T4：Create → UI Document 的 .rml 选择弹窗待开
+    // （M15 批⑮：uiDocPickOpen_ 随 UIDocument 选择模态上移 EditorApp——「实体」
+    // 菜单与层级弹窗/右键同源命令，面板关着也能走通）
     // ---- M12 批⑤a：图层 UI 状态 ----
     bool tilemapGroupDrawn_ = false; // 本帧组是否绘制（冒烟「无图隐藏」）
     uint32_t renamingLayer_ = 0;     // 图层重命名目标 id（0 = 无）
@@ -494,6 +495,8 @@ class ProfilerPanel final : public IEditorPanel {
 public:
     const char* Name() const override { return "Profiler"; }
     void OnGui(EditorApp& app) override;
+    PanelGroup Group() const override { return PanelGroup::Tool; } // 窗口菜单工具组（M15 批⑮ ADR-031 D-E）
+
 
 private:
     std::vector<float> frameMs_;
@@ -516,6 +519,7 @@ public:
     const char* Name() const override { return "Animation"; }
     /// 按需窗口（Unity 同款：双击资产/Window 菜单打开，不占默认布局位）
     bool OpenByDefault() const override { return false; }
+    PanelGroup Group() const override { return PanelGroup::Tool; } // 窗口菜单工具组（M15 批⑮ ADR-031 D-E）
     void OnGui(EditorApp& app) override;
     /// 窗口（含子窗）持焦点时捕获 Delete/Ctrl+D（帧操作）——EditorApp 据此
     /// 跳过实体级同名键，防双触发（见 Panel.h / BuildShortcuts）
@@ -861,6 +865,7 @@ public:
     /// 抢同一标签组（双击 .controller 把胶片带压成后台标签 + smoke 复跑 ini
     /// 恢复态互踩，批⑨ 实测）；表单型工作台对窗形不挑，用户停靠一次 ini 记忆
     bool OpenByDefault() const override { return false; }
+    PanelGroup Group() const override { return PanelGroup::Tool; } // 窗口菜单工具组（M15 批⑮ ADR-031 D-E）
     void OnGui(EditorApp& app) override;
     /// 键仲裁（批⑩b）：面板持焦点时吃 Del（删节点/边）；撤销位独立声明
     ///（CapturesUndoKeys）——Ctrl+Z/Y 走面板本地栈，EditorApp 跳全局结构轨
@@ -1056,6 +1061,7 @@ class TilePalettePanel final : public IEditorPanel {
 public:
     const char* Name() const override { return "TilePalette"; }
     bool OpenByDefault() const override { return false; }
+    PanelGroup Group() const override { return PanelGroup::Tool; } // 窗口菜单工具组（M15 批⑮ ADR-031 D-E）
     void OnGui(EditorApp& app) override;
     /// AssetBrowser 双击 .tileset → EditorApp::OpenTilePaletteEditor 落点
     void SetTarget(uint64_t guid) { targetGuid_ = guid; }
@@ -1114,6 +1120,7 @@ class PackagePanel final : public IEditorPanel {
 public:
     const char* Name() const override { return "Package"; }
     bool OpenByDefault() const override { return false; }
+    PanelGroup Group() const override { return PanelGroup::Tool; } // 窗口菜单工具组（M15 批⑮ ADR-031 D-E）
     void OnGui(EditorApp& app) override;
 
 private:

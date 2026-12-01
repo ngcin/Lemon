@@ -21,6 +21,7 @@
 #include "Assets/FileWatcher.h"
 #include "Assets/PackageRunner.h" // pkgRunner_（S2 批② 打包编排轮询面）
 #include "EditorContext.h"
+#include "App/CommandTable.h" // 命令表/菜单树（ADR-031 D3/D4，M15 批⑮）
 #include "Panels/Panel.h"
 #include "Tooling/EditorLog.h"
 #include "Tooling/FilePicker.h"
@@ -307,6 +308,29 @@ public:
     double LastHotReloadMs() const { return hotReloadMs_; }
     int HotReloadCount() const;
 
+    // ---- 命令动作落点（ADR-031 D3 命令表运行时；跨 TU 定义在 EditorCommands.cpp。
+    // 部分同时被工具栏复用（TogglePlay/TogglePause）或层级面板调用
+    //（DrawCommandMenuItemById / OpenUiDocPick）——「实体」菜单 = 层级「+ 创建」
+    // 弹窗 = 空区右键三处同源（P2 消重））----
+    bool AboutOpen() const { return aboutOpen_; }
+    bool Paused() const { return paused_; }
+    bool ScriptHostReady() const { return host_ != nullptr; }
+    void TogglePlay();          // Play↔Stop 切换（Ctrl+P / 编辑菜单 / 工具栏 Play 同源）
+    void TogglePause();         // 暂停/继续（Pause 工具栏键同源；含 ADR-015 挂起联动）
+    void RequestSingleStep();   // 单步一帧（Step 工具栏键同源）
+    void DuplicateSelection();  // 复制实体（Ctrl+D 原语义：子树根过滤 + 结构轨 Undo）
+    void DeleteSelection();     // 删除选中（Delete 原语义：先拷贝选择集 + 结构轨 Undo）
+    void CommandCreateEmpty();  // 创建空实体（结构轨 Undo；菜单/层级弹窗/右键同源）
+    void CommandCreateSprite(); // 创建精灵（同上）
+    void OpenUiDocPick();       // UIDocument 选择模态开（模态本体已上移 EditorApp）
+    void OpenBuildPanel();      // 构建… = 打开并聚焦 Package 面板（不拆构建段，D2）
+    void ToggleAboutWindow();   // 关于窗开合（原 bool* 勾选语义改命令 checked+action）
+    /// 单条命令渲染成菜单行（图标/文案/快捷键列/灰显/勾选）+ 命中即执行。
+    /// 「实体」菜单、层级「+ 创建」弹窗与空区右键的公共入口（P2 消重；层级侧
+    /// 经 ById 版按 ID 调同一注册）
+    void DrawCommandMenuItem(const commands::Command& c);
+    void DrawCommandMenuItemById(const char* id); // 未知 ID LEMON_ASSERT（冒烟即炸）
+
 private:
     void BuildUI();          // 菜单栏/工具栏/dockspace/状态栏/面板/模态
     void BuildMenuBar();
@@ -318,6 +342,17 @@ private:
     bool LoadLayoutIni(const std::string& name); // 命名 ini → 应用（帧内安全点）
     std::vector<std::string> ListSavedLayouts() const;
     void BuildShortcuts();   // Ctrl+S/O/D、Delete（输入框聚焦时屏蔽）
+    // ---- 命令表运行时（ADR-031 D3/D4，M15 批⑮；实现 EditorCommands.cpp）----
+    // 「查表 → 查可用 → 执行」：表 = CommandTable（纯数据），可用/勾选/动作 =
+    // 本类三态 switch 单源接线（未知 ID LEMON_ASSERT 响亮）。WantTextInput /
+    // picker 门 / CapturesGlobalKeys·CapturesUndoKeys 仲裁保留为分发前闸门。
+    void DispatchCommandShortcuts();
+    bool CommandEnabled(const commands::Command& c);
+    bool CommandChecked(const commands::Command& c);
+    void CommandExecute(const commands::Command& c);
+    /// 菜单树渲染（ImGui 仍是唯一渲染器，D4）+ 最近场景/项目动态列表
+    void DrawMenuNodes(std::span<const commands::MenuNode> nodes);
+    void DrawRecentListMenu(commands::RecentListKind kind);
     /// Play 阻断判据（2026-09-22 测试报告 BUG-3 补程序化侧）：项目带 Game/ 工程
     /// 而宿主未装配（启动期编译失败）。交互侧 TryEnterPlay 弹模态；--play/--final
     /// 程序化侧红字退出——静默无脚本运行是难排查的隐性 bug（对齐 Unity/Godot）。
@@ -338,6 +373,9 @@ private:
     /// 统一走此口——ExitPlay 本体在 EditorContext（无 gameUi_ 依赖，分层不动）。
     bool StopPlay();
     void BuildPickersAndModals();
+    /// UIDocument 创建模态（M15 批⑮ 自 HierarchyPanel 上移）：列项目内 .rml 资产，
+    /// 选中即建实体挂 UIDocument——「实体」顶层菜单与层级弹窗/右键同源命令的模态面
+    void DrawUiDocPickModal();
     // ---- 首选项（M15 批⑭：字体族 + 全局缩放；v1 重启生效）----
     void OpenPreferences();     // File 菜单入口：载入 draft + 预探测字体
     void BuildPreferencesModal(); // 模态本体（BuildPickersAndModals 内调用）
@@ -741,6 +779,7 @@ private:
     bool prefsModalSeen_ = false; // --smoke-prefs：模态至少绘制过一帧
     PrefsDraft prefsDraft_;
     bool audioMixerOpen_ = false; // Audio Mixer 工具窗开态（M6c 批③；Window 菜单）
+    bool uiDocPickOpen_ = false; // UIDocument 创建模态开态（M15 批⑮ 自 HierarchyPanel 上移）
     bool orphanSweepReportOpen_ = false;          // 清扫报告窗开态（Assets 菜单动作）
     AssetDatabase::OrphanSweepResult orphanSweepResult_; // 最近一次清扫报告
     uint32_t smokeSeeded_ = 0;     // 冒烟播种实体数（退出时守恒断言）

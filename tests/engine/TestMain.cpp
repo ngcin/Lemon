@@ -31,7 +31,7 @@ int main() {
     // 绊线 = 防大幅缩水非逐位钉死）；
     // LEMON_EDITOR_CORE 关（无编辑器域）时总数低一档，按同差值放宽
 #ifdef LEMON_EDITOR_CORE
-    constexpr int kChecksFloor = 35800;
+    constexpr int kChecksFloor = 36300; // M15 批⑮：菜单命令表快照/不变量 +470（36,677 实测）
 #else
     constexpr int kChecksFloor = 25000;
 #endif

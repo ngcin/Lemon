@@ -90,6 +90,10 @@
 #include "Layers/TilemapLayerOps.h" // M12 批⑤a：图层建/删/复制/排序/重命名
 #include "App/EditorSettings.h" // M15 批⑭：首选项持久化（appearance）
 #include "App/FontStack.h"      // M15 批⑭：字体解析负例
+#include "App/CommandTable.h"         // M15 批⑮：菜单命令表（结构快照/不变量）
+#include "Localization/Localization.h" // M15 批⑮：headless tr()（下沉 core 后可入测）
+#include <span>
+#include <cstring>
 #include "Tooling/ItemModel.h" // M11 批①：条目模型（选择 / 排序 / 文件名，资源面板与对话框共用）
 #include "Tooling/IconCatalog.h" // M15 批④：IconKind ↔ 原型 ICONS 键 + 光栅化自检
 #include "Panels/ConsoleFilter.h" // M15 批⑦：控制台过滤 / 折叠分组纯逻辑
@@ -3076,6 +3080,185 @@ void TestFontStackNegative() {
 }
 #endif
 
+#ifdef LEMON_EDITOR_CORE
+// ---- M15 批⑮（ADR-031）：菜单命令表 —— 结构快照 zh/en / 表不变量 / 创建消重 ----
+// 验收 1：菜单树展开逐项比对 D2 目标结构（窗口菜单 = 开工追补：核心 6 含控制台，
+// 追补登记见批文件 §Status）；验收 2：ID 唯一 + chord 不冲突 + 树命令 ∈ 表 +
+// 既有绑定逐条在位；验收 4：创建三件「实体」子树 = 命令表 = 层级弹窗三处同源
+//（层级侧经 DrawCommandMenuItemById 消费同表，代码面 grep 锚 EditorCommands.cpp）。
+// 面板开关行以注册名（稳定不随语言）进快照；其余行 = tr() 本地化文本。
+static void TestMenuCommandTable() {
+    using namespace lemon::editor::commands;
+    using namespace lemon::editor::loc;
+    // ---- 验收 2：表不变量 ----
+    const auto cmds = AllCommands();
+    Expect(cmds.size() == 28, "menu cmds: 28 条（加命令 = kCommands/kRuntime 同步）");
+    for (size_t i = 0; i < cmds.size(); ++i)
+        for (size_t j = i + 1; j < cmds.size(); ++j) {
+            Expect(std::strcmp(cmds[i].id, cmds[j].id) != 0, "menu cmd id 唯一");
+            if (!cmds[i].chord.Empty() && !cmds[j].chord.Empty())
+                Expect(!(cmds[i].chord == cmds[j].chord), "同一 chord 不被两个命令声明");
+        }
+    // 既有绑定逐条在位（不改任何现有快捷键绑定；链路等价由回归注入步兜底）
+    struct ChordWant {
+        const char* id;
+        uint8_t mods;
+        CmdKey key;
+        KeyGate gate;
+    };
+    static constexpr ChordWant kChords[] = {
+        {"file.open_scene", kModCtrl, CmdKey::O, KeyGate::None},
+        {"file.save_scene", kModCtrl, CmdKey::S, KeyGate::None},
+        {"edit.undo", kModCtrl, CmdKey::Z, KeyGate::UndoKeys},
+        {"edit.redo", kModCtrl, CmdKey::Y, KeyGate::UndoKeys},
+        {"edit.copy", kModCtrl, CmdKey::C, KeyGate::None},
+        {"edit.paste", kModCtrl, CmdKey::V, KeyGate::None},
+        {"edit.duplicate", kModCtrl, CmdKey::D, KeyGate::EntityKeys},
+        {"edit.delete", kModNone, CmdKey::Delete, KeyGate::EntityKeys},
+        {"edit.play", kModCtrl, CmdKey::P, KeyGate::None},
+    };
+    for (const ChordWant& w : kChords) {
+        const Command* c = FindCommand(w.id);
+        Expect(c != nullptr && c->chord.mods == w.mods && c->chord.key == w.key &&
+                   c->gate == w.gate,
+               (std::string("既有绑定在位：") + w.id).c_str());
+    }
+    size_t chorded = 0;
+    for (const Command& c : cmds) chorded += !c.chord.Empty();
+    Expect(chorded == 9, "带快捷键命令恰 9 条（无新增绑定）");
+
+    // ---- 结构快照（headless tr；语言包只增装载一次）----
+    static bool stringsLoaded = false;
+    if (!stringsLoaded) {
+        LoadStrings(std::string(LEMON_SOURCE_DIR) + "/Editor/Strings");
+        stringsLoaded = true;
+    }
+    auto menuEntries = [](const char* menuKey, const char* lang) {
+        SetLanguage(lang);
+        std::vector<std::string> out;
+        for (const MenuNode& top : MenuTree()) {
+            if (std::strcmp(top.labelKey, menuKey) != 0) continue;
+            for (const MenuNode& n : std::span{top.children, (size_t)top.childCount}) {
+                switch (n.kind) {
+                    case NodeKind::Command:
+                        out.push_back(tr(FindCommand(n.commandId)->labelKey));
+                        break;
+                    case NodeKind::Submenu:
+                    case NodeKind::Label:
+                    case NodeKind::RecentList:
+                        out.push_back(tr(n.labelKey));
+                        break;
+                    case NodeKind::Separator: out.push_back("──"); break;
+                    case NodeKind::PanelToggle: // 注册名稳定（显示名经 PanelWindowTitle 在渲染端拼）
+                        out.push_back(n.toggle == PanelToggleTarget::AudioMixer
+                                          ? tr(n.labelKey)
+                                          : std::string(n.panelName));
+                        break;
+                }
+            }
+        }
+        return out;
+    };
+    auto expectRows = [](const char* tag, const std::vector<std::string>& got,
+                         const std::vector<const char*>& want) {
+        if (got.size() != want.size()) {
+            std::string msg = std::string(tag) + " 条目数 " + std::to_string(got.size()) +
+                              " != " + std::to_string(want.size());
+            Expect(false, msg.c_str());
+            return;
+        }
+        for (size_t i = 0; i < want.size(); ++i) {
+            if (got[i] != want[i]) {
+                std::string msg = std::string(tag) + " 第 " + std::to_string(i) + " 行: got[" +
+                                  got[i] + "] want[" + want[i] + "]";
+                Expect(false, msg.c_str());
+            }
+        }
+        Expect(true, tag);
+    };
+    // 七顶层（D1 顺序固定）× 两语言
+    {
+        static constexpr const char* kTopKeys[] = {"menu.file",     "menu.edit",
+                                                   "menu.assets",   "menu.gameobject",
+                                                   "menu.project",  "menu.window",
+                                                   "menu.help"};
+        static constexpr const char* kTopZh[] = {"文件", "编辑", "资源", "实体",
+                                                 "项目", "窗口", "帮助"};
+        static constexpr const char* kTopEn[] = {"File", "Edit", "Assets", "Entity",
+                                                 "Project", "Window", "Help"};
+        SetLanguage("zh-CN");
+        size_t i = 0;
+        for (const MenuNode& top : MenuTree()) {
+            Expect(std::strcmp(top.labelKey, kTopKeys[i]) == 0, "顶层顺序（D1）");
+            Expect(std::string(tr(top.labelKey)) == kTopZh[i], "顶层 zh 文案");
+            ++i;
+        }
+        Expect(i == 7, "恰七顶层");
+        SetLanguage("en");
+        i = 0;
+        for (const MenuNode& top : MenuTree())
+            Expect(std::string(tr(top.labelKey)) == kTopEn[i++], "顶层 en 文案");
+    }
+    // D2 目标结构（窗口 = 开工追补核心 6）
+    expectRows("文件 zh", menuEntries("menu.file", "zh-CN"),
+               {"新建场景", "打开场景...", "最近场景", "──", "保存场景", "另存为...", "──",
+                "新建项目...", "打开项目...", "最近项目", "──", "首选项…", "──", "退出"});
+    expectRows("文件 en", menuEntries("menu.file", "en"),
+               {"New Scene", "Open Scene...", "Recent Scenes", "──", "Save Scene",
+                "Save As...", "──", "New Project...", "Open Project...", "Recent Projects",
+                "──", "Preferences...", "──", "Exit"});
+    expectRows("编辑 zh", menuEntries("menu.edit", "zh-CN"),
+               {"撤销", "重做", "──", "复制", "粘贴", "复制实体", "删除", "──", "播放",
+                "暂停", "单步"});
+    expectRows("编辑 en", menuEntries("menu.edit", "en"),
+               {"Undo", "Redo", "──", "Copy", "Paste", "Duplicate", "Delete", "──", "Play",
+                "Pause", "Step"});
+    expectRows("资源 zh", menuEntries("menu.assets", "zh-CN"),
+               {"导入文件...", "重扫资源库", "清理孤儿 .meta…", "──", "新建脚本..."});
+    expectRows("资源 en", menuEntries("menu.assets", "en"),
+               {"Import File...", "Rescan Asset Library", "Sweep Orphan .meta...", "──",
+                "New Script..."});
+    expectRows("实体 zh", menuEntries("menu.gameobject", "zh-CN"),
+               {"创建空实体", "创建精灵", "创建 UI Document…"});
+    expectRows("实体 en", menuEntries("menu.gameobject", "en"),
+               {"Create Empty Entity", "Create Sprite", "Create UI Document…"});
+    expectRows("项目 zh", menuEntries("menu.project", "zh-CN"),
+               {"重新编译脚本（热重载）", "构建…", "──", "项目设置…"});
+    expectRows("项目 en", menuEntries("menu.project", "en"),
+               {"Recompile Scripts (Hot Reload)", "Build...", "──", "Project Settings..."});
+    expectRows("窗口 zh（核心 6 开工追补）", menuEntries("menu.window", "zh-CN"),
+               {"核心", "Hierarchy", "Scene", "Game", "Inspector", "Assets", "Console", "──",
+                "工具", "Animation", "AnimController", "TilePalette", "音频混音器",
+                "Profiler", "Package"});
+    expectRows("窗口 en（核心 6 开工追补）", menuEntries("menu.window", "en"),
+               {"Core", "Hierarchy", "Scene", "Game", "Inspector", "Assets", "Console", "──",
+                "Tools", "Animation", "AnimController", "TilePalette", "Audio Mixer",
+                "Profiler", "Package"});
+    expectRows("帮助 zh", menuEntries("menu.help", "zh-CN"), {"关于"});
+    expectRows("帮助 en", menuEntries("menu.help", "en"), {"About"});
+
+    // ---- 验收 4：创建命令消重（三处同源）----
+    for (const char* id : kCreateCommandIds) {
+        Expect(FindCommand(id) != nullptr, (std::string("创建命令在表：") + id).c_str());
+        const auto rows = menuEntries("menu.gameobject", "zh-CN");
+        bool inEntityMenu = false;
+        for (const std::string& r : rows)
+            inEntityMenu |= (r == tr(FindCommand(id)->labelKey));
+        Expect(inEntityMenu, (std::string("创建命令在实体子树：") + id).c_str());
+    }
+
+    // ---- D5：快捷键显示串（chord 生成，文案表零字面量）----
+#if defined(__APPLE__)
+    Expect(FormatShortcut({kModCtrl, CmdKey::S}) == "⌘S", "D5 mac ⌘S");
+    Expect(FormatShortcut({kModNone, CmdKey::Delete}) == "⌫", "D5 mac ⌫");
+#else
+    Expect(FormatShortcut({kModCtrl, CmdKey::S}) == "Ctrl+S", "D5 win Ctrl+S");
+    Expect(FormatShortcut({kModNone, CmdKey::Delete}) == "Del", "D5 win Del");
+#endif
+    Expect(FormatShortcut({}).empty(), "D5 空 chord → 空串");
+}
+#endif // LEMON_EDITOR_CORE
+
 void RunEditorTests() {
     TestMetaGuidRoundtrip();
     TestEditorMetaSanity();
@@ -3164,6 +3347,9 @@ void RunEditorTests() {
 #ifdef LEMON_EDITOR_CORE
     TestEditorAppearancePrefs();
     TestFontStackNegative();
+#endif
+#ifdef LEMON_EDITOR_CORE
+    TestMenuCommandTable();
 #endif
 }
 
