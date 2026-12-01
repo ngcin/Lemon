@@ -1453,7 +1453,8 @@ void UiSubsystem::Update() {
     impl_->ctx->Update();
 }
 
-void UiSubsystem::Render(rhi::CommandList& cl, uint32_t rtW, uint32_t rtH) {
+void UiSubsystem::Render(rhi::CommandList& cl, uint32_t rtW, uint32_t rtH, uint32_t vpX,
+                         uint32_t vpY) {
     if (!impl_ || !impl_->ctx) return;
     Impl& i = *impl_;
     if (rtW != i.ctxW || rtH != i.ctxH) {
@@ -1468,7 +1469,7 @@ void UiSubsystem::Render(rhi::CommandList& cl, uint32_t rtW, uint32_t rtH) {
             i.ctx->SetDensityIndependentPixelRatio(ratio);
         }
     }
-    i.backend->BeginFrame(cl, rtW, rtH);
+    i.backend->BeginFrame(cl, rtW, rtH, vpX, vpY);
     i.ctx->Render();
     i.backend->EndFrame();
 }

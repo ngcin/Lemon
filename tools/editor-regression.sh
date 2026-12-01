@@ -348,7 +348,7 @@ if [ "${MODE}" = "full" ]; then
     GAME="${BUILD}/Engine/Entry/lemon-game"
     # --only：夹具（模板拷贝 + 脚本编译）只在其消费步被选中时才建——消费步 = 下列四步
     # + 全部 pkg-* 步（出包复用同一夹具）；无筛选时 fixture_gate 恒真 = 行为不变
-    if ! fixture_gate game-smoke scene-smoke light-smoke fx-smoke \
+    if ! fixture_gate game-smoke scene-smoke light-smoke fx-smoke viewport-smoke \
             pkg-smoke pkg-saves pkg-cwdtrap pkg-corrupt pkg-zip pkg-app nsi-template; then
         : # 消费步全未选：夹具不建
     elif [ -x "${GAME}" ]; then
@@ -377,6 +377,11 @@ if [ "${MODE}" = "full" ]; then
             grep_step "fx-smoke (lemon-game postfx chain: bloom/tone/shockwave + chain-off bit-identical + fps>=60; M8-b4)" \
                 "fx-smoke: .* => OK" \
                 "${GAME}" --project "${TMP}/game" --frames 240 --smoke-fx
+            # M13 批①：视口/letterbox 运行时（设计 960×720 keep × 窗口 1280×720——
+            # 左右黑边纯黑 + 中心红块（矩形内渲场景）+ 设计右缘白条（相机比探针））
+            grep_step "viewport-smoke (lemon-game design-resolution letterbox: black bars + center scene + design-edge probe; M13-b1)" \
+                "viewport-smoke: .* => OK" \
+                "${GAME}" --project "${TMP}/game" --frames 120 --smoke-viewport
         else
             echo "  FAIL game-smoke (夹具 Assets/Scripts 编译失败：dotnet build ${TMP}/game)"
             fail=$((fail+1))

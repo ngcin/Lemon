@@ -148,6 +148,7 @@ struct RmlUiBackend::Impl final : public Rml::RenderInterface {
     // 帧态（BeginFrame/EndFrame 之间有效）
     VkCommandBuffer cmd = VK_NULL_HANDLE;
     uint32_t vpW = 0, vpH = 0;
+    uint32_t vpX = 0, vpY = 0; // 画布原点（M13 批① letterbox；0 = 全幅旧行为）
     float proj[16];
     float curMvp[16]; // proj ×（SetTransform 矩阵｜单位）
     bool warnedLoadTexture = false;
@@ -629,17 +630,17 @@ struct RmlUiBackend::Impl final : public Rml::RenderInterface {
     void EnableScissorRegion(bool enable) override {
         if (!cmd) return;
         if (enable) return; // 等 SetScissorRegion 给出具体矩形
-        VkRect2D full{{0, 0}, {vpW, vpH}};
+        VkRect2D full{{(int32_t)vpX, (int32_t)vpY}, {vpW, vpH}};
         vkCmdSetScissor(cmd, 0, 1, &full);
     }
 
     void SetScissorRegion(Rml::Rectanglei region) override {
         if (!cmd) return;
-        // 6.3 语义：窗口坐标（与 transform 无关）——clamp 后直接 vkCmdSetScissor
-        const int32_t x = std::clamp(region.Left(), 0, (int)vpW);
-        const int32_t y = std::clamp(region.Top(), 0, (int)vpH);
-        const int32_t x1 = std::clamp(region.Right(), 0, (int)vpW);
-        const int32_t y1 = std::clamp(region.Bottom(), 0, (int)vpH);
+        // 6.3 语义：窗口坐标（与 transform 无关）——clamp 到画布后加画布原点偏移
+        const int32_t x = std::clamp(region.Left(), 0, (int)vpW) + (int32_t)vpX;
+        const int32_t y = std::clamp(region.Top(), 0, (int)vpH) + (int32_t)vpY;
+        const int32_t x1 = std::clamp(region.Right(), 0, (int)vpW) + (int32_t)vpX;
+        const int32_t y1 = std::clamp(region.Bottom(), 0, (int)vpH) + (int32_t)vpY;
         VkRect2D r{{x, y}, {(uint32_t)(x1 - x), (uint32_t)(y1 - y)}};
         vkCmdSetScissor(cmd, 0, 1, &r);
     }
@@ -698,7 +699,8 @@ void RmlUiBackend::Shutdown() {
     impl_.reset();
 }
 
-void RmlUiBackend::BeginFrame(rhi::CommandList& cl, uint32_t rtW, uint32_t rtH) {
+void RmlUiBackend::BeginFrame(rhi::CommandList& cl, uint32_t rtW, uint32_t rtH, uint32_t vpX,
+                              uint32_t vpY) {
     if (!impl_) return;
     Impl& i = *impl_;
     ++i.frameIndex;
@@ -706,12 +708,14 @@ void RmlUiBackend::BeginFrame(rhi::CommandList& cl, uint32_t rtW, uint32_t rtH) 
     i.cmd = (VkCommandBuffer)cl.NativeCommandBuffer();
     i.vpW = rtW;
     i.vpH = rtH;
+    i.vpX = vpX;
+    i.vpY = vpY;
     MakeOrtho(i.proj, rtW, rtH);
     std::memcpy(i.curMvp, i.proj, sizeof i.proj);
-    VkViewport vp{0.0f, 0.0f, (float)rtW, (float)rtH, 0.0f, 1.0f};
+    VkViewport vp{(float)vpX, (float)vpY, (float)rtW, (float)rtH, 0.0f, 1.0f};
     vkCmdSetViewport(i.cmd, 0, 1, &vp);
-    VkRect2D full{{0, 0}, {rtW, rtH}};
-    vkCmdSetScissor(i.cmd, 0, 1, &full); // spike 改造⑧：帧首钉默认 scissor
+    VkRect2D full{{(int32_t)vpX, (int32_t)vpY}, {rtW, rtH}};
+    vkCmdSetScissor(i.cmd, 0, 1, &full); // spike 改造⑧：帧首钉默认 scissor（画布矩形）
 }
 
 void RmlUiBackend::EndFrame() {

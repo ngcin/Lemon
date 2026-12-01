@@ -157,8 +157,11 @@ public:
     /// 并被文档级监听器收进事件队列）
     void Update();
     /// 帧呈现（gameRT 动态渲染块内、sprite 之后：尺寸变化 → SetDimensions，随后
-    /// backend.BeginFrame → ctx Render → backend.EndFrame）
-    void Render(rhi::CommandList& cl, uint32_t rtW, uint32_t rtH);
+    /// backend.BeginFrame → ctx Render → backend.EndFrame）。
+    /// (vpX,vpY) = 画布在渲染目标内的像素原点（M13 批① letterbox；缺省 0 = 旧行为），
+    /// 画布尺寸 = (rtW,rtH)。
+    void Render(rhi::CommandList& cl, uint32_t rtW, uint32_t rtH, uint32_t vpX = 0,
+                uint32_t vpY = 0);
 
     /// 批③d-1（B1 dp 坐标系）：dp 参考高（px）。ratio = rtH/refH 只作用于 dp 单位
     /// 属性（px 值不动——既有文档零影响）；0 = 不缩放（默认，px=dp）。Render 内

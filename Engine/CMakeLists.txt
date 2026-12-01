@@ -65,6 +65,7 @@ add_library(lemon-engine STATIC
   Renderer/Particles.cpp
   Renderer/BitmapFont.cpp
   Renderer/CameraFollow.cpp
+  Renderer/ViewportFit.cpp
   Renderer/GameFx.cpp
   Renderer/SceneExtractor.cpp
   Ui/SdlTextInputHandler.cpp

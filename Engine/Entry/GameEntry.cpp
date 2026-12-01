@@ -24,8 +24,8 @@
 // 直画 swapchain，spike-04 先例）→ present。
 //
 // CLI：lemon-game [--project <dir>] [--scene <rel>] [--frames N] [--smoke]
-//                 [--smoke-scene] [--smoke-light] [--smoke-fx] [--vsync]
-//                 [--validate] [--screenshot <png>]
+//                 [--smoke-scene] [--smoke-light] [--smoke-fx] [--smoke-viewport]
+//                 [--vsync] [--validate] [--screenshot <png>]
 //   --project     项目根（含 project.lemon）；缺省 = exe 旁 data/（包形态零参
 //                 启动——存档走 OS 用户目录，M7b 批① D2；dev 形态存档恒项目内
 //                 .lemon/saves）
@@ -35,8 +35,10 @@
 //                 实现 2026-10-12 已有，文档面缺）
 //   --smoke       机器判据：终帧 RESULT 行（回归口径，与编辑器各 smoke 链同款）
 //   --smoke-scene 换场编排冒烟（M7c 批⑥b）；--smoke-light 光贴图冒烟（M8 批③）；
-//   --smoke-fx 后处理链冒烟（M8 批④：bloom/色调/冲击波 + 关链逐位同）
-//                 ——三 smoke 旗标互斥使用（组合态未定义，装载期 WARN）
+//   --smoke-fx 后处理链冒烟（M8 批④：bloom/色调/冲击波 + 关链逐位同）；
+//   --smoke-viewport 视口/letterbox 冒烟（M13 批①：设计 960×720 keep × 窗口
+//                 1280×720；黑边纯黑 / 中心红块 / 设计右缘白条三像素闸）
+//                 ——smoke 族旗标互斥使用（组合态未定义，装载期 WARN）
 //   --vsync       自动化模式强制 FIFO 呈现（M8 批⑥ soak 实证 2026-10-12：
 //                 IMMEDIATE 不限速灌帧在 macOS 触发合成器 drawable 节流 →
 //                 nextDrawable 长阻塞，画面冻结且事件停轮询——四轮 sample 同栈；
@@ -46,6 +48,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
@@ -89,6 +92,7 @@
 #include "Renderer/RHI.h"
 #include "Renderer/SceneExtractor.h"
 #include "Renderer/SpriteBatcher.h"
+#include "Renderer/ViewportFit.h" // M13 批①：FitViewport（keep/expand/fill）
 #include "Scripting/ScriptBox.h"
 #include "Scripting/ScriptFieldBag.h"
 #include "Scripting/ScriptHost.h"
@@ -472,14 +476,15 @@ int main(int argc, char** argv) {
     std::string projectArg, sceneArg, screenshotArg;
     long frames = 0;
     bool smoke = false, smokeScene = false, smokeLight = false, smokeFx = false,
-         validate = false, vsync = false;
+         smokeViewport = false, validate = false, vsync = false;
     // L31（review 2026-10-09）：未知/残缺参数原静默落空——`--frames abc` 经 atoi→0
     // 使 paced 反转为 true，自动化调用变交互模式无限挂住。未知/非数字 = 响亮退出。
     const auto usage = [] {
         std::fprintf(stderr,
                      "用法：lemon-game [--project <dir>] [--scene <name>] [--frames N] "
                      "[--smoke] [--smoke-scene] [--smoke-light] [--smoke-fx] "
-                     "[--vsync] [--validate] [--screenshot <png>（须配 --frames N）]\n");
+                     "[--smoke-viewport] [--vsync] [--validate] "
+                     "[--screenshot <png>（须配 --frames N）]\n");
     };
     for (int i = 1; i < argc; ++i) {
         if (!std::strcmp(argv[i], "--project") && i + 1 < argc) projectArg = argv[++i];
@@ -496,6 +501,7 @@ int main(int argc, char** argv) {
         else if (!std::strcmp(argv[i], "--smoke-scene")) smokeScene = true;
         else if (!std::strcmp(argv[i], "--smoke-light")) smokeLight = true;
         else if (!std::strcmp(argv[i], "--smoke-fx")) smokeFx = true;
+        else if (!std::strcmp(argv[i], "--smoke-viewport")) smokeViewport = true;
         else if (!std::strcmp(argv[i], "--vsync")) vsync = true;
         else if (!std::strcmp(argv[i], "--validate")) validate = true;
         else if (!std::strcmp(argv[i], "--screenshot") && i + 1 < argc)
@@ -509,7 +515,7 @@ int main(int argc, char** argv) {
     const std::string exeDir = ExeDir();
     // 交互 = 墙钟累加；自动化 = 每帧恰一步
     const bool paced =
-        frames == 0 && !smoke && !smokeScene && !smokeLight && !smokeFx;
+        frames == 0 && !smoke && !smokeScene && !smokeLight && !smokeFx && !smokeViewport;
 
     // ---- 项目根与入口场景（--project 缺省 = exe 旁 data/，包形态零参启动）----
     // 形态判定（M7b 批①，ADR-022 D2 加严）：包形态 = --project 缺省 ∧ exe 旁
@@ -531,6 +537,11 @@ int main(int argc, char** argv) {
                     root.c_str());
         return 1;
     }
+    // ---- M13 批①：项目视口配置（ADR-028 D1–D6/S1）——缺省/非法 = 旧行为 ----
+    // --smoke-viewport = 引擎侧夹具（项目无关）：设计 960×720 keep × 窗口 1280×720
+    // = 左右黑边；窗口尺寸在下方 create 处同样覆盖
+    renderer::ViewportSettings vset = pf.viewport;
+    if (smokeViewport) vset = {true, 960, 720, renderer::StretchMode::Keep};
     // 包形态启动全量校验（M7b 批②；ADR-022 D5）：manifest.pkg.json files[] 逐件
     // FNV1a64 对账（意外损坏/坏拷贝/非恶意篡改检测——无签名边界见 D11）。清单
     // 缺失/不可解析 = 包不完整（packager 自检关键件口径）红字拒启；任一失配件
@@ -603,7 +614,15 @@ int main(int argc, char** argv) {
             setenv("VK_ICD_FILENAMES", bundledIcd.string().c_str(), /*overwrite=*/0);
     }
 #endif
-    auto window = Window::Create({.title = pf.name.c_str(), .width = 1280, .height = 720});
+    // 窗口默认尺寸 = 设计分辨率逻辑点（ADR-028 D-⓪h；无配置 = 1280×720 旧值）。
+    // smoke-viewport 夹具固定 16:9 窗口 × 4:3 设计 = 黑边可见
+    int winW = vset.hasViewport ? (int)vset.width : 1280;
+    int winH = vset.hasViewport ? (int)vset.height : 720;
+    if (smokeViewport) {
+        winW = 1280;
+        winH = 720;
+    }
+    auto window = Window::Create({.title = pf.name.c_str(), .width = winW, .height = winH});
     if (!window) return 1;
     window->SetEventObserver(&InputCollector::OnEvent, &input);
 
@@ -769,7 +788,8 @@ int main(int argc, char** argv) {
     ui::UiSubsystem ui;
     if (!ui.Init(*device, device->SwapchainFormat(), window->NativeHandle()))
         LEMON_WARN("lemon-game：UiSubsystem 初始化失败（UI 缺席降级运行）");
-    ui.SetDpReferenceHeight(720); // ③d-1 dp 坐标系（模板 RCSS 按 720 参考高）
+    // ③d-1 dp 坐标系（模板 RCSS 按 720 参考高）；M13 批①：dp 参考高 = 设计高
+    ui.SetDpReferenceHeight(vset.hasViewport ? vset.height : 720);
 
     // ---- 装配：hooks 三族 + UI 解析器/贴图桥 + 字体链 ----
     GameHost hostState;
@@ -998,6 +1018,30 @@ int main(int argc, char** argv) {
     if (smokeFx && (smoke || smokeScene || smokeLight))
         LEMON_WARN("lemon-game：--smoke-fx 与其他 smoke 族组合态未定义"
                    "（回归恒单旗标使用）");
+    // ---- --smoke-viewport 播种（M13 批①）：像素闸素材（排序层置顶覆盖模板实体；
+    // 与项目无关）。guid 段 4750… 避开 4700/4710/4720/4730/4740 既有夹具段 ----
+    ecs::Entity vpSmCenter = ecs::Entity::Null(), vpSmEdge = ecs::Entity::Null();
+    if (smokeViewport) {
+        auto seedQuad = [&](const char* tag, uint64_t guid, uint32_t rgba) {
+            ecs::Entity e = scene.Create();
+            ecs::Meta& m = scene.Emplace<ecs::Meta>(e);
+            m.guid = guid;
+            std::snprintf(m.tag, sizeof(m.tag), "%s", tag);
+            scene.Emplace<ecs::Transform2D>(e);
+            ecs::SpriteRenderer& sr = scene.Emplace<ecs::SpriteRenderer>(e);
+            sr.spriteId = whiteSprite;
+            sr.colorRGBA = rgba;
+            sr.sortingLayer = 250; // 像素闸素材置顶（覆盖模板场景内容）
+            return e;
+        };
+        vpSmCenter = seedQuad("SmVpCenter", 4750000000000000001ull, 0xFF0000FFu); // 纯红
+        vpSmEdge = seedQuad("SmVpEdge", 4750000000000000002ull, 0xFFFFFFFFu);     // 纯白
+        ecs::StampSceneMembership(scene, world.ActiveSceneHandle());
+        LEMON_LOG("lemon-game smoke-viewport: 播种 2 实体（中心红块 / 设计右缘白竖条）");
+    }
+    if (smokeViewport && (smoke || smokeScene || smokeLight || smokeFx))
+        LEMON_WARN("lemon-game：--smoke-viewport 与其他 smoke 族组合态未定义"
+                   "（回归恒单旗标使用）");
     hostState.world = &world;
 
     // ---- 四缓存 + 存档 + 脚本解析（编辑器 EnterPlay 装配清单同序）----
@@ -1107,8 +1151,9 @@ int main(int argc, char** argv) {
                          rhi::Format::RGBA8Unorm, device->SwapchainFormat());
     renderer::QualityManager quality;
     // review 2026-11-02 F42：smoke-light 同款钉 Low——默认 High 即 fxChain=true，
-    // 关灯段混入 FX 成本且「关灯原路径」口径失真（与 smokeFx 同判）
-    if (smokeFx || smokeLight) quality.SetTier(renderer::QualityTier::Low);
+    // 关灯段混入 FX 成本且「关灯原路径」口径失真（与 smokeFx 同判）。
+    // M13 批①：smoke-viewport 同钉 Low（像素闸要确定性色，不吃 tone/FX 链）
+    if (smokeFx || smokeLight || smokeViewport) quality.SetTier(renderer::QualityTier::Low);
     // M8 批④ 后处理链（02 §4 FX Pass；编辑器 ViewportRenderer 同件镜像，防第三套
     // 实现）。显示终点 = 交换链（finalTargetFormat 参数化——批③ composite 直写
     // 同款语义）；RT 懒建（fxChain 开帧 EnsureTargets）+ 设备丢失回调自管
@@ -1188,6 +1233,16 @@ int main(int argc, char** argv) {
     renderer::Camera2D gameCam;
     renderer::CameraFollowState camFollow; // 首帧吸附目标（默认位 = ResetCameraFollow 同款）
     gameCam.center = {640.0f, 360.0f};
+    if (vset.hasViewport) { // M13 批①（ADR-028 D6）：相机中心/半高 = 设计分辨率
+        gameCam.center = {vset.width * 0.5f, vset.height * 0.5f};
+        gameCam.halfHeight = vset.height * 0.5f;
+    }
+    // M13 批①：每帧视口适配（无配置 = 全幅 + 交换链比——与旧路径逐字同义）
+    auto FrameFit = [&](uint32_t sw, uint32_t sh) {
+        return vset.hasViewport
+                   ? renderer::FitViewport(sw, sh, vset.width, vset.height, vset.stretch)
+                   : renderer::ViewportFit{0, 0, sw, sh, (float)sw / (float)sh};
+    };
 
     // ---- 主循环 ----
     const auto NowS = []() {
@@ -1285,7 +1340,8 @@ int main(int argc, char** argv) {
                 LEMON_WARN("smoke-light: lightRT 取回失败");
                 return;
             }
-            const float asp = (float)device->SwapchainWidth() / (float)device->SwapchainHeight();
+            const float asp =
+                FrameFit(device->SwapchainWidth(), device->SwapchainHeight()).cameraAspect;
             const Rect view = gameCam.ViewRect(asp);
             auto chan = [&](float wx, float wy, int c) {
                 // review F22：世界坐标出视口 = 负浮点→u32 转换 UB（UBSan 红）——
@@ -1356,7 +1412,7 @@ int main(int argc, char** argv) {
     auto fxSmokeFrame = [&](uint64_t f) {
         auto worldToPx = [&](Vec2 world, uint32_t w, uint32_t h) {
             const float asp =
-                (float)device->SwapchainWidth() / (float)device->SwapchainHeight();
+                FrameFit(device->SwapchainWidth(), device->SwapchainHeight()).cameraAspect;
             const Rect view = gameCam.ViewRect(asp);
             // review F22：同 smoke-light chan——界判前置浮点域，负坐标/NaN 不进
             // u32 转换（UB 面）；逐轴独立归零保旧语义
@@ -1488,7 +1544,7 @@ int main(int argc, char** argv) {
             //（自动化帧率 ~490fps：0.2ms/帧 × 0.1s = 49 帧寿面，自然寿终落在
             // f215 兜底前；60fps 机器 6 帧走完同样全链成立）
             const float asp =
-                (float)device->SwapchainWidth() / (float)device->SwapchainHeight();
+                FrameFit(device->SwapchainWidth(), device->SwapchainHeight()).cameraAspect;
             const Rect view = gameCam.ViewRect(asp);
             const float u = (fxWaveWorld.x - view.min.x) / (view.max.x - view.min.x);
             const float v = (fxWaveWorld.y - view.min.y) / (view.max.y - view.min.y);
@@ -1529,6 +1585,89 @@ int main(int argc, char** argv) {
         if (fxSawWave && !fxWaveGoneOk && postFx.ActiveWaves() == 0) {
             fxWaveGoneOk = true;
             LEMON_LOG("smoke-fx: 波寿终回收（ActiveWaves=0）");
+        }
+    };
+    // --smoke-viewport 帧机（M13 批①，ADR-028 D10 运行时冒烟）：f20/f40 隐菜单 UI
+    //（像素闸要求场景可见）→ f30 以当帧相机播位（中心红块 + 设计右缘白竖条）→
+    // f59 预约 → f60 交换链捕获 → f60 帧尾三闸：矩形外左右纯黑（黑边）/ 中心红
+    //（矩形内渲场景）/ 设计右缘白（相机宽高比 = 设计比的行为探针——若错用交换链
+    // 比，世界点落位会偏出采样点）。捕获源 = DebugRecordCapture（BGRA→RGBA 已理）。
+    int vpCapReq = 0; // 1 = 交换链捕获（渲染期录制、帧尾取回）
+    uint64_t vpCapFrame = 0;
+    bool vpBarsOk = false, vpCenterOk = false, vpEdgeOk = false;
+    Vec2 vpRedPos{}, vpBarPos{};
+    uint32_t vpRectX = 0, vpRectY = 0, vpRectW = 0, vpRectH = 0;
+    auto viewportSmokeFrame = [&](uint64_t f) {
+        if (f == 20 || f == 40) {
+            // 菜单 UI（main.rml 全屏背景）会盖住整个画布——像素闸域要求场景可见
+            if (ui.HasDocument("Assets/UI/main.rml") &&
+                ui.IsDocumentShown("Assets/UI/main.rml"))
+                ui.ShowDocument("Assets/UI/main.rml", false);
+        } else if (f == 30) {
+            const Vec2 c = gameCam.center;
+            auto place = [&](ecs::Entity e, Vec2 pos, Vec2 scale) {
+                if (scene.Alive(e)) {
+                    auto& tf = scene.Get<ecs::Transform2D>(e);
+                    tf.pos = pos;
+                    tf.scale = scale;
+                }
+            };
+            vpRedPos = c;
+            place(vpSmCenter, vpRedPos, {8.0f, 8.0f}); // 512×512 世界（覆盖中心采样点）
+            vpBarPos = c + Vec2{445.0f, 0.0f};         // 设计半宽 480 → 近右缘（视内）
+            place(vpSmEdge, vpBarPos, {0.5f, 12.0f}); // 32 宽 × 768 高 白竖条
+            LEMON_LOG("smoke-viewport: f30 播位锚 %.0f,%.0f", c.x, c.y);
+        } else if (f == 59) {
+            vpCapReq = 1;
+            vpCapFrame = 60;
+        } else if (f == 60 && vpCapReq == 1 && f == vpCapFrame) {
+            vpCapReq = 0;
+            std::vector<uint8_t> px;
+            uint32_t cw = 0, ch = 0;
+            if (!device->DebugFetchCapture(px, cw, ch) || px.empty() || cw == 0 || ch == 0) {
+                LEMON_WARN("smoke-viewport: 交换链捕获取回失败");
+                return;
+            }
+            const renderer::ViewportFit vf =
+                FrameFit(device->SwapchainWidth(), device->SwapchainHeight());
+            vpRectX = vf.x;
+            vpRectY = vf.y;
+            vpRectW = vf.w;
+            vpRectH = vf.h;
+            auto at = [&](int64_t x, int64_t y, int c) {
+                if (x < 0 || y < 0 || x >= (int64_t)cw || y >= (int64_t)ch) return 0;
+                return (int)px[((uint64_t)y * cw + (uint64_t)x) * 4 + (uint32_t)c];
+            };
+            // 世界→交换链像素（当前相机 + 设计比——与渲染帧同源）
+            auto worldToPx = [&](Vec2 world) {
+                const Rect view = gameCam.ViewRect(vf.cameraAspect);
+                const float fx = ((world.x - view.min.x) / (view.max.x - view.min.x)) *
+                                     (float)vf.w +
+                                 (float)vf.x;
+                const float fy = ((world.y - view.min.y) / (view.max.y - view.min.y)) *
+                                     (float)vf.h +
+                                 (float)vf.y;
+                return std::pair{(int64_t)std::lround(fx), (int64_t)std::lround(fy)};
+            };
+            // 闸1：左右黑边（矩形外）纯黑
+            int barMax = 0;
+            const std::pair<int64_t, int64_t> bars[2] = {
+                {(int64_t)vf.x / 2, (int64_t)ch / 2},
+                {(int64_t)(vf.x + vf.w + (cw - vf.x - vf.w) / 2), (int64_t)ch / 2}};
+            for (const auto& [bx, by] : bars)
+                for (int c = 0; c < 3; ++c) barMax = std::max(barMax, at(bx, by, c));
+            vpBarsOk = barMax <= 2;
+            // 闸2：中心 = 红块（矩形内场景确实渲出）
+            const auto [rx, ry] = worldToPx(vpRedPos);
+            const int rr = at(rx, ry, 0), rg = at(rx, ry, 1), rb = at(rx, ry, 2);
+            vpCenterOk = rr >= 160 && rg <= 90 && rb <= 90;
+            // 闸3：设计右缘白条（相机比探针）
+            const auto [ex, ey] = worldToPx(vpBarPos);
+            const int er = at(ex, ey, 0), eg = at(ex, ey, 1), eb = at(ex, ey, 2);
+            vpEdgeOk = er >= 160 && eg >= 160 && eb >= 160;
+            LEMON_LOG("smoke-viewport: f60 bars(max=%d) center=(%d,%d,%d) edge=(%d,%d,%d) "
+                      "rect=%u,%u %ux%u px=%ux%u",
+                      barMax, rr, rg, rb, er, eg, eb, vf.x, vf.y, vf.w, vf.h, cw, ch);
         }
     };
     bool running = true;
@@ -1588,8 +1727,9 @@ int main(int argc, char** argv) {
         {
             audio::AudioListener l;
             l.center = gameCam.center;
-            l.halfWidth = gameCam.HalfWidth((float)device->SwapchainWidth() /
-                                            (float)device->SwapchainHeight());
+            // M13 批①：半宽按相机宽高比（keep/fill = 设计比；expand/无配置 = 交换链比）
+            l.halfWidth = gameCam.HalfWidth(
+                FrameFit(device->SwapchainWidth(), device->SwapchainHeight()).cameraAspect);
             world.SetAudioListener(l);
         }
 
@@ -1613,11 +1753,26 @@ int main(int argc, char** argv) {
             // → 指针恒落空；swapchain/点尺寸 才是 点→UI 画布像素 的正确系数）
             const float sx = pw > 0 ? (float)device->SwapchainWidth() / (float)pw : 1.0f;
             const float sy = ph > 0 ? (float)device->SwapchainHeight() / (float)ph : 1.0f;
+            // M13 批①（ADR-028 D-⓪i）：keep 下指针换算到画布 = 减矩形原点，
+            // 矩形外 inside=false（UI 不接收指针）；无配置/全幅时原点 0 逐字同旧
+            const renderer::ViewportFit pfit =
+                FrameFit(device->SwapchainWidth(), device->SwapchainHeight());
+            const int uiPx = (int)(input.mx * sx) - (int)pfit.x;
+            const int uiPy = (int)(input.my * sy) - (int)pfit.y;
+            // 只有 keep（真有黑边）才做矩形内判——expand/fill/无配置 = 全幅，
+            // 判据保持 input.inside 原义（老项目逐位不变）
+            const bool clipToRect =
+                vset.hasViewport && vset.stretch == renderer::StretchMode::Keep;
+            const bool uiInside =
+                input.inside &&
+                (!clipToRect ||
+                 (uiPx >= 0 && uiPy >= 0 && uiPx < (int)pfit.w && uiPy < (int)pfit.h));
             if (smokeHold)
                 ui.SetPointer((int)smokePtrX, (int)smokePtrY, true);
             else
-                ui.SetPointer((int)(input.mx * sx), (int)(input.my * sy), input.inside);
-            ui.SetImeRectTransform(0.0f, 0.0f, sx > 0 ? 1.0f / sx : 1.0f,
+                ui.SetPointer(uiPx, uiPy, uiInside);
+            // IME 候选窗：caret（画布像素）→ 窗口点 = (矩形原点 + caret) / 像素比
+            ui.SetImeRectTransform(pfit.x / sx, pfit.y / sy, sx > 0 ? 1.0f / sx : 1.0f,
                                    sy > 0 ? 1.0f / sy : 1.0f);
             if (smokeHold && (frame == 151 || frame == 152)) { // 注入点击边沿
                 ui.ProcessMouseButton(0, frame == 151);
@@ -1666,6 +1821,10 @@ int main(int argc, char** argv) {
             lastRenderTime = now;
         }
         const uint32_t w = device->SwapchainWidth(), h = device->SwapchainHeight();
+        // M13 批①：视口适配（无配置 = 全幅 + 交换链比——旧路径逐字同）
+        const renderer::ViewportFit vfit = FrameFit(w, h);
+        const bool letterbox =
+            vset.hasViewport && vset.stretch == renderer::StretchMode::Keep;
         // F31：停稳判（rtStable 状态见 EnsureLightTargets 声明处）
         auto StableRtSize = [&](uint32_t wantW, uint32_t wantH) {
             if (rtStable.w == wantW && rtStable.h == wantH)
@@ -1684,8 +1843,8 @@ int main(int argc, char** argv) {
             }
             return std::pair{rtStable.w, rtStable.h};
         };
-        const auto [rw, rh] = StableRtSize(w, h);
-        const float aspect = (float)w / (float)h;
+        const auto [rw, rh] = StableRtSize(vfit.w, vfit.h); // F31 + M13：RT = 有效画布
+        const float aspect = vfit.cameraAspect;             // keep/fill = 设计比
         const Rect view = gameCam.ViewRect(aspect);
         rm.SetViewport(gameCam.center, (view.max.x - view.min.x) * 0.5f,
                        (view.max.y - view.min.y) * 0.5f, 200.0f);
@@ -1714,6 +1873,19 @@ int main(int argc, char** argv) {
         //     FX 链 → 交换链块（同构豁免段）
         //   Low 档（fxChain=false）：批③ 两分支逐字保留（关链零成本机械口径）
         const bool fxOn = quality.Params().fxChain;
+        // M13 批①：交换链块起手——keep = 全幅清黑 + ClearRegion(矩形, 场景清屏色)
+        // + 矩形视口；expand/fill/无配置 = 全幅旧路径逐字同（fill 只改相机比）
+        const float letterboxBlack[4] = {0.0f, 0.0f, 0.0f, 1.0f};
+        auto BeginSwapchain = [&](const float clearColor[4]) {
+            if (letterbox) {
+                cl.BeginPass(device->SwapchainFormat(), w, h, letterboxBlack);
+                cl.ClearRegion(vfit.x, vfit.y, vfit.w, vfit.h, clearColor);
+                cl.SetViewportScissorRect(vfit.x, vfit.y, vfit.w, vfit.h);
+            } else {
+                cl.BeginPass(device->SwapchainFormat(), w, h, clearColor);
+                cl.SetViewportScissor(w, h);
+            }
+        };
         // F35：三分支共尾单点（原豁免段+UI 收尾在分支①② 逐字重复——叠加编辑器
         // 同构共四份相似块，改豁免段排布漏改任一份即两壳行为分叉。编辑器侧
         // 对齐点 = ViewportRenderer 同段；vp 由各分支自带（相机同款））
@@ -1722,14 +1894,14 @@ int main(int argc, char** argv) {
             batcher.Bake(atlas, {}, {}, textPackets,
                          std::span<const SpritePacket>(fxBarPackets));
             batcher.Record(cl, vp);
-            ui.Render(cl, w, h); // sprite 之后、EndPass 之前（动态块内唯一合法插入点）
+            // sprite 之后、EndPass 之前（动态块内唯一合法插入点）；画布 = 有效视口
+            ui.Render(cl, vfit.w, vfit.h, vfit.x, vfit.y);
             cl.EndPass();
         };
         // FX 终段 = 交换链块开pass + fxFinal + 豁免段 + UI（分支①fxOn/分支② 共用）
         auto FinishFxAndUi = [&](const Mat3x2& vp) {
-            cl.BeginPass(device->SwapchainFormat(), w, h, clear);
-            cl.SetViewportScissor(w, h);
-            postFx.RenderFinal(cl); // 交换链块内：扰动 + 加色 + 色调
+            BeginSwapchain(clear);
+            postFx.RenderFinal(cl); // 交换链块内：扰动 + 加色 + 色调（视口内）
             FinishExemptAndUi(vp);
         };
         if (rm.AliveLightCount() > 0 || rm.AliveBlobCount() > 0) {
@@ -1759,8 +1931,7 @@ int main(int argc, char** argv) {
                 postFx.RenderChain(cl); // bloom 五离屏块
                 FinishFxAndUi(vp);
             } else {
-                cl.BeginPass(device->SwapchainFormat(), w, h, clear);
-                cl.SetViewportScissor(w, h);
+                BeginSwapchain(clear);
                 lightCompositor.RenderComposite(cl);
                 FinishExemptAndUi(vp);
             }
@@ -1782,15 +1953,17 @@ int main(int argc, char** argv) {
             // FinishExemptAndUi——差异点仅 bake 含 packets，F35 注记）
             batcher.Bake(atlas, packets, {}, textPackets,
                          std::span<const SpritePacket>(fxBarPackets));
-            cl.BeginPass(device->SwapchainFormat(), w, h, clear);
-            cl.SetViewportScissor(w, h);
+            BeginSwapchain(clear);
             batcher.Record(cl, gameCam.ViewProj(aspect));
-            ui.Render(cl, w, h); // sprite 之后、EndPass 之前（动态块内唯一合法插入点）
+            // sprite 之后、EndPass 之前（动态块内唯一合法插入点）；画布 = 有效视口
+            ui.Render(cl, vfit.w, vfit.h, vfit.x, vfit.y);
             cl.EndPass();
         }
         // --smoke-fx 交换链捕获（M8 批④：仅捕获请求所属帧——EndPass 后 present 前，
         // PRESENT_SRC 布局借道拷出；f61/f101/f107/f221 + 波窗口帧取回）
         if (smokeFx && fxCapReq != 0 && frame == fxCapFrame) cl.DebugRecordCapture();
+        // --smoke-viewport 交换链捕获（M13 批①：同款借道；f60 帧尾三闸取回）
+        if (smokeViewport && vpCapReq != 0 && frame == vpCapFrame) cl.DebugRecordCapture();
         // --screenshot：末帧捕获（同款借道；帧尾循环外取回落盘）
         if (!screenshotArg.empty() && frame + 1 == static_cast<uint64_t>(frames))
             cl.DebugRecordCapture();
@@ -1815,6 +1988,7 @@ int main(int argc, char** argv) {
         // --smoke-light 帧机（状态区头注；帧尾驱动 → 下一帧 Step 生效）
         if (smokeLight) lightSmokeFrame(frame);
         if (smokeFx) fxSmokeFrame(frame);
+        if (smokeViewport) viewportSmokeFrame(frame);
         // --smoke-scene：菜单态预置脏态 + DDOL 根位标记 + 首跳（帧尾 Request →
         // 下一帧 Essential #18 执行 = ADR-017"下一帧装载"时序）
         if (smokeScene && sceneHop == -1 && frame == 80) {
@@ -1965,6 +2139,25 @@ int main(int argc, char** argv) {
         }
     }
 
+    if (smokeViewport) {
+        // RESULT 行（回归口径，M13 批① / ADR-028 D10 运行时冒烟）：黑边纯黑 /
+        // 中心渲场景（红块）/ 设计右缘白条（相机比探针）三闸全绿 => OK。
+        // rect/viewAspect 为读数（来源 = FitViewport，与渲染同源——如实报告）
+        const renderer::ViewportFit vf =
+            FrameFit(device->SwapchainWidth(), device->SwapchainHeight());
+        const bool ok = vpBarsOk && vpCenterOk && vpEdgeOk;
+        std::printf(
+            "[lemon-game] RESULT viewport-smoke: frames=%llu fps=%.1f design=%ux%u "
+            "rect=%u,%u %ux%u viewAspect=%.3f bars=%d center=%d edge=%d => %s\n",
+            (unsigned long long)frame, frameSec > 0 ? (double)statFrames / frameSec : 0.0,
+            vset.width, vset.height, vpRectX, vpRectY, vpRectW, vpRectH,
+            (double)vf.cameraAspect, vpBarsOk ? 1 : 0, vpCenterOk ? 1 : 0, vpEdgeOk ? 1 : 0,
+            ok ? "OK" : "FAIL");
+        std::fflush(stdout);
+        g_host = nullptr;
+        ui.Shutdown();
+        return ok ? 0 : 1;
+    }
     if (smoke) {
         // RESULT 行（回归口径）：装载链在场（uidoc/audio/脚本系统）+ 进局成功
         // （点击驱动 hudShown + 动态弹卡 cardsShown）+ 场景活体 + 可见精灵 + 零

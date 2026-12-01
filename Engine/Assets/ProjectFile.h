@@ -8,6 +8,8 @@
 #include <string>
 #include <string_view>
 
+#include "Renderer/ViewportFit.h" // M13 批①：viewport 配置类型（纯数据，无渲染依赖）
+
 namespace lemon::assets {
 
 struct ProjectFile {
@@ -17,6 +19,9 @@ struct ProjectFile {
     std::string engineVersion;  // 不匹配 = 警告不阻断（ADR-016 M2）
     std::string entryScene;     // 可选（D6）：相对项目根路径；缺省 ""
     uint64_t fxFont = 0;        // 可选（M7c 批①）：Fx 飘字字体资产 guid（0 = 内置 5×7 页）
+    // 可选（M13 批①，ADR-028 D2/D4）：项目设计分辨率 + 适配模式；
+    // 缺省/非法 = hasViewport=false（旧行为：窗口 1280×720、相机半高 360、无黑边）
+    renderer::ViewportSettings viewport;
 };
 
 /// project.lemon 文本 → ProjectFile（纯函数，单测直测；坏档 ok=false 不炸）

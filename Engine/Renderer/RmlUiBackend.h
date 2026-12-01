@@ -35,8 +35,11 @@ public:
     /// 反注册回调 + WaitIdle 后销毁全部 Vulkan 态（必须在 Device 存活期调用）
     void Shutdown();
 
-    /// 帧首：存命令缓冲/尺寸、算投影、钉全幅 viewport+scissor（spike 改造⑧）
-    void BeginFrame(rhi::CommandList& cl, uint32_t rtW, uint32_t rtH);
+    /// 帧首：存命令缓冲/尺寸、算投影、钉视口+scissor（spike 改造⑧）。
+    /// (vpX,vpY) = 画布在渲染目标内的像素原点（M13 批① letterbox；缺省 0 = 旧行为）；
+    /// 画布尺寸 = (rtW,rtH)，投影仍按画布算。
+    void BeginFrame(rhi::CommandList& cl, uint32_t rtW, uint32_t rtH, uint32_t vpX = 0,
+                    uint32_t vpY = 0);
     /// 帧尾：几何池显式 flush（spike 改造⑫；一致内存上 no-op）
     void EndFrame();
 

@@ -35,6 +35,38 @@ ProjectFile ParseProjectFile(std::string_view text) {
         if (f.is_string()) pf.fxFont = HexToGuid(f.get<std::string>().c_str());
         else if (f.is_number_unsigned()) pf.fxFont = f.get<uint64_t>();
     }
+    // M13 批①（ADR-028 D2/S1）：viewport{width,height,stretch}——块存在但任一字段
+    // 非法 = 整块忽略 + 单次 WARN，回落旧行为（与 fxFont 坏值宽松口径一致，不阻断）
+    if (j.contains("viewport")) {
+        const nlohmann::json& v = j.at("viewport");
+        bool valid = v.is_object();
+        int64_t w = 0, h = 0;
+        renderer::StretchMode mode = renderer::StretchMode::Keep;
+        if (valid) {
+            const bool wOk = v.contains("width") && v.at("width").is_number_integer();
+            const bool hOk = v.contains("height") && v.at("height").is_number_integer();
+            if (wOk) w = v.at("width").get<int64_t>();
+            if (hOk) h = v.at("height").get<int64_t>();
+            valid = wOk && hOk && w >= 64 && w <= 16384 && h >= 64 && h <= 16384;
+            if (v.contains("stretch")) {
+                const nlohmann::json& s = v.at("stretch");
+                if (!s.is_string()) valid = false;
+                else {
+                    const std::string str = s.get<std::string>();
+                    if (str == "keep") mode = renderer::StretchMode::Keep;
+                    else if (str == "expand") mode = renderer::StretchMode::Expand;
+                    else if (str == "fill") mode = renderer::StretchMode::Fill;
+                    else valid = false;
+                }
+            }
+        }
+        if (valid) {
+            pf.viewport = {true, (uint32_t)w, (uint32_t)h, mode};
+        } else {
+            LEMON_WARN("project.lemon：viewport 块非法（width/height 需 64–16384 正整数，"
+                       "stretch ∈ keep|expand|fill）——整块忽略，回落旧行为");
+        }
+    }
     pf.ok = true;
     return pf;
 }

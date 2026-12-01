@@ -118,6 +118,42 @@ void TestProjectFile() {
     Expect(ParseProjectFile("{\"name\":\"x\",\"engineVersion\":\"9.9.9\"}").ok,
            "engineVersion mismatch tolerated (warn-not-block)");
 
+    // M13 批①：viewport 块（ADR-028 D2/D4）——缺省/三档/stretch 缺省/非法整块回落
+    {
+        ProjectFile vp = ParseProjectFile(
+            "{\"name\":\"x\",\"viewport\":{\"width\":960,\"height\":720}}");
+        Expect(vp.ok && vp.viewport.hasViewport && vp.viewport.width == 960 &&
+                   vp.viewport.height == 720 && vp.viewport.stretch == StretchMode::Keep,
+               "viewport: defaults stretch=keep");
+        vp = ParseProjectFile("{\"name\":\"x\",\"viewport\":{\"width\":1280,"
+                              "\"height\":720,\"stretch\":\"expand\"}}");
+        Expect(vp.viewport.hasViewport && vp.viewport.stretch == StretchMode::Expand &&
+                   vp.viewport.width == 1280 && vp.viewport.height == 720,
+               "viewport: expand parsed");
+        vp = ParseProjectFile("{\"name\":\"x\",\"viewport\":{\"width\":64,"
+                              "\"height\":16384,\"stretch\":\"fill\"}}");
+        Expect(vp.viewport.hasViewport && vp.viewport.stretch == StretchMode::Fill,
+               "viewport: fill parsed (range bounds accepted)");
+        const char* kBadViewports[] = {
+            "{\"name\":\"x\",\"viewport\":{\"width\":0,\"height\":720}}",
+            "{\"name\":\"x\",\"viewport\":{\"width\":-8,\"height\":720}}",
+            "{\"name\":\"x\",\"viewport\":{\"width\":\"960\",\"height\":720}}",
+            "{\"name\":\"x\",\"viewport\":{\"width\":32,\"height\":720}}",
+            "{\"name\":\"x\",\"viewport\":{\"width\":20000,\"height\":720}}",
+            "{\"name\":\"x\",\"viewport\":{\"height\":720}}",
+            "{\"name\":\"x\",\"viewport\":{\"width\":960,\"height\":720,"
+            "\"stretch\":\"stretch\"}}",
+            "{\"name\":\"x\",\"viewport\":true}",
+        };
+        for (const char* text : kBadViewports) {
+            vp = ParseProjectFile(text);
+            Expect(vp.ok && !vp.viewport.hasViewport,
+                   "viewport: invalid block ignored -> old behavior");
+        }
+        Expect(!ParseProjectFile("{\"name\":\"x\"}").viewport.hasViewport,
+               "viewport: absent block = old behavior");
+    }
+
     // ResolveEntryScene 三态（临时项目夹具）
     const fs::path root = fs::temp_directory_path() /
                           ("lemon-test-projfile-" + std::to_string(lemon::CurrentProcessId()));

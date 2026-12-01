@@ -42,6 +42,7 @@
 #include "ECS/Tilemap.h" // M9 批②：chunk 烘焙通道
 #include "Renderer/Atlas.h"
 #include "Renderer/BitmapFont.h"
+#include "Renderer/ViewportFit.h" // M13 批①：FitViewport 纯函数
 #include "Renderer/SpriteTypes.h" // kPktUvOverride（M7c 批① 寻址断言）
 #include "Assets/FontBake.h" // M7c 批①：烘焙 golden 单测本体
 #include "Renderer/Camera2D.h"
@@ -1239,6 +1240,52 @@ void TestGameFxBarSpriteGuard() {
     }
 }
 
+void TestViewportFit() {
+    using namespace lemon::renderer;
+    // keep：16:9 设计 × 16:9 交换链 = 全幅
+    ViewportFit f = FitViewport(2560, 1440, 1280, 720, StretchMode::Keep);
+    Expect(f.x == 0 && f.y == 0 && f.w == 2560 && f.h == 1440,
+           "fit: 16:9 design fills 16:9 swap");
+    ExpectNear(f.cameraAspect, 16.0f / 9.0f, 1e-5f, "fit: keep aspect = design");
+    // keep：4:3 设计于 16:9 窗（960×720 @ 1280×720）→ 居中左右黑边
+    f = FitViewport(1280, 720, 960, 720, StretchMode::Keep);
+    Expect(f.x == 160 && f.y == 0 && f.w == 960 && f.h == 720,
+           "fit: 4:3 letterbox centered x=160");
+    ExpectNear(f.cameraAspect, 4.0f / 3.0f, 1e-5f, "fit: keep 4:3 camera aspect");
+    // keep：16:9 设计于 1600×1000 → 1600×900 @ y=50（上下黑边）
+    f = FitViewport(1600, 1000, 1280, 720, StretchMode::Keep);
+    Expect(f.x == 0 && f.y == 50 && f.w == 1600 && f.h == 900,
+           "fit: 16:9 into 1600x1000 -> y=50");
+    // keep：超宽（pillarbox）与竖窗（letterbox）
+    f = FitViewport(3440, 1440, 1280, 720, StretchMode::Keep);
+    Expect(f.x == 440 && f.y == 0 && f.w == 2560 && f.h == 1440,
+           "fit: ultrawide pillarbox centered");
+    f = FitViewport(720, 1280, 1280, 720, StretchMode::Keep);
+    Expect(f.x == 0 && f.y == 437 && f.w == 720 && f.h == 405,
+           "fit: portrait letterbox centered");
+    // keep：奇数像素（round 后 ≤1px 越界由钳位吸收）
+    f = FitViewport(1601, 901, 1280, 720, StretchMode::Keep);
+    Expect(f.w >= 1600 && f.w <= 1601 && f.h >= 900 && f.h <= 901 && f.x >= 0 && f.y >= 0,
+           "fit: odd pixel within 1px");
+    // keep：极小窗（尺寸下限 8px；交换链本身 <8 时 = 交换链）
+    f = FitViewport(16, 9, 1280, 720, StretchMode::Keep);
+    Expect(f.x == 0 && f.y == 0 && f.w == 16 && f.h == 9, "fit: tiny window clamps to swap");
+    f = FitViewport(4, 4, 1280, 720, StretchMode::Keep);
+    Expect(f.w == 4 && f.h == 4, "fit: sub-8 swap = swap itself (no over-clamp)");
+    // expand：全幅 + 交换链比；fill：全幅 + 设计比
+    f = FitViewport(2560, 1440, 960, 720, StretchMode::Expand);
+    Expect(f.x == 0 && f.y == 0 && f.w == 2560 && f.h == 1440, "fit: expand full rect");
+    ExpectNear(f.cameraAspect, 16.0f / 9.0f, 1e-5f, "fit: expand aspect = swap");
+    f = FitViewport(2560, 1440, 960, 720, StretchMode::Fill);
+    Expect(f.x == 0 && f.y == 0 && f.w == 2560 && f.h == 1440, "fit: fill full rect");
+    ExpectNear(f.cameraAspect, 4.0f / 3.0f, 1e-5f, "fit: fill aspect = design");
+    // 退化参数 = 全幅回落（调用侧不崩、语义 = 旧行为）
+    f = FitViewport(1280, 720, 0, 0, StretchMode::Keep);
+    Expect(f.x == 0 && f.y == 0 && f.w == 1280 && f.h == 720,
+           "fit: zero design falls back full");
+    ExpectNear(f.cameraAspect, 16.0f / 9.0f, 1e-5f, "fit: zero design aspect = swap");
+}
+
 void TestCamera2D() {
     Camera2D cam;
     cam.center = {100, 50};
@@ -1820,6 +1867,7 @@ void RunRendererTests() {
     TestParticlesKeyOverflow();
     TestParticlesSharedSlotOrder(); // M8.5 批⑧ #10：同键共槽 + 桶内池序
     TestGameFxBarSpriteGuard();     // M8.5 批⑧ #9/#45：空洞号回落 + 键自洽
+    TestViewportFit(); // M13 批①：FitViewport（ADR-028 keep/expand/fill）
     TestCamera2D();
     TestQuality();
     TestBitmapFontLayout();

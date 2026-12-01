@@ -157,6 +157,13 @@ public:
     /// 实例环形 SSBO → 数组槽（每合批器/视口固定一槽，帧内不改写；M4.7-P0 语义）
     void BindStorageBuffer(Buffer ssbo, uint32_t slot = 0);
     void SetViewportScissor(uint32_t w, uint32_t h);
+    /// 原点版视口/裁剪（M13 批① letterbox；坐标 = 目标附件像素，全幅版语义不变）
+    void SetViewportScissorRect(uint32_t x, uint32_t y, uint32_t w, uint32_t h);
+    /// render pass 内附件区域清屏（vkCmdClearAttachments；M13 批① letterbox 内区
+    /// 场景清屏色）。须在 BeginPass/BeginOffscreenPass 之后、EndPass 之前调用；
+    /// 目标 = 当前 pass 的 color attachment 0。
+    void ClearRegion(uint32_t x, uint32_t y, uint32_t w, uint32_t h,
+                     const float clearColor[4]);
     void PushConstants(const void* data, uint32_t size);     // ≤ kMaxPushConstants，vert|frag
     void DrawQuadInstances(uint32_t instanceCount, uint32_t baseInstance);
     /// 调试截屏：录制当帧交换链图像 → 中转缓冲（须在 EndPass 之后、EndFrameAndPresent

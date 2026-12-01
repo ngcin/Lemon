@@ -1852,6 +1852,32 @@ void CommandList::SetViewportScissor(uint32_t w, uint32_t h) {
     vkCmdSetScissor(m->cmd, 0, 1, &scissor);
 }
 
+void CommandList::SetViewportScissorRect(uint32_t x, uint32_t y, uint32_t w, uint32_t h) {
+    VkViewport vp{(float)x, (float)y, (float)w, (float)h, 0.0f, 1.0f};
+    vkCmdSetViewport(m->cmd, 0, 1, &vp);
+    VkRect2D scissor{{(int32_t)x, (int32_t)y}, {w, h}};
+    vkCmdSetScissor(m->cmd, 0, 1, &scissor);
+}
+
+void CommandList::ClearRegion(uint32_t x, uint32_t y, uint32_t w, uint32_t h,
+                              const float clearColor[4]) {
+    // 动态渲染块内合法：vkCmdClearAttachments 作用于当前 render pass 实例的
+    // attachment 0（M13 批① letterbox = 黑底 + 内区场景清屏色）
+    if (w == 0 || h == 0) return;
+    VkClearAttachment att{};
+    att.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+    att.colorAttachment = 0;
+    att.clearValue.color.float32[0] = clearColor[0];
+    att.clearValue.color.float32[1] = clearColor[1];
+    att.clearValue.color.float32[2] = clearColor[2];
+    att.clearValue.color.float32[3] = clearColor[3];
+    VkClearRect rect{};
+    rect.rect = {{(int32_t)x, (int32_t)y}, {w, h}};
+    rect.baseArrayLayer = 0;
+    rect.layerCount = 1;
+    vkCmdClearAttachments(m->cmd, 1, &att, 1, &rect);
+}
+
 void CommandList::PushConstants(const void* data, uint32_t size) {
     LEMON_ASSERT(size <= kMaxPushConstants, "push constant too large");
     vkCmdPushConstants(m->cmd, ((Device::Impl*)m->dev)->pipelineLayout,
