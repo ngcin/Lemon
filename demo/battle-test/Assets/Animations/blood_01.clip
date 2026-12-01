@@ -1,0 +1,12 @@
+{
+  "fps": 1,
+  "frames": [
+    {
+      "cell": 1,
+      "sheet": "29ba3fa2f5ce24cb"
+    }
+  ],
+  "loop": false,
+  "name": "blood_01",
+  "schemaVersion": 1
+}

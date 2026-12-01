@@ -1,0 +1,12 @@
+{
+  "fps": 1,
+  "frames": [
+    {
+      "cell": 14,
+      "sheet": "7abad1be482537c8"
+    }
+  ],
+  "loop": false,
+  "name": "spiral",
+  "schemaVersion": 1
+}

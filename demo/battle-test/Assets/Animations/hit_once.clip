@@ -1,0 +1,36 @@
+{
+  "fps": 28,
+  "frames": [
+    {
+      "cell": 0,
+      "sheet": "cbbd3737524b4822"
+    },
+    {
+      "cell": 1,
+      "sheet": "cbbd3737524b4822"
+    },
+    {
+      "cell": 2,
+      "sheet": "cbbd3737524b4822"
+    },
+    {
+      "cell": 3,
+      "sheet": "cbbd3737524b4822"
+    },
+    {
+      "cell": 4,
+      "sheet": "cbbd3737524b4822"
+    },
+    {
+      "cell": 5,
+      "sheet": "cbbd3737524b4822"
+    },
+    {
+      "cell": 6,
+      "sheet": "cbbd3737524b4822"
+    }
+  ],
+  "loop": false,
+  "name": "hit_once",
+  "schemaVersion": 1
+}

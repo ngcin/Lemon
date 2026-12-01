@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Lemon battle-test 脚本工程（M9 S6 六万同屏战役性能场） -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>enable</Nullable>
+    <AssemblyName>Game</AssemblyName>
+    <RootNamespace>Game</RootNamespace>
+    <GenerateRuntimeConfigurationFiles>false</GenerateRuntimeConfigurationFiles>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Lemon.SDK">
+      <HintPath>/Users/ngcin/ZCodeProject/GameEngine/Lemon/build/mac/Scripting/dotnet/Lemon.SDK.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+</Project>

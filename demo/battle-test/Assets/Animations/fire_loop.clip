@@ -1,0 +1,40 @@
+{
+  "fps": 10,
+  "frames": [
+    {
+      "cell": 0,
+      "sheet": "7abad1be482537c8"
+    },
+    {
+      "cell": 1,
+      "sheet": "7abad1be482537c8"
+    },
+    {
+      "cell": 2,
+      "sheet": "7abad1be482537c8"
+    },
+    {
+      "cell": 3,
+      "sheet": "7abad1be482537c8"
+    },
+    {
+      "cell": 4,
+      "sheet": "7abad1be482537c8"
+    },
+    {
+      "cell": 5,
+      "sheet": "7abad1be482537c8"
+    },
+    {
+      "cell": 6,
+      "sheet": "7abad1be482537c8"
+    },
+    {
+      "cell": 7,
+      "sheet": "7abad1be482537c8"
+    }
+  ],
+  "loop": true,
+  "name": "fire_loop",
+  "schemaVersion": 1
+}

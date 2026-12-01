@@ -1,0 +1,24 @@
+{
+  "fps": 6,
+  "frames": [
+    {
+      "cell": 8,
+      "sheet": "7abad1be482537c8"
+    },
+    {
+      "cell": 9,
+      "sheet": "7abad1be482537c8"
+    },
+    {
+      "cell": 10,
+      "sheet": "7abad1be482537c8"
+    },
+    {
+      "cell": 11,
+      "sheet": "7abad1be482537c8"
+    }
+  ],
+  "loop": true,
+  "name": "smoke_loop",
+  "schemaVersion": 1
+}

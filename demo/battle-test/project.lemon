@@ -1,0 +1,7 @@
+{
+  "engineVersion": "0.5.0-m9",
+  "entryScene": "Scenes/BattleSkills.scene",
+  "guid": "43259258d9df1d88",
+  "name": "battle-test",
+  "schemaVersion": 1
+}

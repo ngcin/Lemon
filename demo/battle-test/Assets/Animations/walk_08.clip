@@ -1,0 +1,24 @@
+{
+  "fps": 10,
+  "frames": [
+    {
+      "cell": 68,
+      "sheet": "0072198075caf80b"
+    },
+    {
+      "cell": 69,
+      "sheet": "0072198075caf80b"
+    },
+    {
+      "cell": 70,
+      "sheet": "0072198075caf80b"
+    },
+    {
+      "cell": 71,
+      "sheet": "0072198075caf80b"
+    }
+  ],
+  "loop": true,
+  "name": "walk_08",
+  "schemaVersion": 1
+}
