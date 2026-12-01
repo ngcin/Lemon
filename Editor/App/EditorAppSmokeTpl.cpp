@@ -17,6 +17,7 @@
 #include <iterator>
 #include <vector>
 #include "Assets/AssetDatabase.h"
+#include "Assets/ProjectFile.h" // M13 批③：viewport 携带位解析
 #include "Assets/ProjectWizard.h"
 #include "Interaction/ViewportRenderer.h"
 #include "Templates/VsTemplateGen.h"
@@ -79,6 +80,9 @@ struct TplSmokeState {
     // entryScene 带进新 project.lemon；parse = OpenProjectPipeline 解析回显
     // （EntryScene() 读到同值）。两位都绿 = 写入→重开回显闭环。
     bool entryWiz = false;
+    // M13 批③（ADR-028 D8）：viewport 双位（同款闭环）——wiz = 模板复制携带
+    // {1280,720,keep}；parse = 开项目经 OpenProjectPipeline 入 EditorContext。
+    bool viewportWiz = false;
     // 批③d-2：流程链（菜单→开局→常规链→二死→结算→重开清场→暂停/设置→回菜单）。
     // 元素点击 = 引擎直灌三帧同卡片条目路径（clickElDoc/Id 非空 = 下一发目标）
     bool menuOk = false, runStarted = false;
@@ -176,11 +180,21 @@ bool EditorApp::SmokeTplSeedProject() {
             const nlohmann::json j = nlohmann::json::parse(text);
             g_tplSmoke.entryWiz = j.contains("entryScene") &&
                                   j.at("entryScene") == "Scenes/MainMenu.scene";
+            // M13 批③（ADR-028 D8）：模板 viewport 必须随复制携带（1280×720 keep）
+            const assets::ProjectFile pf = assets::ParseProjectFile(text);
+            g_tplSmoke.viewportWiz = pf.viewport.hasViewport && pf.viewport.width == 1280 &&
+                                     pf.viewport.height == 720 &&
+                                     pf.viewport.stretch == renderer::StretchMode::Keep;
         } catch (const std::exception&) {
         }
         if (!g_tplSmoke.entryWiz) {
             LEMON_ERROR("smoke-template：向导复制丢 entryScene（新 project.lemon 无"
                         " entryScene=\"Scenes/MainMenu.scene\"）");
+            return false;
+        }
+        if (!g_tplSmoke.viewportWiz) {
+            LEMON_ERROR("smoke-template：向导复制丢 viewport（新 project.lemon 无"
+                        " viewport=1280×720 keep——模板档或携带链断裂）");
             return false;
         }
     }
@@ -696,6 +710,11 @@ bool EditorApp::SmokeTplVerdict() {
         // M7a 批⓪ D6：entryScene 解析回显位（开项目经 OpenProjectPipeline 后
         // EntryScene() 应读到模板声明的入口——与播种期 wiz 位构成写入→回显闭环）
         const bool entryParseOk = EntryScene() == "Scenes/MainMenu.scene";
+        // M13 批③（ADR-028 D8）：viewport 解析回显位（OpenProjectPipeline 装载入
+        // EditorContext——与播种期 wiz 位构成模板携带→开项目消费闭环）
+        const renderer::ViewportSettings& vp = ctx_.ProjectViewport();
+        const bool viewportParseOk = vp.hasViewport && vp.width == 1280 && vp.height == 720 &&
+                                     vp.stretch == renderer::StretchMode::Keep;
         // 批⑩：双 Play 段已在 Stop 前快照 uiLoadsFinal（第二局装载会累加，7 断言
         // 以第一局末态为准）；未跑到双 Play 段（预算截断/流程未收口）= 保持原末读
         if (g_tplSmoke.replayStage == 0)
@@ -714,6 +733,7 @@ bool EditorApp::SmokeTplVerdict() {
                            g_tplSmoke.audMount == 7 && g_tplSmoke.audPauseVoices >= 1 &&
                            g_tplSmoke.audResumeVoices >= 1 && // 批④：七件装载 + 暂停挂起续响
                            g_tplSmoke.entryWiz && entryParseOk && // 批⓪：entryScene 写入+回显
+                           g_tplSmoke.viewportWiz && viewportParseOk && // M13 批③：viewport 携带+回显
                            replayOk; // 批⑩：双 Play 段
         std::printf("[lemon] smoke-template: hud(doc=%s bar=%s) saveLoad=%s wave(row=%s n=%d) "
                     "kills=%d levelUps=%d cards(doc seen=%s pick=%s hidden=%s) "
@@ -721,6 +741,7 @@ bool EditorApp::SmokeTplVerdict() {
                     "death(seen=%s revive=%s scriptOk=%s) "
                     "hitClip=%s fx(text=%s bar=%s) tables=%s uidoc=%d "
                     "entry(wiz=%s parse=%s) "
+                    "viewport(wiz=%s parse=%s) "
                     "aud(mount=%d pause=%d resume=%d=%s) "
                     "flow(menu=%s start=%s results=%s restart=%s pause=%s "
                     "set=%s/%s resume=%s tomenu=%s) "
@@ -737,6 +758,7 @@ bool EditorApp::SmokeTplVerdict() {
                     g_tplSmoke.fxText ? "YES" : "NO", g_tplSmoke.fxBar ? "YES" : "NO",
                     g_tplSmoke.tablesOk ? "YES" : "NO", g_tplSmoke.uiLoadsFinal,
                     g_tplSmoke.entryWiz ? "YES" : "NO", entryParseOk ? "YES" : "NO",
+                    g_tplSmoke.viewportWiz ? "YES" : "NO", viewportParseOk ? "YES" : "NO",
                     g_tplSmoke.audMount, g_tplSmoke.audPauseVoices, g_tplSmoke.audResumeVoices,
                     (g_tplSmoke.audMount == 7 && g_tplSmoke.audPauseVoices >= 1 &&
                      g_tplSmoke.audResumeVoices >= 1) ? "OK" : "FAIL",

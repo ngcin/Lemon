@@ -3,5 +3,6 @@
   "name": "vs-survivor",
   "engineVersion": "0.5.0-m5",
   "guid": "tpl-placeholder",
-  "entryScene": "Scenes/MainMenu.scene"
+  "entryScene": "Scenes/MainMenu.scene",
+  "viewport": { "width": 1280, "height": 720, "stretch": "keep" }
 }

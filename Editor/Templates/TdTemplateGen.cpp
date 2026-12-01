@@ -1004,7 +1004,8 @@ bool GenerateTdTemplate(const std::string& outRoot) {
                    "{\n  \"schemaVersion\": 1,\n  \"name\": \"tower-defense\",\n"
                    "  \"engineVersion\": \"0.5.0-m9\",\n"
                    "  \"guid\": \"tpl-placeholder\",\n"
-                   "  \"entryScene\": \"Scenes/TowerDefense.scene\"\n}\n"))
+                   "  \"entryScene\": \"Scenes/TowerDefense.scene\",\n"
+                   "  \"viewport\": { \"width\": 1280, \"height\": 720, \"stretch\": \"keep\" }\n}\n"))
         return false;
 
     if (!WriteText(root / "README.md",

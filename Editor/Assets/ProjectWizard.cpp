@@ -17,6 +17,7 @@
 #include "stb_image_write.h"
 
 #include "Assets/AssetDatabase.h"
+#include "Assets/ProjectFile.h" // M13 批③：模板 viewport 携带（ADR-028 D8）
 #include "Components/CoreComponents.h"
 #include "Core/Guid.h"
 #include "Core/Log.h"
@@ -204,6 +205,7 @@ std::string ProjectWizard::Create(const ProjectDesc& d, uint64_t* outSpawnGuid) 
         // guid 三项，模板声明的入口场景必须带到新项目——丢了 = 运行时入口回退链
         // 裸奔（多场景模板直接踩多场景缺字段红字）。
         std::string tplEntryScene;
+        renderer::ViewportSettings tplViewport;
         {
             std::ifstream tf(src / "project.lemon", std::ios::binary);
             std::string ttext((std::istreambuf_iterator<char>(tf)),
@@ -214,6 +216,9 @@ std::string ProjectWizard::Create(const ProjectDesc& d, uint64_t* outSpawnGuid) 
                     tplEntryScene = tj.at("entryScene").get<std::string>();
             } catch (const std::exception&) {
             }
+            // M13 批③（ADR-028 D8）：viewport 与 entryScene 同列携带；合法块才带
+            //（ParseProjectFile 已含 64–16384 / stretch 三档校验，非法 = 整块回落）
+            tplViewport = assets::ParseProjectFile(ttext).viewport;
         }
         const uint64_t projectGuid = GenerateGuid();
         {
@@ -223,6 +228,15 @@ std::string ProjectWizard::Create(const ProjectDesc& d, uint64_t* outSpawnGuid) 
               << "  \"guid\": \"" << AssetDatabase::GuidToHex(projectGuid) << "\"";
             if (!tplEntryScene.empty())
                 f << ",\n  \"entryScene\": \"" << tplEntryScene << "\"";
+            if (tplViewport.hasViewport) {
+                const char* mode =
+                    tplViewport.stretch == renderer::StretchMode::Expand  ? "expand"
+                    : tplViewport.stretch == renderer::StretchMode::Fill ? "fill"
+                                                                         : "keep";
+                f << ",\n  \"viewport\": { \"width\": " << tplViewport.width
+                  << ", \"height\": " << tplViewport.height << ", \"stretch\": \"" << mode
+                  << "\" }";
+            }
             f << "\n}\n";
         }
         // Game/*.csproj HintPath 重锚（找到 Reference Include="Lemon.SDK" 段替换）
@@ -242,13 +256,16 @@ std::string ProjectWizard::Create(const ProjectDesc& d, uint64_t* outSpawnGuid) 
     // project.lemon：引擎版本锚点（06 §1：启动校验/迁移提示的依据）。
     // entryScene（M7a 批⓪ D6）：blank 项目唯一场景就是下方创建的 Scenes/Main.scene
     // ——显式声明（而非靠"唯一 .scene"回退链），新项目从第一天就带上入口字段。
+    // viewport（M13 批③ D8）：blank 从第一天写入默认设计分辨率 1280×720 keep
+    //（16:9 = 旧行为同值；手改 project.lemon 可换宽高/适配模式，D9 无设置 UI）。
     const uint64_t projectGuid = GenerateGuid();
     {
         std::ofstream f(root / "project.lemon", std::ios::trunc);
         f << "{\n  \"schemaVersion\": 1,\n  \"name\": \"" << d.name << "\",\n"
           << "  \"engineVersion\": \"" << d.engineVersion << "\",\n"
           << "  \"guid\": \"" << AssetDatabase::GuidToHex(projectGuid) << "\",\n"
-          << "  \"entryScene\": \"Scenes/Main.scene\"\n}\n";
+          << "  \"entryScene\": \"Scenes/Main.scene\",\n"
+          << "  \"viewport\": { \"width\": 1280, \"height\": 720, \"stretch\": \"keep\" }\n}\n";
     }
     // 项目 .gitignore（bin/obj = dotnet 噪声；.lemon/Builds = 状态与出包）
     {

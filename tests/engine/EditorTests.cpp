@@ -1867,6 +1867,13 @@ void TestProjectWizard() {
         std::string text((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
         Expect(text.find("\"MyGame\"") != std::string::npos, "project.lemon carries name");
         Expect(text.find("0.4.0-m4") != std::string::npos, "project.lemon anchors engineVersion");
+        // M13 批③（ADR-028 D8）：blank 项目从第一天带默认设计分辨率 1280×720 keep
+        const lemon::assets::ProjectFile pf = lemon::assets::ParseProjectFile(text);
+        Expect(pf.ok, "blank project.lemon parses via ParseProjectFile");
+        Expect(pf.viewport.hasViewport && pf.viewport.width == 1280 &&
+                   pf.viewport.height == 720 &&
+                   pf.viewport.stretch == lemon::renderer::StretchMode::Keep,
+               "blank project.lemon carries default viewport 1280x720 keep");
     }
     // 种子资产 + 固定 guid .meta；脚本引用同 guid（零代码刷怪链）
     {
@@ -1896,6 +1903,48 @@ void TestProjectWizard() {
     // 重复创建同名 = 拒绝（不覆盖用户目录）
     Expect(ProjectWizard::Create(d).empty(), "wizard refuses existing directory");
 
+    fs::remove_all(parent, ec);
+}
+
+// M13 批③（ADR-028 D8）：模板复制分支携带 viewport（与 entryScene 同列）。
+// 夹具 = 临时最小模板（Assets/ 目录 + project.lemon），Create 后新档解析同值。
+void TestProjectWizardViewportCarry() {
+    namespace fs = std::filesystem;
+    using lemon::editor::ProjectDesc;
+    using lemon::editor::ProjectWizard;
+
+    const fs::path parent =
+        fs::temp_directory_path() /
+        ("lemon-test-wizard-vp-" + std::to_string(lemon::CurrentProcessId()));
+    std::error_code ec;
+    fs::remove_all(parent, ec);
+    const fs::path tpl = parent / "tpl";
+    fs::create_directories(tpl / "Assets", ec);
+    {
+        std::ofstream f(tpl / "project.lemon", std::ios::trunc);
+        f << "{\n  \"schemaVersion\": 1,\n  \"name\": \"tpl\",\n"
+             "  \"engineVersion\": \"0.0.0\",\n  \"guid\": \"tpl-placeholder\",\n"
+             "  \"entryScene\": \"Scenes/Entry.scene\",\n"
+             "  \"viewport\": { \"width\": 960, \"height\": 600, \"stretch\": \"expand\" }\n}\n";
+    }
+    ProjectDesc d;
+    d.parentDir = parent.string();
+    d.name = "Carried";
+    d.engineVersion = "0.6.0-m13";
+    d.templateName = "tpl";
+    d.templateDir = tpl.string();
+    const std::string root = ProjectWizard::Create(d);
+    Expect(!root.empty(), "template copy created project");
+    if (!root.empty()) {
+        std::ifstream f(fs::path(root) / "project.lemon");
+        std::string text((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+        const lemon::assets::ProjectFile pf = lemon::assets::ParseProjectFile(text);
+        Expect(pf.viewport.hasViewport && pf.viewport.width == 960 &&
+                   pf.viewport.height == 600 &&
+                   pf.viewport.stretch == lemon::renderer::StretchMode::Expand,
+               "template viewport carried (960x600 expand)");
+        Expect(pf.entryScene == "Scenes/Entry.scene", "template entryScene still carried");
+    }
     fs::remove_all(parent, ec);
 }
 #endif // LEMON_EDITOR_CORE
@@ -3312,6 +3361,9 @@ void RunEditorTests() {
 #endif
 #ifdef LEMON_EDITOR_CORE
     TestProjectWizard();
+#endif
+#ifdef LEMON_EDITOR_CORE
+    TestProjectWizardViewportCarry();
 #endif
 #ifdef LEMON_EDITOR_CORE
     TestEditorUsability();
