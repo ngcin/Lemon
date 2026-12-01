@@ -1501,11 +1501,40 @@ void InspectorPanel::OnGui(EditorApp& app) {
             ImGui::GetStateStorage()->SetInt(ImGui::GetID(scriptHeader.c_str()), 1);
             autoExpandScript_ = false; // 一次性
         }
-        // 头部与组件头同 FramePadding（DrawComponent 同款 (4,2)）——主题环境值
-        // (8k,4k) 会让三角与标题右移加高，与其他组件头错位
-        ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(4, 2));
+        // 头部与组件头同 FramePadding（DrawComponent 批⑨ 头部同款 (4,3) = 28 高；
+        // 旧 (4,2) = 26 高比组件头矮 2px，2026-12-01 随自绘对齐一并统一）
+        ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(4, 3));
         const bool scriptOpen = ImGui::CollapsingHeader(scriptHeader.c_str());
         ImGui::PopStyleVar();
+        // 头部自绘（2026-12-01）：对齐组件头（DrawComponent 同款整条覆盖重画）
+        // ——CollapsingHeader 只留开合/命中，底 + chevron + 类型图标 + 标题全
+        // 自绘（图标 = AssetScript 资产脚本同款字形，与组件头同位 +28 / 16px）。
+        // Header 系色半透明（α0.60/0.75/0.85），ImGui 画头时才合上窗口底色，
+        // 盖矩形须先合出最终不透明色再盖，防原生三角/标题/边框透出。
+        {
+            ImDrawList* dl = ImGui::GetWindowDrawList();
+            const ImVec2 p0 = ImGui::GetItemRectMin(), p1 = ImGui::GetItemRectMax();
+            const bool hov = ImGui::IsItemHovered(), held = ImGui::IsItemActive();
+            const ImVec4& hb = ImGui::GetStyle().Colors[held ? ImGuiCol_HeaderActive
+                                       : hov ? ImGuiCol_HeaderHovered
+                                             : ImGuiCol_Header];
+            const ImVec4& wb = ImGui::GetStyle().Colors[ImGuiCol_WindowBg];
+            dl->AddRectFilled(
+                p0, p1, ImGui::ColorConvertFloat4ToU32(ImVec4(
+                            hb.x * hb.w + wb.x * (1.0f - hb.w),
+                            hb.y * hb.w + wb.y * (1.0f - hb.w),
+                            hb.z * hb.w + wb.z * (1.0f - hb.w), 1.0f)),
+                ImGui::GetStyle().FrameRounding);
+            ui::DrawIconAt(app, scriptOpen ? IconKind::ChevronDown : IconKind::ChevronRight,
+                           ImVec2(p0.x + 8.0f, p0.y + 14.0f), 16.0f,
+                           av::ColorOf(theme::kTextDim));
+            ui::DrawIconAt(app, IconKind::AssetScript, ImVec2(p0.x + 28.0f, p0.y + 14.0f),
+                           16.0f, av::ColorOf(theme::kTextDim));
+            av::DrawTextEllipsified(dl, p0.x + 46.0f, p0.y + 3.0f, tr("insp.script"),
+                                    (p1.x - 8.0f) - (p0.x + 46.0f),
+                                    av::ColorOf(scriptOpen ? theme::kTextBright
+                                                           : theme::kText));
+        }
         if (scriptOpen) {
             const auto& names = ctx.ScriptTypeNames();
             for (uint32_t i = 0; i < sb->count; ++i) {
