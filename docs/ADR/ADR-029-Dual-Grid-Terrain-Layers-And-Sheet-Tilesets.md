@@ -1,7 +1,7 @@
 # ADR-029：双网格地形层 + 整图瓦片集——画地形不画瓦（dual-grid terrain layers & sheet tilesets）
 
-- 日期：2026-11-28（五路只读调研同日完成并归档；**决策点 D1–D5 用户 2026-11-28 拍板「按推荐」**，本文 D1–D13 为权威文本；注意本文决策编号与拍板决策点编号 D1–D5 不是同一套——拍板 D1/D2/D3 对应本文 D1/D2/D3，拍板 D4「先 spike」对应本文 D10，拍板 D5「首批工具范围」对应本文 D9）；**2026-11-29 修订：增补 D11–D13**（设计讨论后用户拍板「调整吧，但是先不开批①」）
-- 状态：**已采纳，批⓪ 机器面 ✅ 2026-11-28**（实施 = [M14](../Plans/M14/M14.md)；批⓪ = 设计定形 + 调研归档 + 双网格 spike，[批文件](../Plans/M14/2026-11-28-b0-design-and-spike.md)、[spike 报告](../Reports/2026-11-28-dual-grid-spike.md)；spike 观感已确认 2026-11-29（用户：先这样，UI 接入时再精修）；批① 开工令待用户明示）。前置 = [ADR-021](./ADR-021-Tilemap-Data-Rendering-Navigation.md) / [ADR-027](./ADR-027-Tilemap-Layers.md)（同日各追加修订注记）。
+- 日期：2026-11-28（五路只读调研同日完成并归档；**决策点 D1–D5 用户 2026-11-28 拍板「按推荐」**，本文 D1–D13 为权威文本；注意本文决策编号与拍板决策点编号 D1–D5 不是同一套——拍板 D1/D2/D3 对应本文 D1/D2/D3，拍板 D4「先 spike」对应本文 D10，拍板 D5「首批工具范围」对应本文 D9）；**2026-11-29 修订：增补 D11–D13**（设计讨论后用户拍板「调整吧，但是先不开批①」）；**2026-12-01 修订：旧档兼容不承诺（1.0 前），见文末修订注记**
+- 状态：**已采纳，批⓪ 机器面 ✅ 2026-11-28**（实施 = [M14](../Plans/M14/M14.md)；批⓪ = 设计定形 + 调研归档 + 双网格 spike，[批文件](../Plans/M14/2026-11-28-b0-design-and-spike.md)、[spike 报告](../Reports/2026-11-28-dual-grid-spike.md)；spike 观感已确认 2026-11-29（用户：先这样，UI 接入时再精修）；**批① 🚧 开工 2026-12-01**——用户开工令 + D-①-1..8 按推荐追认，独立 worktree 执行，落地注见 D7）。前置 = [ADR-021](./ADR-021-Tilemap-Data-Rendering-Navigation.md) / [ADR-027](./ADR-027-Tilemap-Layers.md)（同日各追加修订注记）。
 - 影响：[ADR-021](./ADR-021-Tilemap-Data-Rendering-Navigation.md)（「瓦为真值、单 tileset 单 autotile 组」模型增补地形层，修订注记）· [ADR-027](./ADR-027-Tilemap-Layers.md)（`layers[]` 增地形层种类，修订注记）· [ADR-018](./ADR-018-Script-Boundary-Vtable-Split-Placeholder.md)（槽位 62 → 64 预计：地形查询 + 阻挡写，批② 定）· [06-Asset](../EngineDesign/06-Asset-Pipeline-Out-of-Box.md) / [05-Editor](../EngineDesign/05-Editor.md) / [03-ECS](../EngineDesign/03-ECS-Runtime.md) / [02-Rendering](../EngineDesign/02-Rendering-Vulkan.md) / [Manual 15](../Manual/15-tilemap.md)（分册修订随批①②③落地注，本批不动）
 - 调研依据：[瓦片地图创作体验升级 · 调研总纲](../Reports/2026-11-28-tilemap-authoring-research.md)（五路详细报告见其 §2 索引表）
 
@@ -48,6 +48,7 @@ M9/M12 交付了瓦片地图（chunk 烘焙、47 类自动瓦、多层 + 图层�
 - 图集 + 网格参数 → 格 → 切片连号（sliceBase + cell）；`tiles[]` append-only 契约不变；勾销债 G2。
 - 地形定义入 `.tileset`（增量键，schemaVersion 不升）。
 - **Lemon 标准 16 瓦布局**采用 TileMapDual 'Standard' 排列：空瓦 (0,3)、满瓦 (2,1)；四角编码 bit0 左上 / bit1 右上 / bit2 左下 / bit3 右下（A 之一 §3.1/§3.3）。非标准布局走「手动指定每瓦角色」。
+- **批① 落地注（2026-12-01，[批文件](../Plans/M14/2026-12-01-b1-sheet-tilesets.md)；裁决点 D-①-1..8 用户按推荐追认）**：落地口径 = `.tileset` 增可选键 `sheet:{sprite}` + `terrains:[{id,name,level,blocking,tiles[16]}]`（瓦片集级声明，瓦 i ≡ 图集第 i 格；`tiles[].sprite` 仍写图集 GUID → packager 零改）；网格参数**单一真源 = 图集 `.meta`**（`.tileset` 不重复存）；地形 `id ≥ 1` 集内唯一、**0 保留 = 未设置**（批② 地形层缺省值）；标准布局识别 = 位置映射 + **两项体检**（空瓦格全透明 / 满瓦格全不透明，不过 = 仍建瓦片集、不建地形、提示手动指定）；样例 = 程序化 4×4 圆角 16px（复刻 spike 观感，入库 `--check`）；瓦片集编辑进全局 Undo 资产轨（推翻 M9 S2 D-④f）。图集已切片时新建只读沿用既有网格（改既有切片会烧动画切片块）。
 
 ### D8 编辑器 = 画语义不画瓦
 
@@ -110,3 +111,10 @@ M9/M12 交付了瓦片地图（chunk 烘焙、47 类自动瓦、多层 + 图层�
 - 调研：[调研总纲](../Reports/2026-11-28-tilemap-authoring-research.md) · 归档报告七档（A 之一/之二、B1、B2、C1、C2 之一/之二，见总纲 §2）
 - 实施：[M14.md](../Plans/M14/M14.md) · [批⓪](../Plans/M14/2026-11-28-b0-design-and-spike.md) · [走查清单](../Plans/M14/2026-11-28-walkthrough-m14-b0.md)
 - 外部：TileMapDual（MIT，`main` @ `b4dc775` 快照，详见 A 之一/之二）· Godot 4 内置瓦片编辑器（B1）· 业界普查（B2）
+
+### 2026-12-01 修订注记（旧档兼容不承诺；用户拍板）
+
+- **适用范围**：引擎 1.0 前不承诺旧档兼容。D3「旧档不出现新键 → 逐位不变」与 D7「`tiles[]` append-only 契约不变」中的**兼容承诺部分**自此废止：不再为旧 `.tileset` / 旧场景做逐位不变、零漂移类验证或迁移；格式变更时仓内样例 / demo / 模板随批重生成（均为脚本或模板生成器产出）。
+- **设计不变**：增量键仍是落地写法（最省事）；`tiles[]` append-only 保留为**运行期不变量**（场景存瓦下标，删改中间瓦会改坏已有地图——与兼容无关）。
+- **不变**：金回放纪律（防确定性漂移；有意改哈希序时按 `tests/replay-golden/README.md` 规程重录）。
+- **落地**：批① [批文件](../Plans/M14/2026-12-01-b1-sheet-tilesets.md) D-①-9（去掉金样本任务与逐位不变判据）；[M14.md](../Plans/M14/M14.md) §4；事件 = [DevLog](../DevLog/2026-12-01-m14-baseline-cancel-compat-policy.md)。

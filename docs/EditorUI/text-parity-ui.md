@@ -6,14 +6,15 @@
 
 ## panels
 
-> 60 键：11 个面板页签名 + 瓦片面板（`tilemap.*`）。
+> 60 + 15 键（M14 批① 2026-12-01 并入 15）：11 个面板页签名 + 瓦片面板（`tilemap.*`，含地形定义区）。
 
-### 保留（60 键）
+### 保留（60 + 15 键：M14 批① 2026-12-01 并入 15）
 
 `panel.hierarchy`, `panel.inspector`, `panel.scene`, `panel.game`, `panel.assets`, `panel.console`, `panel.animation`, `panel.profiler`, `panel.animcontroller`, `panel.tilepalette`, `tilemap.readonly`, `tilemap.no_tileset`, `tilemap.tileset_missing`, `tilemap.tileset`, `tilemap.tool_select`, `tilemap.tool_brush`, `tilemap.tool_rect`, `tilemap.tool_flood`, `tilemap.tool_eyedropper`, `tilemap.tool_erase`, `tilemap.pick_hint`, `tilemap.tile_fmt`, `tilemap.solid`, `tilemap.group`, `tilemap.solid_badge`, `tilemap.create_title`, `tilemap.width`, `tilemap.height`, `tilemap.cell`, `tilemap.create`, `tilemap.create_hint`, `tilemap.created`, `tilemap.saved`, `tilemap.write_failed`, `tilemap.err_serialize`, `tilemap.err_no_tileset`, `tilemap.err_empty_group`, `tilemap.err_dims`, `tilemap.create_disabled_play`, `tilemap.exists`, `tilemap.add_title`, `tilemap.add_btn`, `tilemap.pick_sprite`, `tilemap.err_nosprite`, `tilemap.err_add_cap`, `tilemap.err_group_autotile`, `tilemap.show_flow`, `tilemap.map_layers_fmt`, `tilemap.active_tileset_fmt`, `tilemap.layer`, `tilemap.no_layer`, `tilemap.layer_locked_suffix`, `tilemap.layer_disabled_suffix`, `tilemap.paint_to_fmt`
 , `tilemap.paint_hint`
 , `panel.package`
 , `tilemap.flow_hint`, `tilemap.layer_locked_hint`, `tilemap.layer_disabled_hint`, `tilemap.layer_unresolved_fmt`
+, `tilemap.terrain_section_fmt`, `tilemap.terrain_name_hint`, `tilemap.terrain_level`, `tilemap.terrain_blocking`, `tilemap.terrain_delete`, `tilemap.terrain_add`, `tilemap.terrain_recognize`, `tilemap.terrain_base`, `tilemap.terrain_role_fmt`, `tilemap.terrain_pick_fmt`, `tilemap.terrain_default_name_fmt`, `tilemap.err_terrain_block`, `tilemap.err_terrain_check`, `tilemap.err_terrain_decode`, `tilemap.err_terrain_need_sheet`（M14 批① 2026-12-01 并入 15 键：TilePalette 地形定义区；术语按「地形 / 瓦片集 / 码」）
 
 ### 改文案（0 键）
 
@@ -33,7 +34,7 @@
 ### 观察项
 
 - 面板页签名全部保留：层级 / 检查器 / 场景 / 游戏 / 资源 / 控制台 / 动画 / 性能分析器 / 动画状态机 / 瓦片面板。「检查器」与 Unity 中文手册的「检视面板 (Inspector)」不同——裁决点 ⑧（2026-11-29 追认）保留「检查器」，登记为有意偏离手册译名；「性能分析器」与 Unity 一致（T46）。
-- TilePalette 无专门原型，按 D-④ 令牌跟随；`tilemap.*` 里 Tilemap / tilemap / 瓦片地图、tileset / 瓦片集 中英混用（T59：Unity 中文手册未译 Tilemap），统一留给 M14 批①③ 重做瓦片面板时处理，本表不动。
+- TilePalette 无专门原型，按 D-④ 令牌跟随；`tilemap.*` 里 Tilemap / tilemap / 瓦片地图、tileset / 瓦片集 中英混用（T59：Unity 中文手册未译 Tilemap），统一留给 M14 批①③ 重做瓦片面板时处理，本表不动。M14 批①（2026-12-01）并入的 15 键已按「地形 / 瓦片集 / 码」口径书写；既有 49 键的术语统一仍留批③（地形面板重做时一并处理）。
 - 原型场景笔刷态提示条「笔刷 3×3 · 左键绘制 · 右键擦除 · Shift 直线」（panels.mjs:493）含不存在的「右键擦除 / Shift 直线」，K7 已定文字为「左键绘制 · 右键平移」，即上面的 tilemap.paint_hint 目标；前缀「笔刷 N×N」属动态信息，若保留需另立键。
 
 ## package

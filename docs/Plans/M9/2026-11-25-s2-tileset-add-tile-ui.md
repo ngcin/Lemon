@@ -34,7 +34,7 @@ Status: done ✅ 2026-11-25（机器面全绿；真人观感走查 = 用户窗�
 
 - 删除瓦片 / 中段插入 / 重排（append-only 契约；删除归后续批）。
 - maskToTile 自动瓦表 UI 编辑（生成器路线维持）。
-- tileset 编辑不进场景 Undo（资产级写盘，与 solid/empty 现行口径一致，D-④f）。
+- tileset 编辑不进场景 Undo（资产级写盘，与 solid/empty 现行口径一致，D-④f）。**〔2026-12-01 修订：M14 批① 裁决点 D-①-5 推翻本条——瓦片集编辑经 `EditorContext::PushTilesetUndo` 进全局 Undo 资产轨（文件文本前后快照，不置场景 dirty）；[M14 批文件](../M14/2026-12-01-b1-sheet-tilesets.md)〕**
 
 ## 4. 门禁与实测
 
