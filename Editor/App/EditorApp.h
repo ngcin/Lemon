@@ -874,7 +874,7 @@ private:
         uint32_t editW = 0, editH = 0;
         int capReq = 0;                  // 0 无；1 gameRT（帧链置位）
         uint64_t capFrame = 0;           // 捕获请求所属帧（仅该帧录制——fetch 帧重录 = 晚一帧）
-        bool seedOk = false;             // 夹具装载 + 三层 resolved + 合并 walkable
+        bool seedOk = false;             // 夹具装载 + 四层 resolved + 合并 walkable
         bool editOk = false;             // 基线捕获已取回
         bool playSameOk = false;         // Play 帧与 Edit 基线逐位同（同一提取路径）
         bool groundOk = false;           // 地格像素 ≈ 绿（(2,2) 仅 Ground）
@@ -882,7 +882,7 @@ private:
         bool topOk = false;              // 顶层格像素 ≈ 橙（(4,4) Ground + Decor + Top）
         bool wallOk = false;             // 墙格像素 ≈ 白
         bool markerOk = false;           // 标记像素 ≈ 红（地形垫底 + 实体在上层）
-        bool layerOk = false;            // Play 态三层 + 合并可走性（D5）
+        bool layerOk = false;            // Play 态四层 + 合并可走性（D5）
         bool navFlowOk = false;          // Play 态流场首建 + follower 采样 + 合并面入流
         bool decorEpochStable = false;   // 改非碰撞层：RecomputeWalkableAt=false 且 epoch 不变
         bool decorNoRebuildOk = false;   // 跨过摊销窗后 nav.rebuilds 不变（改非碰撞层）
@@ -890,6 +890,13 @@ private:
         bool collisionRebuildOk = false;   // 下一窗重建 + nav.walkable 同步转 0
         uint32_t navBaseRebuilds = 0;    // Play 首建后的重建计数（门控基准）
         bool backSameOk = false;         // ExitPlay 复原帧与基线逐位同（恢复链重解析）
+        // M14 批②a：地形层（ADR-029 D6）——派生四期望 + 平面数 + 采集前预算收敛
+        bool terrainBudgetEdit = false;  // f60 采集前 LastTilemapChunkRebuilds==0（编辑态）
+        bool terrainDerived = false;     // 四期望值 + resolved + TerrainPlaneCount==1 + 预算
+        bool terrainPixels = false;      // P1–P4 地形探针（半格偏移判别）
+        // M14 批②b：阻挡层（ADR-029 D11）——手绘位 → 合并 walkable → 流场快照
+        bool blockedHandWalk = false;    // 编辑态手绘位存活 ∧ WalkableAt(20,18)==false
+        bool blockedPlayMerge = false;   // Play 态同判 ∧ nav.walkable 同格 == 0（首建后）
     } tilemap_;
 
     // --smoke-ysort 状态（M12 批②；EditorAppSmokeYsort.cpp 单 TU 消费）

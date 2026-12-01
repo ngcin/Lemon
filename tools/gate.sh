@@ -114,15 +114,15 @@ TAB="$(printf '\t')"
 # smoke-td 1m54s + template-chain 1m08s 占 46%）证明某步贵且关联弱，再收窄。
 AREA_TABLE="
 none||
-full|*|sim-st sim-mt script
+full|*|sim-st sim-mt script tilemap
 buildsys|*|
-sim|game-smoke scene-smoke viewport-smoke script-chain-smoke smoke-td final-acceptance bench-survivor-gate|sim-st sim-mt script
+sim|game-smoke scene-smoke viewport-smoke script-chain-smoke smoke-td final-acceptance bench-survivor-gate|sim-st sim-mt script tilemap
 renderer|uirml-noscript-smoke smoke-light smoke-fx smoke-tilemap smoke-ysort smoke-uipreview smoke-viewport-editor light-smoke fx-smoke game-smoke viewport-smoke final-acceptance bench-survivor-gate|
 ui|uirml-chain-smoke uirml-noscript-smoke uibind-smoke smoke-uipreview smoke-uiloc smoke-uikit game-smoke scene-smoke viewport-smoke template-chain-smoke smoke-td final-acceptance|
 script|script-chain-smoke uirml-chain-smoke uibind-smoke smoke-uipreview smoke-uiloc smoke-uikit game-smoke scene-smoke light-smoke fx-smoke viewport-smoke td-author-path-smoke td-template-smoke template-chain-smoke smoke-td final-acceptance|script
 assets|asset-chain-smoke guid-chain-smoke anim-chain-smoke anim-chain-smoke-en audio-chain-smoke game-smoke viewport-smoke smoke-tile smoke-tilemap smoke-ysort td-template-regen final-acceptance pkg-smoke pkg-saves pkg-cwdtrap pkg-corrupt pkg-zip pkg-app nsi-template sheet-sample-regen|script
 audio|audio-chain-smoke game-smoke scene-smoke viewport-smoke final-acceptance|
-serial|scene-rt-save scene-rt-reopen smoke-tile smoke-tilemap smoke-ysort td-template-regen td-template-smoke td-author-path-smoke game-smoke viewport-smoke final-acceptance|script
+serial|scene-rt-save scene-rt-reopen smoke-tile smoke-tilemap smoke-ysort td-template-regen td-template-smoke td-author-path-smoke game-smoke viewport-smoke final-acceptance|script tilemap
 entry|game-smoke scene-smoke light-smoke fx-smoke viewport-smoke td-author-path-smoke td-template-smoke pkg-smoke pkg-saves pkg-cwdtrap pkg-corrupt pkg-zip pkg-app nsi-template|
 userdirs|pkg-saves pkg-cwdtrap game-smoke viewport-smoke|
 ed-all|asset-chain-smoke anim-chain-smoke anim-chain-smoke-en template-chain-smoke guid-chain-smoke audio-chain-smoke uirml-chain-smoke uirml-noscript-smoke uibind-smoke script-chain-smoke final-acceptance scene-rt-save scene-rt-reopen smoke-light smoke-fx smoke-tilemap smoke-ysort smoke-tile smoke-uikit smoke-uipreview smoke-uiloc smoke-viewport-editor td-template-regen smoke-td bench-survivor-gate package-panel package-panel-en smoke-ui-en|
@@ -163,7 +163,7 @@ unit|sheet-sample-regen|
 unit-script|script-chain-smoke uirml-chain-smoke|
 packager|pkg-smoke pkg-saves pkg-cwdtrap pkg-corrupt pkg-zip pkg-app nsi-template package-panel package-panel-en|
 vmfarm|package-win-dry package-panel|
-gold||sim-st sim-mt script
+gold||sim-st sim-mt script tilemap
 bench-sim|bench-survivor-gate|sim-st sim-mt script
 bench-script||script
 "
@@ -337,7 +337,7 @@ while IFS= read -r f; do
     add_replay ${r}
 done < <(changed_files)
 add_step ${ADD//,/ }
-[ "${FORCE_REPLAY}" -eq 1 ] && REPLAY="sim-st sim-mt script"
+[ "${FORCE_REPLAY}" -eq 1 ] && REPLAY="sim-st sim-mt script tilemap"
 [ "${FORCE_FULL}" -eq 1 ] && FULL=1
 
 echo "== gate l1（基线 ${BASE}，构建 build/mac）=="
