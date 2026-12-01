@@ -676,6 +676,13 @@ if [ "${MODE}" = "full" ]; then
     grep_step "smoke-ysort (sprite y-sort: cross-atlas front/back flips with Y + edit-vs-play bit-identical + inspector checkbox injection + undo restore + same-Y dense crowd stable; M12-b2)" \
         "smoke-ysort: .* => PASS" \
         "${EDITOR}" --project "${TMP}/ysort" --smoke-ysort --frames 220 --validate --no-reopen
+    # M13 批②：编辑器设计分辨率消费面（夹具项目空目录自播种 viewport=960×720 keep →
+    # Aspect 默认 Project / GameView 画布比 4:3 / GameCam 半高 = 设计高/2/zoom /
+    # gameUi dp 参考高 / SceneView 参考半高 五项探针；Scene|Game 标签页逐帧切换保证两块
+    # 视口都真实 OnGui；纯状态探针无 GPU 捕获）
+    grep_step "smoke-viewport-editor (editor design-resolution: gameview project aspect + 4:3 canvas + gamecam half + gameui dp + sceneview ref half; M13-b2)" \
+        "smoke-viewport-editor: .* => PASS" \
+        "${EDITOR}" --project "${TMP}/viewport-editor" --smoke-viewport --frames 60 --no-reopen
     # M9 批④：编辑器瓦片链（TilePalette 新建图 + 五工具真实输入注入 + Undo/Redo/
     # 存读场景串逐字节 + Edit vs Play gameRT 逐位同 + tileset.solid 翻转 walkable）
     # M9 S2 扩段：瓦片类型管理 UI（添加 append-only + 组编辑 + 换贴 + 新瓦碰撞翻转）

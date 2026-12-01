@@ -293,13 +293,21 @@ private:
 
 /// GameView（M4.2）：编辑相机离屏；聚焦输入门控 M4.3（§3.6）
 /// M4.7c：Aspect 下拉（Free/16:9/4:3/1:1 letterbox）
+/// M13 批②：有项目 viewport 配置时增「Project (W×H)」项并默认选中（ADR-028 D7）；
+/// 无配置维持 16:9 旧默认（2026-12-01 check-in——「老项目零变化」优先）
 class GameViewPanel final : public IEditorPanel {
 public:
     const char* Name() const override { return "Game"; }
     void OnGui(EditorApp& app) override;
+    // M13 批②：--smoke-viewport 探针读口
+    bool ProjectAspectSelectedForTest() const { return aspectProject_; }
+    uint32_t CanvasWForTest() const { return gvW_; }
+    uint32_t CanvasHForTest() const { return gvH_; }
 
 private:
-    int aspectIdx_ = 1; // 0=Free 1=16:9 2=4:3 3=1:1
+    int aspectIdx_ = 1; // 0=Free 1=16:9 2=4:3 3=1:1（无配置旧默认 16:9）
+    bool aspectProject_ = false;        // M13 批②：Aspect = Project (W×H)
+    uint32_t vpSeenW_ = 0, vpSeenH_ = 0; // 配置变化检测（换项目 → 回 Project 默认）
     uint32_t gvW_ = 0, gvH_ = 0; // M15 批⑥：上一帧画布点尺寸（工具条分辨率 / 画布角标读数）
 };
 

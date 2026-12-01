@@ -139,6 +139,10 @@ struct EditorLaunch {
                                 // 跨图集页 Player/Mob 前后随 Y 翻转像素断言 + Edit/Play
                                 // 逐位同 + 检查器勾选行注入 + Undo 复原 + 同 Y 密集场两帧
                                 // 逐位同；不设 launch.smoke = 独立裁决）
+    bool smokeViewport = false; // --smoke-viewport：M13 批② 编辑器设计分辨率消费面冒烟
+                                //（夹具项目自播种 viewport=960×720 keep → Aspect 默认
+                                // Project / 画布比 / GameCam 半高 / gameUi dp / SceneView
+                                // 参考半高五项探针；不设 launch.smoke = 独立裁决）
 
     /// 任一注入/冒烟族模式（语言钉定等「回归可复现」口径；不含 bench——纯性能
     /// 测量无 UI 文案断言，M7c 批④ §4 登记项随收官批收口）
@@ -148,7 +152,8 @@ struct EditorLaunch {
                smokeUiloc || smokeLight ||
                smokeFx || playTest ||
                finalTest || smokeHidpi || smokePrefs || smokeTilemap || smokeTile || smokeTd ||
-               smokePackage || smokeAssets || smokeYsort || !smokeClose.empty();
+               smokePackage || smokeAssets || smokeYsort || smokeViewport ||
+               !smokeClose.empty();
     }
 };
 
@@ -560,6 +565,14 @@ private:
     void SmokeYsortCapture(rhi::CommandList& cl, uint64_t frame);
     void SmokeYsortSample(uint64_t frame);
     bool SmokeYsortVerdict();
+    /// --smoke-viewport（M13 批②；EditorAppSmokeViewport.cpp）：夹具项目空目录自
+    /// 播种（project.lemon viewport=960×720 keep + Scenes/Smoke.scene）→ f20/f21
+    /// 五项探针（Aspect 默认 Project / 画布比 / GameCam 半高 / gameUi dp / SceneView
+    /// 参考半高）→ 末帧裁决（纯状态探针，无 GPU 捕获）
+    bool SeedSmokeViewportProject();
+    void SmokeViewportSeed();
+    void SmokeViewportSample(uint64_t frame);
+    bool SmokeViewportVerdict();
     /// --smoke-tile 族（M9 批④；EditorAppSmokeTile.cpp）：夹具播种（project/
     /// 3 瓦 tileset/scene）→ 场景打开 + TilePalette 新建图 + 相机落位 / 帧链
     ///（真实输入画五工具 → Undo/Redo/存读 → Edit vs Play → 碰撞翻转）/
@@ -886,6 +899,20 @@ private:
                                          // 3 按下 / 4 抬起 / -1 失败）
         Vec2 injectPt{0, 0};             // 复选框矩形中心（testhooks 登记）
     } ysort_;
+
+    // --smoke-viewport 状态（M13 批②；EditorAppSmokeViewport.cpp 单 TU 消费）
+    struct SmokeViewportState {
+        bool seedOk = false;          // 夹具装载 + viewport 解析入 ctx（960×720）
+        bool aspectDefaultOk = false; // 有配置 → GameView Aspect 默认选 Project
+        bool canvasRatioOk = false;   // 画布比 ≈ 设计比（960/720）
+        bool gameCamOk = false;       // GameCam 半高 = 设计高/2/zoom（seed zoom=2 → 180）
+        bool dpOk = false;            // gameUi dp 参考高 = 设计高（= 720）
+        bool sceneRefOk = false;      // SceneView 参考半高 = 设计高/2/zoom（→ 180）
+        float canvasAspect = 0.0f;    // 实测画布比（裁决行读数）
+        float camHalf = 0.0f;         // 实测 GameCam 半高
+        float sceneHalf = 0.0f;       // 实测 SceneCam 半高
+        uint32_t dp = 0;              // 实测 dp 参考高
+    } viewportSmoke_;
 
     // --smoke-tile 状态（M9 批④；EditorAppSmokeTile.cpp 单 TU 消费）
     struct SmokeTileState {

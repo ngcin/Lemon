@@ -117,7 +117,7 @@ none||
 full|*|sim-st sim-mt script
 buildsys|*|
 sim|game-smoke scene-smoke viewport-smoke script-chain-smoke smoke-td final-acceptance bench-survivor-gate|sim-st sim-mt script
-renderer|uirml-noscript-smoke smoke-light smoke-fx smoke-tilemap smoke-ysort smoke-uipreview light-smoke fx-smoke game-smoke viewport-smoke final-acceptance bench-survivor-gate|
+renderer|uirml-noscript-smoke smoke-light smoke-fx smoke-tilemap smoke-ysort smoke-uipreview smoke-viewport-editor light-smoke fx-smoke game-smoke viewport-smoke final-acceptance bench-survivor-gate|
 ui|uirml-chain-smoke uirml-noscript-smoke uibind-smoke smoke-uipreview smoke-uiloc smoke-uikit game-smoke scene-smoke viewport-smoke template-chain-smoke smoke-td final-acceptance|
 script|script-chain-smoke uirml-chain-smoke uibind-smoke smoke-uipreview smoke-uiloc smoke-uikit game-smoke scene-smoke light-smoke fx-smoke viewport-smoke td-author-path-smoke td-template-smoke template-chain-smoke smoke-td final-acceptance|script
 assets|asset-chain-smoke guid-chain-smoke anim-chain-smoke anim-chain-smoke-en audio-chain-smoke game-smoke viewport-smoke smoke-tile smoke-tilemap smoke-ysort td-template-regen final-acceptance pkg-smoke pkg-saves pkg-cwdtrap pkg-corrupt pkg-zip pkg-app nsi-template|script
@@ -125,7 +125,7 @@ audio|audio-chain-smoke game-smoke scene-smoke viewport-smoke final-acceptance|
 serial|scene-rt-save scene-rt-reopen smoke-tile smoke-tilemap smoke-ysort td-template-regen td-template-smoke td-author-path-smoke game-smoke viewport-smoke final-acceptance|script
 entry|game-smoke scene-smoke light-smoke fx-smoke viewport-smoke td-author-path-smoke td-template-smoke pkg-smoke pkg-saves pkg-cwdtrap pkg-corrupt pkg-zip pkg-app nsi-template|
 userdirs|pkg-saves pkg-cwdtrap game-smoke viewport-smoke|
-ed-all|asset-chain-smoke anim-chain-smoke anim-chain-smoke-en template-chain-smoke guid-chain-smoke audio-chain-smoke uirml-chain-smoke uirml-noscript-smoke uibind-smoke script-chain-smoke final-acceptance scene-rt-save scene-rt-reopen smoke-light smoke-fx smoke-tilemap smoke-ysort smoke-tile smoke-uikit smoke-uipreview smoke-uiloc td-template-regen smoke-td bench-survivor-gate package-panel package-panel-en smoke-ui-en|
+ed-all|asset-chain-smoke anim-chain-smoke anim-chain-smoke-en template-chain-smoke guid-chain-smoke audio-chain-smoke uirml-chain-smoke uirml-noscript-smoke uibind-smoke script-chain-smoke final-acceptance scene-rt-save scene-rt-reopen smoke-light smoke-fx smoke-tilemap smoke-ysort smoke-tile smoke-uikit smoke-uipreview smoke-uiloc smoke-viewport-editor td-template-regen smoke-td bench-survivor-gate package-panel package-panel-en smoke-ui-en|
 ed-assets|asset-chain-smoke|
 ed-audio|audio-chain-smoke|
 ed-fx|smoke-fx|
@@ -143,12 +143,12 @@ ed-ysort|smoke-ysort|
 ed-smoke-core|anim-chain-smoke anim-chain-smoke-en guid-chain-smoke|
 ed-final|final-acceptance|
 ed-bench|bench-survivor-gate|
-ed-scripts|script-chain-smoke uirml-chain-smoke uibind-smoke smoke-uikit smoke-uipreview smoke-uiloc template-chain-smoke td-template-smoke td-author-path-smoke game-smoke viewport-smoke|
+ed-scripts|script-chain-smoke uirml-chain-smoke uibind-smoke smoke-uikit smoke-uipreview smoke-uiloc smoke-viewport-editor template-chain-smoke td-template-smoke td-author-path-smoke game-smoke viewport-smoke|
 ed-ui|smoke-drag smoke-ui smoke-ui-en scene-rt-save scene-rt-reopen final-acceptance|
 ed-anim|anim-chain-smoke anim-chain-smoke-en|
 ed-hierarchy|smoke-ui smoke-tile final-acceptance|
 ed-inspector|smoke-ui smoke-ysort smoke-tile smoke-light final-acceptance|
-ed-viewport|smoke-drag smoke-ui smoke-tile smoke-tilemap smoke-ysort smoke-light smoke-fx final-acceptance|
+ed-viewport|smoke-drag smoke-ui smoke-tile smoke-tilemap smoke-ysort smoke-viewport-editor smoke-light smoke-fx final-acceptance|
 ed-thumb|asset-chain-smoke anim-chain-smoke|
 ed-undo|smoke-ui smoke-tile smoke-tilemap smoke-ysort anim-chain-smoke smoke-assets final-acceptance|
 ed-watcher|asset-chain-smoke uirml-chain-smoke smoke-uipreview final-acceptance smoke-assets|
@@ -217,6 +217,7 @@ classify() { # classify <仓库相对路径> → 区域标签（自上而下首�
         Editor/App/EditorAppSmokeUipreview.cpp) echo ed-uipreview ;;
         Editor/App/EditorAppSmokeUirml.cpp|Editor/App/EditorAppUiBridge.cpp) echo ed-uirml ;;
         Editor/App/EditorAppSmokeYsort.cpp) echo ed-ysort ;;
+        Editor/App/EditorAppSmokeViewport.cpp) echo ed-viewport ;;
         Editor/App/EditorAppSmoke.cpp) echo ed-smoke-core ;;
         Editor/App/EditorAppFinal.cpp) echo ed-final ;;
         Editor/App/EditorAppBench.cpp) echo ed-bench ;;

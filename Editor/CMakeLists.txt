@@ -86,6 +86,7 @@ add_executable(lemon-editor
   App/EditorAppSmokeFx.cpp
   App/EditorAppSmokeTilemap.cpp
   App/EditorAppSmokeYsort.cpp
+  App/EditorAppSmokeViewport.cpp
   App/EditorAppSmokeTile.cpp
   App/EditorAppSmokeTd.cpp
   App/EditorAppSmokePackage.cpp

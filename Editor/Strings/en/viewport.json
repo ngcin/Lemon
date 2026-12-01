@@ -1,5 +1,6 @@
 {
   "vp.aspect_free": "Free",
+  "vp.aspect_project_fmt": "Project ({0}×{1})",
   "vp.aspect_tooltip": "Game view aspect ratio (letterbox)",
   "vp.scale_label": "Scale",
 

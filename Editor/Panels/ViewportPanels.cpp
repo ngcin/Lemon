@@ -8,6 +8,7 @@
 #include <cstdio>
 #include <cstdlib> // [zoomprobe] 临时（getenv）
 #include <cstring>
+#include <string>
 
 #include "App/EditorApp.h"
 #include "App/ImGuiBackend.h"
@@ -36,10 +37,17 @@ using ecs::Entity;
 
 namespace {
 
-constexpr float kRefHalfHeight = 360.0f; // 编辑相机 zoom=1 基准半高
+constexpr float kRefHalfHeight = 360.0f; // 编辑相机 zoom=1 基准半高（无配置回落）
 constexpr float kGridSpacing = 32.0f;    // 网格间距（世界 px）
 constexpr float kSnapPos = 8.0f;         // 平移吸附档
 constexpr float kSnapRotDeg = 15.0f;     // 旋转吸附档
+
+// M13 批②（ADR-028 D7）：参考半高 = 项目设计高/2（无配置 = 360 旧常量）。
+// zoom=1 即 100% 设计尺度；GameView/SceneView 共用。
+float RefHalfHeight(const EditorContext& ctx) {
+    const renderer::ViewportSettings& vp = ctx.ProjectViewport();
+    return vp.hasViewport ? (float)vp.height * 0.5f : kRefHalfHeight;
+}
 // 画布右上角悬浮工具胶囊：离画布上/右边缘的留白、胶囊内衬（点；IconButton 同为定尺）
 constexpr float kToolPillMargin = 8.0f;
 constexpr float kToolPillPad = 3.0f;
@@ -183,7 +191,7 @@ void SceneViewPanel::OnGui(EditorApp& app) {
     const uint32_t rtW = (uint32_t)(avail.x * dpi), rtH = (uint32_t)(avail.y * dpi);
     void* tex = vr.EnsureRenderTarget(0, rtW, rtH, "sceneRT");
     Camera2D& cam = vr.SceneCam();
-    cam.halfHeight = kRefHalfHeight / cam.zoom; // zoom 语义半高重导（resize 自愈同路径）
+    cam.halfHeight = RefHalfHeight(ctx) / cam.zoom; // zoom 语义半高重导（resize 自愈同路径）
 
     const ImVec2 imagePos = ImGui::GetCursorScreenPos();
     const ImGuiIO& io = ImGui::GetIO();
@@ -260,7 +268,7 @@ void SceneViewPanel::OnGui(EditorApp& app) {
     if (zoom_.active) {
         cam.zoom = zoom_.Step(cam.zoom, io.DeltaTime);
         cam.center = zoomAnchorWorld_ - zoomAnchorD_ / cam.zoom;
-        cam.halfHeight = kRefHalfHeight / cam.zoom;
+        cam.halfHeight = RefHalfHeight(ctx) / cam.zoom;
     }
     // ---- 相机：平移（主手势 = 按住右键拖动；辅 = 中键 / 空格+左键 / Alt+左键）----
     // M4.7 手测修复：①门控原用裸 IsWindowHovered()——与上面缩放同款问题（有
@@ -989,7 +997,7 @@ void SceneViewPanel::FinishZoomChaseForTest(EditorApp& app) {
     Camera2D& cam = app.Viewport().SceneCam();
     cam.zoom = zoom_.Settle();
     cam.center = zoomAnchorWorld_ - zoomAnchorD_ / cam.zoom;
-    cam.halfHeight = kRefHalfHeight / cam.zoom;
+    cam.halfHeight = RefHalfHeight(app.Ctx()) / cam.zoom;
 }
 
 void SceneViewPanel::FocusSelection(EditorApp& app, uint32_t rtW, uint32_t rtH) {
@@ -1024,14 +1032,15 @@ void SceneViewPanel::FocusSelection(EditorApp& app, uint32_t rtW, uint32_t rtH) 
     const float h = std::max(bounds.max.y - bounds.min.y, 32.0f);
     Camera2D& cam = vr.SceneCam();
     cam.center = (bounds.min + bounds.max) * 0.5f;
-    // zoom 量纲 = 相对 kRefHalfHeight 的缩小率（halfHeight=360/zoom，视口高恒映射
-    // 720 世界单位），非真实 RT"像素/世界单位"——原公式用 rtH 像素算出后直接存
-    // zoom = 偏大 rtH/720 倍（视口越高聚焦过度放大越狠；rtH=720 才碰巧正确）
+    // zoom 量纲 = 相对参考半高的缩小率（halfHeight=ref/zoom，视口高恒映射
+    // 2×ref 世界单位），非真实 RT"像素/世界单位"——原公式用 rtH 像素算出后直接存
+    // zoom = 偏大 rtH/2ref 倍（视口越高聚焦过度放大越狠；rtH=2ref 才碰巧正确）
+    const float refHalf = RefHalfHeight(ctx);
     const float aspect = (float)rtW / (float)std::max(1u, rtH);
-    float zoom = 0.6f * std::min(2.0f * kRefHalfHeight / h,
-                                 2.0f * kRefHalfHeight * aspect / w);
+    float zoom = 0.6f * std::min(2.0f * refHalf / h,
+                                 2.0f * refHalf * aspect / w);
     cam.zoom = std::clamp(zoom, WheelZoom::kMin, WheelZoom::kMax); // 连续量程界
-    cam.halfHeight = kRefHalfHeight / cam.zoom;
+    cam.halfHeight = refHalf / cam.zoom;
     zoom_.Cancel(); // F 直落目标态，滑行靶作废（Defold cancel-dolly 同语义）
 }
 
@@ -1284,6 +1293,7 @@ void SceneViewPanel::DrawLightGizmos(EditorApp& app, ViewportRenderer& vr,
 // -------------------------------------------------------------- GameView --
 void GameViewPanel::OnGui(EditorApp& app) {
     using lemon::editor::loc::tr;
+    using lemon::editor::loc::trFmt;
     // 标题 = 本地化显示名 + ###稳定 ID（窗口身份/停靠/ini 持久化不随语言变）
     if (!BeginPanelWindow(app, Name(),
                           ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoScrollbar |
@@ -1292,6 +1302,21 @@ void GameViewPanel::OnGui(EditorApp& app) {
     ViewportRenderer& vr = app.Viewport();
     // M15 批⑥（D5）：工具条单行——比例下拉 / 显示比例 / 分辨率 … Play 提示 / Ui 预览胶囊。
     // 比例下拉的 ID / 选项 / tooltip 不变；Ui 预览开关语义不变（Play 中挂起），只换呈现。
+    // M13 批②（ADR-028 D7）：有项目 viewport 配置时首项 =「Project (W×H)」并默认选中
+    //（开/换项目 → 回 Project）；无配置 = 四项旧表 + 16:9 旧默认（2026-12-01 check-in
+    //「老项目零变化」——ADR-028 D7「Free（旧行为）」括注经实施注记订正）。
+    EditorContext& ctx = app.Ctx();
+    const renderer::ViewportSettings& vp = ctx.ProjectViewport();
+    if (vp.hasViewport) {
+        if (vp.width != vpSeenW_ || vp.height != vpSeenH_) {
+            aspectProject_ = true;
+            vpSeenW_ = vp.width;
+            vpSeenH_ = vp.height;
+        }
+    } else {
+        vpSeenW_ = vpSeenH_ = 0;
+        aspectProject_ = false;
+    }
     const char* aspects[] = {tr("vp.aspect_free"), "16:9", "4:3", "1:1"};
     const bool uiPrev = app.GameViewUiPreview();
     const char* uiLabel = tr("vp.ui_preview");
@@ -1309,9 +1334,25 @@ void GameViewPanel::OnGui(EditorApp& app) {
     const ImVec2 barP0 = ImGui::GetCursorScreenPos();
     const float pillX = barRight - pillW;
     const float hintX = pillX - spacing - hintW;
-    // 1) 比例下拉
+    // 1) 比例下拉（M13 批②：有配置时 0 = Project (W×H)，其后四项旧表）
     ImGui::SetNextItemWidth(96.0f);
-    ImGui::Combo("##aspect", &aspectIdx_, aspects, 4);
+    if (vp.hasViewport) {
+        const std::string projectLabel =
+            trFmt("vp.aspect_project_fmt", {std::to_string(vp.width), std::to_string(vp.height)});
+        const char* items5[5] = {projectLabel.c_str(), aspects[0], aspects[1], aspects[2],
+                                 aspects[3]};
+        int comboIdx = aspectProject_ ? 0 : aspectIdx_ + 1;
+        if (ImGui::Combo("##aspect", &comboIdx, items5, 5)) {
+            if (comboIdx == 0) {
+                aspectProject_ = true;
+            } else {
+                aspectProject_ = false;
+                aspectIdx_ = comboIdx - 1;
+            }
+        }
+    } else {
+        ImGui::Combo("##aspect", &aspectIdx_, aspects, 4);
+    }
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("vp.aspect_tooltip"));
     testhooks::Stash("gv.aspect", ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
     // 2) 「显示比例」+ 分辨率（上一帧画布点尺寸；首帧为 0 不画）
@@ -1370,9 +1411,14 @@ void GameViewPanel::OnGui(EditorApp& app) {
         // （2026-09-21 手测第九轮修复：曾 RT=整面板尺寸 + Image 压进 16:9 矩形，
         // 相机每帧亚像素移动 = 整幅画面逐帧重采样 = 「全屏抖动/不平顺」+ 比例畸变）
         float imgW = avail.x, imgH = avail.y;
-        if (aspectIdx_ != 0) { // Free = 铺满；其余按比例 letterbox 居中
+        float gameAspect = 0.0f; // 0 = Free 铺满
+        if (aspectProject_ && vp.hasViewport) {
+            gameAspect = (float)vp.width / (float)vp.height; // M13 批②：设计比 letterbox
+        } else if (aspectIdx_ != 0) {
             static const float kRatio[] = {0.0f, 16.0f / 9.0f, 4.0f / 3.0f, 1.0f};
-            const float gameAspect = kRatio[aspectIdx_];
+            gameAspect = kRatio[aspectIdx_];
+        }
+        if (gameAspect > 0.0f) { // letterbox 居中
             if (imgW / imgH > gameAspect) imgW = imgH * gameAspect;
             else imgH = imgW / gameAspect;
         }
@@ -1382,7 +1428,7 @@ void GameViewPanel::OnGui(EditorApp& app) {
         // 批③c（M7）：画布矩形上报（真实 RT 尺寸——EnsureRenderTarget 可能钳位）
         const uint32_t gvRtW = vr.RenderTargetWidth(1), gvRtH = vr.RenderTargetHeight(1);
         Camera2D& cam = vr.GameCam();
-        cam.halfHeight = kRefHalfHeight / cam.zoom;
+        cam.halfHeight = RefHalfHeight(ctx) / cam.zoom;
         const ImVec2 off((avail.x - imgW) * 0.5f, (avail.y - imgH) * 0.5f);
         ImGui::SetCursorPos(ImVec2(ImGui::GetCursorPosX() + off.x, ImGui::GetCursorPosY() + off.y));
         // 批③c（M7）：Image 紧前的光标位 = 画布左上（ImGui 屏幕点 = 窗口点）；
@@ -1450,8 +1496,15 @@ void GameViewPanel::OnGui(EditorApp& app) {
             // 右下角标：宽×高 · 比例
             {
                 static const char* const kAspectName[] = {"", "16:9", "4:3", "1:1"};
-                const char* aspectName =
-                    aspectIdx_ == 0 ? tr("vp.aspect_free") : kAspectName[aspectIdx_];
+                std::string aspectBuf;
+                const char* aspectName;
+                if (aspectProject_ && vp.hasViewport) { // M13 批②：Project 项显示设计分辨率
+                    aspectBuf = trFmt("vp.aspect_project_fmt",
+                                      {std::to_string(vp.width), std::to_string(vp.height)});
+                    aspectName = aspectBuf.c_str();
+                } else {
+                    aspectName = aspectIdx_ == 0 ? tr("vp.aspect_free") : kAspectName[aspectIdx_];
+                }
                 char buf[64];
                 std::snprintf(buf, sizeof(buf), "%u×%u · %s", gvW_, gvH_, aspectName);
                 const float tw = ImGui::CalcTextSize(buf).x;

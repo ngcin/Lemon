@@ -346,6 +346,12 @@ int EditorApp::Run(const EditorLaunch& launch) {
         return 1;
     }
     if (launch.smokeTile && !SeedSmokeTileProject()) return 1;
+    // M13 批②：--smoke-viewport 夹具同款空目录自播种（须先于 OpenProjectPipeline）
+    if (launch.smokeViewport && launch.projectDir.empty()) {
+        LEMON_ERROR("--smoke-viewport 须配 --project（空目录 = 夹具自播种）");
+        return 1;
+    }
+    if (launch.smokeViewport && !SeedSmokeViewportProject()) return 1;
     // S2 批②：--smoke-package 须配 --project（dry-run 探测消费真工程路径）
     if (launch.smokePackage && launch.projectDir.empty()) {
         LEMON_ERROR("--smoke-package 须配 --project");
@@ -479,6 +485,8 @@ int EditorApp::Run(const EditorLaunch& launch) {
     SmokeYsortSeed();
     // --smoke-tile 预循环播种（M9 批④：夹具场景 + TilePalette 新建图 + 相机落位）
     SmokeTileSeed();
+    // --smoke-viewport 预循环播种（M13 批②：夹具场景 + zoom=2 + 默认布局）
+    SmokeViewportSeed();
     // --smoke-package 预循环播种（S2 批②：面板开 + dry-run 即发；旗标守卫——
     // 无守卫会在普通 --smoke 无工程态启动失败吃 Error 红字，quick 门实抓）
     if (launch.smokePackage) SmokePackageSeed();
@@ -1136,6 +1144,8 @@ int EditorApp::Run(const EditorLaunch& launch) {
         SmokeYsortSample(frame);
         // --smoke-tile 帧采样（M9 批④：捕获取回 + 像素/逐位断言）
         SmokeTileSample(frame);
+        // --smoke-viewport 帧采样（M13 批②：标签页切换 + 五项探针）
+        SmokeViewportSample(frame);
         // --smoke-uipreview 帧采样（M10 批①：捕获取回 + 热重载 diff + 点击机 + 队列探针）
         SmokeUipreviewSample(frame);
         // --smoke-assets 帧采样（ADR-024 批④：上一帧截帧取回 + 落盘）
@@ -1161,7 +1171,7 @@ int EditorApp::Run(const EditorLaunch& launch) {
             (launch.smoke || launch.smokeUi || launch.smokeAssets || launch.smokeTemplate ||
              launch.smokeUirml || launch.smokeAnim || launch.smokeAudio ||
              launch.smokeTilemap || launch.smokeTile || launch.smokePackage ||
-             launch.smokeUipreview || launch.smokeYsort)) {
+             launch.smokeUipreview || launch.smokeYsort || launch.smokeViewport)) {
             const auto frameDur = BenchClock::now() - benchT0;
             const auto floor60 = std::chrono::milliseconds(18); // 55.6fps：比 60Hz
             // 标定略慢——帧数窗（≈50 帧 @60Hz > 500ms 轮询）取得宽裕而非贴边
@@ -1199,6 +1209,8 @@ int EditorApp::Run(const EditorLaunch& launch) {
     if (launch.smokeYsort && !SmokeYsortVerdict()) exitCode = 1;
     // --smoke-tile 裁决（M9 批④：五工具 + Undo/Redo/存读逐字节 + Edit/Play 逐位同）
     if (launch.smokeTile && !SmokeTileVerdict()) exitCode = 1;
+    // --smoke-viewport 裁决（M13 批②：夹具 + 五项探针）
+    if (launch.smokeViewport && !SmokeViewportVerdict()) exitCode = 1;
     // --smoke-package 裁决（S2 批②：面板 dry-run 同链 RESULT 行）
     if (launch.smokePackage && !SmokePackageVerdict()) exitCode = 1;
     // --smoke-hidpi 裁决（review 2026-11-02 F12：像素=逻辑×密度 + 设计行高）

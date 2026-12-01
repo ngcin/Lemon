@@ -1,5 +1,6 @@
 {
   "vp.aspect_free": "自由",
+  "vp.aspect_project_fmt": "项目（{0}×{1}）",
   "vp.aspect_tooltip": "游戏视野宽高比（letterbox）",
   "vp.scale_label": "显示比例",
 

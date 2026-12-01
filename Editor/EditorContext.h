@@ -15,6 +15,7 @@
 #include "ECS/Scene.h"
 #include "ECS/World.h"
 #include "Interaction/TileBrush.h" // M9 批④：瓦片笔刷共享态/笔画变更集
+#include "Renderer/ViewportFit.h"  // M13 批②：项目设计分辨率（ADR-028 D7）
 #include "Scripting/ScriptFieldMeta.h" // 批③：字段描述表（ScriptFieldTypes 返回值）
 #include "Tooling/UndoStack.h"
 
@@ -41,6 +42,12 @@ public:
 
     // ---- 资产库（M4.4；DB 归此处，GPU 缓存/导入器在 EditorApp——设备态不入 ctx）----
     AssetDatabase& Assets() { return assets_; }
+
+    // ---- 项目设计分辨率（M13 批②；ADR-028 D7）----
+    /// OpenProjectPipeline 装载 project.lemon viewport 写入；换/关项目回落默认
+    ///（hasViewport=false = 旧行为：GameView 16:9、参考半高 360、dp 720）
+    const renderer::ViewportSettings& ProjectViewport() const { return projectViewport_; }
+    void SetProjectViewport(const renderer::ViewportSettings& vp) { projectViewport_ = vp; }
 
     // ---- C# 脚本装配通路（M4.4 内核 #7；host 由 EditorApp 装配后注入）----
     void SetScriptHost(scripting::ScriptHost* host) { scripts_ = host; }
@@ -265,6 +272,7 @@ private:
     std::unique_ptr<ecs::World> world_;
     ecs::Scene* scene_ = nullptr;
     std::string scenePath_;
+    renderer::ViewportSettings projectViewport_; // M13 批②：项目设计分辨率（默认无配置）
     std::vector<std::string> recentScenes_; // M4.8-b：最近场景（项目内记账）
     std::vector<ecs::Entity> selection_;
     uint32_t selectedLayerId_ = 0;              // 图层选中（0 = 无；与 selection_ 互斥）
