@@ -31,6 +31,7 @@
 #include "ECS/World.h"
 #include "Serialization/SceneArchive.h"
 #include "Serialization/TilemapCodec.h"
+#include "stb_image.h" // M14 批①：整图瓦片集样例 PNG 解码（实现符号在引擎 StbImage.cpp 单 TU）
 
 using namespace lemon::ecs;
 using lemon::Vec2; // 批⑤：流场方向断言（lemon::Vec2 别名，ADL 不覆盖类型名）
@@ -620,6 +621,157 @@ void TestTilesetParse() {
     Expect(!ParseTilesetJson(many).ok, "tileset: tiles > 4096 rejected");
 }
 
+void TestTilesetSheetParse() {
+    using lemon::assets::ParseTilesetJson;
+    using lemon::assets::SerializeTilesetJson;
+    using lemon::assets::TilesetData;
+    // M14 批①：整图瓦片集 + 地形定义正例（批文件 §2.1 形状）；16 瓦全指图集
+    std::string tiles16 = "[";
+    for (int i = 0; i < 16; ++i) {
+        if (i) tiles16 += ",";
+        tiles16 += R"({"sprite":"7e5900000000000a","solid":false,"group":0})";
+    }
+    tiles16 += "]";
+    const std::string good =
+        "{\"schemaVersion\":1,\"name\":\"grass\",\"cell\":[16,16],"
+        "\"sheet\":{\"sprite\":\"7e5900000000000a\"},\"tiles\":" + tiles16 +
+        ",\"terrains\":[{\"id\":1,\"name\":\"grass\",\"level\":2,\"blocking\":false,"
+        "\"tiles\":[12,15,8,9,0,11,14,7,13,4,1,10,3,2,5,6]}]}";
+    const auto d = ParseTilesetJson(good);
+    Expect(d.ok && d.error.empty(), "tileset sheet: good parses");
+    Expect(d.hasSheet && d.sheetGuid == 0x7e5900000000000aull,
+           "tileset sheet: sheet lands");
+    Expect(d.terrains.size() == 1 && d.terrains[0].id == 1 &&
+               d.terrains[0].name == "grass" && d.terrains[0].level == 2 &&
+               !d.terrains[0].blocking && d.terrains[0].tiles[15] == 6,
+           "tileset sheet: terrain fields");
+    Expect(d.terrains[0].tiles == std::array<uint32_t, 16>{12, 15, 8, 9, 0, 11, 14, 7,
+                                                           13, 4, 1, 10, 3, 2, 5, 6},
+           "tileset sheet: terrain standard layout table");
+
+    // 校验族：!ok + error 与批文件文案逐字一致（1 瓦夹具足够走各分支）
+    const std::string kCodes16 = "[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]";
+    const std::string kHead =
+        R"({"schemaVersion":1,"cell":[16,16],"sheet":{"sprite":"7e5900000000000a"},)"
+        R"("tiles":[{"sprite":"7e5900000000000a"}],"terrains":)";
+    const auto expectErr = [&](const std::string& text, const char* want, const char* what) {
+        const auto r = ParseTilesetJson(text);
+        Expect(!r.ok && r.error == want, what);
+    };
+    expectErr(R"({"schemaVersion":1,"cell":[16,16],"sheet":5,)"
+              R"("tiles":[{"sprite":"7e5900000000000a"}]})",
+              "tileset: sheet not object", "tileset sheet: sheet not object rejected");
+    expectErr(R"({"schemaVersion":1,"cell":[16,16],"sheet":{"sprite":"zzzzzzzzzzzzzzzz"},)"
+              R"("tiles":[{"sprite":"7e5900000000000a"}]})",
+              "tileset: sheet sprite invalid (16-hex)",
+              "tileset sheet: sheet sprite non-hex rejected");
+    expectErr(R"({"schemaVersion":1,"cell":[16,16],"sheet":{"sprite":"7e5900000000000a"},)"
+              R"("tiles":[{"sprite":"7e5900000000000b"}]})",
+              "tileset: sheet/tiles sprite mismatch",
+              "tileset sheet: tile sprite differs from sheet rejected");
+    expectErr(R"({"schemaVersion":1,"cell":[16,16],"sheet":{"sprite":"7e5900000000000a"},)"
+              R"("tiles":[{"sprite":"7e5900000000000a"}],"terrains":5})",
+              "tileset: terrains not array", "tileset sheet: terrains non-array rejected");
+    expectErr(kHead + "[5]}", "tileset: terrain entry not object",
+              "tileset sheet: terrain entry non-object rejected");
+    expectErr(kHead + R"([{"id":"1","name":"g","tiles":)" + kCodes16 + "}]}",
+              "tileset: terrain id not unsigned", "tileset sheet: terrain id non-unsigned rejected");
+    expectErr(kHead + R"([{"id":0,"name":"g","tiles":)" + kCodes16 + "}]}",
+              "tileset: terrain id must be >= 1", "tileset sheet: terrain id 0 rejected");
+    expectErr(kHead + R"([{"id":1,"name":"a","tiles":)" + kCodes16 +
+                  R"(},{"id":1,"name":"b","tiles":)" + kCodes16 + "}]}",
+              "tileset: terrain id duplicate", "tileset sheet: duplicate terrain id rejected");
+    expectErr(kHead + R"([{"id":1,"tiles":)" + kCodes16 + "}]}",
+              "tileset: terrain name not string", "tileset sheet: missing name rejected");
+    expectErr(kHead + R"([{"id":1,"name":"g","level":-1,"tiles":)" + kCodes16 + "}]}",
+              "tileset: terrain level not unsigned", "tileset sheet: negative level rejected");
+    expectErr(kHead + R"([{"id":1,"name":"g","blocking":1,"tiles":)" + kCodes16 + "}]}",
+              "tileset: terrain blocking not bool", "tileset sheet: numeric blocking rejected");
+    expectErr(kHead + R"([{"id":1,"name":"g","tiles":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}])" + "}",
+              "tileset: terrain tiles must be 16 entries",
+              "tileset sheet: 15-entry terrain tiles rejected");
+    expectErr(kHead + R"([{"id":1,"name":"g","tiles":[-1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}])" +
+                  "}",
+              "tileset: terrain tile not unsigned",
+              "tileset sheet: negative terrain tile rejected");
+    expectErr(kHead + R"([{"id":1,"name":"g","tiles":[16,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}])" +
+                  "}",
+              "tileset: terrain tile out of tiles range",
+              "tileset sheet: terrain tile out of range rejected");
+
+    // roundtrip：解析 → 序列化 → 再解析，逐字段相等
+    const std::string ser = SerializeTilesetJson(d);
+    Expect(ser.find("\"sheet\"") != std::string::npos &&
+               ser.find("\"terrains\"") != std::string::npos,
+           "tileset sheet: serialize emits sheet/terrains");
+    const auto rt = ParseTilesetJson(ser);
+    Expect(rt.ok && rt.hasSheet && rt.sheetGuid == d.sheetGuid &&
+               rt.tiles.size() == d.tiles.size(),
+           "tileset sheet: roundtrip head fields");
+    Expect(rt.terrains.size() == 1 && rt.terrains[0].id == d.terrains[0].id &&
+               rt.terrains[0].name == d.terrains[0].name &&
+               rt.terrains[0].level == d.terrains[0].level &&
+               rt.terrains[0].blocking == d.terrains[0].blocking &&
+               rt.terrains[0].tiles == d.terrains[0].tiles,
+           "tileset sheet: roundtrip terrain");
+    // 缺省不写键：非图集瓦片集序列化不含 sheet / terrains
+    const auto plain = ParseTilesetJson(
+        R"({"schemaVersion":1,"cell":[16,16],"tiles":[{"sprite":"0123456789abcdef"},)"
+        R"({"sprite":"fedcba9876543210","solid":true}]})");
+    const std::string plainSer = SerializeTilesetJson(plain);
+    Expect(plain.ok && plainSer.find("\"sheet\"") == std::string::npos &&
+               plainSer.find("\"terrains\"") == std::string::npos,
+           "tileset sheet: absent keys not serialized");
+    // AppendTile：图集瓦片集只接受图集自身 GUID
+    TilesetData ad = d;
+    const size_t before = ad.tiles.size();
+    std::string aerr;
+    Expect(!lemon::assets::AppendTile(ad, {0x7e5900000000000bull, false, 0}, &aerr) &&
+               aerr == "tileset: sheet/tiles sprite mismatch" && ad.tiles.size() == before,
+           "tileset sheet: append foreign sprite rejected");
+    std::string aerr2;
+    Expect(lemon::assets::AppendTile(ad, {0x7e5900000000000aull, true, 0}, &aerr2) &&
+               ad.tiles.size() == before + 1,
+           "tileset sheet: append sheet sprite accepted");
+}
+
+void TestStandardLayoutMapping() {
+    using lemon::assets::StandardLayoutCell;
+    using lemon::assets::StandardLayoutRC;
+    // 批文件 §3.2：码 → (行,列) 表；4×4 整图格号 = 行×4 + 列
+    const std::array<uint32_t, 16> kTable{12, 15, 8, 9, 0, 11, 14, 7,
+                                         13, 4, 1, 10, 3, 2, 5, 6};
+    bool cellsOk = true;
+    for (uint32_t c = 0; c < 16; ++c)
+        cellsOk = cellsOk && StandardLayoutCell(c, 4, 0) == kTable[c];
+    Expect(cellsOk, "standard layout: cell table (4x4 base 0)");
+    uint32_t row = 0, col = 0;
+    StandardLayoutRC(0, row, col);
+    Expect(row == 3 && col == 0, "standard layout: code 0 = empty tile (3,0)");
+    StandardLayoutRC(15, row, col);
+    Expect(row == 1 && col == 2,
+           "standard layout: code 15 = full tile (x=2,y=1 -> row 1,col 2)");
+    StandardLayoutRC(4, row, col);
+    Expect(row == 0 && col == 0, "standard layout: code 4 = (0,0)");
+    StandardLayoutRC(7, row, col);
+    Expect(row == 1 && col == 3, "standard layout: code 7 = (1,3)");
+    // 公式 + 逆映射唯一（16 个 (行,列) 两两不同且落在 4×4 内）
+    bool formulaOk = true;
+    bool rangeOk = true;
+    std::set<std::pair<uint32_t, uint32_t>> seen;
+    for (uint32_t c = 0; c < 16; ++c) {
+        StandardLayoutRC(c, row, col);
+        formulaOk = formulaOk && StandardLayoutCell(c, 8, 5) == 5 + row * 8 + col;
+        rangeOk = rangeOk && row < 4 && col < 4;
+        seen.insert({row, col});
+    }
+    Expect(formulaOk, "standard layout: cell = base + row*cols + col");
+    Expect(seen.size() == 16 && rangeOk,
+           "standard layout: inverse mapping unique within 4x4");
+}
+
+
+
 void TestTilesetTypeRegistration() {
     using lemon::assets::AssetType;
     using lemon::assets::AssetTypeName;
@@ -884,6 +1036,117 @@ void TestTilemapResolve() {
     bool allSame = true;
     for (uint32_t e : layer.chunkEpoch) allSame = allSame && e == raw->resolveEpoch;
     Expect(allSame, "resolve: all chunk epochs = resolveEpoch");
+
+    std::error_code ec;
+    fs::remove(tmp, ec);
+}
+
+// M14 批①：图集瓦片集解析期（瓦 i ≡ 图集第 i 格 → sliceBase + i；越界 = 悬空降级）
+void TestTilemapResolveSheet() {
+    namespace fs = std::filesystem;
+    using lemon::assets::IndexedEntry;
+    const uint64_t kSheetGuid = 0x7e5900000000000aull;
+    const uint64_t kTilesetGuid = 0x7e59000000000001ull;
+    const fs::path tmp = fs::temp_directory_path() /
+                         ("lemon-tilemap-b1s-" + std::to_string(lemon::CurrentProcessId()) +
+                          ".tileset");
+    auto putSheet = [&](size_t tileCount) {
+        std::string body =
+            "{\"schemaVersion\":1,\"name\":\"s\",\"cell\":[16,16],"
+            "\"sheet\":{\"sprite\":\"7e5900000000000a\"},\"tiles\":[";
+        for (size_t i = 0; i < tileCount; ++i) {
+            if (i) body += ",";
+            body += "{\"sprite\":\"7e5900000000000a\"}";
+        }
+        body += "]}";
+        std::ofstream f(tmp, std::ios::trunc);
+        f << body;
+    };
+    IndexedEntry sheet;
+    sheet.guid = kSheetGuid;
+    sheet.cellW = 16;
+    sheet.cellH = 16;
+    sheet.gridCols = 4;
+    sheet.gridRows = 4;
+    sheet.sliceBase = 100;
+    sheet.sliceCount = 16;
+    sheet.spriteId = 50;
+    auto buildLayer = [&](Scene& s) {
+        auto tm = std::make_unique<TilemapData>();
+        tm->w = 4;
+        tm->h = 2;
+        tm->cell = 16;
+        tm->layers.push_back(MakeLayer(1, "Ground", kTilesetGuid, -32768, true, true,
+                                       std::vector<uint32_t>(8, 0)));
+        s.SetTilemap(std::move(tm));
+    };
+    FakeTilemapSource src;
+    src.tilesetGuid = kTilesetGuid;
+    src.tilesetAbs = tmp.string();
+
+    // A：16 瓦全在切片内 → sliceBase + i 连号
+    putSheet(16);
+    src.sprites = {sheet};
+    Scene sa("sheet-a");
+    buildLayer(sa);
+    const auto stA = lemon::assets::ResolveTilemap(sa, src);
+    TilemapLayer& la = L0(*sa.Tilemap());
+    bool idsA = la.tileSpriteIds.size() == 16;
+    for (size_t i = 0; idsA && i < 16; ++i) idsA = la.tileSpriteIds[i] == 100 + i;
+    Expect(stA.danglingSprites == 0 && la.resolved,
+           "resolve sheet: clean sheet layer resolved");
+    Expect(idsA, "resolve sheet: tile i -> sliceBase + i");
+    Expect(la.tileSolid.size() == 16, "resolve sheet: solid snapshot sized by tiles");
+
+    // B：20 瓦 > sliceCount 16 → 第 16..19 瓦悬空，层仍 resolved
+    putSheet(20);
+    Scene sb("sheet-b");
+    buildLayer(sb);
+    const auto stB = lemon::assets::ResolveTilemap(sb, src);
+    TilemapLayer& lb = L0(*sb.Tilemap());
+    bool tailZero = lb.tileSpriteIds.size() == 20;
+    for (size_t i = 16; tailZero && i < 20; ++i) tailZero = lb.tileSpriteIds[i] == 0;
+    Expect(stB.danglingSprites == 4 && lb.resolved && lb.tileSpriteIds[15] == 115 &&
+               tailZero,
+           "resolve sheet: i >= sliceCount dangles but layer resolved");
+
+    // C：图集条目缺失 → 全部悬空，层仍 resolved
+    putSheet(16);
+    src.sprites.clear();
+    Scene sc("sheet-c");
+    buildLayer(sc);
+    const auto stC = lemon::assets::ResolveTilemap(sc, src);
+    TilemapLayer& lc = L0(*sc.Tilemap());
+    bool allZeroC = lc.tileSpriteIds.size() == 16;
+    for (size_t i = 0; allZeroC && i < 16; ++i) allZeroC = lc.tileSpriteIds[i] == 0;
+    Expect(stC.danglingSprites == 16 && lc.resolved && allZeroC,
+           "resolve sheet: missing sheet = all dangling, layer resolved");
+
+    // D：cell 不等（手改档）→ 只 WARN 不拒载，切片号照旧
+    IndexedEntry mism = sheet;
+    mism.cellW = 8;
+    mism.cellH = 8;
+    src.sprites = {mism};
+    Scene sd("sheet-d");
+    buildLayer(sd);
+    const auto stD = lemon::assets::ResolveTilemap(sd, src);
+    TilemapLayer& ld = L0(*sd.Tilemap());
+    Expect(stD.danglingSprites == 0 && ld.resolved && ld.tileSpriteIds[3] == 103,
+           "resolve sheet: cell mismatch warns only (slices unchanged)");
+
+    // E：图集未切片（sliceCount 0）→ 全部悬空，不做「cell 0 = 整图」特判
+    IndexedEntry unsliced = sheet;
+    unsliced.sliceBase = 0;
+    unsliced.sliceCount = 0;
+    src.sprites = {unsliced};
+    Scene se("sheet-e");
+    buildLayer(se);
+    const auto stE = lemon::assets::ResolveTilemap(se, src);
+    TilemapLayer& le = L0(*se.Tilemap());
+    bool allZeroE = le.tileSpriteIds.size() == 16;
+    for (size_t i = 0; allZeroE && i < 16; ++i) allZeroE = le.tileSpriteIds[i] == 0;
+    Expect(stE.danglingSprites == 16 && le.resolved && allZeroE,
+           "resolve sheet: unsliced sheet = all dangling (no whole-image fallback)");
 
     std::error_code ec;
     fs::remove(tmp, ec);
@@ -2078,10 +2341,13 @@ void RunTilemapTests() {
     TestTilemapStaged();
     TestTilemapStateHash();
     TestTilesetParse();
+    TestTilesetSheetParse();
+    TestStandardLayoutMapping();
     TestTilesetTypeRegistration();
     TestTilemapAsyncSyncTwin();
     TestTilemapDerivedQueries();
     TestTilemapResolve();
+    TestTilemapResolveSheet();
     TestTilemapSceneV3Migration();
     TestTilemapLayerResolveDegrade();
     TestTilemapMergedWalkable();

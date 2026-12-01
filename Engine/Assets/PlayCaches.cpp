@@ -264,6 +264,7 @@ void BuildTableCache(ecs::World& world, const PlayCacheSource& src) {
 // 例外（ADR-027 D4）——档装载期只做结构校验，本函数 = 解析期第二级；越域 = 该层
 // 拒载（原整图拒载）。瓦级 sprite 悬空 = 该层 resolved=true（该瓦不渲染，碰撞仍依
 // solid——SpriteRefs 悬空不静默清零同款）。
+// M14 批①：图集瓦片集走 sliceBase + i 连号（ADR-029 D7），越界 = 悬空降级。
 TilemapResolveStats ResolveTilemap(ecs::Scene& scene, const PlayCacheSource& src) {
     TilemapResolveStats st;
     ecs::TilemapData* tm = scene.Tilemap();
@@ -329,10 +330,26 @@ TilemapResolveStats ResolveTilemap(ecs::Scene& scene, const PlayCacheSource& src
 
         // tileset 快照（scratch 单槽纪律：逐瓦拷贝后才可下次 FindSprite 调用）
         layer.tileSpriteIds.resize(ts.tiles.size());
-        for (size_t i = 0; i < ts.tiles.size(); ++i) {
-            const IndexedEntry* e = src.FindSprite(ts.tiles[i].spriteGuid);
-            layer.tileSpriteIds[i] = e ? e->spriteId : 0;
-            if (!e) ++st.danglingSprites;
+        if (ts.hasSheet) {
+            // M14 批①（ADR-029 D7）：整图瓦片集——瓦 i ≡ 图集第 i 格 → 切片连号
+            // sliceBase + i；图集缺失 / i ≥ sliceCount = 该瓦悬空（走下方聚合计数降级）
+            const IndexedEntry* sheet = src.FindSprite(ts.sheetGuid);
+            if (sheet && (sheet->cellW != ts.cellW || sheet->cellH != ts.cellH))
+                LEMON_WARN("tilemap 层 '%s'：tileset cell [%u,%u] ≠ 图集切片 [%u,%u]（手改档）——"
+                           "渲染按 tilemap cell 缩放",
+                           layer.name.c_str(), ts.cellW, ts.cellH, (uint32_t)sheet->cellW,
+                           (uint32_t)sheet->cellH);
+            for (size_t i = 0; i < ts.tiles.size(); ++i) {
+                const uint32_t id = sheet ? sheet->SliceSpriteId((uint32_t)i) : 0;
+                layer.tileSpriteIds[i] = id;
+                if (id == 0) ++st.danglingSprites;
+            }
+        } else {
+            for (size_t i = 0; i < ts.tiles.size(); ++i) {
+                const IndexedEntry* e = src.FindSprite(ts.tiles[i].spriteGuid);
+                layer.tileSpriteIds[i] = e ? e->spriteId : 0;
+                if (!e) ++st.danglingSprites;
+            }
         }
         // 自动瓦片快照（落笔重算消费；tileGroups = 缺失邻居的连通判据）
         layer.tileSolid.resize(ts.tiles.size());

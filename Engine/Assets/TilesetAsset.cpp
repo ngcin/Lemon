@@ -44,6 +44,17 @@ TilesetData ParseTilesetJson(std::string_view text) {
         out.cellW < 1 || out.cellW > kTilesetMaxCell || out.cellH < 1 ||
         out.cellH > kTilesetMaxCell)
         return fail("tileset: cell out of [1,256]");
+    // M14 批①：整图瓦片集声明（ADR-029 D7）——网格参数真源在图集 .meta，本档只记
+    // 引用；瓦 i ≡ 图集第 i 格（行优先），故 tiles[] 必须全指图集自身 GUID
+    if (doc.contains("sheet")) {
+        const Json& s = doc.at("sheet");
+        if (!s.is_object()) return fail("tileset: sheet not object");
+        if (!s.contains("sprite") || !s.at("sprite").is_string())
+            return fail("tileset: sheet sprite invalid (16-hex)");
+        out.sheetGuid = HexToGuid(s.at("sprite").get<std::string>());
+        if (out.sheetGuid == 0) return fail("tileset: sheet sprite invalid (16-hex)");
+        out.hasSheet = true;
+    }
     if (!doc.contains("tiles") || !doc.at("tiles").is_array() || doc.at("tiles").empty())
         return fail("tileset: tiles missing/empty");
     if (doc.at("tiles").size() > kTilesetMaxTiles) return fail("tileset: tiles > 4096");
@@ -61,6 +72,12 @@ TilesetData ParseTilesetJson(std::string_view text) {
         if (t.contains("group") && !ReadU32(t.at("group"), tile.group))
             return fail("tileset: group not unsigned");
         out.tiles.push_back(tile);
+    }
+    // M14 批①：图集瓦片集瓦 i ≡ 图集第 i 格；任一瓦引用别的图 = 档不自洽
+    if (out.hasSheet) {
+        for (const TilesetTile& t : out.tiles)
+            if (t.spriteGuid != out.sheetGuid)
+                return fail("tileset: sheet/tiles sprite mismatch");
     }
     // 批④ 空瓦（擦除落点）：可选；有则必须落在 tiles 值域内
     if (doc.contains("empty")) {
@@ -95,6 +112,40 @@ TilesetData ParseTilesetJson(std::string_view text) {
         }
         out.hasAutotile = true;
     }
+    // M14 批①：地形定义（ADR-029 D7）——id ≥ 1 且集内唯一（0 保留 = 未设置）；
+    // tiles 恰 16 项（下标 = 四角编码），值域 = 本档 tiles[]
+    if (doc.contains("terrains")) {
+        if (!doc.at("terrains").is_array()) return fail("tileset: terrains not array");
+        for (const Json& jt : doc.at("terrains")) {
+            if (!jt.is_object()) return fail("tileset: terrain entry not object");
+            TilesetTerrain tr;
+            if (!jt.contains("id") || !ReadU32(jt.at("id"), tr.id))
+                return fail("tileset: terrain id not unsigned");
+            if (tr.id == 0) return fail("tileset: terrain id must be >= 1");
+            for (const TilesetTerrain& prev : out.terrains)
+                if (prev.id == tr.id) return fail("tileset: terrain id duplicate");
+            if (!jt.contains("name") || !jt.at("name").is_string())
+                return fail("tileset: terrain name not string");
+            tr.name = jt.at("name").get<std::string>();
+            if (jt.contains("level") && !ReadU32(jt.at("level"), tr.level))
+                return fail("tileset: terrain level not unsigned");
+            if (jt.contains("blocking")) {
+                if (!jt.at("blocking").is_boolean())
+                    return fail("tileset: terrain blocking not bool");
+                tr.blocking = jt.at("blocking").get<bool>();
+            }
+            if (!jt.contains("tiles") || !jt.at("tiles").is_array() ||
+                jt.at("tiles").size() != kTilesetTerrainCodes)
+                return fail("tileset: terrain tiles must be 16 entries");
+            for (uint32_t i = 0; i < kTilesetTerrainCodes; ++i) {
+                if (!ReadU32(jt.at("tiles")[i], tr.tiles[i]))
+                    return fail("tileset: terrain tile not unsigned");
+                if (tr.tiles[i] >= out.tiles.size())
+                    return fail("tileset: terrain tile out of tiles range");
+            }
+            out.terrains.push_back(std::move(tr));
+        }
+    }
     out.ok = true;
     return out;
 }
@@ -121,6 +172,25 @@ std::string SerializeTilesetJson(const TilesetData& d) {
         a["maskToTile"] = d.maskToTile;
         doc["autotile"] = std::move(a);
     }
+    // M14 批①：增量键缺省不写（旧档回写形态不变）
+    if (d.hasSheet) {
+        Json s;
+        s["sprite"] = GuidToHex(d.sheetGuid);
+        doc["sheet"] = std::move(s);
+    }
+    if (!d.terrains.empty()) {
+        Json ts = Json::array();
+        for (const TilesetTerrain& tr : d.terrains) {
+            Json t;
+            t["id"] = tr.id;
+            t["name"] = tr.name;
+            t["level"] = tr.level;
+            t["blocking"] = tr.blocking;
+            t["tiles"] = tr.tiles;
+            ts.push_back(std::move(t));
+        }
+        doc["terrains"] = std::move(ts);
+    }
     return doc.dump(2);
 }
 
@@ -131,10 +201,30 @@ bool AppendTile(TilesetData& d, const TilesetTile& t, std::string* err) {
     };
     if (!d.ok) return fail("tileset: append on !ok data");
     if (t.spriteGuid == 0) return fail("tileset: tile sprite guid invalid (16-hex)");
+    // M14 批①：图集瓦片集瓦 i ≡ 第 i 格，追加瓦只能是图集自身 GUID
+    if (d.hasSheet && t.spriteGuid != d.sheetGuid)
+        return fail("tileset: sheet/tiles sprite mismatch");
     if (d.tiles.size() >= kTilesetMaxTiles) return fail("tileset: tiles > 4096");
     d.tiles.push_back(t);
     // 上限内 group/solid 任意合法；maskToTile 值域只增不减，追加不可能越域
     return true;
+}
+
+void StandardLayoutRC(uint32_t code, uint32_t& row, uint32_t& col) {
+    // TileMapDual 'Standard'（ADR-029 D7）：坐标 (x=列, y=行)，空瓦 (0,3)、满瓦 (2,1)；
+    // 下标 = 四角编码
+    static constexpr uint32_t kRC[kTilesetTerrainCodes][2] = {
+        {3, 0}, {3, 3}, {2, 0}, {2, 1}, {0, 0}, {2, 3}, {3, 2}, {1, 3},
+        {3, 1}, {1, 0}, {0, 1}, {2, 2}, {0, 3}, {0, 2}, {1, 1}, {1, 2},
+    };
+    row = kRC[code][0];
+    col = kRC[code][1];
+}
+
+uint32_t StandardLayoutCell(uint32_t code, uint32_t cols, uint32_t base) {
+    uint32_t row = 0, col = 0;
+    StandardLayoutRC(code, row, col);
+    return base + row * cols + col;
 }
 
 } // namespace lemon::assets

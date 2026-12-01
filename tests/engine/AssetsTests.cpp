@@ -19,6 +19,7 @@
 #include <limits>
 #include <filesystem>
 #include <fstream>
+#include <memory>
 #include <thread>
 #include "Audio/AudioChannel.h" // M6c 批②：命令通道（World.h 链亦达，显式声明测试意图）
 #include "Audio/AudioEngine.h"
@@ -62,6 +63,7 @@
 #include "ECS/ComponentRegistry.h"
 #include "ECS/SaveChannel.h"
 #include "ECS/Scene.h"
+#include "ECS/Tilemap.h" // M14 批①：图集瓦片集 LAT1 测试建层
 #include "ECS/StateHash.h"
 #include "ECS/World.h"
 #include "Scripting/ScriptBox.h"
@@ -1982,6 +1984,142 @@ void TestAtlasStoreRegister() {
     fs::remove_all(root, ec);
 }
 
+/// M14 批①：图集瓦片集 LAT1 测试用只读源（AssetIndex 直连适配器）
+class IndexTileSource final : public lemon::assets::PlayCacheSource {
+public:
+    explicit IndexTileSource(const lemon::assets::AssetIndex& index) : index_(index) {}
+    void Each(lemon::assets::AssetType type,
+              const std::function<void(uint64_t, const std::string&, const std::string&)>& fn)
+        const override {
+        for (const lemon::assets::IndexedEntry& e : index_.Entries())
+            if (e.type == type) fn(e.guid, e.relPath, index_.AbsolutePath(e));
+    }
+    const lemon::assets::IndexedEntry* FindSprite(uint64_t guid) const override {
+        const lemon::assets::IndexedEntry* e = index_.FindByGuid(guid);
+        return e && e->type == lemon::assets::AssetType::Sprite ? e : nullptr;
+    }
+    bool HasClip(uint64_t) const override { return false; }
+
+private:
+    const lemon::assets::AssetIndex& index_;
+};
+
+// M14 批①（ADR-029 D7）：图集瓦片集 → 解析期瓦格连号 → LAT1 切片全部可登记可达
+void TestAtlasStoreSheetTileset() {
+    namespace fs = std::filesystem;
+    using namespace lemon::assets;
+
+    const fs::path root = fs::temp_directory_path() /
+                          ("lemon-test-lat1sheet-" + std::to_string(lemon::CurrentProcessId()));
+    std::error_code ec;
+    fs::remove_all(root, ec);
+    fs::create_directories(root / "Assets", ec);
+    const uint64_t sheetGuid = 0x6000000000000001ull, tilesetGuid = 0x6000000000000002ull;
+    // 图集 64×64 = 4×4 格 × 16px（确定性填充，同 LAT1 登记夹具口径）
+    const auto FillPattern = [](std::vector<uint8_t>& px, uint8_t seed) {
+        for (size_t i = 0; i < px.size(); i += 4) {
+            px[i] = uint8_t(seed + (i / 4) % 251);
+            px[i + 1] = uint8_t((seed * 7 + i) % 253);
+            px[i + 2] = uint8_t(seed ^ uint8_t(i));
+            px[i + 3] = 0xFF;
+        }
+    };
+    std::vector<uint8_t> sheetPx(64 * 64 * 4);
+    FillPattern(sheetPx, 33);
+    Expect(stbi_write_png((root / "Assets" / "sheet.png").string().c_str(), 64, 64, 4,
+                          sheetPx.data(), 64 * 4) != 0,
+           "seed sheet.png");
+    {
+        std::ofstream f(root / "Assets" / "sheet.png.meta", std::ios::trunc);
+        f << "{\"guid\":\"" << GuidToHex(sheetGuid)
+          << "\",\"type\":\"sprite\","
+             "\"importer\":{\"slice\":\"grid\",\"cell\":[16,16],\"frames\":[4,4]}}";
+    }
+    // 图集瓦片集夹具：sheet + 16 瓦全指图集
+    {
+        std::string tiles;
+        for (int i = 0; i < 16; ++i) {
+            if (i) tiles += ",";
+            tiles += "{\"sprite\":\"" + GuidToHex(sheetGuid) +
+                     "\",\"solid\":false,\"group\":0}";
+        }
+        std::ofstream f(root / "Assets" / "grass.tileset", std::ios::trunc);
+        f << "{\"schemaVersion\":1,\"name\":\"grass\",\"cell\":[16,16],"
+             "\"sheet\":{\"sprite\":\""
+          << GuidToHex(sheetGuid) << "\"},\"tiles\":[" << tiles << "]}";
+    }
+    {
+        std::ofstream f(root / "Assets" / "grass.tileset.meta", std::ios::trunc);
+        f << "{\"guid\":\"" << GuidToHex(tilesetGuid) << "\",\"type\":\"tileset\"}";
+    }
+
+    AssetIndex index;
+    Expect(index.Open(root.string(), 2), "fixture index opens");
+    const IndexedEntry* se = index.FindByGuid(sheetGuid);
+    Expect(se && se->Sliced() && se->sliceCount == 16 && se->cellW == 16 && se->cellH == 16,
+           "fixture sheet sliced 4x4");
+
+    // LAT1 build + 登记（同 TestAtlasStoreRegister 写法）
+    BakedAtlasImage im;
+    im.guid = sheetGuid, im.w = 64, im.h = 64, im.rgba = sheetPx;
+    BakedAtlasBuild build;
+    Expect(PackAtlasPages({im}, build), "fixture pack ok");
+    renderer::AtlasRegistry atlas;
+    for (size_t i = 0; i < build.pages.size(); ++i)
+        atlas.RegisterAtlas(uint32_t(2 + i), {}, build.pages[i].w, build.pages[i].h);
+    uint32_t reg = 0;
+    Expect(RegisterAtlasSprites(atlas, index, build, 2, reg) && reg == 1,
+           "register ok (1 whole sprite)");
+
+    // 场景 4×2 单层（tilesetGuid → 图集瓦片集）→ 解析期 snapshot
+    Scene scene("sheet-tileset");
+    auto tm = std::make_unique<TilemapData>();
+    tm->w = 4;
+    tm->h = 2;
+    tm->cell = 16;
+    TilemapLayer layer;
+    layer.id = 1;
+    layer.name = "Ground";
+    layer.tilesetGuid = tilesetGuid;
+    layer.order = -32768;
+    layer.collision = true;
+    layer.enabled = true;
+    layer.tiles.assign(8, 0);
+    tm->layers.push_back(std::move(layer));
+    scene.SetTilemap(std::move(tm));
+    IndexTileSource src(index);
+    const auto st = ResolveTilemap(scene, src);
+    const TilemapLayer& resolved = scene.Tilemap()->layers.front();
+    Expect(resolved.resolved && st.danglingSprites == 0,
+           "sheet tileset resolves without dangling sprites");
+    Expect(resolved.tileSpriteIds.size() == 16, "sheet snapshot covers all 16 tiles");
+
+    const BakedAtlasEntry* ent = nullptr;
+    for (const BakedAtlasEntry& e : build.entries)
+        if (e.guid == sheetGuid) ent = &e;
+    Expect(ent != nullptr, "sheet entry in build");
+    if (ent) {
+        const BakedAtlasPage& pg = build.pages[ent->page];
+        for (uint32_t i = 0; i < 16; ++i) {
+            const uint32_t id = resolved.tileSpriteIds[i];
+            Expect(atlas.IsValidSprite(id), "sheet slice sprite registered");
+            const renderer::SpriteInfo& si = atlas.GetSprite(id);
+            Expect(si.widthPx == 16 && si.heightPx == 16, "sheet slice sprite 16x16");
+            // UV 落在图集条目矩形内（1e-6 容差；不等式不走 ExpectNear 等值断言）
+            Expect(si.u0 >= float(ent->x) / float(pg.w) - 1e-6f,
+                   "sheet slice u0 >= entry left");
+            Expect(si.v0 >= float(ent->y) / float(pg.h) - 1e-6f,
+                   "sheet slice v0 >= entry top");
+            Expect(si.u1 <= float(ent->x + ent->w) / float(pg.w) + 1e-6f,
+                   "sheet slice u1 <= entry right");
+            Expect(si.v1 <= float(ent->y + ent->h) / float(pg.h) + 1e-6f,
+                   "sheet slice v1 <= entry bottom");
+            Expect(si.u1 > si.u0 && si.v1 > si.v0, "sheet slice UV non-degenerate");
+        }
+    }
+    fs::remove_all(root, ec);
+}
+
 void TestBakeProjectAtlas() {
     namespace fs = std::filesystem;
     using namespace lemon::assets;
@@ -2498,6 +2636,9 @@ void RunAssetsTests() {
 #endif
 #ifdef LEMON_EDITOR_CORE
     TestAtlasStoreRegister();
+#endif
+#ifdef LEMON_EDITOR_CORE
+    TestAtlasStoreSheetTileset();
 #endif
 #ifdef LEMON_EDITOR_CORE
     TestBakeProjectAtlas();
