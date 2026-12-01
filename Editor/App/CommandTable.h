@@ -48,7 +48,7 @@ struct Command {
     IconKind icon;        // Count = 只占图标列不贴图（D-G：本批零新增图标）
     KeyChord chord;       // 空 = 无快捷键（菜单只显示条目）
     KeyGate gate;
-    const char* tooltipKey = nullptr; // 禁用态悬停说明（可空；现仅新建脚本）
+    const char* tooltipKey = nullptr; // 禁用态悬停说明（可空；新建脚本 / 新建瓦片集）
 };
 
 std::span<const Command> AllCommands();

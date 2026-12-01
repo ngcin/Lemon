@@ -328,6 +328,15 @@ public:
     void CommandCreateEmpty();  // 创建空实体（结构轨 Undo；菜单/层级弹窗/右键同源）
     void CommandCreateSprite(); // 创建精灵（同上）
     void OpenUiDocPick();       // UIDocument 选择模态开（模态本体已上移 EditorApp）
+    /// M14 批①：命令 assets.new_tileset 的模态开（destDir 空 = AssetBrowserDir()）
+    void OpenNewTilesetModal(const std::string& destDir);
+    /// 带落点的命令入口（NewMenu 等）先设、CommandExecute 取走即清（ADR-031 D3）
+    void SetCommandContextDir(std::string dir);
+    /// M14 批①：新建图集瓦片集（模态「创建」与冒烟探针同一路径）。返回新 .tileset 的
+    /// GUID（0 = 失败，err 带原因）；warn 非空指针时接收非致命警告（体检不过）
+    uint64_t CreateTileset(const std::string& dir, const std::string& name, uint64_t sheetGuid,
+                           int cellW, int cellH, bool recognize, std::string& err,
+                           std::string* warn = nullptr);
     void OpenBuildPanel();      // 构建… = 打开并聚焦 Package 面板（不拆构建段，D2）
     void ToggleAboutWindow();   // 关于窗开合（原 bool* 勾选语义改命令 checked+action）
     /// 单条命令渲染成菜单行（图标/文案/快捷键列/灰显/勾选）+ 命中即执行。
@@ -793,6 +802,18 @@ private:
     PrefsDraft prefsDraft_;
     bool audioMixerOpen_ = false; // Audio Mixer 工具窗开态（M6c 批③；Window 菜单）
     bool uiDocPickOpen_ = false; // UIDocument 创建模态开态（M15 批⑮ 自 HierarchyPanel 上移）
+    // 新建瓦片集模态（M14 批①；命令 assets.new_tileset）
+    struct NewTilesetDraft {
+        bool open = false;
+        std::string dir;        // 落点（项目相对目录；打开时归一，空 = "Assets"）
+        char name[64] = {};     // 名称（默认跟随图集文件名；用户手改后不再跟随）
+        bool nameAuto = true;
+        uint64_t sheetGuid = 0; // 图集（Sprite 资产 GUID）
+        int cellW = 16, cellH = 16;
+        bool recognize = true;  // 识别为标准 16 瓦布局（仅 4×4 可用）
+        std::string err;        // 上次创建失败原因（红字；成功即关）
+    } newTileset_;
+    std::string commandCtxDir_; // 命令执行上下文目录（SetCommandContextDir → CommandExecute 取走即清）
     bool orphanSweepReportOpen_ = false;          // 清扫报告窗开态（Assets 菜单动作）
     AssetDatabase::OrphanSweepResult orphanSweepResult_; // 最近一次清扫报告
     uint32_t smokeSeeded_ = 0;     // 冒烟播种实体数（退出时守恒断言）

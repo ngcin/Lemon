@@ -227,4 +227,36 @@ uint32_t StandardLayoutCell(uint32_t code, uint32_t cols, uint32_t base) {
     return base + row * cols + col;
 }
 
+TilesetTerrain MakeStandardTerrain(uint32_t id, const std::string& name, uint32_t level,
+                                   bool blocking, uint32_t cols, uint32_t base) {
+    TilesetTerrain t;
+    t.id = id;
+    t.name = name;
+    t.level = level;
+    t.blocking = blocking;
+    for (uint32_t code = 0; code < kTilesetTerrainCodes; ++code)
+        t.tiles[code] = StandardLayoutCell(code, cols, base);
+    return t;
+}
+
+SheetLayoutCheck CheckStandardLayout(const uint8_t* rgba, uint32_t w, uint32_t h, uint32_t cw,
+                                     uint32_t ch, uint32_t cols, uint32_t base) {
+    SheetLayoutCheck out;
+    if (!rgba || !w || !h || !cw || !ch || !cols) return out;
+    // 单码体检：格像素矩形左上按 StandardLayoutCell 反解（列/行），逐像素严格判等
+    const auto cellOk = [&](uint32_t code, uint8_t want) {
+        const uint32_t cell = StandardLayoutCell(code, cols, base);
+        const uint64_t x0 = (uint64_t)(cell % cols) * cw;
+        const uint64_t y0 = (uint64_t)(cell / cols) * ch;
+        if (x0 + cw > w || y0 + ch > h) return false;
+        for (uint64_t y = y0; y < y0 + ch; ++y)
+            for (uint64_t x = x0; x < x0 + cw; ++x)
+                if (rgba[(y * w + x) * 4 + 3] != want) return false;
+        return true;
+    };
+    out.emptyClear = cellOk(0, 0);
+    out.fullOpaque = cellOk(kTilesetTerrainCodes - 1, 255);
+    return out;
+}
+
 } // namespace lemon::assets

@@ -85,4 +85,18 @@ void StandardLayoutRC(uint32_t code, uint32_t& row, uint32_t& col);
 /// 标准布局码 → 格号 = base + 行 × cols + 列（base = 4×4 块左上格；整图 4×4 时 base=0）。
 uint32_t StandardLayoutCell(uint32_t code, uint32_t cols, uint32_t base);
 
+/// M14 批①：按标准 16 瓦布局生成地形定义——tiles[code] = StandardLayoutCell(code, cols, base)。
+TilesetTerrain MakeStandardTerrain(uint32_t id, const std::string& name, uint32_t level,
+                                   bool blocking, uint32_t cols, uint32_t base);
+
+/// D-①-4 两项体检结果（标准布局识别的第二道关，位置映射之外）。
+struct SheetLayoutCheck {
+    bool emptyClear = false; // 码 0（空瓦）格全透明（每像素 alpha == 0）
+    bool fullOpaque = false; // 码 15（满瓦）格全不透明（每像素 alpha == 255）
+};
+/// rgba = 图集整图 RGBA8 行优先（w×h）；cw/ch = 格尺寸；cols = 图集列数；base = 4×4 块
+/// 左上格。格越出图面 / 空指针 / 零尺寸 = 对应项 false（逐像素严格判等，不做容差）。
+SheetLayoutCheck CheckStandardLayout(const uint8_t* rgba, uint32_t w, uint32_t h, uint32_t cw,
+                                     uint32_t ch, uint32_t cols, uint32_t base);
+
 } // namespace lemon::assets

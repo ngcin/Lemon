@@ -1743,13 +1743,18 @@ void AssetBrowserPanel::FolderMenu(EditorApp& app, const std::string& dir) {
         RevealInFileManager(app.Ctx().Assets().ProjectRoot() + "/" + dir);
 }
 
-// 「新建 ▾」：文件夹 / 脚本… / — / 动画集… / 动画状态机…——现状「空白处右键」与「资源」
+// 「新建 ▾」：文件夹 / 脚本… / 瓦片集… / — / 动画集… / 动画状态机…——现状「空白处右键」与「资源」
 // 菜单的集合，落点 = destDir。Play 态灰显规则沿用现状（各入口自己判）
 void AssetBrowserPanel::NewMenu(EditorApp& app, const std::string& destDir) {
     using lemon::editor::loc::tr;
     if (MenuItemHooked(tr("assets.ctx.new_folder"), true, "new_folder")) NewFolder(app, destDir);
     if (ImGui::MenuItem(tr("menu.new_script"), nullptr, false, app.CanNewScript()))
         app.MenuNewScript();
+    // M14 批①：新建瓦片集…——命令表同 ID（文案 / 图标 / 可用性 / 动作单源，ADR-031 D3）；
+    // 落点 = 本菜单 destDir（经 SetCommandContextDir 传入 CommandExecute，取走即清）
+    app.SetCommandContextDir(destDir);
+    app.DrawCommandMenuItemById("assets.new_tileset");
+    app.SetCommandContextDir(std::string());
     ImGui::Separator();
     if (ImGui::MenuItem(tr("assets.ctx.new_anim_set"), nullptr, false, !app.Ctx().Playing()))
         app.OpenAnimationCreateSet(destDir);

@@ -1065,6 +1065,7 @@ private:
 /// 目标图 = 场景 tilemap 的 tileset（防双 tileset 混用）；Play 中只读。
 /// 落笔本体在 SceneView（TileBrushState 帧戳可见性 + 左键仲裁）；本面板只做
 /// 选瓦/工具/资产写盘（tiles/empty → WriteFileAtomic + Rescan + ResolveTilemap）。
+/// M14 批①：图集瓦片集按格显示 + 地形定义区；瓦片集编辑进 Undo 资产轨。
 class TilePalettePanel final : public IEditorPanel {
 public:
     const char* Name() const override { return "TilePalette"; }
@@ -1082,6 +1083,11 @@ public:
     uint64_t TargetGuidForTest() const { return targetGuid_; }
     uint64_t LoadedGuidForTest() const { return loadedGuid_; }
     const std::string& LastMessageForTest() const { return msg_; }
+    /// M14 批①：外部投递一行结果消息（新建瓦片集的体检警告等；ok=false 红字 / true 绿字）
+    void ShowMessage(const std::string& msg, bool ok) {
+        msg_ = msg;
+        msgOk_ = ok;
+    }
     /// M12 批⑤b：活动层锁定/停用 = 绘制类工具禁用（黄字提示同源）
     bool PaintBlockedForTest(EditorApp& app) const;
 

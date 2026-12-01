@@ -37,6 +37,8 @@ static constexpr Command kCommands[] = {
     {"assets.sweep_orphans", "menu.sweep_orphan_metas", IconKind::Delete,      {}, KeyGate::None},
     {"assets.new_script",    "menu.new_script",         IconKind::AssetScript, {}, KeyGate::None,
      "menu.new_script_tooltip"},
+    {"assets.new_tileset",   "menu.new_tileset",        IconKind::AssetSprite, {}, KeyGate::None,
+     "menu.new_tileset_tooltip"},
     // 实体（D2 行 4：补「创建 UI Document…」——P2 消重三处同源）
     {"entity.create_empty",  "menu.create_empty",  IconKind::Entity,   {}, KeyGate::None},
     {"entity.create_sprite", "menu.create_sprite", IconKind::Sprite,   {}, KeyGate::None},
@@ -50,7 +52,7 @@ static constexpr Command kCommands[] = {
 };
 // clang-format on
 
-static_assert(std::size(kCommands) == 28,
+static_assert(std::size(kCommands) == 29,
               "接线表（EditorCommands.cpp kRuntime）须同长——加命令两侧同步");
 
 std::span<const Command> AllCommands() { return kCommands; }
@@ -141,6 +143,7 @@ constexpr MenuNode kAssetsMenu[] = {
     {NodeKind::Command, "assets.sweep_orphans"},
     {NodeKind::Separator},
     {NodeKind::Command, "assets.new_script"},
+    {NodeKind::Command, "assets.new_tileset"},
 };
 constexpr MenuNode kEntityMenu[] = {
     {NodeKind::Command, "entity.create_empty"},

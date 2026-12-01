@@ -3,10 +3,12 @@
 // 类定义 App/EditorApp.h 零改动，代码逐行原样。
 #include "App/EditorApp.h"
 
+#include <cstdint>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <memory>
 
 #include "Assets/AssetDatabase.h"
 #include "Assets/AnimAsset.h" // M6a 批② T3：smoke-anim clip 编辑链（面板数据面同款）
@@ -19,6 +21,7 @@
 #include "Ui/UiSubsystem.h" // 批③a（ADR-014）：游戏 UI 层（RmlUi）
 #include "Serialization/SceneArchive.h"
 #include "imgui_internal.h" // M11：FocusPanel（FindWindowByName / FocusWindow）
+#include "stb_image.h"      // M14 批①：新建瓦片集体检解码（实现单源 Engine/Assets/StbImage.cpp）
 
 namespace lemon::editor {
 
@@ -111,6 +114,140 @@ void EditorApp::MenuNewScript() { newScriptOpen_ = true; }
 bool EditorApp::CanNewScript() {
     std::string csproj, dll;
     return !ctx_.Assets().ProjectRoot().empty() && FindGameProject(csproj, dll);
+}
+
+// ---- M14 批①：新建瓦片集（图集 → .tileset；命令 assets.new_tileset 三入口同 ID）----
+void EditorApp::OpenNewTilesetModal(const std::string& destDir) {
+    newTileset_ = NewTilesetDraft{};
+    newTileset_.dir = destDir.empty() ? AssetBrowserDir() : destDir;
+    newTileset_.open = true;
+}
+
+void EditorApp::SetCommandContextDir(std::string dir) { commandCtxDir_ = std::move(dir); }
+
+uint64_t EditorApp::CreateTileset(const std::string& dir, const std::string& name,
+                                  uint64_t sheetGuid, int cellW, int cellH, bool recognize,
+                                  std::string& err, std::string* warn) {
+    using loc::tr;
+    using loc::trFmt;
+    err.clear();
+    if (warn) warn->clear();
+    AssetDatabase& db = ctx_.Assets();
+    if (ctx_.Playing()) { // 写盘类动作 Edit 态专属（TilePalette 同款守卫）
+        err = tr("tilemap.create_disabled_play");
+        return 0;
+    }
+    std::string why;
+    if (!assets::ValidateAssetName(name, &why)) { // D7：名字校验单源
+        err = trFmt("modal.tileset_err_name_fmt", {why});
+        return 0;
+    }
+    std::string d = dir.empty() ? "Assets" : dir;
+    while (d.size() > 1 && d.back() == '/') d.pop_back();
+    const std::string rel = d + "/" + name + ".tileset";
+    if (const AssetEntry* exist = db.FindByPath(rel); exist && !exist->missing) {
+        err = trFmt("modal.tileset_err_exists_fmt", {rel});
+        return 0;
+    }
+    const AssetEntry* sheet = db.FindByGuid(sheetGuid);
+    if (!sheet || sheet->missing || sheet->type != AssetType::Sprite) {
+        err = tr("modal.tileset_err_no_sheet");
+        return 0;
+    }
+    if (cellW < 1 || cellW > (int)assets::kTilesetMaxCell || cellH < 1 ||
+        cellH > (int)assets::kTilesetMaxCell) {
+        err = tr("modal.tileset_err_cell");
+        return 0;
+    }
+    int w = 0, h = 0, comp = 0;
+    std::unique_ptr<uint8_t, void (*)(void*)> px(
+        stbi_load(db.AbsolutePath(*sheet).c_str(), &w, &h, &comp, 4), stbi_image_free);
+    if (!px || w <= 0 || h <= 0) {
+        err = tr("modal.tileset_err_decode");
+        return 0;
+    }
+    uint32_t cw = 0, ch = 0, cols = 0, rows = 0;
+    if (sheet->Sliced()) { // D-①-8：已切片 = 沿用既有网格（忽略入参格宽/格高）
+        cw = sheet->cellW;
+        ch = sheet->cellH;
+        cols = sheet->gridCols;
+        rows = sheet->gridRows;
+    } else {
+        cw = (uint32_t)cellW;
+        ch = (uint32_t)cellH;
+        if ((uint32_t)w % cw || (uint32_t)h % ch) {
+            err = trFmt("modal.tileset_err_divide_fmt",
+                        {std::to_string(w), std::to_string(h), std::to_string(cw),
+                         std::to_string(ch)});
+            return 0;
+        }
+        cols = (uint32_t)w / cw;
+        rows = (uint32_t)h / ch;
+    }
+    // 条目网格异常（手改 .meta）/ 格数超上限：两种形态都必须拦在写盘前
+    if (!cw || cw > assets::kTilesetMaxCell || !ch || ch > assets::kTilesetMaxCell || !cols ||
+        !rows) {
+        err = tr("modal.tileset_err_slice");
+        return 0;
+    }
+    if ((uint64_t)cols * rows > assets::kTilesetMaxTiles) {
+        err = tr("modal.tileset_err_too_many");
+        return 0;
+    }
+    if (!sheet->Sliced()) {
+        if (!db.SetGridSlice(*db.FindByGuid(sheetGuid), cw, ch, cols, rows)) {
+            err = tr("modal.tileset_err_slice");
+            return 0;
+        }
+        RescanAssets();
+        // Rescan 后旧指针失效，按 guid 重取；仍无切片 = 写盘/重读环内部不一致
+        sheet = db.FindByGuid(sheetGuid);
+        if (!sheet || sheet->missing || !sheet->Sliced()) {
+            err = tr("modal.tileset_err_slice");
+            return 0;
+        }
+    }
+    assets::TilesetData td;
+    td.ok = true;
+    td.name = name;
+    td.cellW = cw;
+    td.cellH = ch;
+    td.hasSheet = true;
+    td.sheetGuid = sheetGuid;
+    td.tiles.assign((size_t)cols * rows, assets::TilesetTile{sheetGuid, false, 0});
+    // D-①-4：标准布局识别的第二道关——位置映射之外再做空瓦/满瓦两项体检；
+    // 体检不过 = 仍创建（不带地形定义），警告交调色板面板显示
+    if (recognize && cols == 4 && rows == 4) {
+        const assets::SheetLayoutCheck chk =
+            assets::CheckStandardLayout(px.get(), (uint32_t)w, (uint32_t)h, cw, ch, cols, 0);
+        if (chk.emptyClear && chk.fullOpaque) {
+            td.terrains.push_back(assets::MakeStandardTerrain(1, name, 0, false, cols, 0));
+        } else {
+            if (warn)
+                *warn = trFmt("modal.tileset_warn_check_fmt",
+                              {chk.emptyClear ? "0" : "1", chk.fullOpaque ? "0" : "1"});
+            LEMON_WARN("新建瓦片集：布局体检未通过（空瓦全透明=%d / 满瓦全不透明=%d）：%s",
+                       chk.emptyClear ? 1 : 0, chk.fullOpaque ? 1 : 0, rel.c_str());
+        }
+    }
+    const std::string abs = db.ProjectRoot() + "/" + rel;
+    std::error_code ec;
+    std::filesystem::create_directories(std::filesystem::path(abs).parent_path(), ec);
+    if (!WriteFileAtomic(abs, assets::SerializeTilesetJson(td) + "\n")) {
+        err = trFmt("modal.tileset_err_write_fmt", {abs});
+        return 0;
+    }
+    RescanAssets();
+    // TryCreateSet 口径：落盘成功却查无此档 = 内部不一致，红字留模态（不吞）
+    const AssetEntry* ne = db.FindByPath(rel);
+    if (!ne || ne->missing) {
+        err = trFmt("modal.tileset_err_rescan_missing_fmt", {rel});
+        return 0;
+    }
+    LEMON_LOG("新建瓦片集：%s（图集 %s，%u×%u 格）", rel.c_str(),
+              AssetDatabase::GuidToHex(sheetGuid).c_str(), (unsigned)cols, (unsigned)rows);
+    OpenTilePaletteEditor(ne->guid);
+    return ne->guid;
 }
 
 void EditorApp::FocusPanel(const char* name) {

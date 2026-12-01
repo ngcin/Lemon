@@ -1,5 +1,5 @@
 // Lemon 编辑器 — 命令表运行时（ADR-031 D3，M15 批⑮）。
-// 「查表 → 查可用 → 执行」：表 = App/CommandTable.cpp 纯数据（27+1 条命令与
+// 「查表 → 查可用 → 执行」：表 = App/CommandTable.cpp 纯数据（28+1 条命令与
 // 菜单树）；可用/勾选/动作在本文件以 EditorApp 成员函数三态 switch 单源接线
 //（跨 TU 定义，声明在 EditorApp.h——本仓成员函数跨 TU 模式，EditorAppChrome 同款）。
 // WantTextInput / picker 门 / CapturesGlobalKeys·CapturesUndoKeys 仲裁保留为
@@ -7,6 +7,7 @@
 #include "App/EditorApp.h"
 
 #include <cstring>
+#include <utility>
 
 #include "Components/CoreComponents.h"
 #include "Components/UiComponents.h" // ecs::UIDocument（UIDocument 创建模态）
@@ -100,6 +101,9 @@ bool EditorApp::CommandEnabled(const commands::Command& c) {
         return ctx_.Playing();
     // 资源：新建脚本可用性抽公共问句（原内联探测，CanNewScript 2026-10-14 提公共）
     if (SameId(c, "assets.new_script")) return CanNewScript();
+    // M14 批①：新建瓦片集 = 工程已开且非 Play（与资产型创建动作同门）
+    if (SameId(c, "assets.new_tileset"))
+        return !ctx_.Playing() && !ctx_.Assets().ProjectRoot().empty();
     // 项目：重建脚本原 host_ != nullptr；项目设置置灰（D10：另立批，依赖 M13 批①）
     if (SameId(c, "project.rebuild_scripts")) return ScriptHostReady();
     if (SameId(c, "project.settings")) return false;
@@ -142,6 +146,11 @@ void EditorApp::CommandExecute(const commands::Command& c) {
     if (SameId(c, "assets.rescan")) return RescanAssets();
     if (SameId(c, "assets.sweep_orphans")) return MenuSweepOrphanMetas();
     if (SameId(c, "assets.new_script")) return MenuNewScript();
+    if (SameId(c, "assets.new_tileset")) { // 落点 = SetCommandContextDir 预设的上下文目录（取走即清）
+        std::string dir = std::move(commandCtxDir_);
+        commandCtxDir_.clear();
+        return OpenNewTilesetModal(dir);
+    }
     if (SameId(c, "entity.create_empty")) return CommandCreateEmpty();
     if (SameId(c, "entity.create_sprite")) return CommandCreateSprite();
     if (SameId(c, "entity.create_ui_doc")) return OpenUiDocPick();

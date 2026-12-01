@@ -770,6 +770,91 @@ void TestStandardLayoutMapping() {
            "standard layout: inverse mapping unique within 4x4");
 }
 
+void TestStandardTerrainHelpers() {
+    using lemon::assets::CheckStandardLayout;
+    using lemon::assets::MakeStandardTerrain;
+    using lemon::assets::SheetLayoutCheck;
+    using lemon::assets::StandardLayoutCell;
+    using lemon::assets::StandardLayoutRC;
+    using lemon::assets::TilesetTerrain;
+    // M14 批① 批文件 §3.10：标准布局地形定义 + D-①-4 两项体检（位置映射之外的图形关）
+    const TilesetTerrain tr = MakeStandardTerrain(1, "grass", 2, true, 4, 0);
+    Expect(tr.id == 1, "standard terrain: id");
+    Expect(tr.name == "grass", "standard terrain: name");
+    Expect(tr.level == 2, "standard terrain: level");
+    Expect(tr.blocking, "standard terrain: blocking");
+    Expect(tr.tiles == std::array<uint32_t, 16>{12, 15, 8, 9, 0, 11, 14, 7,
+                                                 13, 4, 1, 10, 3, 2, 5, 6},
+           "standard terrain: tiles = standard layout table");
+    // base/cols 随参数走：16 项逐项 = base + row*cols + col
+    const TilesetTerrain wide = MakeStandardTerrain(1, "g", 0, false, 8, 5);
+    for (uint32_t c = 0; c < 16; ++c) {
+        uint32_t row = 0, col = 0;
+        StandardLayoutRC(c, row, col);
+        Expect(wide.tiles[c] == 5 + row * 8 + col,
+               (std::string("standard terrain: wide tile ") + std::to_string(c)).c_str());
+    }
+
+    // 64×64 RGBA：16×16 格全 alpha=128 → 两项都不成立（逐像素严格判等，不做容差）
+    constexpr uint32_t kW = 64, kH = 64, kCw = 16, kCh = 16;
+    std::vector<uint8_t> px((size_t)kW * kH * 4, 128);
+    auto fillCell = [&](uint32_t code, uint8_t alpha) {
+        const uint32_t cell = StandardLayoutCell(code, 4, 0);
+        const uint32_t x0 = (cell % 4) * kCw, y0 = (cell / 4) * kCh;
+        for (uint32_t y = y0; y < y0 + kCh; ++y)
+            for (uint32_t x = x0; x < x0 + kCw; ++x) px[((size_t)y * kW + x) * 4 + 3] = alpha;
+    };
+    SheetLayoutCheck chk = CheckStandardLayout(px.data(), kW, kH, kCw, kCh, 4, 0);
+    Expect(!chk.emptyClear, "layout check: half-alpha empty tile fails emptyClear");
+    Expect(!chk.fullOpaque, "layout check: half-alpha full tile fails fullOpaque");
+    // 码 0 格（StandardLayoutCell(0,4,0) = 12 → x∈[0,16), y∈[48,64)）全透明
+    fillCell(0, 0);
+    chk = CheckStandardLayout(px.data(), kW, kH, kCw, kCh, 4, 0);
+    Expect(chk.emptyClear, "layout check: transparent empty tile passes");
+    Expect(!chk.fullOpaque, "layout check: empty-clear alone is not full");
+    // 码 15 格（= 6 → x∈[32,48), y∈[16,32)）全不透明 → 两项都过
+    fillCell(15, 255);
+    chk = CheckStandardLayout(px.data(), kW, kH, kCw, kCh, 4, 0);
+    Expect(chk.emptyClear && chk.fullOpaque, "layout check: empty + full pass together");
+    // 码 0 格中心一个 alpha=1 像素 → 空瓦不再全透明
+    {
+        const uint32_t cell = StandardLayoutCell(0, 4, 0);
+        const uint32_t ex = (cell % 4) * kCw + kCw / 2;
+        const uint32_t ey = (cell / 4) * kCh + kCh / 2;
+        px[((size_t)ey * kW + ex) * 4 + 3] = 1;
+    }
+    chk = CheckStandardLayout(px.data(), kW, kH, kCw, kCh, 4, 0);
+    Expect(!chk.emptyClear, "layout check: single alpha=1 pixel fails emptyClear");
+    // 空指针 / 零尺寸 = 对应项 false（不崩）
+    chk = CheckStandardLayout(nullptr, kW, kH, kCw, kCh, 4, 0);
+    Expect(!chk.emptyClear, "layout check: null rgba emptyClear false");
+    Expect(!chk.fullOpaque, "layout check: null rgba fullOpaque false");
+    chk = CheckStandardLayout(px.data(), 0, kH, kCw, kCh, 4, 0);
+    Expect(!chk.emptyClear, "layout check: zero width emptyClear false");
+    Expect(!chk.fullOpaque, "layout check: zero width fullOpaque false");
+    chk = CheckStandardLayout(px.data(), kW, 0, kCw, kCh, 4, 0);
+    Expect(!chk.emptyClear, "layout check: zero height emptyClear false");
+    Expect(!chk.fullOpaque, "layout check: zero height fullOpaque false");
+    // 块越界（cols=4, base=13：块行 3+3=6 ≥ 图 4 行）→ 两项 false
+    chk = CheckStandardLayout(px.data(), kW, kH, kCw, kCh, 4, 13);
+    Expect(!chk.emptyClear, "layout check: block out of bounds emptyClear false");
+    Expect(!chk.fullOpaque, "layout check: block out of bounds fullOpaque false");
+    // cols/base 随参数走：128×64 图（8 列）、base=0，按公式重算两格位置再验
+    constexpr uint32_t kWide = 128;
+    std::vector<uint8_t> wpx((size_t)kWide * kH * 4, 0);
+    auto fillCell8 = [&](uint32_t code, uint8_t alpha) {
+        const uint32_t cell = StandardLayoutCell(code, 8, 0);
+        const uint32_t x0 = (cell % 8) * kCw, y0 = (cell / 8) * kCh;
+        for (uint32_t y = y0; y < y0 + kCh; ++y)
+            for (uint32_t x = x0; x < x0 + kCw; ++x)
+                wpx[((size_t)y * kWide + x) * 4 + 3] = alpha;
+    };
+    fillCell8(0, 0);
+    fillCell8(15, 255);
+    chk = CheckStandardLayout(wpx.data(), kWide, kH, kCw, kCh, 8, 0);
+    Expect(chk.emptyClear, "layout check: 8-col sheet empty tile follows cols/base");
+    Expect(chk.fullOpaque, "layout check: 8-col sheet full tile follows cols/base");
+}
 
 
 void TestTilesetTypeRegistration() {
@@ -2343,6 +2428,7 @@ void RunTilemapTests() {
     TestTilesetParse();
     TestTilesetSheetParse();
     TestStandardLayoutMapping();
+    TestStandardTerrainHelpers();
     TestTilesetTypeRegistration();
     TestTilemapAsyncSyncTwin();
     TestTilemapDerivedQueries();

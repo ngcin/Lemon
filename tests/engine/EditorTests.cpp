@@ -2635,6 +2635,7 @@ void TestEditorScriptFieldUndo() {
     Expect(found, "bag value survives save/load");
 }
 
+
 // ---- M11 批①：条目模型（资源面板 / 文件对话框共用件，ADR-024 D16）——选择语义 /
 // 键盘移动 / 排序 / 文件名校验与自动编号 ----
 void TestItemModel() {
@@ -3141,7 +3142,7 @@ static void TestMenuCommandTable() {
     using namespace lemon::editor::loc;
     // ---- 验收 2：表不变量 ----
     const auto cmds = AllCommands();
-    Expect(cmds.size() == 28, "menu cmds: 28 条（加命令 = kCommands/kRuntime 同步）");
+    Expect(cmds.size() == 29, "menu cmds: 29 条（加命令 = kCommands/kRuntime 同步）");
     for (size_t i = 0; i < cmds.size(); ++i)
         for (size_t j = i + 1; j < cmds.size(); ++j) {
             Expect(std::strcmp(cmds[i].id, cmds[j].id) != 0, "menu cmd id 唯一");
@@ -3263,10 +3264,11 @@ static void TestMenuCommandTable() {
                {"Undo", "Redo", "──", "Copy", "Paste", "Duplicate", "Delete", "──", "Play",
                 "Pause", "Step"});
     expectRows("资源 zh", menuEntries("menu.assets", "zh-CN"),
-               {"导入文件...", "重扫资源库", "清理孤儿 .meta…", "──", "新建脚本..."});
+               {"导入文件...", "重扫资源库", "清理孤儿 .meta…", "──", "新建脚本...",
+                "新建瓦片集..."});
     expectRows("资源 en", menuEntries("menu.assets", "en"),
                {"Import File...", "Rescan Asset Library", "Sweep Orphan .meta...", "──",
-                "New Script..."});
+                "New Script...", "New Tileset..."});
     expectRows("实体 zh", menuEntries("menu.gameobject", "zh-CN"),
                {"创建空实体", "创建精灵", "创建 UI Document…"});
     expectRows("实体 en", menuEntries("menu.gameobject", "en"),
