@@ -686,9 +686,9 @@ if [ "${MODE}" = "full" ]; then
     # M9 批④：编辑器瓦片链（TilePalette 新建图 + 五工具真实输入注入 + Undo/Redo/
     # 存读场景串逐字节 + Edit vs Play gameRT 逐位同 + tileset.solid 翻转 walkable）
     # M9 S2 扩段：瓦片类型管理 UI（添加 append-only + 组编辑 + 换贴 + 新瓦碰撞翻转）
-    grep_step "smoke-tile (editor tile palette: brush/rect/flood/pick/erase input injection + undo/redo/save-reopen byte-exact + edit-vs-play bit-identical + solid toggle + add-tile/group/sprite UI + layer UI: create/drag-cross-separator/duplicate/delete/lock/cross-layer pick/out-of-domain/play-readonly/no-map-hidden; M9-b4+S2+M12-b5)" \
+    grep_step "smoke-tile (editor tile palette: brush/rect/flood/pick/erase input injection + undo/redo/save-reopen byte-exact + edit-vs-play bit-identical + solid toggle + add-tile/group/sprite UI + layer UI: create/drag-cross-separator/duplicate/delete/lock/cross-layer pick/out-of-domain/play-readonly/no-map-hidden + sheet tileset create/recognize/palette-grid/pick-cell/slice-resolve/tileset-undo-redo; M9-b4+S2+M12-b5+M14-b1)" \
         "smoke-tile: .* => PASS" \
-        "${EDITOR}" --project "${TMP}/tile" --smoke-tile --frames 200 --validate --no-reopen
+        "${EDITOR}" --project "${TMP}/tile" --smoke-tile --frames 220 --validate --no-reopen
     # M10 批③：UiKit 零手写冒烟（向导 blank+UiKit 勾选 → 标准管线 → Play → 菜单/
     # 暂停/HUD 闭环 + 绑定稳态零 op + kit 资产直驱——ADR-023 D7 出口判据机器面）
     grep_step "smoke-uikit (wizard blank+uikit zero-handwrite: menu/pause/hud loop + steady bind zero-op + kit assets direct-drive; M10-b3)" \
@@ -718,6 +718,17 @@ if [ "${MODE}" = "full" ]; then
             step_end FAIL '  FAIL td-template regen (rc=%d byte diff or generator failure)' "${td_gen_rc}"
             echo "${td_gen_out}" | tail -3 | sed 's/^/       /'
             diff -r -q Templates/tower-defense "${td_gen}" 2>&1 | head -5 | sed 's/^/       /'
+        fi
+    fi
+    # M14 批① ⑦：整图瓦片集样例重生成逐字节同源（生成器 = 真源，产物 Samples/Assets/sheet-grass/
+    # 入库；生成器无 RNG/时间戳/绝对路径，--check 逐字节比对即证「改产物不改生成器」会被抓）
+    if step_begin "sheet-sample regen"; then
+        sheet_out="$(node tools/gen-sheet-tileset.mjs --check 2>&1)"; sheet_rc=$?
+        if [ ${sheet_rc} -eq 0 ] && echo "${sheet_out}" | grep -q 'sheet-tileset-assets: OK'; then
+            step_end OK '  OK   sheet-sample regen (byte-identical: generator -> Samples/Assets/sheet-grass; M14-b1)'
+        else
+            step_end FAIL '  FAIL sheet-sample regen (rc=%d byte diff or generator failure)' "${sheet_rc}"
+            echo "${sheet_out}" | tail -3 | sed 's/^/       /'
         fi
     fi
     # M9 批⑦ ⑦a：模板可装载可 Play（向导复制 + csproj HintPath 重锚 + 脚本域 ready）

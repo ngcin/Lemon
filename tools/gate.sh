@@ -120,7 +120,7 @@ sim|game-smoke scene-smoke viewport-smoke script-chain-smoke smoke-td final-acce
 renderer|uirml-noscript-smoke smoke-light smoke-fx smoke-tilemap smoke-ysort smoke-uipreview smoke-viewport-editor light-smoke fx-smoke game-smoke viewport-smoke final-acceptance bench-survivor-gate|
 ui|uirml-chain-smoke uirml-noscript-smoke uibind-smoke smoke-uipreview smoke-uiloc smoke-uikit game-smoke scene-smoke viewport-smoke template-chain-smoke smoke-td final-acceptance|
 script|script-chain-smoke uirml-chain-smoke uibind-smoke smoke-uipreview smoke-uiloc smoke-uikit game-smoke scene-smoke light-smoke fx-smoke viewport-smoke td-author-path-smoke td-template-smoke template-chain-smoke smoke-td final-acceptance|script
-assets|asset-chain-smoke guid-chain-smoke anim-chain-smoke anim-chain-smoke-en audio-chain-smoke game-smoke viewport-smoke smoke-tile smoke-tilemap smoke-ysort td-template-regen final-acceptance pkg-smoke pkg-saves pkg-cwdtrap pkg-corrupt pkg-zip pkg-app nsi-template|script
+assets|asset-chain-smoke guid-chain-smoke anim-chain-smoke anim-chain-smoke-en audio-chain-smoke game-smoke viewport-smoke smoke-tile smoke-tilemap smoke-ysort td-template-regen final-acceptance pkg-smoke pkg-saves pkg-cwdtrap pkg-corrupt pkg-zip pkg-app nsi-template sheet-sample-regen|script
 audio|audio-chain-smoke game-smoke scene-smoke viewport-smoke final-acceptance|
 serial|scene-rt-save scene-rt-reopen smoke-tile smoke-tilemap smoke-ysort td-template-regen td-template-smoke td-author-path-smoke game-smoke viewport-smoke final-acceptance|script
 entry|game-smoke scene-smoke light-smoke fx-smoke viewport-smoke td-author-path-smoke td-template-smoke pkg-smoke pkg-saves pkg-cwdtrap pkg-corrupt pkg-zip pkg-app nsi-template|
@@ -159,7 +159,7 @@ tmpl-vs|template-chain-smoke game-smoke scene-smoke light-smoke fx-smoke viewpor
 tmpl-td|td-template-regen td-template-smoke smoke-td|
 demo-svr|package-panel package-panel-en package-win-dry|
 demo-tdauthor|td-author-path-smoke|
-unit||
+unit|sheet-sample-regen|
 unit-script|script-chain-smoke uirml-chain-smoke|
 packager|pkg-smoke pkg-saves pkg-cwdtrap pkg-corrupt pkg-zip pkg-app nsi-template package-panel package-panel-en|
 vmfarm|package-win-dry package-panel|
@@ -183,6 +183,7 @@ classify() { # classify <仓库相对路径> → 区域标签（自上而下首�
         demo/*) echo none ;;
         # —— 门禁脚本自身动了 = 全链复验 ——
         tools/editor-regression.sh|tools/ci-daily.sh|tools/gate.sh|tools/replay-golden.sh) echo full ;;
+        tools/gen-sheet-tileset.mjs|Samples/Assets/sheet-grass/*) echo unit ;;
         tools/guid-lint.sh|tools/gen-autotile-assets.mjs) echo unit ;;
         tools/packager/*) echo packager ;;
         tools/package-win.sh|tools/vm/*) echo vmfarm ;;
@@ -209,7 +210,7 @@ classify() { # classify <仓库相对路径> → 区域标签（自上而下首�
         Editor/App/EditorAppSmokeLight.cpp) echo ed-light ;;
         Editor/App/EditorAppSmokePackage.cpp|Editor/Panels/PackagePanel.cpp|Editor/Assets/PackageRunner.*) echo ed-package ;;
         Editor/App/EditorAppSmokeTd.cpp) echo ed-td ;;
-        Editor/App/EditorAppSmokeTile.cpp|Editor/Panels/TilePalettePanel.cpp|Editor/Interaction/TileBrush.*|Editor/Layers/*|Editor/Tooling/LayerIcons.h) echo ed-tile ;;
+        Editor/App/EditorAppSmokeTile.cpp|Editor/Panels/TilePalettePanel.cpp|Editor/Interaction/TileBrush.*|Editor/Tooling/CellImage.*|Editor/Layers/*|Editor/Tooling/LayerIcons.h) echo ed-tile ;;
         Editor/App/EditorAppSmokeTilemap.cpp) echo ed-tilemap ;;
         Editor/App/EditorAppSmokeTpl.cpp|Editor/App/EditorAppSmokeUikit.cpp|Editor/Templates/*) echo ed-template ;;
         Editor/App/EditorAppSmokeUibind.cpp) echo ed-uibind ;;

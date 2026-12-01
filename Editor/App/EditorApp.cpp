@@ -634,9 +634,10 @@ int EditorApp::Run(const EditorLaunch& launch) {
                     "≈3800 帧 + 摆塔/掐火/失败注入链余量——批文件 §5 时长约束）");
         return 2;
     }
-    if (launch.smokeTile && launch.frames < 180) {
-        LEMON_ERROR("--smoke-tile 需要 --frames N（N>=180：五工具注入 ~40 + Undo/存读"
-                    " ~50 + Play 捕获 70 + 复原 80 + 碰撞 85 + 图层 UI ~60 + 裁决 160）");
+    if (launch.smokeTile && launch.frames < 190) {
+        LEMON_ERROR("--smoke-tile 需要 --frames N（N>=190：五工具注入 ~40 + Undo/存读"
+                    " ~50 + Play 捕获 70 + 复原 80 + 碰撞 85 + 图层 UI ~60 + 整图瓦片集扩段 "
+                    "155-170 + 裁决 180）");
         return 2;
     }
     if (launch.smokeHidpi && launch.frames < 30) {

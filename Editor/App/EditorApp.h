@@ -976,6 +976,11 @@ private:
         uint32_t groundLayerId = 0, decorLayerId = 0, dupLayerId = 0;
         uint32_t lockCellBefore = 0;     // 锁定挡笔刷前的格值
         std::string jsonBeforeErase, jsonAfterErase, jsonAfterSave;
+        // M14 批①：整图瓦片集扩段（图集创建 / 调色板列数 / 选格 / 切片解析 / 识别 / 瓦片集 Undo·Redo）
+        bool sheetCreateOk = false, paletteColsOk = false, pickCellOk = false;
+        bool sheetResolveOk = false, recognizeOk = false, tilesetUndoOk = false, tilesetRedoOk = false;
+        uint64_t sheetTilesetGuid = 0;
+        std::string sheetTextBefore, sheetTextAfter;
     } tile_;
 };
 

@@ -856,6 +856,76 @@ void TestStandardTerrainHelpers() {
     Expect(chk.fullOpaque, "layout check: 8-col sheet full tile follows cols/base");
 }
 
+void TestSheetGrassSampleAsset() {
+    // M14 批① D-①-7：样例生成器 tools/gen-sheet-tileset.mjs 的产物防锈——
+    // 解析 + 规范形钉板（生成器输出 == C++ 序列化器输出）+ 图集切片声明 +
+    // 16px 格标准布局两项体检 + 圆角像素钉板
+    namespace fs = std::filesystem;
+    const fs::path dir = fs::path(LEMON_SOURCE_DIR) / "Samples/Assets/sheet-grass";
+    std::ifstream f(dir / "sheet-grass.tileset");
+    Expect((bool)f, "sample sheet: sheet-grass.tileset present");
+    if (!f) return;
+    const std::string text((std::istreambuf_iterator<char>(f)),
+                           std::istreambuf_iterator<char>());
+    const uint64_t sheet = lemon::assets::HexToGuid("5ee7a1c4d2e30001");
+    const auto d = lemon::assets::ParseTilesetJson(text);
+    Expect(d.ok, "sample sheet: parses");
+    Expect(d.hasSheet && d.sheetGuid == sheet, "sample sheet: sheet guid lands");
+    Expect(d.cellW == 16 && d.cellH == 16, "sample sheet: cell 16x16");
+    Expect(d.tiles.size() == 16, "sample sheet: 16 tiles");
+    bool allSheet = true;
+    for (const auto& t : d.tiles) allSheet = allSheet && t.spriteGuid == sheet;
+    Expect(allSheet, "sample sheet: every tile points at the sheet sprite");
+    Expect(d.terrains.size() == 1 && d.terrains[0].id == 1 &&
+               d.terrains[0].name == "grass" && d.terrains[0].level == 0 &&
+               !d.terrains[0].blocking,
+           "sample sheet: terrain head fields");
+    Expect(d.terrains[0].tiles == std::array<uint32_t, 16>{12, 15, 8, 9, 0, 11, 14, 7,
+                                                           13, 4, 1, 10, 3, 2, 5, 6},
+           "sample sheet: terrain standard layout table");
+    // 规范形钉板：生成器输出 == SerializeTilesetJson + "\n"（编辑器回写零漂移）
+    Expect(lemon::assets::SerializeTilesetJson(d) + "\n" == text,
+           "sample sheet: canonical form == SerializeTilesetJson + newline");
+    // 图集 .meta importer 段：网格切片声明（CreateTileset 沿既有网格路径）
+    std::ifstream mf(dir / "sheet-grass.png.meta");
+    const std::string meta((std::istreambuf_iterator<char>(mf)),
+                           std::istreambuf_iterator<char>());
+    Expect(meta.find("\"slice\"") != std::string::npos &&
+               meta.find("\"grid\"") != std::string::npos &&
+               meta.find("\"frames\"") != std::string::npos,
+           "sample sheet: png meta declares grid slice frames");
+    // 64×64 / 16px 格：标准布局两项体检（空瓦全透明、满瓦全不透明）
+    int w = 0, h = 0, comp = 0;
+    uint8_t* px = stbi_load((dir / "sheet-grass.png").string().c_str(), &w, &h, &comp, 4);
+    Expect(px && w == 64 && h == 64, "sample sheet: png decodes 64x64");
+    if (px) {
+        const auto chk = lemon::assets::CheckStandardLayout(px, 64, 64, 16, 16, 4, 0);
+        Expect(chk.emptyClear && chk.fullOpaque, "sample sheet: standard layout check passes");
+        // 圆角钉板：码 8 瓦（标准布局 (行 3, 列 1) → 格 13，x∈[16,32) y∈[48,64)）
+        // 左上角 = 圆外透明；右下内侧 = 圆内不透明。码 15 瓦（格 6）整格不透明
+        const auto alphaAt = [&](uint32_t x, uint32_t y) {
+            return px[((size_t)y * 64 + x) * 4 + 3];
+        };
+        const uint32_t cell8 = lemon::assets::StandardLayoutCell(8, 4, 0);
+        const uint32_t x8 = (cell8 % 4) * 16, y8 = (cell8 / 4) * 16;
+        Expect(alphaAt(x8, y8) == 0, "sample sheet: code 8 tile top-left outside rounded corner");
+        Expect(alphaAt(x8 + 14, y8 + 14) == 255,
+               "sample sheet: code 8 tile inner corner inside rounded corner");
+        const uint32_t cell15 = lemon::assets::StandardLayoutCell(15, 4, 0);
+        const uint32_t x15 = (cell15 % 4) * 16, y15 = (cell15 / 4) * 16;
+        bool fullOpaque = true;
+        for (uint32_t y = y15; y < y15 + 16 && fullOpaque; ++y)
+            for (uint32_t x = x15; x < x15 + 16; ++x)
+                if (alphaAt(x, y) != 255) {
+                    fullOpaque = false;
+                    break;
+                }
+        Expect(fullOpaque, "sample sheet: code 15 tile fully opaque");
+        stbi_image_free(px);
+    }
+    Expect(fs::exists(fs::path(LEMON_SOURCE_DIR) / "tools/gen-sheet-tileset.mjs"),
+           "sample sheet: generator present");
+}
 
 void TestTilesetTypeRegistration() {
     using lemon::assets::AssetType;
@@ -2429,6 +2499,7 @@ void RunTilemapTests() {
     TestTilesetSheetParse();
     TestStandardLayoutMapping();
     TestStandardTerrainHelpers();
+    TestSheetGrassSampleAsset();
     TestTilesetTypeRegistration();
     TestTilemapAsyncSyncTwin();
     TestTilemapDerivedQueries();

@@ -10,6 +10,7 @@
 // walkable 翻转；M9 S2 瓦片类型管理（添加/组/换贴/新瓦碰撞）；M12 批⑤b 图层 UI
 // 十项（建层 / 活动层笔刷 / 跨层取色 / 拖序跨分隔线（真实输入注入）/ 复制 / 删除 /
 // 锁定挡笔刷 / 改 tileset 越界回落 / Play 只读与眼睛丢弃 / 无图隐藏）。
+// M14 批① 扩段：整图瓦片集（创建 / 识别 / 调色板列数 / 选格 / 切片解析 / 瓦片集 Undo·Redo）
 // 末帧裁决：smoke-tile: ... => PASS。
 // 不设 launch.smoke（独立裁决，不进通用 editor-smoke 面——smoke-tilemap 同款
 // 显式豁免纪律）。
@@ -71,7 +72,14 @@ constexpr uint64_t kTfOutDomainPrep = 135, kTfOutDomain = 137, kTfOutDomainCheck
 constexpr uint64_t kTfPlay2 = 141, kTfPlay2Attempt = 143, kTfPlay2Eye = 145;
 constexpr uint64_t kTfStop2 = 147, kTfStop2Check = 149;
 constexpr uint64_t kTfNewScene = 151, kTfHiddenCheck = 153;
-constexpr uint64_t kTfVerdict = 160;
+// M14 批①：整图瓦片集扩段（创建 → 面板装载/列数/识别 → 选格 → 建图/落笔 → 切片解析
+// → solid 翻转 → 瓦片集 Undo·Redo）；裁决帧后移
+constexpr uint64_t kTfSheetCreate = 155, kTfSheetCheck = 157;
+constexpr uint64_t kTfSheetPick = 159, kTfSheetPickEnd = 160, kTfSheetPickCheck = 161;
+constexpr uint64_t kTfSheetPaint = 163, kTfSheetResolve = 164;
+constexpr uint64_t kTfSheetSolid = 166, kTfSheetUndo = 167, kTfSheetUndoCheck = 168;
+constexpr uint64_t kTfSheetRedo = 169, kTfSheetRedoCheck = 170;
+constexpr uint64_t kTfVerdict = 180;
 
 constexpr const char* kProjectGuid = "7e6b000000000001";
 constexpr const char* kTilesetGuid = "7e6b000000000002";
@@ -80,6 +88,7 @@ constexpr const char* kGroundGuid = "7e6b00000000000a";
 constexpr const char* kWallGuid = "7e6b00000000000b";
 constexpr const char* kEmptyGuid = "7e6b00000000000c";
 constexpr const char* kExtraGuid = "7e6b00000000000d";
+constexpr const char* kSheet4Guid = "7e6b00000000000e"; // M14 批①：整图瓦片集夹具（4×4）
 constexpr uint32_t kMapW = 20, kMapH = 12, kMapCell = 32;
 constexpr uint32_t kTileGround = 0, kTileWall = 1, kTileNew = 3;
 // 像素采样点（格中心）：地线保留格 / 洪水墙区
@@ -115,6 +124,12 @@ uint32_t CountTile(const ecs::TilemapLayer& layer, uint32_t v) {
 
 Vec2 CellWorld(int x, int y) {
     return Vec2{((float)x + 0.5f) * (float)kMapCell, ((float)y + 0.5f) * (float)kMapCell};
+}
+
+/// M14 批①：读项目内文件原文（瓦片集资产轨前后对照；读不到 = 空串）
+std::string ReadProjectFile(const std::string& projectDir, const char* rel) {
+    std::ifstream f(projectDir + "/" + rel, std::ios::binary);
+    return std::string((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
 }
 
 } // namespace
@@ -158,6 +173,36 @@ bool EditorApp::SeedSmokeTileProject() {
     if (!writePng("wall.png", 200, 200, 200, 255, kWallGuid)) return false;
     if (!writePng("empty.png", 0, 0, 0, 0, kEmptyGuid)) return false;
     if (!writePng("extra.png", 70, 110, 200, 255, kExtraGuid)) return false;
+    // M14 批①：整图瓦片集夹具 64×64（4×4 格 × 16px，逐格纯色；格 12 = 标准布局
+    // 空瓦位 alpha 0——识别体检的 emptyClear 关）。.meta 不带 importer 段 = 未切片，
+    // 让 CreateTileset 走 SetGridSlice 路径
+    auto writeSheetPng = [&](const char* name, const char* guid) -> bool {
+        constexpr uint32_t kSize = 64, kCell = 16;
+        std::vector<uint8_t> px((size_t)kSize * kSize * 4);
+        for (uint32_t c = 0; c < 16; ++c) {
+            const uint32_t q = c % 4, r = c / 4;
+            const uint8_t a = c == 12 ? 0 : 255;
+            for (uint32_t y = 0; y < kCell; ++y)
+                for (uint32_t x = 0; x < kCell; ++x) {
+                    const size_t o =
+                        (((size_t)r * kCell + y) * kSize + (size_t)q * kCell + x) * 4;
+                    px[o] = (uint8_t)(40 + 13 * c);
+                    px[o + 1] = (uint8_t)(90 + 7 * c);
+                    px[o + 2] = (uint8_t)(160 + 5 * c);
+                    px[o + 3] = a;
+                }
+        }
+        const fs::path png = root / "Assets" / name;
+        if (!stbi_write_png(png.string().c_str(), (int)kSize, (int)kSize, 4, px.data(),
+                            (int)kSize * 4)) {
+            LEMON_ERROR("smoke-tile：夹具播种失败（PNG 写入）：%s", png.string().c_str());
+            return false;
+        }
+        std::ofstream m(png.string() + ".meta", std::ios::trunc);
+        m << "{\"guid\":\"" << guid << "\",\"type\":\"sprite\",\"hash\":0,\"importedAt\":0}";
+        return (bool)m;
+    };
+    if (!writeSheetPng("sheet4.png", kSheet4Guid)) return false;
     {
         std::ofstream f(root / "Assets" / "paint.tileset", std::ios::trunc);
         f << "{\"schemaVersion\":1,\"name\":\"paint\",\"cell\":[32,32],\"tiles\":["
@@ -547,13 +592,97 @@ void EditorApp::SmokeTileFrame(uint64_t frame) {
         tile_.noMapHiddenOk = !ctx_.ActiveScene().HasTilemap() && hierarchyPanel_ &&
                               !hierarchyPanel_->TilemapGroupVisibleForTest(
                                   ctx_.ActiveScene(), "");
+    } else if (frame == kTfSheetCreate) {
+        // M14 批①：整图瓦片集创建（未切片图集 → SetGridSlice 网格 + 标准布局识别）
+        std::string err, warn;
+        const uint64_t g = CreateTileset("Assets", "sheet4",
+                                         lemon::assets::HexToGuid(kSheet4Guid), 16, 16, true,
+                                         err, &warn);
+        tile_.sheetTilesetGuid = g;
+        const std::string ts = ReadProjectFile(launchCopy_.projectDir, "Assets/sheet4.tileset");
+        const std::string meta =
+            ReadProjectFile(launchCopy_.projectDir, "Assets/sheet4.png.meta");
+        tile_.sheetCreateOk = g != 0 && warn.empty() &&
+                              ts.find("\"sheet\"") != std::string::npos &&
+                              ts.find("\"terrains\"") != std::string::npos &&
+                              meta.find("\"slice\"") != std::string::npos &&
+                              meta.find("\"frames\"") != std::string::npos;
+        if (!tile_.sheetCreateOk) LEMON_ERROR("smoke-tile：新建瓦片集失败：%s", err.c_str());
+        // 代码事实：调色板格只在场景已有 tilemap 时绘制（无图 = 建图表单），故建图
+        // 提前到本帧（原 kTfSheetPaint 的建图步）——157 列数 / 159 选格才能走真实 UI
+        if (!tilePalettePanel_ ||
+            !tilePalettePanel_->CreateTilemapForTest(*this, kMapW, kMapH, 16))
+            LEMON_ERROR("smoke-tile：整图瓦片集新建 tilemap 失败");
+    } else if (frame == kTfSheetCheck) {
+        // 面板已按 target 装载两帧：列数随图集（4×4）+ 标准布局自动识别
+        tile_.paletteColsOk =
+            tilePalettePanel_ && tilePalettePanel_->LoadedGuidForTest() == tile_.sheetTilesetGuid &&
+            tilePalettePanel_->PaletteColsForTest() == 4;
+        static constexpr uint32_t kStandard[16] = {12, 15, 8, 9, 0, 11, 14, 7,
+                                                   13, 4, 1, 10, 3, 2, 5, 6};
+        if (tilePalettePanel_) {
+            const auto& terrains = tilePalettePanel_->TerrainsForTest();
+            tile_.recognizeOk =
+                terrains.size() == 1 &&
+                std::equal(terrains[0].tiles.begin(), terrains[0].tiles.end(), kStandard);
+        }
+    } else if (frame == kTfSheetPick) {
+        ImVec2 mn{}, mx{};
+        if (testhooks::Find("tile.cell.5", mn, mx))
+            ui_->SetInputOverride((mn.x + mx.x) * 0.5f, (mn.y + mx.y) * 0.5f, 1);
+        else
+            LEMON_ERROR("smoke-tile：调色板格 5 定位失败");
+    } else if (frame == kTfSheetPickEnd) {
+        ImVec2 mn{}, mx{};
+        if (testhooks::Find("tile.cell.5", mn, mx))
+            ui_->SetInputOverride((mn.x + mx.x) * 0.5f, (mn.y + mx.y) * 0.5f, 0);
+    } else if (frame == kTfSheetPickCheck) {
+        tile_.pickCellOk = tb.selectedTile == 5;
+    } else if (frame == kTfSheetPaint) {
+        // 建图已前移到 kTfSheetCreate（调色板格需已有 tilemap）；本帧只落笔
+        ecs::TilemapData* m = ctx_.ActiveScene().Tilemap();
+        ecs::TilemapLayer* l = m ? m->FirstLayer() : nullptr;
+        if (m && l) PaintCell(*m, *l, 3, 3, 5);
+    } else if (frame == kTfSheetResolve) {
+        // 切片解析：图集条目 16 格 + 层 tileSpriteIds[5] = 切片连号（非 0）
+        const lemon::editor::AssetEntry* se =
+            ctx_.Assets().FindByGuid(lemon::assets::HexToGuid(kSheet4Guid));
+        ecs::TilemapData* m = ctx_.ActiveScene().Tilemap();
+        ecs::TilemapLayer* l = m ? m->FirstLayer() : nullptr;
+        tile_.sheetResolveOk = se && se->Sliced() && se->sliceCount == 16 && l &&
+                               l->resolved && l->tileSpriteIds.size() == 16 &&
+                               l->tileSpriteIds[5] == se->SliceSpriteId(5) &&
+                               l->tileSpriteIds[5] != 0 && l->tiles[3 * kMapW + 3] == 5;
+    } else if (frame == kTfSheetSolid) {
+        // 瓦片集资产轨：solid 翻转落盘 + 新文本含 "solid": true
+        tile_.sheetTextBefore = ReadProjectFile(launchCopy_.projectDir, "Assets/sheet4.tileset");
+        const bool ok =
+            tilePalettePanel_ && tilePalettePanel_->SetTileSolidForTest(*this, 5, true);
+        tile_.sheetTextAfter = ReadProjectFile(launchCopy_.projectDir, "Assets/sheet4.tileset");
+        tile_.tilesetUndoOk = ok && tile_.sheetTextBefore != tile_.sheetTextAfter &&
+                              tile_.sheetTextAfter.find("\"solid\": true") != std::string::npos;
+    } else if (frame == kTfSheetUndo) {
+        if (!ctx_.Undo().Undo()) LEMON_ERROR("smoke-tile：瓦片集 Undo 栈空");
+    } else if (frame == kTfSheetUndoCheck) {
+        tile_.tilesetUndoOk =
+            tile_.tilesetUndoOk &&
+            ReadProjectFile(launchCopy_.projectDir, "Assets/sheet4.tileset") ==
+                tile_.sheetTextBefore;
+    } else if (frame == kTfSheetRedo) {
+        if (!ctx_.Undo().Redo()) LEMON_ERROR("smoke-tile：瓦片集 Redo 失败");
+    } else if (frame == kTfSheetRedoCheck) {
+        tile_.tilesetRedoOk =
+            ReadProjectFile(launchCopy_.projectDir, "Assets/sheet4.tileset") ==
+            tile_.sheetTextAfter;
     } else if (frame == kTfVerdict) {
         LEMON_LOG("smoke-tile: seed=%d brush=%d rect=%d pick=%d flood=%d erase=%d "
                   "undo=%d redo=%d saveReopen=%d edit=%d ground=%d wall=%d playSame=%d "
                   "backSame=%d solid=%d add=%d group=%d sprite=%d newSolid=%d "
                   "groupShown=%d noMapHidden=%d createLayer=%d activeBrush=%d pickCross=%d "
                   "dragCross=%d duplicate=%d deleteLayer=%d lockBlock=%d outOfDomain=%d "
-                  "playReadonly=%d eyeDiscard=%d",
+                  "playReadonly=%d eyeDiscard=%d"
+                  " sheetCreate=%d paletteCols=%d pickCell=%d sheetResolve=%d recognize=%d"
+                  " tilesetUndo=%d tilesetRedo=%d",
                   tile_.seedOk ? 1 : 0, tile_.brushOk ? 1 : 0, tile_.rectOk ? 1 : 0,
                   tile_.pickOk ? 1 : 0, tile_.floodOk ? 1 : 0, tile_.eraseOk ? 1 : 0,
                   tile_.undoOk ? 1 : 0, tile_.redoOk ? 1 : 0, tile_.saveReopenOk ? 1 : 0,
@@ -566,7 +695,11 @@ void EditorApp::SmokeTileFrame(uint64_t frame) {
                   tile_.pickCrossOk ? 1 : 0, tile_.dragCrossOk ? 1 : 0,
                   tile_.duplicateOk ? 1 : 0, tile_.deleteLayerOk ? 1 : 0,
                   tile_.lockBlockOk ? 1 : 0, tile_.outOfDomainOk ? 1 : 0,
-                  tile_.playReadonlyOk ? 1 : 0, tile_.eyeDiscardOk ? 1 : 0);
+                  tile_.playReadonlyOk ? 1 : 0, tile_.eyeDiscardOk ? 1 : 0,
+                  tile_.sheetCreateOk ? 1 : 0, tile_.paletteColsOk ? 1 : 0,
+                  tile_.pickCellOk ? 1 : 0, tile_.sheetResolveOk ? 1 : 0,
+                  tile_.recognizeOk ? 1 : 0, tile_.tilesetUndoOk ? 1 : 0,
+                  tile_.tilesetRedoOk ? 1 : 0);
     }
 }
 
@@ -631,12 +764,16 @@ bool EditorApp::SmokeTileVerdict() {
                       tile_.groupShownOk && tile_.noMapHiddenOk && tile_.createLayerOk &&
                       tile_.activeBrushOk && tile_.pickCrossOk && tile_.dragCrossOk &&
                       tile_.duplicateOk && tile_.deleteLayerOk && tile_.lockBlockOk &&
-                      tile_.outOfDomainOk && tile_.playReadonlyOk && tile_.eyeDiscardOk;
+                      tile_.outOfDomainOk && tile_.playReadonlyOk && tile_.eyeDiscardOk &&
+                      tile_.sheetCreateOk && tile_.paletteColsOk && tile_.pickCellOk &&
+                      tile_.sheetResolveOk && tile_.recognizeOk && tile_.tilesetUndoOk &&
+                      tile_.tilesetRedoOk;
     std::printf("smoke-tile: 夹具%s / 笔刷%s 矩形%s 取色%s 洪水%s 擦除%s / "
                 "Undo%s Redo%s 存读%s / Edit%s 地%s 墙%s / Play%s 复原%s / 碰撞%s / "
                 "添加%s 组%s 换贴%s 新瓦碰撞%s / 组显示%s 无图隐藏%s 建层%s 活动层笔刷%s / "
                 "跨层取色%s 拖序跨线%s 复制%s 删除%s 锁定挡笔刷%s 越界回落%s / "
-                "Play只读%s 眼睛丢弃%s => %s\n",
+                "Play只读%s 眼睛丢弃%s"
+                " / 图集创建%s 列数%s 选格%s 切片解析%s 识别%s 瓦片集Undo%s Redo%s => %s\n",
                 tile_.seedOk ? "OK" : "FAIL", tile_.brushOk ? "OK" : "FAIL",
                 tile_.rectOk ? "OK" : "FAIL", tile_.pickOk ? "OK" : "FAIL",
                 tile_.floodOk ? "OK" : "FAIL", tile_.eraseOk ? "OK" : "FAIL",
@@ -652,7 +789,11 @@ bool EditorApp::SmokeTileVerdict() {
                 tile_.dragCrossOk ? "OK" : "FAIL", tile_.duplicateOk ? "OK" : "FAIL",
                 tile_.deleteLayerOk ? "OK" : "FAIL", tile_.lockBlockOk ? "OK" : "FAIL",
                 tile_.outOfDomainOk ? "OK" : "FAIL", tile_.playReadonlyOk ? "OK" : "FAIL",
-                tile_.eyeDiscardOk ? "OK" : "FAIL", pass ? "PASS" : "FAIL");
+                tile_.eyeDiscardOk ? "OK" : "FAIL", tile_.sheetCreateOk ? "OK" : "FAIL",
+                tile_.paletteColsOk ? "OK" : "FAIL", tile_.pickCellOk ? "OK" : "FAIL",
+                tile_.sheetResolveOk ? "OK" : "FAIL", tile_.recognizeOk ? "OK" : "FAIL",
+                tile_.tilesetUndoOk ? "逐字节同" : "FAIL",
+                tile_.tilesetRedoOk ? "逐字节同" : "FAIL", pass ? "PASS" : "FAIL");
     return pass;
 }
 
